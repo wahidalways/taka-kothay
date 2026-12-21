@@ -363,6 +363,7 @@ Targets: opens in under 1 second on the OnePlus 9RT and under 2 seconds on a 2â€
 | profileinstaller | 1.4.1 | Apache-2.0 | Startup speed outside Play |
 | Anek Latin, Anek Bangla, Noto Sans Bengali | Latest | OFL-1.1 | Fonts |
 | JUnit (tests only, not shipped) | Set in the build step | EPL-2.0 | Sample and rule tests |
+| Robolectric, JUnit 4 (tests only, not shipped) | 4.18, 4.13.2 | MIT, EPL-1.0 | Room's tests on the PC, run as Android 8.0. Robolectric runs Android 8.0 on JDK 17; Android 16 and newer would need JDK 21 *(my call, M1.5)* |
 
 Apache-2.0 and MIT code can be used in a GPL-3.0 app (Q9). The fonts ship as separate files under their own licence.
 
@@ -381,7 +382,7 @@ Sources: [AGP releases](https://developer.android.com/build/releases/gradle-plug
 | Starting the app's process for an SMS fits well inside R3's 5 seconds | Spike part 2 |
 | On Android 15 and newer, an APK opened from the browser's downloads gets "Restricted setting" for SMS, and F-Droid and Obtainium installs don't. adb installs skip the restriction, so they can't show it | Android 15 emulator, installing through its own browser and Files app (M1) |
 | The sample tests also pass on Android's regex engine | First release check |
-| KSP 2.3.16 and ktoml 0.7.1 (built with Kotlin 2.2) work with Kotlin 2.5.0; if not, Kotlin 2.4.21, or tomlj. ktoml works: it read every rule file in M1.2 (21 Dec) | First build |
+| KSP 2.3.16 and ktoml 0.7.1 (built with Kotlin 2.2) work with Kotlin 2.5.0; if not, Kotlin 2.4.21, or tomlj. ktoml works: it read every rule file in M1.2, and KSP built Room's code in M1.5 (21 Dec) | First build |
 | Frankfurter's exact response, and which of its sources give BDT | Building the rates client (M3) |
 
 ## 13. Decisions

@@ -1,0 +1,137 @@
+package io.github.wahidalways.takakothay.data
+
+import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.sms.SmsReader
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import java.time.Instant
+import java.util.regex.Pattern
+
+/** The entry writer on a real Room database, run as Android 8.0 (M1.5's Done-when in docs/10-build-plan.md). */
+@RunWith(RobolectricTestRunner::class)
+class EntryWriterTest {
+    private lateinit var db: AppDb
+    private val dao get() = db.dao()
+
+    // The JVM's regex needs this flag to work like Android's (07 section 3)
+    private fun writer() = EntryWriter(db, "test", flags = Pattern.UNICODE_CHARACTER_CLASS)
+
+    private val sat19 = Instant.parse("2026-12-19T10:00:00Z").toEpochMilli()
+    private val minute = 60_000L
+    private val day = 24 * 60 * minute
+
+    @Before fun open() { db = AppDb.open(RuntimeEnvironment.getApplication(), name = null) }
+    @After fun close() = db.close()
+
+    /** Every sample in the rule files, one each 12 hours from 21 June: six months of SMS. */
+    private fun sixMonths(): List<Sms> {
+        val start = Instant.parse("2026-06-21T09:00:00Z").toEpochMilli()
+        return SmsReader.bundled().values.flatMap { f -> f.sample.map { (it.from ?: f.sender?.addresses?.first() ?: "bKash") to it.text } }
+            .mapIndexed { i, (from, text) -> Sms(from, text, start + i * 12 * 60 * minute) }
+    }
+
+    @Test fun `R11 reading the same 6 months twice keeps the count`() = runBlocking {
+        val sms = sixMonths()
+        sms.forEach { writer().write(it) }
+        val entries = dao.entryCount()
+        val kept = dao.smsCount()
+        assertTrue("only $entries entries from ${sms.size} samples", entries > 150)
+
+        val second = writer()
+        // Personal SMS are never stored, so they read as not money again; everything else was seen before
+        assertEquals(setOf(Written.SEEN_BEFORE, Written.NOT_MONEY), sms.map { second.write(it) }.toSet())
+        assertEquals(entries, dao.entryCount())
+        assertEquals(kept, dao.smsCount())
+    }
+
+    @Test fun `R11 the same transaction from another SMS is a duplicate`() = runBlocking {
+        val w = writer()
+        assertEquals(Written.ENTRY, w.write(shwapno("BLK8M2Q7RX", sat19)))
+        // Same TrxID, another text (the catch-up may see a resent copy): kept under Ignored as a duplicate
+        assertEquals(Written.DUPLICATE, w.write(Sms("bKash", shwapno("BLK8M2Q7RX", sat19).body + " ", sat19 + 2 * minute)))
+        assertEquals(1, dao.entryCount())
+        assertEquals(EntryWriter.DUPLICATE, dao.smsWith("ignored").single().reason)
+    }
+
+    @Test fun `R11 with no ID the same amount within 10 minutes is a duplicate unless the balances differ`() = runBlocking {
+        val w = writer()
+        // 08's example: DBBL sends Tk 2,000 twice a few minutes apart; Tk 4,450 then Tk 2,450 left, so both stay
+        assertEquals(Written.ENTRY, w.write(dbbl("2,000.00", "4,450.00", sat19)))
+        assertEquals(Written.ENTRY, w.write(dbbl("2,000.00", "2,450.00", sat19 + 3 * minute)))
+        // The same debit sent again with the same balance is the same one
+        assertEquals(Written.DUPLICATE, w.write(Sms("16216", dbbl("2,000.00", "2,450.00", sat19).body.replace("04:15:20", "04:16:27"), sat19 + 4 * minute)))
+        // Outside 10 minutes it's a new debit
+        assertEquals(Written.ENTRY, w.write(Sms("16216", dbbl("2,000.00", "2,450.00", sat19).body.replace("04:15:20", "04:32:00"), sat19 + 20 * minute)))
+        assertEquals(3, dao.entryCount())
+    }
+
+    @Test fun `R14 after Shwapno is tagged once the next Shwapno payment arrives as Groceries`() = runBlocking {
+        val w = writer()
+        w.write(shwapno("BLK8M2Q7RX", sat19))
+        val first = dao.entriesBetween(0, Long.MAX_VALUE).single()
+        assertNull(first.categoryId)
+        val groceries = dao.builtInCategory("groceries")!!
+
+        db.tag(first.receiverId!!, groceries)
+        w.write(shwapno("BLK9N3R8SY", sat19 + day))
+
+        val second = dao.entriesBetween(sat19 + 1, Long.MAX_VALUE).single()
+        assertEquals(first.receiverId, second.receiverId)
+        assertEquals(groceries, second.categoryId)
+        // Without "Also tag the earlier ones" the first stays untagged; with it, it moves too
+        assertEquals(listOf(first.id), db.earlierToTag(first.receiverId!!, groceries).map { it.id })
+        db.tag(first.receiverId!!, groceries, alsoEarlier = true)
+        assertEquals(groceries, dao.entry(first.id)!!.categoryId)
+    }
+
+    @Test fun `R24 a DBBL debit and a bKash add money of the same amount within 30 minutes pair`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("2,000.00", "4,450.00", sat19))
+        w.write(Sms("bKash", "You have received deposit from iBanking of Tk 2,000.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 2,710.00. TrxID QNI032VB8C at 19/12/2026 16:05", sat19 + 5 * minute))
+        val (debit, add) = dao.entriesBetween(0, Long.MAX_VALUE).sortedBy { it.occurredAt }
+        assertEquals(add.id, debit.pairEntryId)
+        assertEquals(debit.id, add.pairEntryId)
+        assertTrue(listOf(debit, add).all { it.countAs == CountAs.TRANSFER })
+    }
+
+    @Test fun `R16 a named number keeps its name for the next SMS`() = runBlocking {
+        val w = writer()
+        val received = { trx: String, at: Long -> Sms("bKash", "You have received Tk 500.00 from 01711000482. Fee Tk 0.00. Balance Tk 5,240.00. TrxID $trx at 21/12/2026 10:05", at) }
+        w.write(received("BKX4ZQ81PA", sat19))
+        val receiverId = dao.entriesBetween(0, Long.MAX_VALUE).single().receiverId!!
+        assertEquals("number", dao.receiver(receiverId)!!.kind)
+        db.nameNumber(receiverId, "Rafi")
+        w.write(received("BKX4ZQ81PB", sat19 + day))
+        assertTrue(dao.entriesBetween(0, Long.MAX_VALUE).all { it.receiverId == receiverId })
+        assertEquals("Rafi", dao.receiverLabel(receiverId))
+    }
+
+    @Test fun `R8 and R59 an OTP is ignored with its code blacked out, and a fake makes no entry`() = runBlocking {
+        val w = writer()
+        assertEquals(Written.IGNORED, w.write(Sms("bKash", "Your bKash OTP is 482913. Do not share it with anyone.", sat19)))
+        assertFalse(dao.smsWith("ignored").single().body.contains("482913"))
+        assertEquals(Written.FAKE, w.write(Sms("01800000000", "You have received Tk 5,000.00 from 01700000123. Fee Tk 0.00. Balance Tk 5,240.00. TrxID BKX4ZQ81PL at 21/12/2026 10:05", sat19)))
+        assertEquals(Written.NOT_MONEY, w.write(Sms("01700000123", "Ammu, can you send Tk 500 tonight?", sat19)))
+        assertEquals(0, dao.entryCount())
+        assertEquals(1, dao.smsWith("fake").size)
+        assertEquals(2, dao.smsCount()) // the personal SMS isn't kept
+    }
+
+    private fun shwapno(trx: String, at: Long) =
+        Sms("bKash", "Payment of Tk 640.00 to SHWAPNO-Mirpur 10 is successful. Balance Tk 3,240.00. TrxID $trx at 20/12/2026 13:30", at)
+
+    private fun dbbl(taka: String, balance: String, at: Long) = Sms(
+        "16216",
+        "Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk$taka on 19-12-2026 04:15:20 PM C/B Tk$balance. NexusPay https://bit.ly/nexuspay",
+        at,
+    )
+}

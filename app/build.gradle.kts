@@ -5,7 +5,12 @@ import javax.inject.Inject
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
+
+// Q6 (08): every database version's schema is kept in the repo, so each change shows up in review.
+room { schemaDirectory("$projectDir/schemas") }
 
 android {
     namespace = "io.github.wahidalways.takakothay"
@@ -57,6 +62,9 @@ android {
         includeInBundle = false
     }
 
+    // Room's tests run on the PC with Robolectric as Android 8.0, the oldest phone (Q7); 8.0 runs on JDK 17.
+    testOptions.unitTests.all { it.jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED", "--add-opens=java.base/java.util=ALL-UNNAMED") }
+
     lint {
         // Missing Bangla, Android 8.0 gaps and broken placeholders fail the build (07 section 5, 09 section 4).
         fatal += setOf(
@@ -74,6 +82,11 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.ui.tooling.preview)
 }

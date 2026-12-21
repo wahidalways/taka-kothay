@@ -14,7 +14,7 @@ What the app stores, table by table, and the rules that keep the money right. `0
 ## Words used here
 
 - **Key:** the column that names a row, usually `id`, a number the database hands out.
-- **Link:** a column holding another row's `id`, such as an entry's `accountId` (a "foreign key").
+- **Link:** a column holding another row's `id`, such as an entry's `accountId` (a "foreign key"). The database doesn't enforce links *(my call)*: a transfer's two entries point at each other, and a soft delete never removes the row a link points at.
 - **Index:** a sorted copy of one or more columns that lets the database jump straight to the rows it needs, like the index of a book. Each index below says which screen or job it's for.
 - **Soft delete:** the row stays, with a `deletedAt` time set. Every total and list leaves it out until Restore clears the time (R66).
 - **Empty:** a column with no value.
@@ -95,6 +95,7 @@ The stages are the build stages in section 13 of the requirements. A table arriv
 - A balance-only SMS makes no entry (R8) but still updates the balance *(my call: R12 asks for the latest balance from its SMS)*.
 - When an account's SMS carry no balance, the payday answer uses the last balance plus the entries since (A3).
 - The Cash wallet is one row, made at setup.
+- An account first seen in an SMS counts as yours until setup's accounts step says otherwise. Until cards get their own kind in M2, an SMS that names an account number makes a bank account and one that doesn't a wallet, and the number tail is the last 4 digits it shows *(my call, M1.5)*.
 - **Key:** `senderId`, `kind`, `numberTail` and `subId` together are unique. That's how an SMS finds its account, and it stops two copies of one account when two SMS arrive at once. "None" (for `numberTail` and `subId`) is stored as empty text, not as no value, because the database lets any number of rows have no value in a unique column.
 
 Serves R5, R12, R22, R24, R25, R26, R30.
@@ -202,6 +203,8 @@ Serves R21, R55, R57.
 | `name` | How the app shows a shop | Shwapno |
 | `personId` | For a number with a name, the person (R16). A name is a person even without a loan (People mockup) | empty (01711•••482: Rafi) |
 | `noBillSuggestion` | 1 after Not a bill (flow D1) or Not now on Family's bill offer (flow E5) *(my call: both stop the offer)* | 0 |
+
+For now `:sms` cleans a key only by putting it in capitals with single spaces, and a number in its 11-digit form, so a shop's branches stay apart (SHWAPNO-MIRPUR 10) until the samples show which part is the branch *(my call, M1.5)*.
 
 **Indexes:** `key`, unique: an SMS finds its receiver. `personId`: a person's numbers, for their page and "Repayment from Rafi?" (flow E4).
 
