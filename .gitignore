@@ -33,3 +33,6 @@ design/mockups/BRIEF*.md
 
 # Tool caches
 .impeccable/
+
+# Output of VS Code's Java extension
+bin/

@@ -1,0 +1,92 @@
+package io.github.wahidalways.takakothay.sms
+
+import com.akuleshov7.ktoml.Toml
+import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.toAsciiDigits
+import java.util.regex.Matcher
+import java.util.regex.Pattern
+
+/** What one SMS turned out to be (07 section 3). */
+sealed interface Reading {
+    data class Entry(val sender: Sender, val rule: Int, val type: EntryType, val direction: Direction, val fields: Map<String, String>) : Reading {
+        val amount: Money get() = money("amount")!!
+        fun money(field: String): Money? = fields[field]?.let { Money.parse(it, sender.currency) }
+    }
+
+    /** A balance-only notice keeps its balance in [fields] for the account (R12). */
+    data class Ignored(val sender: Sender, val why: String, val fields: Map<String, String> = emptyMap()) : Reading
+    data class Unread(val sender: Sender) : Reading
+    data class Fake(val brand: Sender) : Reading
+    data object NotMoney : Reading
+}
+
+/**
+ * Reads SMS with the rule files. [flags] are Java regex flags: the JVM tests pass UNICODE_CHARACTER_CLASS so
+ * \d, \w, \b and (?i) work as on Android, and the app passes none, since Android works that way already (07 section 3).
+ */
+class SmsReader(files: List<RuleFile>, flags: Int = 0) {
+    private class Rule<R>(val rule: R, match: String, flags: Int) {
+        val pattern: Pattern = Pattern.compile(match, flags)
+        val groups: List<String> = groupNames(match)
+    }
+
+    private class Known(val sender: Sender, val ignore: List<Rule<IgnoreRule>>, val entry: List<Rule<EntryRule>>)
+
+    private val shared = files.filter { it.sender == null }.flatMap { f -> f.ignore.map { Rule(it, it.match, flags) } }
+    private val known = files.mapNotNull { f -> f.sender?.let { s -> Known(s, f.ignore.map { Rule(it, it.match, flags) }, f.entry.map { Rule(it, it.match, flags) }) } }
+    private val amount = Pattern.compile("""(?i)(?:\bTk|\bBDT|৳)\.?\s*\d""", flags)
+
+    fun read(from: String, body: String): Reading {
+        val text = body.toAsciiDigits() // Bangla digits read as 0–9 (07 section 3)
+        val address = from.trim()
+        val k = known.firstOrNull { s -> s.sender.addresses.any { it.equals(address, ignoreCase = true) } }
+            ?: return fake(address, text)
+        for (r in shared + k.ignore) r.pattern.matcher(text).let { if (it.find()) return Reading.Ignored(k.sender, r.rule.why, fields(it, r.groups)) }
+        k.entry.forEachIndexed { i, r ->
+            val m = r.pattern.matcher(text)
+            if (m.find()) return Reading.Entry(k.sender, i, r.rule.type, r.rule.direction, fields(m, r.groups))
+        }
+        // Every SMS from a known sender lands somewhere (Q5)
+        return if (amount.matcher(text).find()) Reading.Unread(k.sender) else Reading.Ignored(k.sender, NO_AMOUNT)
+    }
+
+    /** Entry rules of [sender] that match [body]; a sample matching two is a file error (07 section 3). */
+    fun entryRulesMatching(sender: Sender, body: String): List<Int> =
+        known.first { it.sender == sender }.entry.withIndex().filter { it.value.pattern.matcher(body.toAsciiDigits()).find() }.map { it.index }
+
+    private fun fake(address: String, text: String): Reading {
+        if (!PHONE.matcher(address).matches()) return Reading.NotMoney
+        val brand = known.firstOrNull { k -> k.sender.fakeHints.any { text.contains(it, ignoreCase = true) } }
+        return brand?.let { Reading.Fake(it.sender) } ?: Reading.NotMoney
+    }
+
+    private fun fields(m: Matcher, groups: List<String>): Map<String, String> =
+        groups.mapNotNull { g -> m.group(g)?.let { g to it } }.toMap()
+
+    companion object {
+        const val NO_AMOUNT = "no amount"
+
+        /** Fields a rule may capture, R7's parts; any other group name is a typo (09 section 4.1). */
+        val FIELDS = setOf("amount", "who", "fee", "balance", "trxid", "account")
+
+        /** An ordinary phone number, as opposed to a sender name or short code (my call: 10 to 15 digits). */
+        val PHONE: Pattern = Pattern.compile("""\+?[0-9]{10,15}""")
+
+        // Java 8 has no Matcher.namedGroups(), so names are read from the pattern itself
+        fun groupNames(match: String): List<String> = Regex("""\(\?<([a-zA-Z][a-zA-Z0-9]*)>""").findAll(match).map { it.groupValues[1] }.toList()
+
+        fun parse(toml: String): RuleFile = Toml.decodeFromString(RuleFile.serializer(), toml)
+
+        /** The rule files inside this module, by file name; senders/index.txt is written by the build. */
+        fun bundled(): Map<String, RuleFile> = resource("senders/index.txt").lines().filter { it.isNotBlank() }.associateWith {
+            try {
+                parse(resource("senders/$it"))
+            } catch (e: Exception) {
+                throw IllegalStateException("$it: ${e.message}", e)
+            }
+        }
+
+        private fun resource(path: String): String =
+            (SmsReader::class.java.classLoader.getResourceAsStream(path) ?: error("missing resource $path")).reader(Charsets.UTF_8).use { it.readText() }
+    }
+}
