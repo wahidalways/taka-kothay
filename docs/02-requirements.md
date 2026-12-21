@@ -22,7 +22,7 @@ Check: swipe the app away, make a bKash payment, open the app → the entry is t
 **R4 Catch-up [M1].** Every time the app opens, it re-reads the inbox from the last SMS it saw. If the phone blocked the background listener, entries arrive late but never go missing.
 Check: force-stop the app, receive a money SMS, open the app → the entry appears.
 
-**R5 Senders on day one.** bKash, Nagad, and the owner's own bank and card (DBBL), which R24 and R25 need for their Checks **[M1]** *(owner decision, 21 Dec)*. Rocket, Upay, and every other bank and card we have real samples for **[M4]**.
+**R5 Senders on day one.** Every bank and wallet that sends money SMS to the owner's phone **[M1]** *(owner decision, 21 Dec)*: bKash, Nagad, Upay and gpay; DBBL (16216), BRAC Bank, and ONE Bank (its "ONE Bank." and "OBL CARDS" senders). R24 and R25 need these banks for their Checks. Rocket and every other bank and card we have real samples for **[M4]**.
 
 **R6 Sender rule files [M1].** Each sender's reading rules live in one plain file in the repo, together with that sender's sample SMS (with fake numbers). The samples run as tests, so a rule change that breaks one fails the build. New senders reach users through app updates, and the app then reads that sender's SMS from the last 6 months *(owner decision, 21 Dec)*.
 Check: add a sample the rules can't read → the GitHub build fails and names the sample.

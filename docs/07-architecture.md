@@ -61,7 +61,7 @@ Rules all three share:
 
 ## 3. Sender rule files (R5, R6, R8, R9, R59)
 
-Each sender (bKash, Nagad, each bank and card) has one plain-text file with its official sender names, its reading rules and its sample SMS, with fake numbers. bKash and Nagad come first; Rocket, Upay and every bank and card with real samples follow at M4 (R5). A new bank is a new file, not new code (R6).
+Each sender (bKash, Nagad, each bank and card) has one plain-text file with its official sender names, its reading rules and its sample SMS, with fake numbers. Every bank and wallet on the owner's phone comes first, at M1: bKash, Nagad, Upay, gpay, DBBL, BRAC Bank and ONE Bank; Rocket and every other bank and card with real samples follow at M4 (R5). A new bank is a new file, not new code (R6).
 
 **Format: TOML**, a plain settings-file format. Patterns are regular expressions, the standard way to describe the shape of a text. TOML's single-quoted strings are taken exactly as typed, so patterns need no doubled backslashes. TOML allows comments and has none of YAML's indentation traps. This example is illustrative; real rules are written from real samples:
 
@@ -324,7 +324,7 @@ Targets: opens in under 1 second on the OnePlus 9RT and under 2 seconds on a 2â€
 | JDK | 17 | Already in `D:\android-build\jdk17` |
 | Kotlin | 2.5.0 (fallback 2.4.21) | The JVM modules use Kotlin's own JVM plugin |
 | KSP | 2.3.16 | Generates Room's code at build time |
-| Android SDK | min 26, target 36, compile 37 | Needs SDK platforms 36 and 37 and build tools 36; the PC has platform 35 and build tools 34 (spike) |
+| Android SDK | min 26, target 36, compile 37.2 | Compose 1.13 needs compile 37.1 or newer, so the platform is `android-37.2` (found at step 0.3). Needs SDK platforms 36 and 37.2 and build tools 36 |
 
 **Target 36, not 37.** Google Play has required target 36 for new apps and updates since 31 Aug 2026. Android 17 (API 37) holds back SMS that contain a one-time code for 3 hours from apps that target it, both the broadcast and inbox reads. Codes written in two special formats (WebOTP and SMS Retriever) are held back from every app on Android 17, whatever it targets. They're codes, so they'd be Ignored anyway, but catch-up mustn't count them as SMS the live receiver missed (section 4). We don't know yet whether any money SMS would be caught, so we stay on 36 until that's tested (section 14; risk 9).
 

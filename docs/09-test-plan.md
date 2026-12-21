@@ -210,7 +210,7 @@ Few, because they're slow *(my call)*:
 
 Real samples are the only proof that a rule file reads real SMS (risk 1). 10 section 2.3 says how a sender file is added and how each SMS is masked; 10 step 0.2 says how the owner's own SMS are copied from the phone and masked on the PC.
 
-- **Order (02 section 16):** the owner's own first: bKash, Nagad, and their bank and card, before M1's rule files (10 step 0.2). Then 3–5 more banks from people the owner knows, plus Rocket and Upay, before M4 (R5).
+- **Order (02 section 16):** the owner's own first: every bank and wallet on their phone (bKash, Nagad, Upay, gpay, DBBL, BRAC Bank, ONE Bank), before M1's rule files (10 step 0.2). Then 3–5 more banks from people the owner knows, plus Rocket, before M4 (R5).
 - **How many** *(my call)*: every kind the sender sends (10 section 2.3's list), 3–5 of each common kind, and at least one each of: a fee, a missing balance, a reversal if there is one (R8), a long SMS, and anything in Bangla (A1).
 - **From people the owner knows:** they send the SMS text in a chat of their choice; the owner masks it on the PC before it goes near the repository and deletes the chat copy *(my call)*. From M4, Help add this (R10) masks on their own phone.
 - **Stored** as `[[sample]]` entries in the sender's own file, each with its `expect` line (07 section 3). Raw SMS are never committed (10 section 2.4).
