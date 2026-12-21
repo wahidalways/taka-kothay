@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home, style A: Khata (Taka Kothay mockups, round 1)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (/[?&]shot=1(&|$)/.test(location.search)) document.documentElement.classList.add('shot');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400..500&family=Noto+Sans+Bengali:wght@400..600&family=Tiro+Bangla&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  :root {
+    --serif: 'Literata', 'Tiro Bangla', Georgia, serif;
+    --sans: 'Noto Sans Bengali', system-ui, 'Segoe UI', sans-serif;
+    /* bookcloth: fine light warp and dark weft, very low alpha, so the band reads as a cloth-bound cover */
+    --cloth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='w' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .12' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .065 0 0 0 -.018'/%3E%3C/filter%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12 .7' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0 0 0 -.04'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23w)'/%3E%3Crect width='200' height='200' filter='url(%23f)'/%3E%3C/svg%3E");
+  }
+  html, body { height: 100%; }
+  body { font: 14px/20px var(--sans); color: #1c1c1b; background: #e4e4e2; overflow: hidden; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- page around the phone ---------- */
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 16px 24px 0 32px; gap: 8px; }
+  .states { display: flex; gap: 4px; justify-content: center; }
+  .states button { font: 13px/16px var(--sans); border: 1px solid rgba(28,28,27,.14); background: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; color: #52524f; }
+  .states button[aria-pressed="true"] { background: #1c1c1b; color: #fff; border-color: #1c1c1b; }
+  .states button:focus-visible { outline: 2px solid #006a4e; outline-offset: 2px; }
+  .fit { flex: none; margin-top: 4px; }
+  .fit .phone { transform-origin: top left; }
+
+  /* ---------- phone tokens: light ---------- */
+  .phone {
+    --page: #ebebe9; --card: #ffffff; --top: #ffffff; --raised: #f2f2f0;
+    --ink: #1c1c1b; --ink-2: #52524f; --ink-3: #676763;
+    --rule: rgba(28,28,27,.09); --rule-2: rgba(28,28,27,.16); --pen: #1c1c1b;
+    --grid: #ececea; --axis: #c8c8c4; --ref: #52524f;
+    --band: #1e1e1f; --on-band: #f2f2ef; --on-band-2: rgba(242,242,239,.66); --band-rule: rgba(242,242,239,.10);
+    --acc: #006a4e; --on-acc: #ffffff; --acc-ink: #006a4e; --acc-band: #4cb88d;
+    --short: #dc2626; --short-on-band: #fca5a5;
+    /* category colours: validated light set, fixed per category */
+    --c-food: #4f7cc4; --c-groc: #e07b39; --c-fam: #2a9d8f; --c-bills: #d6a12a; --c-trans: #b85c8a; --c-shop: #6f8f3a; --c-other: #b4b4ba;
+    --bar: #bdbdb9; --bar-hi: #3b3b39; --in: #d5d5d1; --out: #575753; --nov: #b6b6b2;
+    --h1: #ececea; --h2: #d0d0cc; --h3: #a2a29e; --h4: #64645f; --h5: #2a2a28; --ht-lo: #3b3b39; --ht-hi: #ffffff;
+    --a1: #2a2a28; --a2: #64645f; --a3: #a2a29e; --a4: #d5d5d1;
+    --lift: 0 1px 2px rgba(0,0,0,.06), 0 10px 28px rgba(0,0,0,.13);
+    --edge: 0 1px 0 rgba(0,0,0,.05);
+    --fab-sh: 0 1px 2px rgba(0,0,0,.14), 0 8px 20px rgba(0,0,0,.18);
+  }
+  /* ---------- phone tokens: dark, its own steps ---------- */
+  .phone[data-theme="dark"] {
+    --page: #111112; --card: #1c1c1e; --top: #262628; --raised: #29292b;
+    --ink: #ececea; --ink-2: #a3a3a0; --ink-3: #8e8e8a;
+    --rule: rgba(236,236,234,.08); --rule-2: rgba(236,236,234,.15); --pen: #ececea;
+    --grid: #29292b; --axis: #48484a; --ref: #a3a3a0;
+    --band: #171718;
+    --acc: #127f5d; --on-acc: #ffffff; --acc-ink: #4cb88d; --acc-band: #4cb88d;
+    --short: #f05252; --short-on-band: #fca5a5;
+    --c-food: #6b93d6; --c-groc: #d07a3c; --c-fam: #3bb0a1; --c-bills: #bf9630; --c-trans: #c86f9f; --c-shop: #8aa955; --c-other: #5c5c64;
+    --bar: #4b4b4d; --bar-hi: #d5d5d1; --in: #3a3a3c; --out: #a6a6a2; --nov: #5e5e60;
+    --h1: #242426; --h2: #38383a; --h3: #5c5c5f; --h4: #9a9a97; --h5: #e3e3e0; --ht-lo: #a6a6a2; --ht-hi: #111112;
+    --a1: #e3e3e0; --a2: #a3a3a0; --a3: #6c6c6c; --a4: #424244;
+    --lift: 0 0 0 1px rgba(255,255,255,.07), 0 12px 28px rgba(0,0,0,.45);
+    --edge: inset 0 1px 0 rgba(255,255,255,.03);
+    --fab-sh: 0 1px 2px rgba(0,0,0,.4), 0 8px 20px rgba(0,0,0,.45);
+  }
+
+  .phone { width: 360px; height: 800px; background: var(--page); color: var(--ink); border-radius: 32px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 16px 40px rgba(0,0,0,.10); font-variant-numeric: lining-nums tabular-nums; }
+  .cover { background-color: var(--band); background-image: var(--cloth); }
+  .fig, .big, .bigfig b, .sech h2 { font-family: var(--serif); font-weight: 400; font-synthesis: none; }
+  /* the font shorthand resets numerals, so pin lining tabular figures on everything in the phone */
+  .phone *, .notes .spec-fig { font-variant-numeric: lining-nums tabular-nums !important; }
+
+  .status { height: 24px; padding: 0 16px 0 20px; display: flex; justify-content: space-between; align-items: center; font: 500 12px/16px var(--sans); color: var(--on-band); flex: none; position: relative; z-index: 6; }
+  .status .sys { display: flex; gap: 4px; align-items: center; }
+  .status .sys svg { width: 12px; height: 12px; fill: currentColor; }
+
+  /* compact bar: the cover folds down once the band has scrolled away */
+  .compact { position: absolute; top: 24px; left: 0; right: 0; height: 52px; padding: 0 8px 0 20px; display: flex; align-items: center; gap: 8px; color: var(--on-band); z-index: 5; transform: translateY(-110%); transition: transform .22s cubic-bezier(.22,1,.36,1); box-shadow: 0 1px 0 rgba(0,0,0,.24); }
+  .phone.scrolled .compact { transform: none; }
+  .compact .c-cyc { font-weight: 500; display: flex; align-items: center; gap: 4px; }
+  .compact .c-cyc svg { width: 16px; height: 16px; color: var(--on-band-2); }
+  .compact .c-fig { margin-left: auto; font-size: 13px; color: var(--on-band-2); display: flex; align-items: baseline; gap: 4px; }
+  .compact .c-fig .fig { font-size: 20px; line-height: 24px; color: var(--on-band); }
+  .compact .ib { color: var(--on-band-2); }
+
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; position: relative; }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* layer 1: the cover, carrying the answer and the payday line */
+  .band { color: var(--on-band); padding-bottom: 48px; }
+  .appbar { height: 56px; padding: 0 8px 0 20px; display: flex; align-items: center; }
+  .appbar .sp { flex: 1; }
+  .cyc-btn { display: flex; align-items: center; gap: 4px; font: 500 15px/20px var(--sans); }
+  .cyc-btn svg { width: 16px; height: 16px; color: var(--on-band-2); }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--on-band-2); }
+  .hero { padding: 4px 20px 0; }
+  .kb { font-size: 13px; line-height: 16px; color: var(--on-band-2); }
+  .bigfig { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+  .bigfig b { font-size: 52px; line-height: 56px; letter-spacing: -0.015em; color: var(--on-band); }
+  .bigfig b .cur { font-size: 30px; letter-spacing: 0; }
+  .bigfig > span { font-size: 15px; color: var(--on-band-2); }
+  .stat { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; line-height: 16px; color: var(--on-band-2); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 8px; border-radius: 14px; background: rgba(242,242,239,.07); box-shadow: inset 0 0 0 1px rgba(242,242,239,.14); color: var(--on-band); font-weight: 500; }
+  .pill svg { width: 16px; height: 16px; }
+  .pill.bad svg { color: var(--short-on-band); }
+  svg.run { display: block; width: 100%; height: auto; margin-top: 16px; overflow: visible; }
+  .run text { font: 11px var(--sans); fill: var(--on-band-2); }
+  .run text.w { font: 13px var(--serif); }
+  .run text.flag { font: 13px var(--serif); fill: var(--acc-band); }
+  .run text.flag.bad { fill: var(--short-on-band); }
+  .howl { display: inline-block; margin: 4px 20px 0; font-size: 13px; line-height: 20px; color: var(--on-band-2); text-decoration: underline; text-decoration-color: rgba(242,242,239,.3); text-underline-offset: 4px; cursor: pointer; }
+
+  /* layer 2: the pages */
+  .stack { padding: 0 16px 120px; margin-top: -28px; position: relative; display: flex; flex-direction: column; gap: 12px; }
+  .afford { height: 56px; border-radius: 14px; background: var(--top); box-shadow: var(--lift); display: flex; align-items: center; gap: 12px; padding: 0 16px; color: var(--ink-2); position: relative; }
+  .afford b { flex: 1; font-weight: 500; font-size: 15px; color: var(--ink); }
+  .afford .tk { display: flex; align-items: baseline; gap: 8px; font: 15px/20px var(--serif); color: var(--ink-2); }
+  .afford .tk i { display: block; width: 64px; height: 1px; background: var(--rule-2); }
+  .card { background: var(--card); border-radius: 16px; padding: 20px; position: relative; box-shadow: var(--edge); }
+  .lbl { display: flex; justify-content: space-between; align-items: center; min-height: 20px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .lbl > svg { width: 16px; height: 16px; }
+  .link { font-size: 13px; line-height: 16px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 2px; }
+  .link svg { width: 16px; height: 16px; }
+  .big { font-size: 28px; line-height: 32px; margin-top: 8px; }
+  .tk2 { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 4px; }
+
+  /* section headings, written at the top of a ledger page */
+  .sech { padding: 20px 4px 0; }
+  .sech .t { display: flex; justify-content: space-between; align-items: baseline; }
+  .sech h2 { font-size: 22px; line-height: 28px; }
+  .meta { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .prog { position: relative; height: 2px; border-radius: 1px; background: var(--rule-2); margin: 16px 6px 4px 0; }
+  .prog i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: var(--ink); display: block; }
+  .prog i::after { content: ""; position: absolute; right: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .prog u { position: absolute; right: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--page); }
+
+  svg.chart { display: block; width: 100%; height: auto; overflow: visible; margin-top: 16px; }
+  .chart text { font: 11px var(--sans); fill: var(--ink-3); }
+  .chart text.lb { fill: var(--ink-2); }
+  .chart text.v { font: 12px var(--serif); fill: var(--ink-2); }
+
+  /* ledgers: faint printed ruling under rows that add up; the sum closed in pen under the figure column */
+  .fig { font-size: 15px; line-height: 20px; color: var(--ink); text-align: right; white-space: nowrap; }
+  .lr { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; min-height: 40px; padding: 8px 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .lr.end, .lr.tot, .lr.after { box-shadow: none; }
+  .lr.tot { color: var(--ink); font-weight: 500; padding-top: 4px; align-items: baseline; }
+  .lr.after { min-height: 32px; padding: 4px 0; }
+  .closed { position: relative; border-top: 1px solid var(--pen); padding: 8px 0 0 16px; margin-bottom: 4px; }
+  .closed::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; border-top: 1px solid var(--pen); border-bottom: 1px solid var(--pen); }
+  .sum { margin-top: 8px; }
+  .sum .gap { height: 12px; }
+
+  .look { height: 48px; padding: 0 12px; border-radius: 12px; background: var(--card); display: flex; align-items: center; gap: 12px; font-size: 14px; position: relative; box-shadow: var(--edge); }
+  .look .n { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--ink); color: var(--card); font: 400 14px/24px var(--serif); text-align: center; }
+  .look .sp { flex: 1; }
+  .look svg { width: 16px; height: 16px; color: var(--ink-3); }
+
+  .split { display: flex; gap: 2px; height: 12px; margin-top: 16px; }
+  .split i { display: block; height: 100%; }
+  .split i:first-child { border-radius: 6px 0 0 6px; }
+  .split i:last-child { border-radius: 0 6px 6px 0; }
+  .accts { margin-top: 8px; }
+  .ac { display: grid; grid-template-columns: 12px 1fr auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 8px 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: 14px; line-height: 20px; }
+  .ac small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .ac.end { box-shadow: none; }
+  .foot { display: flex; justify-content: flex-end; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+
+  .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--raised); }
+  .seg span { height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer; }
+  .seg span.on { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px var(--rule), 0 1px 2px rgba(0,0,0,.06); }
+  .key { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .key span { display: inline-flex; align-items: center; gap: 8px; }
+  .key .dash { width: 16px; border-top: 1.5px dashed var(--ref); }
+  .key .bx { width: 8px; height: 12px; border-radius: 2px 2px 0 0; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px; justify-content: space-between; margin-top: 16px; }
+  .cal .wd { font-size: 11px; line-height: 16px; color: var(--ink-3); text-align: center; }
+  .cal .d { height: 36px; border-radius: 6px; font: 11px/14px var(--serif); padding: 4px; color: var(--ht-lo); position: relative; }
+  .cal .d.out { color: var(--ink-3); opacity: .45; }
+  .cal .d.fut { box-shadow: inset 0 0 0 1px var(--rule-2); color: var(--ink-3); }
+  .cal .d.today { box-shadow: inset 0 0 0 2px var(--ink); }
+  .cal .d.pay::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; border: 1.5px solid var(--ink); box-sizing: border-box; }
+  .cal .h1 { background: var(--h1); } .cal .h2 { background: var(--h2); } .cal .h3 { background: var(--h3); }
+  .cal .h4 { background: var(--h4); color: var(--ht-hi); } .cal .h5 { background: var(--h5); color: var(--ht-hi); }
+  .ramp { display: flex; align-items: center; gap: 4px; }
+  .key .ring { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink); }
+  .ramp i { width: 14px; height: 10px; border-radius: 2px; display: block; }
+
+  .donut { display: block; width: 168px; height: 168px; margin: 20px auto 8px; }
+  .lg { margin-top: 12px; }
+  .lg-h, .lg-r { display: grid; grid-template-columns: 12px 1fr 52px 72px; column-gap: 8px; align-items: center; }
+  .lg-h { height: 28px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .lg-h span:nth-child(n+3), .lg-r span:nth-child(n+3) { text-align: right; }
+  .lg-r { min-height: 44px; padding: 8px 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: 14px; line-height: 20px; }
+  .lg-r:nth-last-child(2) { box-shadow: none; }
+  .lg-r .chg { font: 13px/20px var(--serif); color: var(--ink-3); }
+  .lg-r small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+
+  .rk { margin-top: 16px; display: grid; gap: 16px; }
+  .rk-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; line-height: 20px; }
+  .rk-t b { font-weight: 500; }
+  .rk-t small { font-size: 12px; color: var(--ink-3); margin-left: 8px; }
+  .rk-t .fig.left { color: var(--ink-2); }
+  .rk-b { height: 6px; margin-top: 8px; border-radius: 0 3px 3px 0; }
+  .bd-track { position: relative; height: 8px; margin-top: 8px; border-radius: 4px; background: var(--raised); }
+  .bd-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; display: block; }
+  .bd-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+
+  .rows .r { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; min-height: 56px; font-size: 14px; line-height: 20px; }
+  .rows small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .tagbtn { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--rule-2); font-size: 13px; display: inline-flex; align-items: center; margin-right: 8px; color: var(--ink); vertical-align: middle; }
+
+  .fab { position: absolute; right: 16px; bottom: 100px; height: 48px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--acc); color: var(--on-acc); display: flex; align-items: center; gap: 8px; font: 500 15px/20px var(--sans); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), var(--fab-sh); z-index: 4; }
+  .tabs { height: 64px; box-shadow: inset 0 1px 0 var(--rule); display: grid; grid-template-columns: repeat(4, 1fr); flex: none; background: var(--card); position: relative; z-index: 4; }
+  .tabs div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .tabs div span { width: 56px; height: 28px; border-radius: 14px; display: grid; place-items: center; }
+  .tabs .on { color: var(--acc-ink); font-weight: 500; }
+  .tabs .on span { background: var(--raised); }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; background: var(--card); }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .4; }
+
+  /* amounts hidden */
+  [data-state="hidden"] .a { filter: blur(6px); }
+  [data-state="hidden"] .bigfig .a, [data-state="hidden"] .big.a { filter: blur(11px); }
+
+  /* ---------- notes ---------- */
+  .notes { overflow-y: auto; padding: 24px 40px 40px 16px; font-size: 13px; line-height: 20px; color: #4a4a47; }
+  .notes h1 { font: 400 30px/36px var(--serif); color: #1c1c1b; }
+  .notes .idea { font: 400 16px/24px var(--serif); color: #1c1c1b; margin-top: 8px; max-width: 64ch; }
+  .notes .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; max-width: 1060px; }
+  .notes h3 { font: 500 13px/20px var(--sans); color: #1c1c1b; margin: 20px 0 8px; }
+  .notes .plain { background: #fff; border-radius: 12px; padding: 12px 16px; }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: #1c1c1b; font-weight: 500; }
+  .notes table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 16px; }
+  .notes td, .notes th { padding: 4px 0; text-align: left; vertical-align: middle; font-weight: 400; }
+  .notes th { color: #676763; padding-bottom: 6px; }
+  .notes td.hx { white-space: nowrap; color: #1c1c1b; }
+  .notes .chip { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -3px; margin-right: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .notes .scale { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; }
+  .notes .spec-fig { font: 400 34px/40px var(--serif); color: #1c1c1b; }
+  .notes .bn-serif { font: 400 22px/36px 'Tiro Bangla', serif; color: #1c1c1b; }
+  .notes .bn-sans { font: 400 15px/24px var(--sans); color: #1c1c1b; }
+  .notes .ok { color: #006a4e; font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: #676763; }
+
+  /* ?shot=1: only the phone, at 0,0 and scale 1 */
+  html.shot body { background: #000; }
+  html.shot .page { display: block; }
+  html.shot .stage { display: block; padding: 0; }
+  html.shot .stage > .states, html.shot .notes { display: none; }
+  html.shot .fit { margin: 0; }
+  html.shot .phone { border-radius: 0; box-shadow: none; }
+  html.shot *, html.shot *::after { transition: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="s-sig" viewBox="0 0 12 12"><path d="M1 11h10V1z"/></symbol>
+  <symbol id="s-wifi" viewBox="0 0 12 12"><path d="M6 11 .5 4.2a8.6 8.6 0 0 1 11 0z"/></symbol>
+  <symbol id="s-bat" viewBox="0 0 12 12"><path d="M4.5 0h3v1h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h1z"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen state">
+      <button data-s="track" aria-pressed="true">On track</button>
+      <button data-s="short">Running short</button>
+      <button data-s="hidden">Amounts hidden</button>
+    </div>
+    <div class="states" role="group" aria-label="Theme">
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-state="track" data-theme="light" id="phone">
+      <div class="status cover"><span>1:42</span><span class="sys"><svg><use href="#s-sig"/></svg><svg><use href="#s-wifi"/></svg><svg><use href="#s-bat"/></svg></span></div>
+      <div class="compact cover">
+        <span class="c-cyc"><span class="cyc">25 Nov – 23 Dec</span><svg class="i"><use href="#i-down"/></svg></span>
+        <span class="c-fig"><b class="fig a">Tk 1,512</b>a day</span>
+        <span class="ib"><svg class="i"><use href="#i-set"/></svg></span>
+      </div>
+
+      <div class="scroll" id="scroll">
+        <!-- layer 1: the cover -->
+        <div class="band cover">
+          <div class="appbar">
+            <div class="cyc-btn"><span class="cyc">25 Nov – 23 Dec</span><svg class="i"><use href="#i-down"/></svg></div>
+            <div class="sp"></div>
+            <div class="ib" title="Hide amounts"><svg class="i"><use class="eye" href="#i-eye"/></svg></div>
+            <div class="ib" title="Settings"><svg class="i"><use href="#i-set"/></svg></div>
+          </div>
+          <div class="hero">
+            <p class="kb">Safe to spend today</p>
+            <p class="bigfig"><b class="a"><span class="cur">Tk</span> 1,512</b><span>a day</span></p>
+            <div class="stat" data-in="track hidden"><span class="pill"><svg class="i"><use href="#i-check"/></svg>On track</span>4 days to payday, Thu 24 Dec</div>
+            <div class="stat" data-in="short"><span class="pill bad"><svg class="i"><use href="#i-alert"/></svg>Short</span>At your pace, gone by Wed night</div>
+          </div>
+          <div class="runwrap">
+            <svg class="run" id="run" aria-label="Money from today to payday"></svg>
+            <span class="howl" id="how">How it's worked out</span>
+          </div>
+        </div>
+
+        <div class="stack">
+          <!-- layer 3: on top of the cover -->
+          <div class="afford">
+            <svg class="i"><use href="#i-calc"/></svg><b>Can I afford it?</b><span class="tk">Tk<i></i></span>
+          </div>
+          <div class="card" id="sum" hidden>
+            <div class="lbl">How it's worked out</div>
+            <div class="sum">
+              <div class="lr"><span>Your accounts</span><b class="fig a">Tk 8,840</b></div>
+              <div class="lr"><span>Cash wallet</span><b class="fig a">Tk 760</b></div>
+              <div class="lr end"><span>Link3 and phone EMI, due before payday</span><b class="fig a">−Tk 3,550</b></div>
+              <div class="lr tot"><span>Free to spend</span><b class="fig closed a">Tk 6,050</b></div>
+              <div class="gap"></div>
+              <div class="lr after"><span>Over 4 days</span><b class="fig a">Tk 1,512 a day</b></div>
+              <div class="lr after"><span>Your pace this cycle, bills left out</span><b class="fig a">Tk 1,285 a day</b></div>
+            </div>
+          </div>
+
+          <!-- needs a look -->
+          <div class="look">
+            <span class="n">3</span><span>2 SMS and 1 bill need a look</span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg>
+          </div>
+
+          <!-- money now -->
+          <div class="card">
+            <div class="lbl">Money now<svg class="i"><use href="#i-right"/></svg></div>
+            <p class="big a">Tk 9,600</p>
+            <p class="tk2">Nagad's balance is 9 days old</p>
+            <div class="split" aria-label="bKash 3,240, DBBL 4,450, Nagad 1,150, Cash 760">
+              <i style="flex:3240;background:var(--a1)"></i><i style="flex:4450;background:var(--a2)"></i><i style="flex:1150;background:var(--a3)"></i><i style="flex:760;background:var(--a4)"></i>
+            </div>
+            <div class="accts">
+              <div class="ac"><span class="sw" style="background:var(--a1)"></span><span>bKash<small>today</small></span><b class="fig a">Tk 3,240</b></div>
+              <div class="ac"><span class="sw" style="background:var(--a2)"></span><span>DBBL savings<small>19 Dec</small></span><b class="fig a">Tk 4,450</b></div>
+              <div class="ac"><span class="sw" style="background:var(--a3)"></span><span>Nagad<small>11 Dec</small></span><b class="fig a">Tk 1,150</b></div>
+              <div class="ac end"><span class="sw" style="background:var(--a4)"></span><span>Cash wallet<small>counted today</small></span><b class="fig a">Tk 760</b></div>
+              <div class="foot"><b class="fig closed a">Tk 9,600</b></div>
+            </div>
+          </div>
+
+          <div class="sech">
+            <div class="t"><h2>This cycle</h2><span class="meta">Day 26 of 29</span></div>
+            <div class="prog"><i style="width:89.7%"></i><u></u></div>
+          </div>
+
+          <!-- pace -->
+          <div class="card">
+            <div class="lbl">Pace<svg class="i"><use href="#i-right"/></svg></div>
+            <p class="big a">Tk 2,220 more</p>
+            <p class="tk2">than by this day in Nov</p>
+            <svg class="chart" id="pace" viewBox="0 0 296 132" aria-label="Spending added up day by day, this cycle and November"></svg>
+          </div>
+
+          <!-- each day -->
+          <div class="card" id="eachday">
+            <div class="lbl">Each day<span class="seg"><span data-v="bars" class="on">Bars</span><span data-v="cal">Calendar</span></span></div>
+            <p class="big">7 of 26 days</p>
+            <p class="tk2">went over your pace. Bills left out</p>
+            <div class="v-bars">
+              <svg class="chart" id="days" viewBox="0 0 296 128" aria-label="Spending each day this cycle, bills left out"></svg>
+              <div class="key"><span><i class="bx" style="background:var(--bar-hi)"></i>Over your pace</span><span><i class="bx" style="background:var(--bar)"></i>Under</span><span><i class="dash"></i>Pace Tk 1,285 a day</span></div>
+            </div>
+            <div class="v-cal" hidden>
+              <div class="cal" id="cal"></div>
+              <div class="key" style="justify-content:space-between"><span class="ramp">Less <i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><i style="background:var(--h5)"></i> More</span><span><i class="ring"></i>Payday</span></div>
+            </div>
+          </div>
+
+          <!-- where it went -->
+          <div class="card">
+            <div class="lbl">Where it went<span class="link">All categories<svg class="i"><use href="#i-right"/></svg></span></div>
+            <p class="big a">Tk 38,640</p>
+            <p class="tk2">spent so far, most of it on Food</p>
+            <svg class="donut" id="donut" viewBox="0 0 168 168" aria-label="Spending by category"></svg>
+            <div class="lg" id="ledger"></div>
+          </div>
+
+          <!-- who got the most -->
+          <div class="card">
+            <div class="lbl">Who got the most<span class="link">All<svg class="i"><use href="#i-right"/></svg></span></div>
+            <p class="big">5 receivers</p>
+            <p class="tk2">got half of what you spent</p>
+            <div class="rk" id="recv"></div>
+          </div>
+
+          <!-- budgets -->
+          <div class="card">
+            <div class="lbl">Budgets<span class="link">Plan<svg class="i"><use href="#i-right"/></svg></span></div>
+            <p class="big a">Tk 3,360 left</p>
+            <p class="tk2">in 3 budgets, with 4 days to go</p>
+            <div class="rk" id="budgets"></div>
+            <div class="key"><span><i style="width:2px;height:12px;background:var(--ink);display:block;border-radius:1px"></i>Today, if you'd spent evenly</span></div>
+          </div>
+
+          <div class="sech"><div class="t"><h2>Over time</h2><span class="link">Year 2026<svg class="i"><use href="#i-right"/></svg></span></div></div>
+
+          <!-- in vs out -->
+          <div class="card">
+            <div class="lbl">Came in and spent<svg class="i"><use href="#i-right"/></svg></div>
+            <p class="big">6 of 6 cycles</p>
+            <p class="tk2">spent less than came in. Oct was closest</p>
+            <svg class="chart" id="inout" viewBox="0 0 296 140" aria-label="Money in and money spent, last 6 cycles"></svg>
+            <div class="key"><span><i class="sw" style="background:var(--in);width:10px;height:10px"></i>Came in</span><span><i class="sw" style="background:var(--out);width:10px;height:10px"></i>Spent</span><span>Dec is so far</span></div>
+          </div>
+
+          <div class="sech"><div class="t"><h2>Latest</h2><span class="link">All entries<svg class="i"><use href="#i-right"/></svg></span></div></div>
+
+          <!-- latest -->
+          <div class="card" style="padding-top:4px;padding-bottom:4px">
+            <div class="rows">
+              <div class="r"><div>Shwapno<small>Today 1:30 pm, bKash, Groceries</small></div><span class="fig a">−Tk 640</span></div>
+              <div class="r"><div>Pathao<small>Today 9:10 am, bKash, Transport</small></div><span class="fig a">−Tk 185</span></div>
+              <div class="r"><div>01711•••482<small>Yesterday, bKash, not tagged</small></div><span><span class="tagbtn">Tag</span><span class="fig a">−Tk 500</span></span></div>
+              <div class="r"><div>Rickshaw<small>Yesterday, Cash, Transport</small></div><span class="fig a">−Tk 60</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fab"><svg class="i"><use href="#i-plus"/></svg>Cash</div>
+      <div class="tabs">
+        <div class="on"><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <h1>Style A: Khata</h1>
+    <p class="idea">Home reads like a hishab khata kept with care: figures written in a book serif, each sum closed with a double rule, and the payday line drawn in pen on the book's dark cover.</p>
+
+    <div class="cols">
+      <div>
+        <h3>The one bold element</h3>
+        <div class="plain">
+          <p><b>The payday line, drawn in pen on the cover.</b> A 2px off-white stroke on the cloth-bound band, drawn once from today to payday. Each bill is a small ring with its name written beside it, and the payday ring plus what's left there are the one figure in green ink. Running short, the line crosses zero and the end turns red.</p>
+          <p><b>Kept quiet around it:</b> the cards are flat white pages with no shadow; only the "Can I afford it?" field and + Cash float. Green appears three times on the screen: + Cash, the Home tab, the payday answer.</p>
+        </div>
+
+        <h3>Rules mean sums</h3>
+        <div class="plain">
+          <p>Faint printed ruling sits only under rows that add up. A sum is closed the way a bookkeeper does it: one pen rule above the total and a double rule under it, drawn under the figure column only. That happens in exactly three places: How it's worked out, Money now and the Where it went ledger. Latest, receivers and budgets have no rules, because their rows don't add up to a shown sum.</p>
+          <p><b>Printed vs written:</b> the sans is what the book prints (labels, chart scales, buttons, tabs); the serif is what the owner writes (amounts, headings, the notes on the payday line).</p>
+        </div>
+
+        <h3>Calls to check</h3>
+        <div class="plain">
+          <p><b>Literata for figures, not Tiro Bangla.</b> Tiro Bangla's Latin has no tabular figures, so ledger columns wouldn't line up. Tiro Bangla stays as the Bangla partner. Its Bangla digits are proportional too, worth a look before Bangla screens.</p>
+          <p><b>Money now is a 4-row ledger</b> (was a 2 by 2 grid) so its sum can be closed. The foot totals repeat the card's big figure, as a khata does.</p>
+          <p><b>The compact bar wears the cover,</b> so the top of the screen stays the book's cover when scrolled. The area fill under the payday line is gone: a pen line, not a chart fill.</p>
+        </div>
+      </div>
+
+      <div>
+        <h3>Palette</h3>
+        <div class="plain">
+          <table>
+            <tr><th>Role</th><th>Light</th><th>Dark</th></tr>
+            <tr><td>Page behind the cards</td><td class="hx"><i class="chip" style="background:#ebebe9"></i>#ebebe9</td><td class="hx"><i class="chip" style="background:#111112"></i>#111112</td></tr>
+            <tr><td>Cards</td><td class="hx"><i class="chip" style="background:#ffffff"></i>#ffffff</td><td class="hx"><i class="chip" style="background:#1c1c1e"></i>#1c1c1e</td></tr>
+            <tr><td>Field on top, tracks</td><td class="hx"><i class="chip" style="background:#f2f2f0"></i>#f2f2f0</td><td class="hx"><i class="chip" style="background:#262628"></i>#262628</td></tr>
+            <tr><td>Ink, ink 2, ink 3</td><td class="hx"><i class="chip" style="background:#1c1c1b"></i><i class="chip" style="background:#52524f"></i><i class="chip" style="background:#676763"></i></td><td class="hx"><i class="chip" style="background:#ececea"></i><i class="chip" style="background:#a3a3a0"></i><i class="chip" style="background:#8e8e8a"></i></td></tr>
+            <tr><td></td><td class="hx">#1c1c1b #52524f #676763</td><td class="hx">#ececea #a3a3a0 #8e8e8a</td></tr>
+            <tr><td>Cover (the band), bookcloth</td><td class="hx"><i class="chip" style="background:#1e1e1f"></i>#1e1e1f</td><td class="hx"><i class="chip" style="background:#171718"></i>#171718</td></tr>
+            <tr><td>Pen on the cover</td><td class="hx"><i class="chip" style="background:#f2f2ef"></i>#f2f2ef</td><td class="hx"><i class="chip" style="background:#f2f2ef"></i>#f2f2ef</td></tr>
+            <tr><td>Green ink: + Cash fill</td><td class="hx"><i class="chip" style="background:#006a4e"></i>#006a4e</td><td class="hx"><i class="chip" style="background:#127f5d"></i>#127f5d</td></tr>
+            <tr><td>Green ink: text, tab</td><td class="hx"><i class="chip" style="background:#006a4e"></i>#006a4e</td><td class="hx"><i class="chip" style="background:#4cb88d"></i>#4cb88d</td></tr>
+            <tr><td>Green ink on the cover</td><td class="hx"><i class="chip" style="background:#4cb88d"></i>#4cb88d</td><td class="hx"><i class="chip" style="background:#4cb88d"></i>#4cb88d</td></tr>
+            <tr><td>Short, on the cover only</td><td class="hx"><i class="chip" style="background:#fca5a5"></i>#fca5a5</td><td class="hx"><i class="chip" style="background:#fca5a5"></i>#fca5a5</td></tr>
+          </table>
+          <p style="margin-top:8px">Category colours unchanged; re-validated on the dark card #1c1c1e (all checks pass for the 6 hues).</p>
+        </div>
+
+        <h3>Type</h3>
+        <div class="plain">
+          <p><b>Literata</b> (TypeTogether, the Google Play Books face), 400, lining tabular figures: amounts, headings, notes on the line. Bangla partner: <b>Tiro Bangla</b>.</p>
+          <p><b>Noto Sans Bengali</b>, 400 and 500, Latin and Bangla in one family, tabular digits by default: everything printed.</p>
+          <p class="spec-fig" style="margin-top:8px">Tk 1,512 <span style="font-size:15px;line-height:20px">9,820 7,350 6,000</span></p>
+          <div class="scale" style="margin-top:4px">
+            <span>Hero figure</span><span>52/56 serif</span>
+            <span>Card figure</span><span>28/32 serif</span>
+            <span>Section heading</span><span>22/28 serif</span>
+            <span>Ledger figure</span><span>15/20 serif</span>
+            <span>Body, label, meta</span><span>14/20, 13/16, 12/16 sans</span>
+            <span>Chart scale</span><span>11 sans</span>
+          </div>
+          <p class="bn-serif" style="margin-top:8px">আজ খরচ করা নিরাপদ ৳১,৫১২</p>
+          <p class="bn-serif">টাকা কোথায়?</p>
+          <p class="bn-sans">আজ খরচ করা নিরাপদ ৳১,৫১২ (Noto Sans Bengali)</p>
+        </div>
+
+        <h3>Accent contrast</h3>
+        <div class="plain">
+          <table>
+            <tr><td>White on #006a4e, #006a4e on white</td><td class="hx ok">6.62:1</td></tr>
+            <tr><td>Dark: white on #127f5d</td><td class="hx ok">4.98:1</td></tr>
+            <tr><td>Dark: #4cb88d on card #1c1c1e</td><td class="hx ok">6.93:1</td></tr>
+            <tr><td>#4cb88d on the cover #1e1e1f, #171718</td><td class="hx ok">6.78:1, 7.29:1</td></tr>
+            <tr><td>Pen #f2f2ef on the cover</td><td class="hx ok">14.85:1</td></tr>
+            <tr><td>Ink 3 on page, light and dark</td><td class="hx ok">4.76:1, 5.74:1</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </aside>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmt = n => n.toLocaleString('en-IN');
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+  const $ = id => document.getElementById(id);
+  const col = (s, x, y, w, base, f, r = 2) => s.append(el('path', { d: `M${x},${base} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${base} Z`, fill: f }));
+  const q = new URLSearchParams(location.search);
+  const shot = q.get('shot') === '1';
+  const quiet = shot || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Everyday spending per day, 25 Nov to 20 Dec (bills left out); adds up to 33,410
+  const D = [1540,1020,1680,1240,860,740,920,1060,1310,1500,1420,680,810,950,1130,1240,6380,1220,720,640,880,990,1650,1215,790,825];
+  const BILLS = { 6: 1980, 8: 1080, 10: 2000, 12: 170 }, PACE = 1285;
+  const NOV = [1160,2140,3470,4580,5380,6090,8910,9800,11990,13230,16430,17140,18070,18960,19940,21010,28170,29190,29900,30520,31360,32250,33580,34740,35540,36420,37540,38520,39410,40350,41380];
+  let run = 0; const DEC = D.map((v, i) => run += v + (BILLS[i] || 0));
+
+  // The payday line, a pen stroke on the cover: 9,600 now, 1,285 a day (1,800 when short), Link3 on Tue, EMI on Wed
+  let drawn = false;
+  function runBand(st) {
+    const s = $('run'); s.innerHTML = ''; s.setAttribute('viewBox', '0 0 360 160');
+    [100, 180, 260].forEach(x => s.append(el('line', { x1: x, x2: x, y1: 8, y2: 124, stroke: 'var(--band-rule)' })));
+    s.append(el('line', { x1: 0, x2: 360, y1: 124, y2: 124, stroke: 'var(--on-band)', 'stroke-opacity': .3 }));
+    s.append(el('text', { x: 20, y: 118 }, 'Tk 0'));
+    s.append(el('line', { x1: 340, x2: 340, y1: 22, y2: 128, stroke: 'var(--on-band-2)', 'stroke-dasharray': '1 4', 'stroke-linecap': 'round' }));
+    [['Today', 20, 'start'], ['Mon', 100], ['Tue', 180], ['Wed', 260], ['Payday', 340, 'end']].forEach(([t, x, a]) => s.append(el('text', { x, y: 150, 'text-anchor': a || 'middle' }, t)));
+    const short = st === 'short';
+    const P = short ? [[20,16],[100,36.25],[180,56.5],[180,68.3],[260,88.55],[260,116.7],[288.9,124]] : [[20,16],[100,30.45],[180,44.9],[180,56.7],[260,71.2],[260,99.3],[340,113.75]];
+    const pen = el('path', { d: 'M' + P.map(p => p.join(',')).join(' L'), fill: 'none', stroke: 'var(--on-band)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    s.append(pen);
+    const at = [0]; P.slice(1).forEach((p, i) => at.push(at[i] + Math.hypot(p[0] - P[i][0], p[1] - P[i][1])));
+    const late = [];
+    const stop = (i, t, tx, ty) => { const g = el('g'); g.append(el('circle', { cx: P[i][0], cy: P[i][1], r: 3.5, fill: 'var(--band)', stroke: 'var(--on-band)', 'stroke-width': 1.5 })); g.append(el('text', { class: 'w a', x: tx, y: ty }, t)); s.append(g); late.push([g, i]); };
+    stop(2, 'Link3 1,050', 188, short ? 52 : 40);
+    stop(4, 'EMI 2,500', 268, short ? 84 : 67);
+    const end = el('g');
+    if (short) {
+      end.append(el('path', { d: 'M288.9,124 L340,136.9', fill: 'none', stroke: 'var(--short-on-band)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+      end.append(el('circle', { cx: 288.9, cy: 124, r: 4, fill: 'var(--short-on-band)', stroke: 'var(--band)', 'stroke-width': 2 }));
+      end.append(el('text', { class: 'flag bad a', x: 334, y: 14, 'text-anchor': 'end' }, 'About Tk 1,150 short on payday'));
+    } else {
+      end.append(el('circle', { cx: 340, cy: 113.75, r: 4.5, fill: 'var(--band)', stroke: 'var(--acc-band)', 'stroke-width': 2 }));
+      end.append(el('text', { class: 'flag a', x: 334, y: 14, 'text-anchor': 'end' }, 'About Tk 900 left on payday'));
+    }
+    s.append(end); late.push([end, P.length - 1]);
+    s.append(el('circle', { cx: 20, cy: 16, r: 4, fill: 'var(--on-band)', stroke: 'var(--band)', 'stroke-width': 2 }));
+    // the one orchestrated moment: the pen draws once on load, each stop appears as the pen reaches it
+    if (drawn || quiet) return;
+    drawn = true;
+    const T = 1400, L = at[at.length - 1];
+    pen.style.strokeDasharray = L;
+    pen.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: T, easing: 'linear', fill: 'both' });
+    late.forEach(([g, i]) => g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: at[i] / L * T, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }));
+  }
+
+  // Pace: one axis, 0 to 45K, day 1 to 31
+  (() => {
+    const s = $('pace'), x0 = 30, x1 = 290, y0 = 104, yt = 8, ym = 45000, X = d => x0 + (d - 1) / 30 * (x1 - x0), Y = v => y0 - v / ym * (y0 - yt);
+    [20000, 40000].forEach(v => { s.append(el('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); s.append(el('text', { x: 0, y: Y(v) + 4 }, v / 1000 + 'K')); });
+    s.append(el('line', { x1: x0, x2: x1, y1: y0, y2: y0, stroke: 'var(--axis)' })); s.append(el('text', { x: 0, y: y0 + 4 }, '0'));
+    [[1, 'Day 1', 'start'], [10, '10', 'middle'], [20, '20', 'middle'], [31, '31', 'end']].forEach(([d, t, a]) => s.append(el('text', { x: X(d), y: 124, 'text-anchor': a }, t)));
+    const p = arr => arr.map((v, i) => (i ? 'L' : 'M') + X(i + 1).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
+    s.append(el('path', { d: p(NOV), fill: 'none', stroke: 'var(--nov)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    s.append(el('circle', { cx: X(31), cy: Y(NOV[30]), r: 4, fill: 'var(--nov)', stroke: 'var(--card)', 'stroke-width': 2 }));
+    s.append(el('text', { class: 'lb', x: X(31), y: Y(NOV[30]) + 18, 'text-anchor': 'end' }, 'Nov'));
+    s.append(el('path', { d: p(DEC), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    s.append(el('circle', { cx: X(26), cy: Y(DEC[25]), r: 4, fill: 'var(--ink)', stroke: 'var(--card)', 'stroke-width': 2 }));
+    s.append(el('text', { class: 'lb', x: X(26) - 8, y: Y(DEC[25]) - 6, 'text-anchor': 'end' }, 'Dec'));
+  })();
+
+  // Each day: bars against the pace, cut at 3,000
+  (() => {
+    const s = $('days'), x0 = 30, x1 = 296, top = 20, base = 100, ym = 3000, sw = (x1 - x0) / 29, bw = 6, Y = v => base - Math.min(v, ym) / ym * (base - top);
+    [1000, 2000, 3000].forEach(v => { s.append(el('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); s.append(el('text', { x: 0, y: Y(v) + 4 }, v / 1000 + 'K')); });
+    s.append(el('text', { x: 0, y: base + 4 }, '0'));
+    D.forEach((v, i) => {
+      const x = x0 + i * sw + (sw - bw) / 2;
+      col(s, x, Y(v), bw, base, v > PACE ? 'var(--bar-hi)' : 'var(--bar)');
+      if (v > ym) { s.append(el('path', { d: `M${x - 1},${top + 12} L${x + bw + 1},${top + 8}`, stroke: 'var(--card)', 'stroke-width': 2 })); s.append(el('text', { class: 'v a', x: x + bw / 2, y: top - 6, 'text-anchor': 'middle' }, fmt(v))); }
+    });
+    s.append(el('line', { x1: x0, x2: x1, y1: base, y2: base, stroke: 'var(--axis)' }));
+    s.append(el('line', { x1: x0, x2: x1, y1: Y(PACE), y2: Y(PACE), stroke: 'var(--ref)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    const lx = i => x0 + (i + 0.5) * sw;
+    [[0, '25 Nov', 'start', x0], [6, '1 Dec'], [13, '8'], [20, '15'], [25, 'Today']].forEach(([i, t, a, fx]) => s.append(el('text', { x: fx ?? lx(i), y: 120, 'text-anchor': a || 'middle' }, t)));
+  })();
+
+  // Each day: calendar, Sunday first
+  (() => {
+    const c = $('cal');
+    'SMTWTFS'.split('').forEach(d => { const w = document.createElement('span'); w.className = 'wd'; w.textContent = d; c.append(w); });
+    const bin = v => v < 700 ? 'h1' : v < 1000 ? 'h2' : v < 1300 ? 'h3' : v < 1600 ? 'h4' : 'h5';
+    const start = new Date(2026, 10, 22); // Sun 22 Nov
+    for (let k = 0; k < 35; k++) {
+      const dt = new Date(start); dt.setDate(start.getDate() + k);
+      const i = Math.round((dt - new Date(2026, 10, 25)) / 864e5);
+      const cell = document.createElement('span'); cell.className = 'd'; cell.textContent = dt.getDate();
+      if (i < 0 || i > 29) cell.classList.add('out');
+      else if (i < 26) { cell.classList.add(bin(D[i])); if (i === 25) cell.classList.add('today'); cell.title = fmt(D[i]); }
+      else if (i < 29) cell.classList.add('fut');
+      else cell.classList.add('pay');
+      c.append(cell);
+    }
+  })();
+
+  // Where it went: donut + ledger, the ledger closed with its sum
+  (() => {
+    const cats = [
+      ['Food', 9820, 'food', '+900'], ['Groceries', 7350, 'groc', '−420'], ['Family', 6000, 'fam', '0', 'Sent to Ammu'],
+      ['Bills', 5230, 'bills', '0'], ['Transport', 3940, 'trans', '+610'], ['Shopping', 2850, 'shop', '+1,200'], ['4 more', 3450, 'other', '', 'Health, Phone, Gifts, Other']
+    ];
+    const total = cats.reduce((a, c) => a + c[1], 0), s = $('donut'), r = 66, C = 2 * Math.PI * r;
+    let off = 0;
+    cats.forEach(([n, v, k]) => { const len = v / total * C; s.append(el('circle', { cx: 84, cy: 84, r, fill: 'none', stroke: `var(--c-${k})`, 'stroke-width': 20, 'stroke-dasharray': `${len - 2} ${C}`, 'stroke-dashoffset': -off, transform: 'rotate(-90 84 84)' })); off += len; });
+    s.append(el('text', { x: 84, y: 84, 'text-anchor': 'middle', style: 'font:400 26px var(--serif);fill:var(--ink)' }, '25%'));
+    s.append(el('text', { x: 84, y: 102, 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--ink-3)' }, 'on Food'));
+    $('ledger').innerHTML = '<div class="lg-h"><span></span><span>Category</span><span>vs Nov</span><span>Tk</span></div>' +
+      cats.map(([n, v, k, ch, sub]) => `<div class="lg-r"><span class="sw" style="background:var(--c-${k})"></span><span>${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="chg">${ch}</span><span class="fig a">${fmt(v)}</span></div>`).join('') +
+      `<div class="foot"><b class="fig closed a">${fmt(total)}</b></div>`;
+  })();
+
+  // Who got the most: bars in their category colour
+  (() => {
+    const R = [['Ammu', 'Family, Nagad', 6000, 'fam'], ['Shwapno', 'Groceries, 14 payments', 5180, 'groc'], ['Foodpanda', 'Food, 21 payments', 3960, 'food'], ['Pathao', 'Transport, 18 rides', 2140, 'trans'], ['DESCO', 'Bills, prepaid meter', 1980, 'bills']];
+    $('recv').innerHTML = R.map(([n, sub, v, k]) => `<div class="rk-r"><div class="rk-t"><span><b>${n}</b><small>${sub}</small></span><span class="fig a">Tk ${fmt(v)}</span></div><div class="rk-b" style="width:${v / 6000 * 100}%;background:var(--c-${k})"></div></div>`).join('');
+  })();
+
+  // Budgets: what's left, with a tick for even spending (day 26 of 29)
+  (() => {
+    const even = 26 / 29 * 100, B = [['Groceries', 7350, 8000, 'groc'], ['Transport', 3940, 4500, 'trans'], ['Shopping', 2850, 5000, 'shop']];
+    $('budgets').innerHTML = B.map(([n, used, of, k]) => `<div class="rk-r"><div class="rk-t"><span><b>${n}</b><small class="a">of Tk ${fmt(of)}</small></span><span class="fig left a">Tk ${fmt(of - used)} left</span></div><div class="bd-track"><i style="width:${used / of * 100}%;background:var(--c-${k})"></i><u style="left:${even}%"></u></div></div>`).join('');
+  })();
+
+  // In vs out: paired bars, one axis
+  (() => {
+    const s = $('inout'), x0 = 30, x1 = 296, top = 12, base = 108, ym = 50000, bw = 14, Y = v => base - v / ym * (base - top);
+    const C = [['Jul', 45000, 37500], ['Aug', 45000, 38900], ['Sep', 45000, 39800], ['Oct', 45000, 44950], ['Nov', 45000, 41380], ['Dec', 47000, 38640]], gw = (x1 - x0) / C.length;
+    [25000, 50000].forEach(v => { s.append(el('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); s.append(el('text', { x: 0, y: Y(v) + 4 }, v / 1000 + 'K')); });
+    s.append(el('text', { x: 0, y: base + 4 }, '0'));
+    C.forEach(([m, inn, out], i) => { const cx = x0 + gw * i + gw / 2; col(s, cx - bw - 1, Y(inn), bw, base, 'var(--in)', 3); col(s, cx + 1, Y(out), bw, base, 'var(--out)', 3); s.append(el('text', { x: cx, y: 126, 'text-anchor': 'middle', class: m === 'Dec' ? 'lb' : '' }, m)); });
+    s.append(el('line', { x1: x0, x2: x1, y1: base, y2: base, stroke: 'var(--axis)' }));
+  })();
+
+  // Page controls
+  const phone = $('phone'), scroll = $('scroll'), sum = $('sum');
+  const setState = s => {
+    if (!['track', 'short', 'hidden'].includes(s)) s = 'track';
+    phone.dataset.state = s;
+    document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    document.querySelectorAll('[data-in]').forEach(e => e.toggleAttribute('hidden', !e.dataset.in.split(' ').includes(s)));
+    document.querySelector('.eye').setAttribute('href', s === 'hidden' ? '#i-eyeoff' : '#i-eye');
+    runBand(s);
+  };
+  // System follows this computer's light or dark setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { if (!['light', 'dark', 'system'].includes(t)) t = 'light'; mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { setState(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  const each = $('eachday');
+  const setView = v => { each.querySelectorAll('.seg span').forEach(x => x.classList.toggle('on', x.dataset.v === v)); each.querySelector('.v-bars').hidden = v !== 'bars'; each.querySelector('.v-cal').hidden = v !== 'cal'; };
+  each.querySelectorAll('.seg span').forEach(x => x.onclick = () => setView(x.dataset.v));
+  $('how').onclick = () => sum.hidden = !sum.hidden;
+  const onScroll = () => phone.classList.toggle('scrolled', scroll.scrollTop > 220);
+  scroll.addEventListener('scroll', onScroll);
+
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = shot ? 1 : Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+
+  // ?theme=light|dark|system, #track #short #hidden, ?shot=1, ?scroll=N (also ?view=cal and ?how)
+  setTheme(q.get('theme') || 'light');
+  setState(location.hash.slice(1));
+  addEventListener('hashchange', () => setState(location.hash.slice(1)));
+  if (q.get('view')) setView(q.get('view'));
+  if (q.has('how')) sum.hidden = false;
+  const toScroll = () => { if (q.get('scroll')) { scroll.scrollTop = +q.get('scroll'); onScroll(); } };
+  toScroll(); document.fonts.ready.then(toScroll);
+</script>
+</body>
+</html>

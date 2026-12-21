@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>07 Plan in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* Plan only. The shared look is in instrument.css */
+  /* the kit's segmented switch, full width; on the page it takes the card's step so its track shows */
+  .views { margin: 0 12px 12px; flex: none; }
+  .phone:is([data-state="add"], [data-state="bill"], [data-state="dps"], [data-state="dishline"], [data-state="billfamily"], [data-state="budget"], [data-state="budgetnew"], [data-state="goalnew"], [data-state="goaledit"], [data-state="saved"], [data-state="goal"], [data-state="dailynew"], [data-state="dailyedit"], [data-state="dailyoff"], [data-state="dailystop"], [data-state="billpage"], [data-state="billshare"], [data-state="govhol"]) .navbar { background: var(--page); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tb .btn.sm { margin-right: 12px; }
+
+  .say b { font-weight: 500; color: var(--ink); }
+  .look small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .look.tall { min-height: 60px; }
+
+  /* Bills: the payday line run down the list, drawn like This cycle's day scale */
+  .tl { position: relative; padding: 4px 16px 4px 0; }
+  .tl svg.rail { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .ev { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; min-height: 56px; padding: 8px 0 8px 36px; }
+  .ev small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .ev .amt { font-weight: 500; text-align: right; white-space: nowrap; }
+  .ev .amt.in { color: var(--acc-text); }
+  .ev.mark { min-height: 44px; }
+  .ev.mark b { font-weight: 500; }
+  .ev.tot { display: block; min-height: 0; padding-top: 6px; padding-bottom: 6px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .ev.tot b { font-weight: 500; color: var(--ink); }
+  .ev.next .amt { font-weight: 400; color: var(--ink-2); }
+
+  /* Budgets */
+  .bud .big { margin-top: 4px; }
+  .bud .bd-track { margin-top: 16px; }
+
+  /* Goals */
+  .goal .prog, .gh .prog { margin-top: 16px; }
+
+  /* the form */
+  .form { display: grid; gap: 16px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+  .well > svg:last-child { margin-left: auto; }
+  .well.sel { white-space: nowrap; }
+  .well > svg { width: 18px; height: 18px; }
+  .seg.pair { display: flex; height: 48px; border-radius: 12px; }
+  .seg.pair > span { flex: 1; height: 44px; border-radius: 10px; font-size: 14px; }
+  .hint { font-size: 14px; line-height: 20px; color: var(--ink-2); padding: 0 4px; }
+  .say, .note, .hint, .opt small, .look small { text-wrap: pretty; }
+
+  /* Daily costs (21 Dec): four views share the switch */
+  .views > span { padding: 0 4px; white-space: nowrap; }
+  .phone[lang="bn"] .views > span { font-size: 13px; }
+  /* the days to payday, a week wide: a ring for each office day set aside, green only for today and payday */
+  svg.wk { display: block; width: 100%; height: auto; margin-top: 16px; overflow: visible; }
+  .wk text { font: 11px var(--sans); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .wk text.on { fill: var(--ink-2); }
+  /* the seven day chips in one row, a week */
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .days .fc { padding: 0; justify-content: center; }
+  .days .fc svg { display: none; }
+  .phone[lang="bn"] .days .fc { font-size: 12px; font-stretch: 75%; }
+  /* Bangla day names and dates run longer: narrow them so the week scale and the two date fields fit */
+  .phone[lang="bn"] .wk text, .phone[lang="bn"] .sheet .two .well.sel { font-stretch: 75%; }
+  .parts { margin-top: 4px; }
+  .parts .r { min-height: 44px; }
+  .card .fld + .rows, .card .lbl + .tk2 { margin-top: 0; }
+  .sheet .two, .sheet .seg { margin-top: 16px; }
+  .sheet .btn.fill { margin-top: 20px; }
+  /* Days off (21 Dec): the government list first, an outlined row as the sheet is white; then your own */
+  .sheet .look.gov { margin-top: 16px; background: none; box-shadow: inset 0 0 0 1px var(--rule-2); border-radius: 12px; }
+  .sheet .lbl { margin-top: 20px; }
+  .sheet .lbl + .seg { margin-top: 8px; }
+  .sheet > .fld { margin-top: 16px; }
+  /* One bill: December's is due, not paid, so its amount is quieter */
+  .r.due .amt { font-weight: 400; color: var(--ink-2); }
+
+  /* notes */
+  .notes .st { margin-top: 8px; }
+  .notes .st.on { box-shadow: inset 0 0 0 1px #1d1e1e; }
+  .notes .ref { color: #6a6c6b; font-size: 12px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen" style="display:contents">
+        <button data-s="bills" aria-pressed="true">Bills</button>
+        <button data-s="paid">Marked paid</button>
+        <button data-s="paidlist">Paid this cycle</button>
+        <button data-s="skipped">Skipped</button>
+        <button data-s="notbill">Not a bill</button>
+        <button data-s="billpage">One bill</button>
+        <button data-s="billshare">Share a bill's history</button>
+        <button data-s="billdl">Download a bill's history</button>
+        <button data-s="billsaved">Bill history saved</button>
+        <button data-s="bill">Add a bill</button>
+        <button data-s="add">Add an installment</button>
+        <button data-s="dps">Add a DPS</button>
+        <button data-s="dishline">Bill from a suggestion</button>
+        <button data-s="billfamily">Bill for family</button>
+        <button data-s="daily">Daily costs</button>
+        <button data-s="dailynew">Add a daily cost</button>
+        <button data-s="dailyedit">Edit a daily cost</button>
+        <button data-s="dailyoff">Days off</button>
+        <button data-s="govhol">Government holidays</button>
+        <button data-s="dailystop">Stop a daily cost</button>
+        <button data-s="budgets">Budgets</button>
+        <button data-s="budget">Edit a budget</button>
+        <button data-s="budgetnew">Add a budget</button>
+        <button data-s="goals">Goals</button>
+        <button data-s="goalnew">New goal</button>
+        <button data-s="goal">One goal</button>
+        <button data-s="goaledit">Edit goal</button>
+        <button data-s="saved">Add money saved</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light" aria-pressed="true">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" data-state="bills" data-theme="light" id="phone">
+      <div class="status"><span>1:42</span>
+        <span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span>
+      </div>
+
+      <!-- top bars -->
+      <div class="tb" data-in="bills paid skipped notbill daily budgets goals"><h1>Plan</h1><span class="ib" title="Settings" data-go="09-settings#main"><svg class="i"><use href="#i-set"/></svg></span></div>
+      <div class="seg full onpage views" id="views" data-in="bills paid skipped notbill daily budgets goals"><span data-v="bills" data-go="#bills">Bills</span><span data-v="daily" data-go="#daily">Daily</span><span data-v="budgets" data-go="#budgets">Budgets</span><span data-v="goals" data-go="#goals">Goals</span></div>
+      <div class="tb back" data-in="dailynew"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>Add a daily cost</h1></div>
+      <div class="tb back" data-in="dailyedit dailystop"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>Edit daily cost</h1></div>
+      <div class="tb back" data-in="add bill dps"><span class="ib" title="Close" data-go="#bills"><svg class="i"><use href="#i-x"/></svg></span><h1>Add to Plan</h1></div>
+      <div class="tb back" data-in="dishline billfamily"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>Add a bill</h1></div>
+      <div class="tb back" data-in="budget"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1><span class="sw" style="background:var(--c-groc);width:12px;height:12px;margin-right:12px;vertical-align:2px"></span>Groceries budget</h1></div>
+      <div class="tb back" data-in="budgetnew"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>Add a budget</h1></div>
+      <div class="tb back" data-in="goalnew"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>New goal</h1></div>
+      <div class="tb back" data-in="goaledit"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>Edit goal</h1></div>
+      <div class="tb back" data-in="paidlist"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Paid this cycle</h1></div>
+      <div class="tb back" data-in="saved"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>Add money saved</h1></div>
+      <div class="tb back" data-in="goal"><span class="ib" title="Back" data-go="#goals"><svg class="i"><use href="#i-back"/></svg></span><h1>Emergency fund</h1><span class="btn sm" data-go="#goaledit">Edit</span></div>
+      <div class="tb back" data-in="billpage billshare billdl billsaved"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Link3 internet</h1><span class="ib" title="Share" data-go="#billshare"><svg class="i"><use href="#i-share"/></svg></span><span class="ib" title="Download" data-go="#billdl"><svg class="i"><use href="#i-dl"/></svg></span></div>
+      <div class="tb back" data-in="govhol"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Government holidays, 2027</h1></div>
+
+      <div class="scroll" id="scroll">
+
+        <!-- Bills -->
+        <div class="stack" data-in="bills paid skipped notbill">
+          <div class="group" data-in="bills notbill">
+            <div class="card">
+              <p class="ttl">DPS, Tk 2,000 was due Wed 16 Dec</p>
+              <p class="say">No payment seen. An unread DBBL SMS from that morning may be it.</p>
+              <div class="row-acts"><span class="btn tonal" data-go="03-entries#look">See the SMS</span><span class="btn" data-go="#paid" data-replace>Mark paid</span><span class="btn text" data-go="#skipped" data-replace>Skip</span></div>
+            </div>
+            <div class="card look" data-go="#paidlist"><span>Paid this cycle: 2 bills, Tk 3,080</span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="group" data-in="paid"><div class="card look" data-go="#paidlist"><span>Paid this cycle: 3 bills, Tk 5,080</span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div></div>
+          <div class="group" data-in="skipped"><div class="card look tall" data-go="#paidlist"><span>Paid this cycle: 2 bills, Tk 3,080<small>DPS skipped this time</small></span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div></div>
+
+          <div class="tl" id="tl">
+            <svg class="rail" id="rail" role="img" aria-label="The payday line, one tick a day: today, the bills before payday, payday, then next cycle's bills"></svg>
+            <div class="ev mark" data-d="0" data-k="today"><b>Today, Sun 20 Dec</b></div>
+            <p class="ev tot">Before payday: <b>Tk 3,550</b>, already held back on Home</p>
+            <div class="ev" data-d="2" data-go="#billpage"><div>Link3 internet<small>Tue 22 Dec, bKash, reminded today</small></div><span class="amt">Tk 1,050</span></div>
+            <div class="ev" data-d="3"><div>Phone EMI<small>Wed 23 Dec, DBBL card, 8th of 12</small></div><span class="amt">Tk 2,500</span></div>
+            <div class="ev mark" data-d="4" data-k="pay"><b>Payday, Thu 24 Dec</b><span class="amt in sal">Tk 45,000</span></div>
+            <p class="ev tot">Next cycle, to 24 Jan: <b>Tk 8,630</b></p>
+            <div class="ev next" data-d="14"><div>Building service charge<small>Sun 3 Jan, Cash</small></div><span class="amt">Tk 2,000</span></div>
+            <div class="ev next" data-d="21"><div>Titas gas<small>Sun 10 Jan, bKash</small></div><span class="amt">Tk 1,080</span></div>
+            <div class="ev next" data-d="27"><div>DPS<small>Sat 16 Jan, DBBL, 22nd of 60</small></div><span class="amt">Tk 2,000</span></div>
+            <div class="ev next" data-d="33" data-go="#billpage"><div>Link3 internet<small>Fri 22 Jan, bKash</small></div><span class="amt">Tk 1,050</span></div>
+            <div class="ev next" data-d="34"><div>Phone EMI<small>Sat 23 Jan, DBBL card, 9th of 12</small></div><span class="amt">Tk 2,500</span></div>
+          </div>
+
+          <div class="card" data-in="bills paid skipped">
+            <p class="say" style="margin-top:0">Looks like a monthly bill: <b><span>Dish line</span>, Tk 170</b>, paid 2 cycles running</p>
+            <div class="row-acts"><span class="btn" data-go="#dishline">Add as a bill</span><span class="btn text" data-go="#notbill" data-replace>Not a bill</span></div>
+          </div>
+        </div>
+
+        <!-- One bill (R49, flow H5, 21 Dec): Link3's page, from its rows on Bills. Its facts as on Bills, then its payments
+             newest first, from the cycle report's bill history (11) -->
+        <div class="stack" data-in="billpage billshare billdl billsaved">
+          <div class="card">
+            <div class="lbl">Each month</div>
+            <p class="big rd">Tk 1,050</p>
+            <div class="sum"><span>Due day</span><b>22nd</b><span>Paid from</span><b>bKash</b><span>Reminder</span><b>2 days before</b></div>
+          </div>
+          <div>
+            <div class="subh">Payment history</div>
+            <div class="card" style="padding-top:4px;padding-bottom:4px">
+              <div class="rows">
+                <div class="r due" data-static><div>Due Tue 22 Dec<small>Not paid yet, reminded today</small></div><span class="amt">Tk 1,050</span></div>
+                <div class="r" data-static><div>Sun 22 Nov<small>bKash</small></div><span class="amt">Tk 1,050</span></div>
+                <div class="r" data-static><div>Thu 22 Oct<small>bKash</small></div><span class="amt">Tk 1,050</span></div>
+                <div class="r" data-static><div>Tue 22 Sep<small>bKash</small></div><span class="amt">Tk 1,050</span></div>
+              </div>
+            </div>
+            <p class="note" style="padding-top:8px">11 payments this year, Tk 11,550</p>
+          </div>
+        </div>
+
+        <!-- Government holidays (R64, flow B6 step 4, 21 Dec): the 2027 list inside the app, drawn by the script -->
+        <div class="stack" data-in="govhol">
+          <p class="hint">From the government's list (gazette of 5 Nov 2026). Comes with app updates.</p>
+          <div class="card" style="padding-top:0;padding-bottom:0" id="govlist"></div>
+        </div>
+
+        <!-- Add to Plan: the kind, then its form. Bill, DPS and the two filled-in bills are drawn by the script -->
+        <div id="forms"></div>
+        <div class="stack" data-in="add">
+          <div class="seg full onpage kinds"><span data-k="bill" data-go="#bill" data-replace>Bill</span><span data-k="add" data-go="#add" data-replace>Installment</span><span data-k="dps" data-go="#dps" data-replace>DPS</span></div>
+          <p class="hint">A set number of payments, like a phone EMI or a loan. It stops by itself after the last one</p>
+          <div class="group">
+            <div class="card form">
+              <div class="fld"><label>Name</label><div class="well">Phone EMI</div></div>
+              <div class="two">
+                <div class="fld"><label>Amount</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 2,500</span></div></div>
+                <span class="seg pair"><span class="on">Fixed</span><span>About</span></span>
+              </div>
+              <div class="two">
+                <div class="fld"><label>Due day</label><div class="well sel" data-days>23rd<svg class="i"><use href="#i-down"/></svg></div></div>
+                <div class="fld"><label>Reminder</label><div class="well sel" data-remind>2 days before<svg class="i"><use href="#i-down"/></svg></div></div>
+              </div>
+              <div class="two">
+                <div class="fld"><label>Payments</label><div class="well" data-pad>12</div></div>
+                <div class="fld"><label>Already paid</label><div class="well" data-pad>7</div></div>
+              </div>
+              <div class="fld"><label>Paid from (optional)</label><div class="well sel" data-accts>DBBL card ••5678<svg class="i"><use href="#i-down"/></svg></div></div>
+            </div>
+            <div class="card">
+              <p class="say" style="margin-top:0">Next: <b>8th of 12 on Wed 23 Dec</b>, before payday, so Home holds it back. Last: 12th on Fri 23 Apr 2027.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily costs (R64, flow B6, 21 Dec): what's set aside before payday, then each daily cost -->
+        <div class="stack" data-in="daily">
+          <div class="group">
+            <div class="card">
+              <div class="lbl">Set aside before payday</div>
+              <p class="big rd">Tk 600</p>
+              <p class="tk2">Home holds it back for the 4 office days left</p>
+              <svg class="wk" id="wk" role="img" aria-label="Sun 20 to Wed 23 are office days, Tk 150 each, today first; payday Thu 24; Fri 25 and Sat 26 are off"></svg>
+            </div>
+            <div class="card" style="padding-top:0;padding-bottom:0">
+              <div class="li" data-go="#dailyedit"><span class="lead"><i class="dot" style="background:var(--c-trans)"></i></span><div>Office transport<small>Sun to Thu, adds by itself</small></div><span class="end">Tk 150<small>a day</small></span></div>
+            </div>
+            <div class="card look tall" style="padding-top:12px;padding-bottom:12px" data-go="04-entry-detail#dailyday"><span>Tonight's entry<small>9:00 pm, from your Cash wallet</small></span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <p class="note">Cash only. bKash and bank payments already come by SMS, so they'd be counted twice</p>
+        </div>
+
+        <!-- Add a daily cost, and the same form to edit one -->
+        <div class="stack" data-in="dailynew dailyedit dailyoff dailystop">
+          <p class="hint">Cash that goes out the same way on set days, like office or university transport</p>
+          <div class="group">
+            <div class="card form">
+              <div class="fld"><label>Name</label><div class="well">Office transport</div></div>
+              <div class="fld"><label>Amount a day</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 150</span></div></div>
+            </div>
+            <div class="card">
+              <div class="lbl">Parts (optional)</div>
+              <p class="tk2">Their total fills the amount</p>
+              <div class="rows parts">
+                <div class="r"><span>Rickshaw</span><span class="amt" data-pad>Tk 40</span></div>
+                <div class="r"><span>Bus</span><span class="amt" data-pad>Tk 35</span></div>
+                <div class="r"><span>Bus</span><span class="amt" data-pad>Tk 35</span></div>
+                <div class="r"><span>Rickshaw</span><span class="amt" data-pad>Tk 40</span></div>
+              </div>
+              <div class="sum close"><span class="t">Total</span><b class="t">Tk 150</b></div>
+              <div class="well" style="margin-top:12px"><svg class="i"><use href="#i-plus"/></svg><span class="ph">Add a part</span></div>
+            </div>
+            <div class="card form">
+              <div class="fld"><label>Category</label>
+                <div class="chips" data-one>
+                  <span class="fc on"><svg class="i"><use href="#i-check"/></svg><i class="dot" style="background:var(--c-trans)" hidden></i>Transport</span>
+                  <span class="fc"><i class="dot" style="background:var(--c-food)"></i>Food</span>
+                  <span class="fc"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span>
+                  <span class="fc"><i class="dot" style="background:var(--c-shop)"></i>Shopping</span>
+                  <span class="fc"><i class="dot" style="background:var(--c-bills)"></i>Bills</span>
+                  <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Other</span>
+                  <span class="fc" data-opts="Mobile recharge|Health|Education|Family support|Fees">More<svg class="i"><use href="#i-down"/></svg></span>
+                </div>
+              </div>
+            </div>
+            <div class="card form">
+              <div class="fld"><label>Days</label>
+                <div class="days"><span class="fc on">Sun</span><span class="fc on">Mon</span><span class="fc on">Tue</span><span class="fc on">Wed</span><span class="fc on">Thu</span><span class="fc">Fri</span><span class="fc">Sat</span></div>
+              </div>
+              <div class="fld"><label>Each day</label>
+                <div data-group>
+                  <div class="pick"><span class="rb on" role="radio" aria-checked="true"></span><span>Add by itself<small>The day's entry appears at 9 pm, marked as a daily cost</small></span></div>
+                  <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>Ask me each day<small>A quiet notification in the evening: Yes, Change or Not today</small></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="card look tall" style="padding-top:12px;padding-bottom:12px" data-go="#dailyoff"><span>Days off<small>Government holidays, 28 of 29 days. None of your own yet</small></span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="card"><p class="say" style="margin-top:0">Before payday on Thu 24 Dec: <b>4 office days, Tk 600</b>, set aside on Home.</p></div>
+          </div>
+          <div data-in="dailyedit dailystop">
+            <span class="btn wide" data-go="#dailystop">Stop this daily cost</span>
+            <p class="note" style="text-align:center;margin-top:8px">Entries already made stay</p>
+          </div>
+        </div>
+
+        <!-- Budgets -->
+        <div class="stack" data-in="budgets">
+          <div class="sech" style="padding-top:4px">
+            <div class="t"><h2>25 Nov – 23 Dec</h2><span class="meta">4 days left</span></div>
+            <svg class="cyc" id="bcyc" role="img" aria-label="Day 26 of 29, payday at the end"></svg>
+          </div>
+          <div class="group" id="buds">
+            <div class="card look tall" data-go="#budgetnew"><span>Add a budget<small>Food, Bills and 7 more have none</small></span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="key" style="margin-top:0;padding:0 4px"><span><i style="width:2px;height:12px;background:var(--ink);display:block;border-radius:1px"></i>Today: 26 of the cycle's 29 days have gone</span></div>
+          <p class="note">A notification comes at 80% and at 100% of a budget</p>
+        </div>
+
+        <!-- Goals -->
+        <div class="stack" data-in="goals">
+          <div class="group">
+            <div class="card goal" data-go="#goal">
+              <div class="lbl">Emergency fund<span>by Dec 2027</span></div>
+              <p class="big"><span class="rd">Tk 24,000</span><span class="of">of 60,000</span></p>
+              <p class="tk2">Tk 3,000 a cycle gets you there</p>
+              <div class="prog"><i style="width:40%"></i></div>
+            </div>
+            <div class="card goal">
+              <div class="lbl">Eid gifts<span>by Fri 5 Mar 2027</span></div>
+              <p class="big"><span class="rd">Tk 3,000</span><span class="of">of 15,000</span></p>
+              <p class="tk2">Tk 4,000 a cycle for the 3 cycles left</p>
+              <div class="prog"><i style="width:20%"></i></div>
+            </div>
+          </div>
+          <p class="note">Neither is set aside before payday, so Home doesn't hold any of it back</p>
+        </div>
+
+        <!-- One goal -->
+        <div class="stack" data-in="goal">
+          <div class="group">
+            <div class="card gh">
+              <p class="big" style="margin-top:0"><span class="rd">Tk 24,000</span><span class="of">of Tk 60,000</span></p>
+              <p class="say"><b>Tk 36,000</b> to go by Dec 2027. That's <b>Tk 3,000 a cycle</b> for 12 cycles.</p>
+              <div class="prog"><i style="width:40%"></i></div>
+            </div>
+            <div class="card" style="padding-top:8px;padding-bottom:8px">
+              <div class="opt"><span>Set aside before each payday<small>Home would hold back Tk 3,000 until it's saved</small></span><span class="sp"></span><span class="tg" role="switch" aria-checked="false"></span></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Saved so far</div>
+            <div class="card" style="padding-top:4px">
+              <div class="rows">
+                <div class="r" data-static><div>Added by hand<small>Thu 26 Nov</small></div><span class="amt">Tk 3,000</span></div>
+                <div class="r" data-static><div>Transfer to DBBL savings<small>Wed 28 Oct, marked for this goal</small></div><span class="amt">Tk 3,000</span></div>
+                <div class="r" data-static><div>Started with<small>Thu 1 Oct</small></div><span class="amt">Tk 18,000</span></div>
+              </div>
+              <div class="sum close"><span class="t">Total</span><b class="t">Tk 24,000</b></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Edit a budget: Groceries stands in for each -->
+        <!-- Paid this cycle: the bills folded into one row on Bills; the DPS shows when you came from Mark paid -->
+        <div class="stack" data-in="paidlist">
+          <div class="card" style="padding-top:4px">
+            <div class="rows">
+              <div class="r" data-static><div>Building service charge<small>Cash</small></div><span class="amt">Tk 2,000</span></div>
+              <div class="r" data-static><div>Titas gas<small>bKash</small></div><span class="amt">Tk 1,080</span></div>
+              <div class="r" data-static id="dpsrow"><div>DPS<small>DBBL, marked paid</small></div><span class="amt">Tk 2,000</span></div>
+            </div>
+            <div class="sum close"><span class="t">Total</span><b class="t" id="paidtot">Tk 3,080</b></div>
+          </div>
+        </div>
+
+        <div class="stack" data-in="budget">
+          <div class="card form">
+            <div class="fld"><label>Limit per cycle</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 8,000</span></div></div>
+            <p class="say" style="margin-top:0"><b>Tk 7,350</b> spent this cycle, <b>Tk 650</b> left with 4 days to go</p>
+          </div>
+          <p class="note">A notification comes at 80% and at 100% of a budget</p>
+        </div>
+
+        <!-- Add a budget: the categories that have none -->
+        <div class="stack" data-in="budgetnew">
+          <div class="card form">
+            <div class="fld"><label>Category</label>
+              <div class="chips" data-one>
+                <span class="fc on"><svg class="i"><use href="#i-check"/></svg><i class="dot" style="background:var(--c-food)" hidden></i>Food</span>
+                <span class="fc"><i class="dot" style="background:var(--c-bills)"></i>Bills</span>
+                <span class="fc"><i class="dot" style="background:var(--c-fam)"></i>Family</span>
+                <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Health</span>
+                <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Mobile recharge</span>
+                <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Education</span>
+                <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Fees</span>
+                <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Gifts</span>
+                <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Other</span>
+              </div>
+            </div>
+            <div class="fld"><label>Limit per cycle</label><div class="well" data-pad><span class="ph">Tk</span><span class="rd" style="font-size:22px">0</span></div></div>
+          </div>
+          <p class="note">A notification comes at 80% and at 100% of a budget</p>
+        </div>
+
+        <!-- New goal, and the same form to edit one -->
+        <div class="stack" data-in="goalnew">
+          <div class="group">
+            <div class="card form">
+              <div class="fld"><label>Name</label><div class="well">Qurbani</div></div>
+              <div class="two">
+                <div class="fld"><label>Target</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 14,000</span></div></div>
+                <div class="fld"><label>By</label><div class="well sel" data-date>Sun 16 May 2027<svg class="i"><use href="#i-down"/></svg></div></div>
+              </div>
+            </div>
+            <div class="card"><p class="say" style="margin-top:0">That's <b>Tk 2,800 a cycle</b> for the 5 cycles left.</p></div>
+            <div class="card" style="padding-top:8px;padding-bottom:8px">
+              <div class="opt"><span>Set aside before each payday<small>Home would hold back Tk 2,800 until it's saved</small></span><span class="sp"></span><span class="tg" role="switch" aria-checked="false"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="stack" data-in="goaledit">
+          <div class="group">
+            <div class="card form">
+              <div class="fld"><label>Name</label><div class="well">Emergency fund</div></div>
+              <div class="two">
+                <div class="fld"><label>Target</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 60,000</span></div></div>
+                <div class="fld"><label>By</label><div class="well sel" data-date>Dec 2027<svg class="i"><use href="#i-down"/></svg></div></div>
+              </div>
+            </div>
+            <div class="card"><p class="say" style="margin-top:0"><b>Tk 36,000</b> to go by Dec 2027. That's <b>Tk 3,000 a cycle</b> for 12 cycles.</p></div>
+          </div>
+        </div>
+
+        <!-- Add money saved, by hand -->
+        <div class="stack" data-in="saved">
+          <div class="card form">
+            <p class="say" style="margin-top:0"><b>Emergency fund</b>, Tk 24,000 saved of Tk 60,000</p>
+            <div class="fld"><label>Amount</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 3,000</span></div></div>
+            <div class="fld"><label>Date</label><div class="well sel" data-date>Sun 20 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot" data-in="add bill dps dishline billfamily budget budgetnew goalnew goaledit saved dailynew dailyedit dailyoff dailystop"><span class="btn fill wide" data-go="back">Save</span></div>
+      <div class="foot" data-in="goal"><span class="btn fill wide" data-go="#saved">Add money saved</span></div>
+      <div class="fab" data-in="bills paid skipped notbill" data-go="#bill"><svg class="i"><use href="#i-plus"/></svg>Bill</div>
+      <div class="fab" data-in="daily" data-go="#dailynew"><svg class="i"><use href="#i-plus"/></svg>Daily cost</div>
+      <div class="fab" data-in="goals" data-go="#goalnew"><svg class="i"><use href="#i-plus"/></svg>Goal</div>
+
+      <!-- Days off: one date or a range, over the form it came from -->
+      <div class="scrim" data-in="dailyoff dailystop billshare billdl" data-go="back"></div>
+      <div class="sheet" data-in="dailyoff">
+        <div class="handle"></div>
+        <h2>Days off</h2>
+        <p>Nothing is added or asked on these days</p>
+        <div class="look gov tall" data-go="#govhol"><span>Government holidays, 2027<small>28 of 29 days</small></span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+        <div class="lbl">Your own days off</div>
+        <div class="seg full" id="offkind"><span data-k="one">One day</span><span class="on" data-k="range">A range</span></div>
+        <div class="two">
+          <div class="fld"><label id="offfrom">From</label><div class="well sel" data-date>Sun 3 Jan 2027<svg class="i"><use href="#i-down"/></svg></div></div>
+          <div class="fld" id="offto"><label>To</label><div class="well sel" data-date>Tue 5 Jan 2027<svg class="i"><use href="#i-down"/></svg></div></div>
+        </div>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+      <!-- Share or print a bill's payments (R49, flow H5): the period, this year picked. No salary or balance in it, so nothing to hide -->
+      <div class="sheet" data-in="billshare billdl">
+        <div class="handle"></div>
+        <h2><span data-in="billshare">Share</span><span data-in="billdl">Download</span></h2>
+        <p>Every payment in the period, as a PDF</p>
+        <div class="fld"><label>Period</label><div class="well sel" id="bper" data-opts="This year, 2026|Last 12 months|This cycle|Other dates">This year, 2026<svg class="i"><use href="#i-down"/></svg></div></div>
+        <div class="two" id="brange" hidden>
+          <div class="fld"><label>From</label><div class="well sel" data-date>Thu 1 Jan 2026<svg class="i"><use href="#i-down"/></svg></div></div>
+          <div class="fld"><label>To</label><div class="well sel" data-date>Sun 20 Dec 2026<svg class="i"><use href="#i-down"/></svg></div></div>
+        </div>
+        <span class="btn fill wide" data-in="billshare" data-go="11-cycle-report#billhist">Share</span>
+        <span class="btn fill wide" id="bdlgo" data-in="billdl" data-go="#billsaved" data-replace>Download</span>
+      </div>
+      <div class="snack" data-in="billsaved" style="bottom:24px">Saved to Downloads<span class="sp"></span><span class="act" data-go="11-cycle-report#billhist">Open</span></div>
+      <!-- Stop: not red, and entries already made stay -->
+      <div class="dlg" data-in="dailystop">
+        <h2>Stop Office transport?</h2>
+        <p>Nothing more is added, and Home stops setting aside Tk 600. Entries already made stay.</p>
+        <div class="acts"><span class="btn text" data-go="back">Cancel</span><span class="btn text" id="stopok" data-go="#daily">Stop</span></div>
+      </div>
+
+      <div class="tabs" data-in="bills paid skipped notbill daily budgets goals">
+        <div data-go="home-b-instrument#track"><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div data-go="03-entries#all"><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div class="on" data-go="07-plan#bills"><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div data-go="08-people#list"><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Plan<small>07, style B Instrument</small></h1>
+    <p class="sub">Money that's already spoken for: bills, installments and DPS, budgets, and savings goals. Pick a view above the phone; its note below is outlined.</p>
+
+    <h3>Decided</h3>
+    <div class="blk st" data-for="bills"><p><b>Bills.</b> The payday line runs down the list: today, the bills before payday as stops, the payday dot, then next cycle's bills in grey. Each group says its total, and the first one says it's already held back on Home. A bill with no payment seen comes first, with the likely SMS. Paid bills fold into one row. Repeating payments the app spotted wait at the bottom. <span class="ref">R31 to R34, R52; flows D1, D3</span></p></div>
+    <div class="blk st" data-for="billpage billshare billdl billsaved"><p><b>One bill (21 Dec).</b> A bill's row on Bills opens its page: what it costs, its due day, the account it's paid from and the reminder, then its payment history, newest first: this month's, due and not paid yet, the last three payments, and the year's count and total. Share or print picks the period, this year picked, and Make the PDF makes the list of every payment (drawn in 11). A bill's history holds no salary or balance, so the step that hides them is skipped. <span class="ref">R49, R31; flow H5</span> <b>Share and Download</b> are icons at the top right (the user, 21 Dec): both pick the period; Share goes on to Android's share sheet (the 11 sample stands in), Download saves to Downloads and the bar offers Open.</p></div>
+    <div class="blk st" data-for="dailyoff govhol"><p><b>Days off (21 Dec, the user's).</b> The government holidays come first, from the year's list inside the app (the Cabinet Division's gazette, 2027's published 5 Nov 2026): 28 of 29 days ticked, all but Chaitra Sankranti, which is for the hill districts only. Buddha Purnima falls on Eid-ul-Azha's last day, Thu 20 May, so the gazette's 29 holidays cover 28 dates; the count follows the gazette. Untick a day your office stays open; the two Eids say May move a day. Nothing is fetched: each app update brings the next year's list. Your own days off follow, one date or a range. <span class="ref">R64; flow B6</span></p></div>
+    <div class="blk st" data-for="add"><p><b>Add an installment.</b> Bill, Installment or DPS, then the fields. Installments add how many payments and how many are paid. A preview says when the next one falls, whether Home holds it back, and when it ends. <span class="ref">R31, R52; flow D2</span></p></div>
+    <div class="blk st" data-for="budgets"><p><b>Budgets.</b> Only the categories that have one. Spent of the limit, a bar, and a tick for today, so it's clear whether spending is ahead of the days. The amount left in plain words. <span class="ref">R35; flow D4</span></p></div>
+    <div class="blk st" data-for="goals"><p><b>Goals.</b> Saved of the target, the date, and what each cycle needs. <span class="ref">R36; flow D5</span></p></div>
+    <div class="blk st" data-for="paid skipped notbill"><p><b>After Mark paid, Skip, Not a bill (21 Dec).</b> Mark paid folds the DPS into Paid this cycle (3 bills, Tk 5,080); Skip clears it for this time; Not a bill drops the suggestion and stops asking. The flows put no snackbar here, so none. <span class="ref">R33, R34, R32; flows D1, D3</span></p></div>
+    <div class="blk st" data-for="bill dps dishline billfamily"><p><b>Add a bill, a DPS, or a filled-in bill (21 Dec).</b> + Bill opens on Bill; the switch changes the kind in place. Bill asks how often it repeats; DPS asks until when. Add as a bill opens the form filled in from the suggestion (Dish line, Tk 170, the 7th), and People's Make it a bill does the same for Ammu (Tk 6,000 from Nagad, the 11th). Save goes back. <span class="ref">R31, R52, R40; flows D1, D2, E5</span></p></div>
+    <div class="blk st" data-for="daily dailynew dailyedit dailyoff dailystop"><p><b>Daily costs (21 Dec, the user's).</b> Cash that repeats on chosen weekdays, like office transport, Tk 150 on Sun to Thu. Daily lists what's set aside before payday and each daily cost; + Daily cost opens the form: name, amount on the pad, optional parts that add up to it, category, the days, Add by itself or Ask me each day, and days off (the government holidays, ticked, and your own as one date or a range). Edit is the same form with Stop this daily cost, which asks first; entries already made stay. Save goes back. The payday answer sets aside the days left before payday: Sun 20 to Wed 23, 4 × Tk 150 = Tk 600, and leaves daily costs out of the pace. <span class="ref">R64, R29; flow B6</span></p></div>
+    <div class="blk st" data-for="budget budgetnew"><p><b>Budgets (21 Dec).</b> A budget is a category and a limit per cycle. Add a budget picks from the categories that have none; editing changes the limit. <span class="ref">R35; flow D4</span></p></div>
+    <div class="blk st" data-for="goalnew goaledit saved"><p><b>Goals (21 Dec).</b> A new goal is a name, a target and a date; the app says what each cycle needs, and the set-aside switch is offered there too. Edit is the same form. Add money saved takes an amount and a date. <span class="ref">R36; flow D5</span></p></div>
+    <div class="blk st" data-for="goal"><p><b>One goal.</b> What's left and what it takes per cycle, the set-aside switch with what it would do to Home, and a ledger of what's been saved. <span class="ref">R36, R29</span></p></div>
+    <div class="blk" style="margin-top:8px">
+      <p><b>An overdue bill isn't held back on Home.</b> It's often been paid in a way the app didn't see, like this DPS, whose SMS is unread. It waits at the top of Bills, and counts as "1 bill" in Home's Needs a look, until it's marked paid or skipped.</p>
+      <p><b>Today's tick on budgets</b> is how far through the cycle we are, so 92% spent with 90% of the days gone reads as "a little ahead".</p>
+      <p><b>Set aside is off in the example,</b> so Home's numbers hold. When it's on, Home subtracts the amount until it's saved.</p>
+      <p><b>Food has no budget,</b> matching the Food page.</p>
+      <p><b>Hide salary replaces Hide amounts</b> (20 Dec), so Plan's top bar has no eye. The salary expected on payday, Tk 45,000, is the one figure here that hides: with the Settings switch on it shows as dots, and a tap shows it for 5 seconds. Plan has no balances, so Hide balances changes nothing here. Bills, budgets and goals stay visible.</p>
+      <p><b>Example numbers.</b> Link3 Tk 1,050 on 22 Dec and the phone EMI Tk 2,500 on 23 Dec are Home's Tk 3,550. Paid this cycle: the building charge Tk 2,000 and Titas gas Tk 1,080. With DESCO Tk 1,980 and the dish line Tk 170 they make Home's Bills Tk 5,230. The DPS SMS took DBBL to Tk 6,450 on 16 Dec; Tk 2,000 added to bKash on 19 Dec leaves the Tk 4,450 in your accounts. Next payday after this one: Mon 25 Jan.</p>
+    </div>
+
+    <h3>Mockup calls</h3>
+    <div class="blk">
+      <p><b>The payday line, turned on its side.</b> A 2 px ink rail from today to payday, then the light rule colour for next cycle. One short tick a day; rows can't sit at true day spacing, so each gap's ticks are spread evenly between its two stops. Today is a long green tick and payday a green ring, as on This cycle; every bill is a small ring where it drops the line. Group totals sit on the rail without a stop. Payday's Tk 45,000 is green because it's money coming in.</p>
+      <p><b>See the SMS is tonal,</b> so + Bill stays the one solid green on Bills. The overdue DPS and the paid row meet in one group.</p>
+      <p><b>Budgets:</b> each budget is a card in one group: its category dot, what's left as the reading, the wireframe's words as the meaning line, and the kit's track in the category's colour with the ink tick. The cycle's day scale sits on top at the same width, so its green today tick lines up with every budget's tick.</p>
+      <p><b>Goals</b> use the kit's thin green progress line, and One goal's ledger closes with the khata rule. The view and kind switches are the kit's segmented switch at full width, on the card's step so the track shows on the page.</p>
+      <p><b>Middle dots</b> in the bill lines became commas, as on Home.</p>
+      <p><b>In Bangla,</b> bill and goal names stay as the person typed them (Phone EMI, Emergency fund), as the glossary says. "Tk 7,350 of 8,000" reads ৳৭,৩৫০ / ৮,০০০, and an installment's "8th of 12" reads কিস্তি ৮/১২, which stay short on the bars and bill lines. (my call)</p>
+      <p><b>Clickable prototype (21 Dec):</b> every button now opens its screen, and Save or Close goes back. + Bill opens Add a bill. Each budget card, here and on Home, opens Groceries' edit, which stands in for all three. Paid this cycle opens the bills it folds (with the DPS after Mark paid); their rows and the saved-so-far rows are read-only. Still unwired: Eid gifts, which has no page.</p>
+      <p><b>Daily costs (21 Dec, my calls):</b> the answer card carries the signature as a week-wide day scale: ink from today to payday with a ring for each office day set aside, today's green tick, payday's green ring, then Fri and Sat in grey, marked Off (no Fri or Sat falls before this payday, so the week runs on past it). <b>Home's figures stay as drawn:</b> they're from before this daily cost; with it, Home would hold back Tk 600 more. "Tonight's entry" opens the entry the daily cost makes at 9 pm (04), where a day takes another amount or Not today. The day chips are one row of seven. Category chips copy Add cash's, with More as a list of the rest. Parts are rows whose amounts take the pad, closed with the khata rule; Add a part is an empty field. In Days off, the government list is an outlined row with its count under it, opening the list as ticks; your own days off follow, and the example is leave, Sun 3 to Tue 5 Jan 2027 (an example); One day hides To. Stop is a plain outlined button, not red, and its dialog says what stops. After Stop, Daily is drawn as before (stand-in). The ask notification and its answers are in 10. A day left unanswered waits in Needs a look (03), not drawn on any page yet.</p>
+      <p><b>One bill (21 Dec, my calls):</b> Link3 stands for every bill, so only its two rows on Bills open a page; the other bills' rows still open nothing. Its facts are the ones Bills and the forms already show (Tk 1,050 on the 22nd, bKash, the 2-day reminder that came today). The payments are the cycle report's example ones (11), with no transaction IDs on the phone. Each payment row is read-only, like Saved so far. The page has no Edit, as no edit form for Link3 is drawn. Share or print is a quiet outlined button, as on Entry detail; Other dates in the period list opens From and To, as in Export.</p>
+      <p><b>Example values in the new forms (my call):</b> Add a bill shows DESCO, Tk 1,980, About, the 1st, from bKash (Home's DESCO payment); Add a DPS shows the DPS on the list, until Sat 16 Mar 2030 (its 60th payment); the dish line's 7th is when Home's Tk 170 went. A new goal shows Qurbani, Tk 14,000 (last year's #Qurbani) by Sun 16 May 2027: Tk 2,800 a cycle for 5 cycles, worked out like Eid gifts. Add a budget opens on Food with no limit yet. Repeats offers Monthly, every 2, 3 or 6 months, or Yearly (R31 says "every N months"). Filled-in forms drop the kind switch and say where the values came from.</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmt = n => n.toLocaleString('en-IN');
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+  const $ = id => document.getElementById(id);
+
+  // Bills: the payday line run down the list. Ink from today to payday, a tick a day between stops, green only for today and payday
+  function drawRail() {
+    const tl = $('tl'), s = $('rail'), H = tl.offsetHeight, x = 16;
+    if (!H) return;
+    s.innerHTML = ''; s.setAttribute('width', 32); s.setAttribute('height', H); s.setAttribute('viewBox', `0 0 32 ${H}`);
+    // offsetTop ignores the stage's scale, so the stops sit on their rows at any zoom
+    const S = [...tl.querySelectorAll('[data-d]')].map(e => ({ d: +e.dataset.d, k: e.dataset.k, y: Math.round(e.offsetTop + e.offsetHeight / 2) }));
+    const pay = S.find(p => p.k === 'pay'), first = S[0], last = S[S.length - 1];
+    s.append(el('line', { x1: x, x2: x, y1: pay.y, y2: last.y, stroke: 'var(--rule-2)', 'stroke-width': 2 }));
+    s.append(el('line', { x1: x, x2: x, y1: first.y, y2: pay.y, stroke: 'var(--ink)', 'stroke-width': 2 }));
+    for (let i = 1; i < S.length; i++) {
+      const a = S[i - 1], b = S[i];
+      for (let d = a.d + 1; d < b.d; d++) {
+        const y = Math.round(a.y + (d - a.d) / (b.d - a.d) * (b.y - a.y)) + .5;
+        s.append(el('line', { x1: x + 1, x2: x + 7, y1: y, y2: y, stroke: d < pay.d ? 'var(--ink-3)' : 'var(--rule-2)' }));
+      }
+    }
+    S.forEach(p => {
+      if (p.k === 'today') s.append(el('line', { x1: x - 3, x2: x + 13, y1: p.y, y2: p.y, stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+      else if (p.k === 'pay') s.append(el('circle', { cx: x, cy: p.y, r: 4.5, fill: 'var(--page)', stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+      else s.append(el('circle', { cx: x, cy: p.y, r: 3.5, fill: 'var(--page)', stroke: p.d > pay.d ? 'var(--ink-3)' : 'var(--ink)', 'stroke-width': 1.5 }));
+    });
+  }
+
+  // Budgets: This cycle's day scale at the tracks' width, so today's tick sits over every budget's tick (day 26 of 29)
+  const N = 29, TODAY = 26, EVEN = TODAY / N * 100;
+  (() => {
+    const s = $('bcyc'), W = 304, base = 15, xd = d => d / N * W, end = W - 5;
+    s.setAttribute('viewBox', `0 0 ${W} 22`);
+    s.append(el('line', { x1: 0, x2: xd(TODAY), y1: base + .5, y2: base + .5, stroke: 'var(--ink-3)' }));
+    s.append(el('line', { x1: xd(TODAY), x2: end - 5, y1: base + .5, y2: base + .5, stroke: 'var(--rule-2)' }));
+    for (let d = 1; d < N; d++) if (d !== TODAY) { const x = Math.round(xd(d)) + .5; s.append(el('line', { x1: x, x2: x, y1: base, y2: base - 6, stroke: d < TODAY ? 'var(--ink-3)' : 'var(--rule-2)' })); }
+    s.append(el('line', { x1: xd(TODAY), x2: xd(TODAY), y1: base + 3, y2: base - 13, stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+    s.append(el('circle', { cx: end, cy: base + .5, r: 4, fill: 'var(--page)', stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+  })();
+
+  // Budgets: Home's three, with what's left as the reading
+  (() => {
+    const B = [['Groceries', 7350, 8000, 'groc', 'A little ahead of the days'], ['Transport', 3940, 4500, 'trans', 'On pace'], ['Shopping', 2850, 5000, 'shop', 'Well under']];
+    // each opens its edit; Groceries' edit stands in for all three
+    $('buds').insertAdjacentHTML('afterbegin', B.map(([n, used, of, k, say]) => `<div class="card bud" data-go="#budget"><div class="lbl"><span class="cat"><i class="dot" style="background:var(--c-${k})"></i>${n}</span><span>Tk ${fmt(used)} of ${fmt(of)}</span></div><p class="big rd">Tk ${fmt(of - used)} left</p><p class="tk2">${say}</p><div class="bd-track"><i style="width:${used / of * 100}%;background:var(--c-${k})"></i><u style="left:${EVEN}%"></u></div></div>`).join(''));
+  })();
+
+  // Add a bill and Add a DPS; the two bills filled in from a suggestion (D1, People's Family) leave out the kind switch
+  (() => {
+    const down = '<svg class="i"><use href="#i-down"/></svg>';
+    const F = [
+      ['bill', 'A payment that repeats, like internet, gas or electricity', 'DESCO', 'Tk 1,980', false, '1st', 'Monthly', 'bKash', 'Fri 1 Jan'],
+      ['dps', 'A monthly deposit until a date. It stops by itself after the last one', 'DPS', 'Tk 2,000', true, '16th', null, 'DBBL savings ••1234', 'Sat 16 Jan'],
+      ['dishline', 'Filled in from the payments the app spotted', 'Dish line', 'Tk 170', true, '7th', 'Monthly', 'bKash', 'Thu 7 Jan'],
+      ['billfamily', 'Filled in from what you send Ammu each month', 'Ammu', 'Tk 6,000', true, '11th', 'Monthly', 'Nagad', 'Mon 11 Jan'],
+    ];
+    $('forms').outerHTML = F.map(([k, hint, name, amt, fixed, day, rep, from, next]) => `<div class="stack" data-in="${k}">
+      ${k === 'bill' || k === 'dps' ? `<div class="seg full onpage kinds"><span data-k="bill" data-go="#bill" data-replace>Bill</span><span data-k="add" data-go="#add" data-replace>Installment</span><span data-k="dps" data-go="#dps" data-replace>DPS</span></div>` : ''}
+      <p class="hint">${hint}</p>
+      <div class="group">
+        <div class="card form">
+          <div class="fld"><label>Name</label><div class="well">${name}</div></div>
+          <div class="two">
+            <div class="fld"><label>Amount</label><div class="well" data-pad><span class="rd" style="font-size:22px">${amt}</span></div></div>
+            <span class="seg pair"><span${fixed ? ' class="on"' : ''}>Fixed</span><span${fixed ? '' : ' class="on"'}>About</span></span>
+          </div>
+          <div class="two">
+            <div class="fld"><label>Due day</label><div class="well sel" data-days>${day}${down}</div></div>
+            <div class="fld"><label>Reminder</label><div class="well sel" data-remind>2 days before${down}</div></div>
+          </div>
+          ${rep ? `<div class="fld"><label>Repeats</label><div class="well sel" data-opts="Monthly|Every 2 months|Every 3 months|Every 6 months|Yearly">${rep}${down}</div></div>`
+                : `<div class="fld"><label>Until</label><div class="well sel" data-date>Sat 16 Mar 2030${down}</div></div>`}
+          <div class="fld"><label>Paid from (optional)</label><div class="well sel" data-accts>${from}${down}</div></div>
+        </div>
+        <div class="card"><p class="say" style="margin-top:0">Next: <b>${next}</b>, after payday, so Home doesn't hold it back this cycle.${rep ? '' : ' Last: Sat 16 Mar 2030.'}</p></div>
+      </div>
+    </div>`).join('');
+    // the dropdowns' choices: any day of the month, the kit's reminders, the accounts already in the data
+    const days = Array.from({ length: 31 }, (_, i) => { const d = i + 1, t = d % 10, s = d > 3 && d < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][t] || 'th'; return d + s; });
+    document.querySelectorAll('[data-days]').forEach(e => e.dataset.opts = days.join('|'));
+    document.querySelectorAll('[data-remind]').forEach(e => e.dataset.opts = 'On the day|1 day before|2 days before|A week before|No reminder');
+    document.querySelectorAll('[data-accts]').forEach(e => e.dataset.opts = 'bKash|Nagad|DBBL savings ••1234|DBBL card ••5678|Cash wallet');
+  })();
+
+  // Daily: the days to payday, a week wide. A ring for each office day set aside (Tk 150), today's green tick,
+  // payday's green ring, then the week's end in grey with Fri and Sat off
+  (() => {
+    const s = $('wk'), W = 304, y = 10, cx = i => (i + .5) * W / 7;
+    const D = [['Sun 20', 'Tk 150'], ['Mon 21', 'Tk 150'], ['Tue 22', 'Tk 150'], ['Wed 23', 'Tk 150'], ['Thu 24', 'Payday'], ['Fri 25', 'Off'], ['Sat 26', 'Off']];
+    s.setAttribute('viewBox', `0 0 ${W} 56`);
+    s.append(el('line', { x1: cx(4), x2: cx(6), y1: y, y2: y, stroke: 'var(--rule-2)', 'stroke-width': 2 }));
+    s.append(el('line', { x1: cx(0), x2: cx(4), y1: y, y2: y, stroke: 'var(--ink)', 'stroke-width': 2 }));
+    s.append(el('line', { x1: cx(0), x2: cx(0), y1: y - 9, y2: y + 9, stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+    D.forEach(([d, v], i) => {
+      if (i < 4) s.append(el('circle', { cx: cx(i), cy: y, r: 3.5, fill: 'var(--card)', stroke: 'var(--ink)', 'stroke-width': 1.5 }));
+      if (i === 4) s.append(el('circle', { cx: cx(i), cy: y, r: 4.5, fill: 'var(--card)', stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+      s.append(el('text', { x: cx(i), y: 34, 'text-anchor': 'middle', class: i < 5 ? 'on' : '' }, d));
+      s.append(el('text', { x: cx(i), y: 50, 'text-anchor': 'middle' }, v));
+    });
+  })();
+  // Days off: One day has no To
+  document.addEventListener('click', e => { const k = e.target.closest('#offkind > span'); if (k) { $('offto').hidden = k.dataset.k === 'one'; $('offfrom').textContent = k.dataset.k === 'one' ? 'Date' : 'From'; } });
+  // A bill's Share or print: Other dates, the last choice, opens From and To. Read in the capture phase, before the menu closes
+  document.addEventListener('click', e => { const o = e.target.closest('.menu > span'); if (o && o.parentElement._for === $('bper')) $('brange').hidden = !!o.nextElementSibling; }, true);
+
+  // Government holidays, 2027 (R64): the gazette's list, all ticked but Chaitra Sankranti, which is for the hill districts
+  $('govlist').innerHTML = [['Shab-e-Barat', 'Sun 24 Jan'], ['International Mother Language Day', 'Sun 21 Feb'], ['Jumatul Bida', 'Fri 5 Mar'],
+    ['Shab-e-Qadr', 'Sun 7 Mar'], ['Eid-ul-Fitr holidays', 'Mon 8 to Fri 12 Mar, 5 days. May move a day'], ['Independence Day', 'Fri 26 Mar'],
+    ['Chaitra Sankranti', 'Tue 13 Apr. Hill districts only', 1], ['Bangla New Year', 'Wed 14 Apr'], ['May Day', 'Sat 1 May'],
+    ['Eid-ul-Azha holidays', 'Sat 15 to Thu 20 May, 6 days. May move a day'], ['Buddha Purnima', 'Thu 20 May'], ['Ashura', 'Wed 16 Jun'],
+    ['July Uprising Day', 'Thu 5 Aug'], ['Eid-e-Miladunnabi', 'Sun 15 Aug'], ['Janmashtami', 'Wed 25 Aug'], ['Durga Puja', 'Sat 9 to Sun 10 Oct'],
+    ['National Revolution and Solidarity Day', 'Sun 7 Nov'], ['Victory Day', 'Thu 16 Dec'], ['Christmas', 'Sat 25 Dec']]
+    .map(([n, d, off]) => `<div class="pick"><span class="cb${off ? '' : ' on'}"><svg class="i"><use href="#i-check"/></svg></span><span>${n}<small>${d}</small></span></div>`).join('');
+
+  // Page controls. Theme, state, ?shot and ?scroll come from mockup.js
+  const scroll = $('scroll'), LIST = ['bills', 'paid', 'skipped', 'notbill'];
+  // Download closes its sheet and shows "Saved to Downloads" on the bill's page, so Back then leaves the page
+  $('bdlgo').addEventListener('click', e => {
+    if (history.state?.from !== 'billpage' || history.length <= 1) return;
+    e.stopPropagation(); addEventListener('popstate', () => MOCK.go('#billsaved', undefined, true), { once: true }); history.go(-1);
+  });
+  // Stop closes the dialog and the form together, so Back then leaves Plan instead of reopening Stop
+  $('stopok').addEventListener('click', e => { if (history.state?.from === 'dailyedit' && history.length > 2) { e.stopPropagation(); history.go(-2); } });
+  MOCK.onState(s => {
+    // Days off opens over the form it came from (Add or Edit); opened on its own, over Edit
+    if (s === 'dailyoff') { const b = history.state?.from === 'dailynew' ? 'dailynew' : 'dailyedit'; document.querySelectorAll('[data-in]').forEach(e => { if (e.dataset.in.split(' ').includes(b)) e.hidden = false; }); }
+    document.querySelectorAll('#views span').forEach(x => x.classList.toggle('on', x.dataset.v === (LIST.includes(s) ? 'bills' : s)));
+    document.querySelectorAll('.kinds span').forEach(x => x.classList.toggle('on', x.dataset.k === s));
+    document.querySelectorAll('.notes .st').forEach(n => n.classList.toggle('on', n.dataset.for.split(' ').includes(s)));
+    scroll.scrollTop = 0;
+    if (LIST.includes(s)) drawRail();
+    // the DPS is in the paid list only after Mark paid
+    const withDps = s === 'paidlist' && history.state?.from === 'paid';
+    $('dpsrow').hidden = !withDps; $('paidtot').textContent = withDps ? 'Tk 5,080' : 'Tk 3,080';
+  });
+  document.fonts.ready.then(drawRail);
+</script>
+</body>
+</html>

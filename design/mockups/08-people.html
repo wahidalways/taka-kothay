@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>08 People in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* People only. The shared look is in instrument.css */
+  .phone:not([data-state="list"]):not([data-state="empty"]):not([data-state="markfam"]) .navbar { background: var(--page); }
+  /* forms: fields in one card, two short ones side by side */
+  .form { display: grid; gap: 16px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sheet .fld { margin-top: 16px; }
+
+  /* the khata page: owed to you | you owe, split by a double rule; each column closes the way the kit's ledger sum does */
+  .khata { padding: 0; display: grid; grid-template-columns: 1fr 1fr; }
+  .khata::before, .khata::after { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule-2); }
+  .khata::before { left: calc(50% - 2px); }
+  .khata::after { left: calc(50% + 1px); }
+  .kc { padding: 14px 16px 16px; display: flex; flex-direction: column; min-width: 0; }
+  .kc .hd { font-size: 13px; line-height: 16px; color: var(--ink-3); padding-bottom: 8px; border-bottom: 1px solid var(--rule-2); }
+  .kp { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .kp .l { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .kp .l span { font-weight: 500; }
+  .kp small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  /* overdue is said in words and weight, never in red */
+  .kp small.over { color: var(--ink); font-weight: 500; }
+  .kc .fill { flex: 1; }
+  .kt { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding: 4px 0 2px; border-top: 1px solid var(--ink-3); border-bottom: 3px double var(--ink-3); }
+  .kt .u { font-size: 15px; color: var(--ink-2); }
+  .kt .rd { font-size: 28px; line-height: 32px; }
+  .khata.blank .kp { height: 44px; padding: 0; }
+  .khata.blank .kp:last-child { border-bottom: 0; }
+
+  .li .end.go { display: flex; align-items: center; gap: 4px; }
+  .li .go svg { width: 16px; height: 16px; color: var(--ink-3); }
+  .li .act { color: var(--ink-2); }
+
+  /* person pages */
+  .card .row-acts { margin-top: 16px; }
+  .ft { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 8px; }
+
+  /* the sheet over the entries list */
+  .sheet .choice { margin-top: 4px; }
+  .sheet .btn.wide { margin-top: 12px; }
+
+  /* no one yet */
+  .empty { text-align: center; padding: 8px 16px 0; }
+  .empty h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .empty p { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 4px; }
+  .say, .note, .opt small, .empty p, .kp small { text-wrap: pretty; }
+
+  /* notes */
+  .notes .st { margin-top: 8px; }
+  .notes .st.on { box-shadow: inset 0 0 0 1px #1d1e1e; }
+  .notes .ref { color: #6a6c6b; font-size: 12px; }
+  /* the list scrolls far enough that its last row clears the Cash loan button */
+  .phone[data-state="list"] .scroll::after, .phone[data-state="markfam"] .scroll::after { content: ''; display: block; height: 80px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen" style="display:contents">
+        <button data-s="list" aria-pressed="true">People</button>
+        <button data-s="person">Someone owes you</button>
+        <button data-s="back">Paying back?</button>
+        <button data-s="family">Family</button>
+        <button data-s="empty">No one yet</button>
+        <button data-s="loan">Cash loan</button>
+        <button data-s="owe">Someone you owe</button>
+        <button data-s="repay">Record a repayment</button>
+        <button data-s="payback">Paying Tanvir Bhai</button>
+        <button data-s="settle">Settled?</button>
+        <button data-s="settled">Settled</button>
+        <button data-s="settle2">Settled? (you owe)</button>
+        <button data-s="settled2">Settled (you owe)</button>
+        <button data-s="famno">Family, not now</button>
+        <button data-s="markfam">Mark as family</button>
+        <button data-s="named">Named numbers</button>
+        <button data-s="rename">Name a number</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light" aria-pressed="true">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" data-state="list" data-theme="light" id="phone">
+      <div class="status"><span>1:42</span>
+        <span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span>
+      </div>
+
+      <!-- top bars -->
+      <div class="tb" data-in="list empty markfam"><h1>People</h1><span class="ib" title="Settings" data-go="09-settings#main"><svg class="i"><use href="#i-set"/></svg></span></div>
+      <div class="tb back" data-in="person repay settle settled"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Sumi<span class="sub">01552•••907, bKash</span></h1></div>
+      <div class="tb back" data-in="family famno"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Ammu<span class="sub">01712•••305, Nagad</span></h1></div>
+      <div class="tb back" data-in="owe payback settle2 settled2"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Tanvir Bhai<span class="sub">Cash loan</span></h1></div>
+      <div class="tb back" data-in="loan"><span class="ib" title="Close"><svg class="i"><use href="#i-x"/></svg></span><h1>Cash loan</h1></div>
+      <div class="tb back" data-in="named rename"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Named numbers</h1></div>
+      <div class="tb" data-in="back"><h1>Entries</h1><span class="ib" title="Search" data-go="03-entries#search"><svg class="i"><use href="#i-search"/></svg></span></div>
+
+      <div class="scroll" id="scroll">
+
+        <!-- People -->
+        <div class="stack" data-in="list markfam">
+          <div class="card khata">
+            <div class="kc">
+              <p class="hd"><span data-lang="en">Owed to you</span><span data-lang="bn">পাওনা</span></p>
+              <div class="kp" data-go="#person"><div class="l">Sumi<span>2,000</span></div><small class="over">Was due 15 Nov</small></div>
+              <div class="kp" data-go="04-entry-detail#loan"><div class="l">Rafi<span>500</span></div><small>Due Thu 31 Dec</small></div>
+              <span class="fill"></span>
+              <div class="kt"><span class="u">Tk</span><b class="rd">2,500</b></div>
+            </div>
+            <div class="kc">
+              <p class="hd"><span data-lang="en">You owe</span><span data-lang="bn">দেনা</span></p>
+              <div class="kp" data-go="#owe"><div class="l">Tanvir Bhai<span>3,000</span></div><small>Due Tue 5 Jan</small></div>
+              <span class="fill"></span>
+              <div class="kt"><span class="u">Tk</span><b class="rd">3,000</b></div>
+            </div>
+          </div>
+          <p class="note">Nothing you owe is due before payday, so Home holds nothing back. Money owed to you counts once it arrives.</p>
+
+          <div class="sech" style="padding-top:12px"><div class="t"><h2>Family</h2><span class="meta">This cycle</span></div></div>
+          <div class="card" style="padding-top:0;padding-bottom:0">
+            <div class="li" data-go="#family"><span class="lead">A</span><div>Ammu<small>Sent Fri 11 Dec, Nagad</small></div><span class="end go">Tk 6,000<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="li" data-go="#markfam"><span class="lead"><svg class="i"><use href="#i-userplus"/></svg></span><div class="act">Mark someone as family<small>Money sent to them shows on its own line on Home</small></div><span class="end go"><svg class="i"><use href="#i-right"/></svg></span></div>
+          </div>
+
+          <div class="sech"><div class="t"><h2>Named numbers</h2></div></div>
+          <div class="card" style="padding-top:0;padding-bottom:0">
+            <div class="li" data-go="#named"><span class="lead"><svg class="i"><use href="#i-phone"/></svg></span><div>5 numbers have names<small>Like 01711•••482, Rafi</small></div><span class="end go"><svg class="i"><use href="#i-right"/></svg></span></div>
+          </div>
+        </div>
+
+        <!-- Someone owes you -->
+        <div class="stack" data-in="person repay settle settled">
+          <div class="group">
+            <div class="card">
+              <div class="lbl">Owed to you</div>
+              <p class="big rd" data-in="person repay settle">Tk 2,000</p>
+              <p class="big rd" data-in="settled">Tk 0</p>
+              <p class="tk2" data-in="person repay settle">Was due Sun 15 Nov, 5 weeks ago</p>
+              <p class="tk2" data-in="settled">Settled Sun 20 Dec, Tk 2,000 not paid back</p>
+              <div class="prog" style="margin-top:16px"><i style="width:33.33%"></i></div>
+              <div class="ft"><span>Tk 1,000 paid back</span><span>of Tk 3,000</span></div>
+            </div>
+            <div class="card" style="padding-top:4px">
+              <div class="rows">
+                <div class="r" data-go="04-entry-detail#loan"><div>You lent<small>Mon 2 Nov, bKash send money</small></div><span class="amt">Tk 3,000</span></div>
+                <div class="r" data-go="#back"><div>Paid back<small>Fri 20 Nov, bKash received</small></div><span class="amt">−Tk 1,000</span></div>
+                <div class="r" data-in="settled" data-static><div>Settled<small>Sun 20 Dec, no money</small></div><span class="amt">−Tk 2,000</span></div>
+              </div>
+              <div class="sum close"><span class="t">Still owed</span><b class="t" data-in="person repay settle">Tk 2,000</b><b class="t" data-in="settled">Tk 0</b></div>
+            </div>
+          </div>
+          <div class="row-acts" data-in="person repay settle"><span class="btn fill" data-go="#repay">Record a repayment</span><span class="btn" data-go="#settle">Settled</span></div>
+          <div class="card" style="padding-top:2px;padding-bottom:2px" data-in="person repay settle">
+            <div class="opt line" data-date><span>Due date</span><span class="sp"></span><span class="v">Sun 15 Nov</span></div>
+            <div class="opt"><span>Reminder on the due date</span><span class="sp"></span><span class="tg on" role="switch" aria-checked="true"></span></div>
+          </div>
+          <p class="note" data-in="person repay settle">A repayment in cash is recorded here. One that comes by bKash or Nagad from Sumi's number is suggested by itself.</p>
+        </div>
+
+        <!-- Someone you owe: Tanvir Bhai, a cash loan; shared by payback, settle2 and settled2 -->
+        <div class="stack" data-in="owe payback settle2 settled2">
+          <div class="group">
+            <div class="card">
+              <div class="lbl">You owe</div>
+              <p class="big rd" data-in="owe payback settle2">Tk 3,000</p>
+              <p class="big rd" data-in="settled2">Tk 0</p>
+              <p class="tk2" data-in="owe payback settle2">Due Tue 5 Jan, in 16 days</p>
+              <p class="tk2" data-in="settled2">Settled Sun 20 Dec, Tk 3,000 not paid back</p>
+            </div>
+            <div class="card" style="padding-top:4px">
+              <div class="rows">
+                <div class="r" data-go="#loan"><div>You borrowed<small>Sat 5 Dec, Cash</small></div><span class="amt">Tk 3,000</span></div>
+                <div class="r" data-in="settled2" data-static><div>Settled<small>Sun 20 Dec, no money</small></div><span class="amt">−Tk 3,000</span></div>
+              </div>
+              <div class="sum close"><span class="t">You still owe</span><b class="t" data-in="owe payback settle2">Tk 3,000</b><b class="t" data-in="settled2">Tk 0</b></div>
+            </div>
+          </div>
+          <div class="row-acts" data-in="owe payback settle2"><span class="btn fill" data-go="#payback">Record a repayment</span><span class="btn" data-go="#settle2">Settled</span></div>
+          <div class="card" style="padding-top:2px;padding-bottom:2px" data-in="owe payback settle2">
+            <div class="opt line" data-date><span>Due date</span><span class="sp"></span><span class="v">Tue 5 Jan</span></div>
+            <div class="opt"><span>Reminder on the due date</span><span class="sp"></span><span class="tg on" role="switch" aria-checked="true"></span></div>
+          </div>
+          <p class="note" data-in="owe payback settle2">Nothing you owe is due before payday, so Home holds nothing back.</p>
+        </div>
+
+        <!-- Cash loan: both ways, drawn with Tanvir Bhai's -->
+        <div class="stack" data-in="loan">
+          <div class="seg full onpage"><span>I lent</span><span class="on">I borrowed</span></div>
+          <div class="group">
+            <div class="card form">
+              <div class="fld"><label>Amount</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 3,000</span></div></div>
+              <div class="fld"><label>Who</label><div class="well">Tanvir Bhai</div></div>
+              <div class="two">
+                <div class="fld"><label>Date</label><div class="well sel" data-date>Sat 5 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+                <div class="fld"><label>Due back (optional)</label><div class="well sel" data-date>Tue 5 Jan<svg class="i"><use href="#i-down"/></svg></div></div>
+              </div>
+            </div>
+            <div class="card" style="padding-top:2px;padding-bottom:2px">
+              <div class="opt"><span>Reminder on the due date</span><span class="sp"></span><span class="tg on" role="switch" aria-checked="true"></span></div>
+            </div>
+          </div>
+          <p class="note">Loans are left out of Spent and In. Home holds back what you must repay before payday.</p>
+        </div>
+
+        <!-- Named numbers -->
+        <div class="stack" data-in="named rename">
+          <div class="card" style="padding-top:0;padding-bottom:0">
+            <div class="li" data-go="#rename"><span class="lead">A</span><div>Ammu<small>01712•••305</small></div><span class="end go"><svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="li" data-go="#rename"><span class="lead">S</span><div>Sumi<small>01552•••907</small></div><span class="end go"><svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="li" data-go="#rename"><span class="lead">R</span><div>Rafi<small>01711•••482</small></div><span class="end go"><svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="li" data-go="#rename"><span class="lead">R</span><div>Rina Apa<small>01819•••226</small></div><span class="end go"><svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="li" data-go="#rename"><span class="lead">K</span><div>Kamal<small>01911•••574</small></div><span class="end go"><svg class="i"><use href="#i-right"/></svg></span></div>
+          </div>
+          <p class="note">A name is a person even without a loan. Entries from the number show the name.</p>
+        </div>
+
+        <!-- Paying back?: the entries list behind the sheet -->
+        <div class="stack" data-in="back">
+          <div>
+            <div class="subh" style="padding-top:4px">Fri 20 Nov</div>
+            <div class="card" style="padding-top:4px;padding-bottom:4px">
+              <div class="rows"><div class="r" data-static><div>01552•••907<small>6:40 pm, bKash</small></div><span class="amt in">+Tk 1,000</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Family -->
+        <div class="stack" data-in="family famno">
+          <div class="group">
+            <div class="card">
+              <div class="lbl"><span class="cat"><i class="dot" style="background:var(--c-fam)"></i>Family</span></div>
+              <p class="big"><span class="rd">Tk 6,000</span><span class="of">this cycle</span></p>
+              <p class="tk2">Counted in spending, on its own Family support line</p>
+            </div>
+            <div class="card" data-in="family">
+              <p class="ttl">Tk 6,000 every cycle since July</p>
+              <p class="say">Make it a monthly bill on the 11th? Then the payday answer counts it before it's sent.</p>
+              <div class="row-acts"><span class="btn fill" data-go="07-plan#billfamily">Make it a bill</span><span class="btn" data-go="#famno" data-replace>Not now</span></div>
+            </div>
+          </div>
+          <div class="sech" style="padding-top:12px"><div class="t"><h2>Sent</h2><span class="meta">2026: Tk 80,000</span></div></div>
+          <div class="card" style="padding-top:4px;padding-bottom:4px">
+            <div class="rows">
+              <div class="r" data-go="04-entry-detail#number"><div>Fri 11 Dec<small>Nagad</small></div><span class="amt">Tk 6,000</span></div>
+              <div class="r" data-go="04-entry-detail#number"><div>Thu 12 Nov<small>Nagad</small></div><span class="amt">Tk 6,000</span></div>
+              <div class="r" data-go="04-entry-detail#number"><div>Sat 10 Oct<small>Nagad</small></div><span class="amt">Tk 6,000</span></div>
+              <div class="r" data-go="04-entry-detail#number"><div>Wed 9 Sep<small>Nagad</small></div><span class="amt">Tk 6,000</span></div>
+            </div>
+          </div>
+          <div class="card" style="padding-top:2px;padding-bottom:2px">
+            <div class="opt"><span>Family</span><span class="sp"></span><span class="tg on" role="switch" aria-checked="true"></span></div>
+          </div>
+        </div>
+
+        <!-- No one yet -->
+        <div class="stack" data-in="empty">
+          <div class="card khata blank">
+            <div class="kc"><p class="hd"><span data-lang="en">Owed to you</span><span data-lang="bn">পাওনা</span></p><div class="kp"></div><div class="kp"></div><div class="kp"></div></div>
+            <div class="kc"><p class="hd"><span data-lang="en">You owe</span><span data-lang="bn">দেনা</span></p><div class="kp"></div><div class="kp"></div><div class="kp"></div></div>
+          </div>
+          <div class="empty">
+            <h2>No one here yet</h2>
+            <p>Open a send or a received entry and choose A loan or Family. Cash loans can be added here.</p>
+          </div>
+          <span class="btn tonal wide" data-go="#loan">Add a cash loan</span>
+        </div>
+      </div>
+
+      <div class="scrim" data-in="back" data-go="03-entries#all"></div>
+      <div class="sheet" data-in="back">
+        <div class="handle"></div>
+        <h2>Is Sumi paying back?</h2>
+        <p>Sumi has owed you Tk 3,000 since 2 Nov</p>
+        <div class="sms"><div class="from"><span>bKash</span><span>Fri 20 Nov, 6:40 pm</span></div>You have received Tk 1,000.00 from 01552•••907. Ref Taka. Fee Tk 0.00. Balance Tk <span class="bal">4,310.00</span>. TrxID BKD5R8L2WA</div>
+        <div class="choice" role="radiogroup">
+          <div class="pick" data-go="#person" data-replace><span class="rb on" role="radio" aria-checked="true"></span><span>Yes, Tk 1,000 paid back<small>Sumi will owe Tk 2,000. Not counted as money that came in</small></span></div>
+          <div class="pick" data-go="03-entries#all"><span class="rb" role="radio" aria-checked="false"></span><span>No, it's other money<small>Counted as money that came in</small></span></div>
+        </div>
+        <span class="btn fill wide" data-go="#person" data-replace>Done</span>
+      </div>
+      <!-- Record a repayment: Sumi's, or yours to Tanvir Bhai -->
+      <div class="scrim" data-in="repay payback markfam" data-go="back"></div>
+      <div class="sheet" data-in="repay payback">
+        <div class="handle"></div>
+        <h2>Record a repayment</h2>
+        <p data-in="repay">Sumi owes you Tk 2,000</p>
+        <p data-in="payback">You owe Tanvir Bhai Tk 3,000</p>
+        <div class="fld" data-in="repay"><label>Amount</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 2,000</span></div></div>
+        <div class="fld" data-in="payback"><label>Amount</label><div class="well" data-pad><span class="rd" style="font-size:22px">Tk 3,000</span></div></div>
+        <div class="fld"><label>Date</label><div class="well sel" data-date>Sun 20 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+      <!-- Mark someone as family -->
+      <div class="sheet" data-in="markfam">
+        <div class="handle"></div>
+        <h2>Mark someone as family</h2>
+        <p>Money sent to them shows on its own line on Home</p>
+        <div class="choice">
+          <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>Sumi<small>01552•••907</small></span></div>
+          <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>Rafi<small>01711•••482</small></span></div>
+          <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>Rina Apa<small>01819•••226</small></span></div>
+          <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>Kamal<small>01911•••574</small></span></div>
+        </div>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+      <!-- Settled? asks first; Settled shows the closed loan in place of this step -->
+      <div class="scrim" data-in="settle settle2 rename" data-go="back"></div>
+      <div class="dlg" data-in="settle settle2">
+        <h2>Mark as settled?</h2>
+        <p data-in="settle">Sumi's loan closes with Tk 2,000 not paid back.</p>
+        <p data-in="settle2">Your loan from Tanvir Bhai closes with Tk 3,000 not paid back.</p>
+        <div class="acts"><span class="btn text" data-go="back">Cancel</span><span class="btn text" data-in="settle" data-go="#settled" data-replace>Settled</span><span class="btn text" data-in="settle2" data-go="#settled2" data-replace>Settled</span></div>
+      </div>
+      <div class="dlg" data-in="rename">
+        <h2>Name for 01711•••482</h2>
+        <div class="fld" style="margin-top:16px"><div class="well focus">Rafi</div></div>
+        <div class="acts"><span class="btn text" data-go="back">Cancel</span><span class="btn text" data-go="back">Save</span></div>
+      </div>
+      <div class="foot" data-in="loan"><span class="btn fill wide" data-go="back">Save loan</span></div>
+      <div class="fab" data-in="list" data-go="#loan"><svg class="i"><use href="#i-plus"/></svg>Cash loan</div>
+      <div class="tabs" data-in="list empty markfam">
+        <div data-go="home-b-instrument#track"><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div data-go="03-entries#all"><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div data-go="07-plan#bills"><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div class="on" data-go="08-people#list"><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>People<small>08, style B Instrument</small></h1>
+    <p class="sub">Lending, borrowing and family. Pick a view above the phone; its note below is outlined.</p>
+
+    <h3>Decided</h3>
+    <div class="blk st" data-for="list"><p><b>People.</b> The top is a hishab khata page: owed to you on the left, you owe on the right, split by a double rule, each with its total. In Bangla the columns read পাওনা and দেনা. One line says what Home does with it. Family below, then named numbers. + Cash loan for money lent or borrowed by hand. <span class="ref">R16, R37, R38, R40</span></p></div>
+    <div class="blk st" data-for="person"><p><b>Someone owes you.</b> What's owed, when it was due, how much has come back, and the loan as a ledger. Record a repayment, or mark it settled. The due-date reminder can be switched off. <span class="ref">R37, R39; flow E4</span></p></div>
+    <div class="blk st" data-for="back"><p><b>Paying back?</b> When money arrives from the number of someone with an open loan, the app asks. Each answer says what happens to the totals. In the prototype, Yes and Done open Sumi's page with the repayment on it; No, or a tap outside, goes back to Entries (my call). <span class="ref">R37, R38; flow E4 step 3</span></p></div>
+    <div class="blk st" data-for="family"><p><b>Family.</b> Money sent this cycle, on its own line on Home. When it's the same every cycle, the app offers to make it a monthly bill, so the payday answer counts it. Every send below, with the year's total. <span class="ref">R40; flow E5</span></p></div>
+    <div class="blk st" data-for="empty"><p><b>No one yet.</b> The blank khata page and how people get in: from an entry, or a cash loan added here. <span class="ref">R37</span></p></div>
+    <div class="blk st" data-for="loan"><p><b>Cash loan.</b> Money lent or borrowed by hand, both ways on one form: amount, who, the date, an optional due date and its reminder. Loans stay out of Spent and In. Drawn with Tanvir Bhai's loan; Save goes back. From + Cash loan, Add a cash loan, and the You borrowed row on Tanvir Bhai's page. <span class="ref">R37, R38, R39; flow E4</span></p></div>
+    <div class="blk st" data-for="owe"><p><b>Someone you owe.</b> Tanvir Bhai's page, built like Sumi's: what you owe, when it's due, the loan as a ledger, Record a repayment, Settled, the due date and its reminder. <span class="ref">R37, R38, R39; flow E4 step 4</span></p></div>
+    <div class="blk st" data-for="repay"><p><b>Record a repayment.</b> A sheet over the person: the amount (partial is fine) and the date. Save goes back. <span class="ref">R37; flow E4 step 3</span></p></div>
+    <div class="blk st" data-for="payback"><p><b>Paying Tanvir Bhai.</b> The same sheet for money you pay back. <span class="ref">R37</span></p></div>
+    <div class="blk st" data-for="settle"><p><b>Settled?</b> It asks first, and says what's left unpaid. Cancel goes back; Settled shows the closed loan.</p></div>
+    <div class="blk st" data-for="settled"><p><b>Settled.</b> Sumi's page after: owed Tk 0, a Settled line closes the ledger, and the buttons, due date and reminder go.</p></div>
+    <div class="blk st" data-for="settle2"><p><b>Settled? (you owe)</b> The same question on Tanvir Bhai's page.</p></div>
+    <div class="blk st" data-for="settled2"><p><b>Settled (you owe).</b> Tanvir Bhai's page after.</p></div>
+    <div class="blk st" data-for="famno"><p><b>Family, not now.</b> The bill suggestion goes; the rest stays. <span class="ref">flow E5 step 3</span></p></div>
+    <div class="blk st" data-for="markfam"><p><b>Mark as family.</b> Pick the people whose sends go on the Family support line. <span class="ref">R40; flow E5 step 1</span></p></div>
+    <div class="blk st" data-for="named"><p><b>Named numbers.</b> The 5 numbers with names. A tap opens the name to change it. <span class="ref">R16; flow B4 step 3</span></p></div>
+    <div class="blk st" data-for="rename"><p><b>Name a number.</b> Drawn for Rafi; each row opens its own. <span class="ref">R16</span></p></div>
+    <div class="blk" style="margin-top:8px">
+      <p><b>Overdue loans aren't red.</b> Red only means running short. Sumi's says "was due 15 Nov, 5 weeks ago".</p>
+      <p><b>Settled</b> closes a loan without more money, for when it's forgiven or sorted out another way. It asks first.</p>
+      <p><b>Named numbers</b> live here, behind one row, since a name is a person even without a loan.</p>
+      <p><b>The family bill suggestion</b> comes after the same amount 3 cycles running.</p>
+      <p><b>Hide salary replaces Hide amounts</b> (20 Dec), so People's top bar has no eye. Nothing on People is salary. With Hide balances on (21 Dec, R65), the balance in the bKash SMS on Paying back? shows as dots; tap it to see it for 5 seconds.</p>
+      <p><b>Example numbers.</b> Rafi's Tk 500 is the send from 04 Entry detail, due 31 Dec. Tanvir Bhai's Tk 3,000 is due 5 Jan, after payday, so Home's numbers don't change. Ammu's Tk 6,000 on 11 Dec is Home's family line and the last Nagad SMS, which is why Nagad's balance is 9 days old. Her 2026 total, Tk 80,000, matches the year view.</p>
+    </div>
+
+    <h3>Mockup calls</h3>
+    <div class="blk">
+      <p><b>The khata.</b> One card, its two columns split by a double rule that runs the full page. Each column closes the way the kit's ledger sum does: a rule above the total and a double rule under it, with Tk in the label column and the total as a reading in the narrow width.</p>
+      <p><b>Overdue without red:</b> Sumi's "Was due 15 Nov" is in ink at 500, while the other due dates stay grey. Her page says it in words.</p>
+      <p><b>Rows</b> use the kit's leading well: Ammu's initial, and icons for the two rows that lead elsewhere. Sumi's and Ammu's pages put the reading first, as every card does: Owed to you with the paid-back line in the kit's green progress, and Family with its category dot. Both ledgers close with the khata rule.</p>
+      <p><b>Paying back?</b> The SMS is quoted in a well in the app's own face, not monospace. Behind the sheet is Entries showing the entry that SMS made, Fri 20 Nov.</p>
+      <p><b>No one yet</b> keeps the khata's ruled lines blank. Add a cash loan is tonal: it's the only button, but entries are the main way in.</p>
+      <p><b>Record a repayment</b> and <b>Make it a bill</b> are each their page's one solid button. Middle dots in meta lines became commas, as on Home.</p>
+      <p><b>Taps (21 Dec).</b> You lent opens the loan in 04 Entry detail (It was a loan, the one loan entry drawn). Paid back opens Paying back?, the SMS it came from. Ammu's sends open 04's Sent to a number, the one send entry drawn. Make it a bill opens Plan's bill form filled in from Ammu's sends. The received row behind Paying back? sits under the sheet's scrim, so it doesn't take a tap. The Settled lines in the ledgers are a closing mark, not an entry, so they don't open anything.</p>
+      <p><b>Made up for the new screens:</b> Tanvir Bhai's loan is a cash loan from Sat 5 Dec, so it has no number; the two names the data didn't have, Rina Apa 01819•••226 and Kamal 01911•••574, fill the 5 named numbers. Rafi's row on the khata still has no page of his own.</p>
+      <p><b>Mark as family</b> is a sheet of the named people who aren't family yet, with checkboxes, rather than a trip to each person. <b>Settled</b> moves to a closed page, not back to the list, because the list stays as drawn.</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  // Page controls. Theme, state, ?shot and ?scroll come from mockup.js
+  const scroll = document.getElementById('scroll');
+  MOCK.onState(s => {
+    document.querySelectorAll('.notes .st').forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    scroll.scrollTop = 0;
+  });
+</script>
+</body>
+</html>

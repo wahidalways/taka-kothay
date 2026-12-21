@@ -1,0 +1,679 @@
+# Taka Kothay: Data model
+
+Status: draft 1, 2026-12-21. Goes with `02-requirements.md`.
+
+What the app stores, table by table, and the rules that keep the money right. `07-architecture.md` says what the app is made of; this file says what it keeps. *(my call)* marks a proposal the owner hasn't confirmed yet, as in the requirements. The examples use the project's example data: today is Sun 20 Dec 2026, the cycle is 25 Nov – 23 Dec, and payday is Thu 24 Dec.
+
+## Where things are kept
+
+- **Room**, Android's standard database library, keeps every list: accounts, SMS, entries, bills and the rest. It stores them in SQLite, the small database built into every Android phone. A table is like a spreadsheet tab: a row is one item, a column is one field. Room lives in `:app`.
+- **DataStore**, Android's store for small settings, keeps single values such as Hide salary and the lock (listed after the tables). The language isn't one of them: Android's per-app language setting keeps it (07 section 5).
+- **Files inside the app** hold receipt photos (R41). The government holiday list (R64) is a data file that comes with the app; it is never copied into the database.
+- **Nothing is added up in advance.** Spent, In, the Cash wallet, the payday answer, budget progress and what people owe are added up from the rows each time they're shown, by the rules in `:core`. `:core` never touches Room: `:app` reads the rows and hands `:core` plain values, so every rule below runs as a JVM test (a test that runs on a PC's Java, with no phone) using the requirements' Check numbers.
+
+## Words used here
+
+- **Key:** the column that names a row, usually `id`, a number the database hands out.
+- **Link:** a column holding another row's `id`, such as an entry's `accountId` (a "foreign key").
+- **Index:** a sorted copy of one or more columns that lets the database jump straight to the rows it needs, like the index of a book. Each index below says which screen or job it's for.
+- **Soft delete:** the row stays, with a `deletedAt` time set. Every total and list leaves it out until Restore clears the time (R66).
+- **Empty:** a column with no value.
+
+## How values are stored
+
+| Value | Stored as | Example |
+| --- | --- | --- |
+| Money | A whole number of the currency's smallest unit (poisha for taka, cents for dollars) in a column ending in `Minor`, with its ISO 4217 code (the world's three-letter currency codes) in the same row | Tk 640 is `amountMinor` 64000 and `currency` BDT |
+| A moment | Epoch milliseconds (milliseconds since 1 Jan 1970, world time) in a column ending in `At`, shown in the phone's time zone, Asia/Dhaka | Sun 20 Dec 2026, 1:30 pm is 1797751800000 |
+| A calendar day | The date as text, in a column ending in `On` (or named `day`) | 2026-12-20 |
+| An exchange rate | Exact decimal text, worked with Java's BigDecimal (exact decimal arithmetic) | 122.40 |
+| A kind or a state | A word | `type` payment |
+| Yes or no | 1 or 0 | `isOwn` 1 |
+
+- Every amount stores its currency from M1, so other currencies (M3) need no change to old rows (R63).
+- Numbers are stored as plain numbers. Bangla digits and lakh grouping (1,00,000) are only how `:core` shows them (R47).
+- Android 8.0 (minSdk 26, Q7) has Java's date and time classes built in, so no extra library is needed for them; only Java 8's set of them, though (07 section 2).
+
+## Decisions
+
+Rows marked *(my call)* are proposals; the rest follow the shared contract with `07-architecture.md`.
+
+| Decision | Chosen | Considered and why not |
+| --- | --- | --- |
+| Money | Whole poisha in a Long (a 64-bit whole number), with its currency code | Numbers with a fraction (floating point): 0.1 + 0.2 isn't exactly 0.3 in them, so totals drift by a poisha now and then. Whole taka: SMS carry poisha (Tk 4,210.50 in R12). |
+| Totals | Added up from entries every time *(my call)* | Stored running totals: one missed update leaves a wrong figure on screen, the brief's "counted twice" anti-goal. Indexes keep the adding up fast (Q3). |
+| Cycles | Stored as rows with a start and an end *(my call)* | Worked out from the payday setting each time: a late salary (R50) or a changed payday would move every past cycle. |
+| An entry's category | Copied onto the entry when it's made, with a one-off flag *(my call)* | Looked up through the receiver's rule each time: a rule change would rewrite history, but R14 asks first. |
+| A deleted category | Its entries keep their category and count as Other while it waits in Recently deleted *(my call)* | Moving them to Other: Restore would need a record of which ones moved. |
+| Cash wallet | The sum of its entries; a cash count adds one entry for the difference *(my call)* | "Last count plus everything since": deleting a cash entry from before the count wouldn't put its Tk 60 back, which R66's Check needs. |
+| Loans | Every movement of a loan is an entry linked to it *(my call)* | A separate loan ledger: two places to add up, and SMS entries become loans anyway (flow E4). |
+| SMS identity | A fingerprint of the sender, the text and the minute it was sent *(my call)* | Android's own message number: it changes on a new phone, so a restore would treat every SMS as new. |
+| SMS kept | Known senders only, plus fake-looking ones (R59) *(my call)* | Every SMS: personal messages would sit in the app for no reason. |
+| Dates and kinds | Dates as text, kinds as words *(my call)* | Numbers: unreadable in tests and backups, and reordering a list in the code would change what old rows mean. |
+
+## The tables at a glance
+
+| Table | One row is | Stage |
+| --- | --- | --- |
+| `account` | A wallet (bKash, Nagad…), a bank account, a card, or the Cash wallet | M1 |
+| `sms_message` | A money SMS kept: behind an entry, Unread, Ignored or fake | M1 |
+| `entry` | One money movement | M1 |
+| `receiver`, `receiver_rule` | Who got the money, and its tag rule | M1 |
+| `category` | A category | M1 |
+| `cycle` | One cycle's dates | M1 (calendar months), M2 (paydays) |
+| `cash_count` | One "Count your cash" | M1 |
+| `bill`, `bill_payment` | A bill, installment or DPS, and the answer for each due date | M2 |
+| `daily_cost`, `daily_cost_part`, `daily_cost_day`, `day_off`, `holiday_choice` | A daily cost, its parts and its days, and the days off | M2 |
+| `person` | Someone you know: a named number (R16), family (R40) or someone with a loan | M1 (names, R16); `isFamily` used from M3 |
+| `loan` | Money lent or borrowed | M3 |
+| `event_tag`, `entry_tag` | An event tag, and which entries carry it | M3 |
+| `exchange_rate` | A fetched rate | M3 |
+| `budget` | A category's limit per cycle | M4 |
+| `goal`, `goal_saving` | A savings goal, and each amount saved | M4 |
+
+The stages are the build stages in section 13 of the requirements. A table arrives with its stage; adding one later is an ordinary database change, a migration (see "Changing the database safely").
+
+## Accounts and SMS
+
+### `account`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `kind` | wallet, bank, card or cash | wallet |
+| `senderId` | The sender rule file that reads its SMS (R6); empty text for the Cash wallet | bkash |
+| `numberTail` | The last digits its SMS show; empty text when they show none | empty (DBBL savings: 1234) |
+| `subId` | The SIM its SMS arrive on (as in `sms_message.subId`), set only when two SIMs get SMS from the same sender, so each becomes its own account (07 decision 2); empty text otherwise. After a restore on a new phone, the app asks once which account each SIM is | empty |
+| `name` | Your name for the account; empty for one you haven't renamed, which shows its sender file's name in the app's language, as starter categories do (R47, glossary) | empty (bKash shows বিকাশ in Bangla) |
+| `currency` | | BDT |
+| `isOwn` | 1 for yours. 0 leaves it out of every total, like a parent's bank SMS (R24, flow A1 step 5) | 1 |
+| `latestBalanceMinor`, `latestBalanceAt` | The newest balance its SMS gave, and that SMS's time (R12, R30). Empty for a card, whose purchases are spending (R25), and for the Cash wallet, whose balance is added up | 324000, Sun 20 Dec, 1:30 pm (Nagad: 115000, Fri 11 Dec) |
+| `noSalaryQuestion` | 1 after "No, it's other income", so the salary question isn't asked again for this account (flow C1) | 0 |
+
+- R12's Check: a bKash SMS saying "Balance Tk 4,210.50" sets `latestBalanceMinor` 421050 and `latestBalanceAt` to that SMS's time.
+- A balance only moves forward: an SMS read late, by the catch-up, never replaces a newer balance.
+- A balance-only SMS makes no entry (R8) but still updates the balance *(my call: R12 asks for the latest balance from its SMS)*.
+- When an account's SMS carry no balance, the payday answer uses the last balance plus the entries since (A3).
+- The Cash wallet is one row, made at setup.
+- **Key:** `senderId`, `kind`, `numberTail` and `subId` together are unique. That's how an SMS finds its account, and it stops two copies of one account when two SMS arrive at once. "None" (for `numberTail` and `subId`) is stored as empty text, not as no value, because the database lets any number of rows have no value in a unique column.
+
+Serves R5, R12, R22, R24, R25, R26, R30.
+
+### `sms_message`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `fingerprint` | A hash (a fixed-length code worked out from the content, the same every time) of the sender, the text and the minute it was sent: the SMS's identity (R11) *(my call)* | 64 letters and digits |
+| `sender` | The sender as the phone shows it | bKash (a fake: 01800000000) |
+| `senderId` | The rule file that knows the sender; empty for a fake | bkash |
+| `sentAt`, `receivedAt` | When it was sent, and when the phone got it | Sun 20 Dec 2026, 1:30 pm |
+| `subId` | The SIM it arrived on, as Android's subscription number (`sub_id` in the inbox, the same number the live SMS carries); empty when the phone doesn't say. It isn't the slot (1 or 2): turning it into one needs Android 10, or the phone-state permission the app doesn't ask for. The number belongs to this phone, so after a restore on a new phone it no longer matches (07 section 4, owner decision 2 there) | 3 |
+| `body` | The original text, never changed (R7), except that a one-time code in an ignored SMS is blacked out before it's stored (Settings mockup; 07 section 7) | Payment Tk 640.00 to SHWAPNO-Mirpur 10 successful. Fee Tk 0.00. Balance Tk 3,240.00. TrxID BLK8M2Q7RX at 20/12/2026 13:30 |
+| `status` | entry, unread (R9), ignored (R8) or fake (R59) | entry |
+| `reason` | Why it's ignored: code, offer, failed, balance only, dismissed or duplicate | empty (a bKash OTP: code) |
+| `statusAt` | When it got its status | Sun 20 Dec 2026, 1:30 pm |
+| `readByVersion` | The app version whose rules read it | 1.0 |
+
+- **What's kept:** SMS from known senders, and money-looking SMS from ordinary numbers (R59). Personal SMS are never stored.
+- **For how long:** entry and unread rows stay for good (R7, Q5). Ignored rows go 30 days after `statusAt`, removed by the daily job (decided in the Settings mockup). At the first import, SMS that would be ignored and are older than 30 days aren't kept at all *(my call)*. Fake rows also stay 30 days, so the warning has something to open *(my call)*.
+- **Moving between lists:** Make an entry turns unread into entry; Dismiss turns it into ignored (dismissed); "This is a money SMS" turns an ignored one back into unread (flows F1, F3).
+- **Help add this (R10)** needs only `sender`, `body` and `readByVersion`. `:sms` masks the copy on the spot; the masked text is never stored.
+- **Hide balances and Hide salary** (R65, R42) turn the figures inside `body` to dots on screen. `:sms` finds them by reading the text again, so nothing extra is stored.
+- **After an update with new rules,** unread rows read by an older version are tried again *(my call)*.
+- **Needs a look** isn't a table. It lists unread SMS, entries flagged by the balance check (R60) and daily-cost days still waiting for an answer; Home's count adds overdue bills ("2 SMS and 1 bill need a look", Home and Plan mockups).
+- **Indexes:** `fingerprint`, unique: an SMS is read once, whether the live listener (R3), the catch-up (R4) or a second import (R11) sees it. `status` with `statusAt`: the Unread and Ignored lists, the Needs a look count and the 30-day clean-up.
+
+Serves R7–R11, R59, Q5.
+
+## Entries
+
+### `entry`
+
+One money movement: the row every total adds up. Example: the Shwapno payment, unless another entry is named.
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `accountId` | The account the money moved in or out of; the Cash wallet for cash | bKash |
+| `counterAccountId` | For a move between your own accounts, the other one; the Cash wallet for a cash out or ATM withdrawal (R22) | empty (Cash out, Fri 18 Dec: Cash wallet) |
+| `direction` | out or in (R7) | out |
+| `type` | R7's list: payment, send money, cash out, cash in, received, bill pay, mobile recharge, card purchase, card bill payment, ATM withdrawal, add money, transfer. For entries you add: cash spend, cash got. For a cash count: cash not itemised, cash from elsewhere | payment |
+| `countAs` | How totals count it: spent, in, transfer, loan or none (see "What counts as Spent and In") | spent |
+| `amountMinor`, `currency` | The amount in the default currency: what totals count (R63) | 64000, BDT (TV: 6120000, BDT) |
+| `paidMinor`, `paidCurrency` | What was actually paid, when it was another currency (R63) | empty (TV: 50000, USD) |
+| `rate`, `rateOn`, `rateSource` | The rate used, the day it's for, and where it came from: fetched, typed, or bank (a bank SMS said what it charged) | empty (TV: 122.40, 2026-12-20, fetched) |
+| `feeMinor` | The fee as the SMS gave it, in the account's currency; a change of default currency leaves it as it is. It counts under Fees (R17), at the entry's rate when the account's currency isn't the default *(my call)* | 0 (Cash out: 3700) |
+| `balanceAfterMinor` | The balance the SMS gave, in the account's currency (R7, R60) | 324000 |
+| `occurredAt` | When the money moved: the SMS's time (R3), or the date picked for an entry you add (R23) | Sun 20 Dec 2026, 1:30 pm |
+| `receiverId` | Who got the money, or who sent it: a shop or a number (R7) | Shwapno |
+| `name` | What an entry you add is called; an SMS entry shows its receiver | empty (Rickshaw, TV) |
+| `categoryId` | The category, copied from the receiver's rule when the entry is made, or picked (R13–R15) | Groceries |
+| `categoryOneOff` | 1 when the category was set for this entry only (R15), so "Also tag the earlier ones" leaves it alone *(my call)* | 0 |
+| `note` | Your note (R41) | empty (Rickshaw: Mirpur 10 to office) |
+| `photoFile` | The receipt photo's file name in the app's own folder (R41) | empty |
+| `trxId` | The transaction ID (R7, R11) | BLK8M2Q7RX |
+| `smsId` | The SMS it came from (R7); empty for entries you add | the Shwapno SMS |
+| `source` | How it was made: sms, hand (+ Cash), quick add (the tile or the widget, R53), daily cost (R64) or count | sms |
+| `isSalary` | 1 for the salary, or with no fixed day, for money you confirmed as arrived; Hide salary turns these to dots (R42) | 0 (DBBL credit, Wed 25 Nov: 1) |
+| `amountCheck` | R60's balance check: empty, flagged ("Check this amount"), confirmed ("Tk 50 is right") or fixed ("Make it Tk 500") | empty (Daraz, Thu 17 Dec: flagged) |
+| `pairEntryId` | The other side of a transfer between your own accounts (R24) | empty (Add money, Sat 19 Dec: the DBBL debit) |
+| `loanId` | The loan this money gave, took or paid back (R37) | empty (Send money, Sat 19 Dec: Rafi's loan) |
+| `noRepaymentQuestion` | 1 after "No, it's other money" on "Is Sumi paying back?", so the question isn't asked again for this entry (flow E4 step 3, People mockup) *(my call)* | 0 |
+| `hiddenAt` | When you hid it; out of every total until Show again (R20) | empty |
+| `deletedAt` | When you deleted it; only for entries without an SMS (R66) | empty (Rickshaw: Sun 20 Dec) |
+
+- An entry with an SMS behind it can be hidden, never deleted or edited, so it always matches its SMS (R20). An entry made by hand from an Unread SMS keeps that SMS, so it can be hidden but not deleted. What you typed (amount, kind, name, category) stays editable, because no rule read it and a typo would otherwise be stuck *(my call)*.
+- Event tags are in `entry_tag`. Bill payments, goal savings, daily-cost days and cash counts point at entries from their own tables.
+
+**Keys and indexes:**
+
+- `occurredAt`: every cycle view (Spent, In, categories, the top 5 receivers, the list), the year (R57), the pace (R29), the weekly summary (R58) and export by dates (R49). A cycle switch reads only that cycle's rows, about 100, however large the table grows (Q3: two years is about 2,300 entries at the example's 94 a cycle, 94 × 24).
+- `accountId` with `occurredAt`: an account's entries, the previous SMS for the balance check (R60), the Cash wallet (R22), and the other side of a transfer within 30 minutes (R24).
+- `accountId`, `trxId` and `direction`, unique: no transaction twice (R11), while a reversal that repeats the payment's ID still gets its entry (R8: reversals are still to be confirmed from the samples) *(my call)*. Entries with no ID never clash, because a missing value is never equal to another.
+- `smsId`, unique: one entry per SMS.
+- `receiverId` with `occurredAt`: a receiver's entries (R19), "Also tag the 12 earlier ones?" (R14), repeating payments (R32) and bill matching (R33).
+- `categoryId` with `occurredAt`: a category's page (R19), budgets (R35) and the comparison with last cycle (R54).
+- `loanId`, `counterAccountId`, `pairEntryId` and `deletedAt`: following links, and the Recently deleted list and its clean-up.
+- Search (R21) reads every entry with a plain text match on name, number, amount, note and tag. At a few thousand rows that's quick without a separate search index *(my call)*.
+
+Serves R3, R7, R11, R14, R15, R17, R20–R25, R37–R42, R53, R55, R60, R63, R64, R66.
+
+### `event_tag` and `entry_tag`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `event_tag.id`, `event_tag.name` | A tag (R55); the name is unique | CoxsBazarTrip |
+| `entry_tag.entryId`, `entry_tag.tagId` | One entry carrying one tag; the pair is the key | the bus ticket, CoxsBazarTrip |
+
+**Index:** `entry_tag.tagId`: a tag's page, with its total split by category (R55, flow G2).
+
+Serves R21, R55, R57.
+
+## Who and what
+
+### `receiver`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `kind` | shop or number | shop |
+| `key` | What the SMS calls it, cleaned up by `:sms`; unique | SHWAPNO (a number is kept in full) |
+| `name` | How the app shows a shop | Shwapno |
+| `personId` | For a number with a name, the person (R16). A name is a person even without a loan (People mockup) | empty (01711•••482: Rafi) |
+| `noBillSuggestion` | 1 after Not a bill (flow D1) or Not now on Family's bill offer (flow E5) *(my call: both stop the offer)* | 0 |
+
+**Indexes:** `key`, unique: an SMS finds its receiver. `personId`: a person's numbers, for their page and "Repayment from Rafi?" (flow E4).
+
+Serves R7, R14, R16, R19, R32, R40.
+
+### `receiver_rule`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `receiverId` | Unique: one rule per receiver | Shwapno |
+| `categoryId` | The category new entries from this receiver get (R14) | Groceries |
+| `deletedAt` | Soft delete (R66) | empty |
+
+- Tagging an untagged receiver makes its rule, and so does a category button on the payment notification (R45, flow B1). "Also tag the N earlier ones?" sets the category on earlier entries, except one-offs (R14, R15).
+- While a rule is in Recently deleted, new entries from the receiver arrive untagged; entries already tagged keep their category (Settings mockup). A restored rule tags entries from then on *(my call)*.
+- Tagging a receiver whose rule is in Recently deleted brings that row back with the new category, and it leaves Recently deleted *(my call)*.
+
+Serves R14, R15, R45, R66.
+
+### `category`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `builtInKey` | For the 11 starter categories (R13): food, groceries, transport, bills, recharge, shopping, health, education, family, fees, other. The money rules find Fees, Family support and Other by it, whatever they're called | groceries |
+| `name` | Your name for it; empty for a starter category you haven't renamed, which shows in the app's language (Groceries, বাজার) | empty (one you added: Gifts) |
+| `colour` | A chart colour by name, not a colour code, so light and dark each use their own shade: food, groceries, transport, bills, shopping, family or other. Mobile recharge, Health, Education and Fees take Other's grey, as in the mockups, and so do categories you add *(my call)* | groceries |
+| `deletedAt` | Soft delete (R66) | empty |
+
+- While a category is in Recently deleted, its entries keep their `categoryId` and count and show as Other; Restore brings them back with nothing to undo (R13, R66).
+- Other can't be deleted *(my call, Settings mockup)*.
+- The Family support line (R40) is the spending in the family category.
+
+Serves R13, R15, R17, R19, R35, R40, R66.
+
+## People and loans
+
+### `person`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `name` | | Rafi |
+| `isFamily` | 1 for family (R40). Marking someone family sets their numbers' rules to Family support, so what you send them lands on the Family support line *(my call)* | 0 (Ammu: 1) |
+
+### `loan`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `personId` | | Rafi |
+| `direction` | lent or borrowed | lent |
+| `dueOn` | The optional due date (R37) | 2026-12-31 |
+| `remind` | The due-date reminder (R39); on unless switched off | 1 |
+| `settledAt` | When you marked it Settled: closed without more money (People mockup) | empty |
+
+- A loan's money is its entries (`entry.loanId`, counted as loan): what was given or taken, and every repayment, whole or partial (R37). What's owed is given minus paid back, and nothing once it's settled; Settled makes no entry, so the unpaid part never becomes spending (People mockup). Sumi's loan in the People mockup: Tk 3,000 sent Mon 2 Nov, Tk 1,000 back Fri 20 Nov, so she owes Tk 2,000.
+- **Index:** `loan.personId`: a person's page and the People totals.
+
+Serves R16, R37–R40.
+
+## Bills
+
+### `bill`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `kind` | bill, installment or DPS (R31, R52) | bill |
+| `name` | | Link3 internet |
+| `amountMinor`, `currency` | | 105000, BDT |
+| `isAbout` | 1 for an "about" amount that varies, like electricity (R31) | 0 (DESCO: 1) |
+| `dueDay` | Day of the month, 1 to 31; in a shorter month, its last day *(my call)* | 22 |
+| `repeatMonths` | 1 for monthly; 2, 3 or 6; 12 for yearly (R31) | 1 |
+| `firstDueOn` | The first due date the app tracks; it fixes which months an "every N months" bill falls in | 2026-01-22 |
+| `paymentsTotal`, `paidBefore` | Installments and DPS: how many in all, and how many were paid before it was added (R52). A DPS's total is `paidBefore` plus its due dates up to `endsOn`, so Bills can say "22nd of 60" *(my call; the Add a DPS form has no Already paid field yet, a prototype gap)* | empty (Phone EMI: 12, 7; DPS: empty, 20) |
+| `endsOn` | DPS: the last due date (R52) | empty (DPS: 2030-03-16) |
+| `accountId` | Paid from, optional (R31) | bKash |
+| `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1) or by the first payment matched | Link3 |
+| `remindDaysBefore` | Default 2 (R31) | 2 |
+
+### `bill_payment`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `billId`, `dueOn` | The bill and the due date this answers; the pair is the key | Link3, 2026-11-22 |
+| `status` | paid or skipped (R33, R34) | paid |
+| `entryId` | The entry that paid it; empty when marked paid by hand | the bKash payment, Sun 22 Nov |
+| `amountMinor`, `currency` | What was paid: the entry's amount, or the bill's when marked by hand | 105000, BDT |
+| `answeredAt` | When it was paid, skipped or marked | Sun 22 Nov 2026 |
+
+- Nothing is stored for a due date not yet answered. Overdue is worked out (a due date before today with no row) and shows until it's paid or skipped (R34). A paid row whose entry is hidden or deleted counts as no row here, in the payday answer and in matching, and a new matching payment takes the row over *(my call: R20 and R66 say hidden and deleted entries leave every total)*.
+- "7 of 12 paid" is `paidBefore` plus the paid rows. After the 12th there are no more due dates, so the bill leaves upcoming bills (R52 Check).
+- **Matching (R33):** an entry to the bill's receiver, within 20% of its amount, pays the earliest unpaid due date that is at most 10 days after the payment *(my call: R33 says "near the due date")*. A bill with no receiver yet is matched by its name *(my call)*.
+- **A bill's payment history (R49)** is its paid rows in the period, each with its entry's transaction ID. Link3 in 2026: 11 rows, 22 Jan to 22 Nov, Tk 11,550 (11 × Tk 1,050).
+- **Keys and indexes:** `billId` with `dueOn`, the key: one answer per due date, and the history in date order. `bill_payment.entryId`: the pace leaves bill payments out, as it does the Bills category (R29). `bill.receiverId`: matching a new entry to its bill (R33).
+
+Serves R29, R31–R34, R40 (a monthly family amount as a bill), R49, R52.
+
+## Daily costs
+
+### `daily_cost`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `name` | | Office transport |
+| `amountMinor`, `currency` | One day's amount; always cash (R64) | 15000, BDT |
+| `categoryId` | | Transport |
+| `weekdays` | The days it runs | SUN,MON,TUE,WED,THU |
+| `addMode` | auto (Add by itself) or ask (Ask me each day) | auto |
+| `startsOn`, `stoppedOn` | When it began, and when you stopped it | 2026-12-20, empty |
+
+Edits apply from then on; entries already made keep their amounts, and so do they after Stop (R64).
+
+### `daily_cost_part`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `dailyCostId`, `position` | Its daily cost, and its place in the list as typed; the pair is the key | Office transport, 1 |
+| `name`, `amountMinor` | One part, in its daily cost's currency. The parts add up to the amount | Rickshaw, 4000 |
+
+### `daily_cost_day`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `dailyCostId`, `day` | The key: one row per daily cost per day | Office transport, 2026-12-20 |
+| `answer` | asked (the 9 pm question is waiting), added or not today | added |
+| `entryId` | The cash entry made for that day, at the usual amount or a changed one | Office transport, −Tk 150, Sun 20 Dec, 9:00 pm |
+
+### `day_off` and `holiday_choice`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `day_off.id` | Key | |
+| `day_off.fromOn`, `day_off.toOn` | One day (both the same) or a range (R64) | 2027-01-03, 2027-01-05 |
+| `holiday_choice.holidayKey` | Key: a holiday in the app's list | bd-2027-bangla-new-year |
+| `holiday_choice.counted` | 0 when you untick a holiday; 1 when you tick one that starts unticked, like Chaitra Sankranti | 0 |
+
+- **The government holiday list** isn't in the database. It's a data file inside the app, one per year from the Cabinet Division's gazette, read by `:core`'s holiday logic, so the R64 Check runs as a JVM test *(my call on where)*. Each holiday has a key, its names in English and Bangla, its first and last day, whether it "May move a day", and whether it starts ticked. Only your changes are stored, so a new year's file needs no database change.
+- Days off apply to every daily cost *(my call; owner decision 7)*.
+- **Index:** `daily_cost_day.entryId`, for following the link back from an entry.
+
+Serves R29, R64, R66.
+
+## Budgets and goals
+
+### `budget`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `categoryId` | Unique: one budget per category (R35) | Groceries |
+| `limitMinor`, `currency` | The limit per cycle | 800000, BDT |
+| `notified80CycleId`, `notified100CycleId` | The cycle in which the 80% and 100% notices went, so each comes once per cycle (R35) | 25 Nov – 23 Dec, empty |
+
+The Plan mockup's Groceries: Tk 7,350 of Tk 8,000 is 92%, so the 80% notice went and the 100% one didn't. R35's Check: Food Tk 4,800 of Tk 6,000 is exactly 80%, so the notice goes and its cycle is noted.
+
+Serves R35, R46.
+
+### `goal` and `goal_saving`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `goal.id` | Key | |
+| `goal.name` | | Eid gifts |
+| `goal.targetMinor`, `goal.currency` | | 1500000, BDT |
+| `goal.targetOn` | | 2027-03-05 |
+| `goal.setAside` | 1 when the payday answer holds back what each cycle still needs (R36, R29) | 0 |
+| `goal_saving.goalId` | | Emergency fund |
+| `goal_saving.kind` | start (what you already had), hand, or transfer | transfer |
+| `goal_saving.amountMinor`, `goal_saving.currency` | | 300000, BDT |
+| `goal_saving.savedOn` | | 2026-10-28 |
+| `goal_saving.entryId` | A transfer to a savings account marked for this goal (R36) | the transfer to DBBL savings, Wed 28 Oct |
+
+The Plan mockup's Emergency fund: Tk 18,000 to start, Tk 3,000 by transfer and Tk 3,000 by hand make Tk 24,000 of Tk 60,000. The cycles left are the paydays from today to the target date: Eid gifts by Fri 5 Mar 2027 has 3 (24 Dec, 25 Jan, 25 Feb), so its Tk 12,000 needs Tk 4,000 a cycle; Qurbani by Sun 16 May has 5. A goal set by month, like the Emergency fund's Dec 2027, is stored as the month's first day, 2027-12-01, which leaves 12: Tk 36,000 over 12 cycles is Tk 3,000 a cycle. A share that isn't whole is rounded up to the whole taka *(my call)*. What a cycle needs is worked out, never stored.
+
+**Indexes:** `goal_saving.goalId`, `goal_saving.entryId`.
+
+Serves R29, R36.
+
+## Cycles and cash
+
+### `cycle`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `startOn` | Unique | 2026-11-25 |
+| `endOn` | The last day; empty while it's the open cycle | empty |
+| `startedBy` | salary (the salary SMS), hand ("Start new cycle") or calendar (a new month) | salary |
+
+The project's last three cycles:
+
+| `startOn` | `endOn` | `startedBy` |
+| --- | --- | --- |
+| 2026-09-24 | 2026-10-24 | salary |
+| 2026-10-25 | 2026-11-24 | salary |
+| 2026-11-25 | empty | salary |
+
+- An entry belongs to the cycle whose dates hold its `occurredAt` day. Entries don't record their cycle, so a cycle's end can move without touching them (R50).
+- Only one cycle is open. Payday to payday: the salary SMS closes it on the day before the salary's day and opens the next (R28). Calendar months: the daily job closes it at the end of the month. Days to payday come from the payday settings, not from this table.
+- When payday is first confirmed, past cycles are rebuilt from the salary entries found; months before the first salary stay calendar months *(my call)*. Changing the way cycles run in Settings changes only the open cycle; past cycles stay as they were *(my call)*.
+
+Serves R18, R28, R35, R50, R54, R57.
+
+### `cash_count`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `countedAt` | | Sun 20 Dec 2026 |
+| `countedMinor` | What you said is on you | 76000 |
+| `expectedMinor` | What the wallet said should be there | 208000 |
+| `currency` | | BDT |
+| `entryId` | The entry for the difference: cash not itemised when there's less, cash from elsewhere when there's more; empty when they match | Cash, not itemised, Tk 1,320 |
+
+Setup's "Cash on you now" (flow A1 step 6) and "More than you have" (Add cash mockup) are counts too. A count's entry changes only by counting again *(my call)*.
+
+Serves R22.
+
+## Currencies
+
+### `exchange_rate`
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `fromCurrency`, `toCurrency`, `rateOn` | The key | USD, BDT, 2026-12-20 |
+| `rate` | Units of `toCurrency` for one of `fromCurrency` | 122.40 |
+| `fetchedAt` | | Sun 20 Dec 2026, 9:10 am |
+
+Only fetched rates are kept here; a typed rate lives on its entry. With no connection, the newest row is used and its date is shown (R63, Q2). Rates are fetched only once another currency is in use (Q1).
+
+Serves R63, Q1, Q2.
+
+## Settings in DataStore
+
+Single values, not lists, so they live in DataStore (shared contract). Amounts here carry their currency too.
+
+| Key | Holds | Example | For |
+| --- | --- | --- | --- |
+| `theme` | system, light or dark | system | Q11 |
+| `hideSalary`, `hideBalances` | on or off | off, off | R42, R65 |
+| `defaultCurrency` | ISO code | BDT | R63 |
+| `cycleMode` | payday, no fixed day, or calendar months | payday | R28 |
+| `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
+| `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
+| `nextMoneyOn`, `nextMoneyMinor`, `nextMoneyCurrency` | No fixed day: when money is next expected, and how much if known | empty | R27 |
+| `pinHash` | The PIN scrambled one way (a salted, slow hash), never the PIN itself | | R43 |
+| `fingerprintUnlock`, `lockAfterSeconds` | | on, 60 | R43 |
+| `backupDaily`, `backupFolder`, `backupGoogleCopy`, `backupPhotos` | The automatic backup's choices; the folder is the one Android gave access to | on, Documents/Taka Kothay, off, off | R62 |
+| `backupKey` | What the nightly backup needs to lock a file without asking you; never the password. `07-architecture.md` says how it's protected | | R56, R62 |
+| `lastBackupAt`, `lastBackupReminderAt` | | Sun 20 Dec, 12:14 am | R61 |
+| `notifyPayment`, `notifyBillDue`, `notifyBudget`, `notifyLoanDue`, `notifyRunningShort`, `notifyWeeklySummary`, `notifyFakeSms`, `notifyBackupReminder` | One switch per type; the weekly summary starts off (Settings mockup) | 7 of 8 on | R46, R58, R59, R61 |
+| `smsCaughtUpTo` | When the newest SMS read by the first import or the catch-up arrived. The live listener never moves it (07 section 4), so SMS it missed before then are still read; the catch-up starts a day before it | Sun 20 Dec, 1:30 pm | R4 |
+| `firstImportDone`, `setupDone` | | on, on | R2, flow A1 |
+| `lastForecast` | on track or short, so "You'll run short" comes only when it flips | on track | R46 |
+| `morningPassOn` | The last day the morning pass ran for, so a day missed while the phone was off is caught up and a second run sends nothing twice (07 section 6) *(my call)* | 2026-12-20 | R34, R39, R58 |
+
+## Rules that keep the money right
+
+### No duplicates (R11)
+
+Two checks, one after the other:
+
+1. **The same SMS.** Its fingerprint is looked up first. If it's there, the SMS was handled before and nothing happens. That covers the live listener and the catch-up both seeing one SMS, and R11's Check: run the first import twice, and the 94 entries of 25 Nov – 23 Dec stay 94. The catch-up starts a day before `smsCaughtUpTo`, since reading an SMS twice is harmless *(my call)*.
+2. **The same transaction from another SMS.** A new entry needs a new account, transaction ID and direction, so the database refuses a second bKash payment with BLK8M2Q7RX. With no transaction ID, a new SMS entry that matches an existing SMS entry on account, amount and direction within 10 minutes *(my call: R11 names the time but no window)* is the same one, unless both have a balance after and the balances differ *(my call)*. Had DBBL sent Tk 2,000 twice a few minutes apart on Sat 19 Dec, the SMS would say Tk 4,450.00 and then Tk 2,450.00, so both would stay. Entries you add are never matched as duplicates: R11 matches by sender, and two Tk 60 rickshaw fares ten minutes apart are two fares.
+
+A duplicate's SMS is kept under Ignored with the reason duplicate *(my call)*, so a wrong match can be spotted and brought back with "This is a money SMS" (Q5).
+
+### What counts as Spent and In
+
+Each entry has a `countAs`. The parser sets it from the type, and you can change it from the entry (R20, R24, flows E2 to E5).
+
+| Movement | Counts as | Example |
+| --- | --- | --- |
+| Payment, bill pay, mobile recharge, card purchase (R25) | Spent, in its category | Shwapno Tk 640, Groceries |
+| Send money | Spent, until you say it was a loan, family support or your own account (Entry detail mockup) | 01711•••482 Tk 500, then "A loan I gave" |
+| Money to family (R40) | Spent, in Family support, shown on its own line | Ammu Tk 6,000 by Nagad, Fri 11 Dec |
+| Any fee (R17) | Spent, under Fees, whatever the entry itself counts as | the cash out's Tk 37 |
+| Received, cash got | In | Salary Tk 45,000, Wed 25 Nov |
+| Cash out, ATM withdrawal (R22) | Transfer into the Cash wallet | Tk 2,000, Fri 18 Dec: the wallet goes up Tk 2,000 |
+| Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)* | |
+| Cash spend you add (R23) | Spent, out of the Cash wallet | Rickshaw Tk 60 |
+| Cash, not itemised (a count found less) | Spent, on its own line (R22) | Tk 1,320 |
+| Cash from elsewhere (a count found more, or setup's cash) | None: the wallet goes up, In doesn't | |
+| Between your own accounts (R24), card bill payment (R25) | Transfer | DBBL to bKash Tk 2,000 |
+| Add money that finds no pair (a bank that sends no SMS, flow E2) | Transfer, since Add Money comes from a bank or card in your name *(my call)* | |
+| A bank transfer that finds no pair | Spent, like send money, until it pairs or you mark it (flow E2) *(my call)* | |
+| Loan given or taken, and repayments (R37, R38) | Loan | Rafi Tk 500 |
+| An account that isn't yours | Nothing | a parent's bank SMS |
+
+For one cycle, over entries on your own accounts that aren't hidden or deleted:
+
+- **Spent** = the amounts of spent entries + every fee.
+- **In** = the amounts of in entries.
+- **Family support** = the spent entries in Family support: inside Spent, on their own line (R40).
+
+Hidden and deleted entries count for nothing anywhere: not in totals, the Cash wallet or the pace, and not as a bill payment, a loan movement or a goal saving *(my call for the last three: R20 and R66 speak of totals)*. An account's balance is the one exception: it comes from the SMS text, which is still true, and so do the SMS entries it adds up when an account's SMS carry no balance (A3): a hidden one still moved the money.
+
+**Pairing your own transfers (R24).** Only an Add Money and a debit of the same amount from another of your own accounts, within 30 minutes, pair by themselves (R24); any other move is marked by hand (flow E2), so an unrelated payment and receipt of the same amount are never joined. On Sat 19 Dec, DBBL savings sent Tk 2,000 at 11:19 am and bKash got Add Money Tk 2,000 at 11:20 am. Both accounts are yours, the amounts match and they're a minute apart, inside 30 minutes, so both entries count as transfer and point at each other through `pairEntryId`. Entries shows them once, and Spent doesn't change (R24 Check).
+
+**The Checks:**
+
+- R17: the cash out on Fri 18 Dec puts Tk 2,000 in the wallet and Tk 37 under Fees. Spent goes up by Tk 37 only.
+- R25: Tk 10,000 of card purchases (spent) and a Tk 10,000 card bill payment (transfer) make Spent Tk 10,000.
+- R38: Tk 2,000 sent and marked as a loan counts as loan, so Spent doesn't change, and the friend owes you Tk 2,000.
+- R40: Tk 5,000 sent to a family member shows Tk 5,000 on the Family support line, and Spent includes it, labelled.
+
+### The Cash wallet and "Cash, not itemised" (R22)
+
+The wallet's balance = its own entries (in minus out) + the entries whose `counterAccountId` is the Cash wallet (a cash out adds, a cash in takes away). A count stores what you counted, and one entry for the difference.
+
+From the Add cash mockup: the last count was Tk 140. The cash out on Fri 18 Dec adds Tk 2,000 and the rickshaw on Sat 19 Dec takes Tk 60, so Tk 2,080 should be on you. You count Tk 760 on Sun 20 Dec. `cash_count` keeps 76000 counted and 208000 expected, and an entry "Cash, not itemised" of Tk 1,320 (2,080 − 760) counts as spent in this cycle. The wallet is now Tk 760, as Home shows. Home and Entries include it (redrawn 21 Dec, owner decision): Entries shows 95 entries, Tk 39,960 out and Tk 2,145 today, Home's Spent is Tk 39,960 with a Cash, not itemised line (R22), and the pace is Tk 1,336 a day (Tk 34,730 ÷ 26), leaving about Tk 700 on payday.
+
+R22's Check, with a step it doesn't have, a count: a Tk 5,000 withdrawal puts Tk 5,000 in the wallet and nothing in Spent. Tk 3,200 of cash spends leave Tk 1,800 in the wallet and Tk 3,200 in their categories. You count Tk 0, so Tk 1,800 becomes Cash, not itemised. Spent is Tk 5,000 (3,200 + 1,800), not Tk 8,200, because the withdrawal itself never counted. Until you count, the Tk 1,800 stays in the wallet. As written, R22's Check shows Tk 1,800 as Cash, not itemised without a count; this model meets it only after one, so the Check needs the owner's yes (owner decision 3).
+
+### The balance check (R60)
+
+For each SMS entry with a balance, the app finds the previous SMS entry with a balance on the same account. The balance must move by this entry's amount plus its fee, together with any entries on that account in between that carry no balance (such as one made by hand from an Unread SMS): down for out, up for in. The check works in the account's currency: what was paid (`paidMinor` when the entry has one, otherwise `amountMinor`) plus `feeMinor`. While an Unread SMS from the same sender sits between the two, its amount isn't known, so the check waits; it runs once that SMS is made an entry, and a dismissed one ends the check for that pair *(my call)*. The DBBL debit on Sat 19 Dec (Tk 2,000, balance Tk 4,450) follows the unread DPS SMS of Wed 16 Dec (Tk 2,000, balance Tk 6,450); without the wait it would be checked against the Tk 8,450 before the DPS and flagged for Tk 4,000. If it doesn't, `amountCheck` becomes flagged and the entry joins Needs a look. It still counts at the amount read until you settle it *(my call)*.
+
+An SMS read late, by the catch-up, can land between two that were already checked, so the next SMS entry with a balance on that account is checked again too (07 section 4: previous and next). A flag that no longer holds is cleared; one you confirmed or fixed stays as you left it *(my call)*.
+
+bKash, Thu 17 to Sun 20 Dec. The balances 5,221.00, 2,985.00, 4,985.00, 4,065.00 and 3,240.00 are the mockups'; 5,022.00, 4,565.00 and 3,880.00 follow from them, as those SMS aren't drawn.
+
+| SMS | Amount read | Fee | Balance after | Balance moved | Result |
+| --- | --- | --- | --- | --- | --- |
+| Daraz, Thu 4:12 pm | 50.00 | 0.00 | 5,221.00 | 500.00 down, from 5,721.00 | Flagged: 500.00 isn't 50.00 + 0.00 |
+| Grameenphone, Fri 10:05 am | 199.00 | 0.00 | 5,022.00 | 199.00 down | Passes |
+| Cash out, Fri 5:40 pm | 2,000.00 | 37.00 | 2,985.00 | 2,037.00 down | Passes |
+| Add money, Sat 11:20 am | 2,000.00 in | 0.00 | 4,985.00 | 2,000.00 up | Passes |
+| Foodpanda, Sat 2:05 pm | 420.00 | 0.00 | 4,565.00 | 420.00 down | Passes |
+| Send money, Sat 8:42 pm | 500.00 | 0.00 | 4,065.00 | 500.00 down | Passes |
+| Pathao, Sun 9:10 am | 185.00 | 0.00 | 3,880.00 | 185.00 down | Passes |
+| Shwapno, Sun 1:30 pm | 640.00 | 0.00 | 3,240.00 | 640.00 down | Passes |
+
+"Make it Tk 500" sets the amount to 50000 and `amountCheck` to fixed; "Tk 50 is right" sets confirmed. Either way, the entry leaves Needs a look.
+
+### The payday answer's inputs (R29)
+
+Every input is read from the tables when the answer is worked out, so each brings its age with it: Nagad's balance is from Fri 11 Dec, more than 7 days old, so Home says so (R30).
+
+| Term | Where it comes from | R29's Check | Home, Sun 20 Dec |
+| --- | --- | --- | --- |
+| Balances of your own accounts (R12) | `latestBalanceMinor` of your own wallets and banks, not cards, plus entries since (A3) | Tk 12,000 (one figure in the Check) | Tk 8,840: bKash 3,240 + DBBL savings 4,450 + Nagad 1,150 |
+| + Cash wallet (R22) | Its entries | | Tk 760 |
+| − Bills due before payday (R31, R52) | Due dates from today to the day before payday with no `bill_payment` row; an overdue bill isn't held back (Plan mockup) | Tk 3,500 | Tk 3,550: Link3 1,050 (Tue 22) + Phone EMI 2,500 (Wed 23) |
+| − Loans you must repay before payday (R38) | Borrowed loans due before payday and not settled: taken minus paid back | 0 | 0: Tanvir Bhai's Tk 3,000 is due 5 Jan, after payday |
+| − Savings set aside (R36) | Goals with `setAside` on: what this cycle still needs | 0 | 0: neither goal sets aside |
+| − Daily costs not added yet (R64) | See "Daily costs" below | 0 | 0 (Office transport would hold back Tk 600) |
+| = Free to spend | | Tk 8,500 | Tk 6,050 |
+| Days to payday | Today up to the day before payday, from the payday settings; 0 from payday until the salary comes (see "Late salary") | 10 | 4, Sun to Wed |
+| Safe per day | Free to spend ÷ days, rounded down to the whole taka *(my call, as Home shows Tk 1,512)* | Tk 850 | Tk 1,512 (6,050 ÷ 4 = 1,512.50) |
+| Pace | This cycle's spending so far ÷ its days so far, today included, leaving out the Bills category and any other entry that paid a bill (`bill_payment`), transfers, loans and daily costs *(my call: R29 says "bills"; Home leaves out all of Bills, Tk 5,230, though DESCO's Tk 1,980 and the dish line's Tk 170 aren't bills in Plan)* | Tk 700 | Tk 1,336: Tk 34,730 ÷ 26 days (Tk 39,960 spent less Tk 5,230 of Bills) |
+| Left on payday | Free to spend − pace × days, said as "about" to the nearest Tk 50 *(my call: it gives Home's about Tk 700, Can I afford it's about Tk 200 and Tk 2,300, and the Tk 1,150 short)* | Tk 1,500: "On track, about Tk 1,500 left" | Tk 706, shown as about Tk 700 |
+| Short around (R29, R51) | Shown only when left on payday is below zero: the first day on which money now, less the pace for each day and each bill, repayment, saving and daily cost on its own day, drops below zero *(my call)* | — (on track) | — (on track) |
+
+- Money owed to you isn't counted until it arrives (R30).
+- With Office transport, Home would show Tk 5,450 free and Tk 1,362 a day (5,450 ÷ 4 = 1,362.50).
+- Can I afford it? (R51) runs the same numbers with the amount taken off, and saves nothing. Tk 3,000 in R29's Check leaves 1,500 − 3,000 = −1,500: "You'd run short by about Tk 1,500".
+- Can I afford it? Tk 3,000 on Sun 20 Dec: Tk 9,600 − 3,000 = 6,600, less Tk 1,336 a day, Link3 on Tue and the EMI on Wed, falls below zero on Wed 23 Dec, short by about Tk 2,300 (Tk 2,294), as the Home, more mockup draws. Tk 500 leaves about Tk 200 (Tk 206).
+
+### Late salary (R50)
+
+Payday is the 25th. 25 Dec is a Friday, and in September, when the 25th was a Friday, the salary came on Thu 24 Sep, so it's expected Thu 24 Dec (R26). The open cycle is the row starting 2026-11-25 with no end.
+
+- **Fri 25 Dec, no salary SMS:** nothing changes in `cycle`. The row stays open, Home says "Salary not arrived yet", and the entries of 24 and 25 Dec belong to it, because they fall after its start and it has no end. R50's Check (payday the 25th, nothing by the 26th) is the same case.
+- **The payday answer until the salary comes:** from payday on, days to payday is 0, so there's no safe per day or forecast. On Thu 24 Dec Home says payday is today *(my call)*; from Fri 25 Dec it says "Salary not arrived yet" instead (flow C3, the widget's late state), and the "You'll run short" check (R46) waits for the salary. Free to spend still shows, holding back only what's due today *(my call)*. The next payday in the settings (Mon 25 Jan) isn't used until the salary starts the new cycle.
+- **Sun 27 Dec, the salary SMS arrives:** its entry gets `isSalary` 1 (how it's recognised: owner decision 12). The open row gets `endOn` 2026-12-26, and a new row starts 2026-12-27, started by salary. The next payday is Mon 25 Jan 2027.
+- **Paid in cash instead:** "Start new cycle" does the same with today's date, started by hand (flow C3).
+
+### Daily costs (R64)
+
+Office transport: Tk 150, Sun to Thu, Add by itself.
+
+- **Set aside:** for each day from today to the day before payday, a running daily cost holds back its amount when the day is one of its weekdays, isn't a day off (your own, or a ticked holiday) and has no entry yet: no `daily_cost_day` row, or a row that says asked, since an asked day hasn't been added (R29). An earlier day of this cycle still waiting (asked, or with no row because the 9 pm job ran late) is held back too until it's answered *(my call)*. On Sun 20 Dec, with payday Thu 24 Dec: Sun, Mon, Tue and Wed, 4 × Tk 150 = Tk 600 (R64 Check).
+- **9 pm Sunday:** the entry is made (source daily cost) and the day's row says added. Sunday is no longer held back (Tk 450 for Mon to Wed), and the wallet is Tk 150 lower, so free to spend doesn't move.
+- **Ask me each day:** at 9 pm the row says asked. Yes or Change makes the entry (added); Not today makes none (not today). A row still asked after its day ends waits in Needs a look *(my call: R64 says "unanswered" without saying when)*.
+- **Not today on an added day** moves its entry to Recently deleted and sets the row to not today; Restore brings both back (R66).
+- **Holidays:** 2027's list has the Eid-ul-Fitr holidays from Mon 8 to Fri 12 Mar, ticked. Mon 8, Tue 9, Wed 10 and Thu 11 Mar get no entry and hold nothing back; Fri 12 isn't an office day anyway (R64 Check). Sun 7 Mar is Shab-e-Qadr, also on the list, so that day is off too.
+- **The pace** leaves out entries whose source is daily cost (R29).
+
+### Currencies (R63)
+
+An entry in another currency: `amountMinor` = `paidMinor` × `rate`, moved to the default currency's smallest unit and rounded half up (half of the smallest unit or more goes up) *(my call)*. `:core` keeps its own small table of decimal places for the currencies the app offers (BDT 2, USD 2, JPY 0), taken from ISO 4217 *(my call)*. Java's own list isn't used: on phones it comes from Android's ICU data, which differs from ISO 4217 for a few currencies, so tests on the PC and the phone could disagree.
+
+| Case | Stored | Shown |
+| --- | --- | --- |
+| A TV for USD 500 at today's rate (R63 Check) | Paid 50000 USD; rate 122.40 on 2026-12-20, fetched; amount 50000 × 122.40 = 6120000 BDT | ৳61,200, "Paid USD 500 at ৳122.40" |
+| The same with no connection | The newest rate kept: 121.90 on 2026-12-18; amount 6095000 | ৳60,950, with the rate's date |
+| USD 19.99 at 122.40 | 1999 × 122.40 = 244677.6, rounded to 244678 | ৳2,446.78 |
+| A bank SMS states the taka it charged (an example: USD 25.00, BDT 3,077.50) | Amount 307750, as the bank says; rate 123.10 (3,077.50 ÷ 25), source bank | ৳3,077.50, "Paid USD 25 at ৳123.10" |
+
+The rate stays on the entry, so later rates never move the entry or past totals.
+
+**Changing the default currency** converts everything once, at that day's rate (R63). Every amount in the default currency is multiplied by it and rounded the same way: entries, bill payments, bills, budgets, goals and their savings, daily costs and their parts, cash counts, the salary in Settings, and the amount expected with no fixed day (`nextMoneyMinor`).
+
+- An amount is always worked out from the rate as stored, so the two agree. When the app turns a rate around, or works a pair out from two fetched rates (07 section 8 fetches them with no currency named), it keeps 10 significant digits (10 digits counted from the first one that isn't zero) *(my call)*.
+- Entries keep what was actually paid *(my call)*. One with no paid amount keeps its old amount as the paid amount; one already paid in the new currency takes that amount back.
+- Account balances stay in their account's currency, since bKash keeps reporting taka, and are converted at the latest rate when added into totals *(my call)*.
+
+Example: switching to US dollars on a day when a dollar is ৳123.00, taka to dollars is 0.008130081301. Shwapno's ৳640 becomes USD 5.20 (520.33 cents, rounded), paid ৳640. Link3's ৳1,050 a month becomes USD 8.54. The TV becomes USD 500.00, its paid amount, not the USD 497.56 a conversion would give.
+
+### Recently deleted (R66)
+
+R66's Check, with the rickshaw (Tk 60 cash, Sat 19 Dec, 6:15 pm):
+
+| Day | What changes | Cash wallet |
+| --- | --- | --- |
+| Sun 20 Dec, Delete | `deletedAt` is set. The entry leaves every list and total; Recently deleted shows 60 days left | Tk 760 to Tk 820 |
+| Sun 3 Jan, Restore | `deletedAt` is cleared. Its `occurredAt` never changed, so it's back in 25 Nov – 23 Dec | Tk 820 to Tk 760 |
+| Thu 18 Feb 2027, if left alone | The daily job removes the row for good: Sun 20 Dec + 60 days | stays Tk 820 |
+
+- Days left = 60 − the days since it was deleted, counted in Dhaka dates: on Sun 3 Jan, 60 − 14 = 46. The Settings mockup agrees: Tea and snacks, deleted Thu 10 Dec, has 50 days left on Sun 20 Dec.
+- What can be deleted: entries without an SMS, categories and receiver rules (R66). SMS entries can only be hidden (R20).
+- Removing an entry for good takes with it what only describes it: its tags, and the bill payment or goal saving it was. A daily-cost day keeps its answer and loses the link.
+- Removing a category for good moves its entries, rules and daily costs to Other, and removes its budget *(my call)*.
+- Delete now does the same at once, after its question.
+
+## Changing the database safely (Q6)
+
+- **Schemas in the repo.** Room writes each version's schema (its tables, columns and indexes) to a JSON file (plain text a person can read) in the repo (`app/schemas/`), so every change shows up in review.
+- **A migration for every change.** Each change raises the database version by one and ships a migration: the steps that turn version N into N + 1 without losing a row. Additions (a new table, or a new column with a default) can use Room's automatic migrations. Anything else (renaming, splitting, moving data) is written by hand in SQL, the database's own language.
+- **Migration tests.** For each step, a test builds the old version filled with the example data (the Shwapno payment, the rickshaw, the TV, Rafi's loan, Link3 and its payments), runs the migration, and checks that every row is there and the 25 Nov – 23 Dec totals haven't moved. One more test runs every step from the first released version to the newest. They run in the GitHub build, and a failure stops the release.
+- **Never the destructive fallback,** Room's option to wipe the database when a migration is missing. The build fails if `fallbackToDestructiveMigration` appears anywhere, checked like Q1's network rule.
+- **A copy before upgrading.** On the first open after an update that changes the version, the app copies the database file aside first, together with its `-wal` and `-shm` side files, where SQLite keeps writes not yet moved into the main file *(my call)*. If a migration still fails on a phone, the app says so and stops, instead of starting empty. The copy waits for the fixed update and is deleted after the next good open.
+- **Backups carry their version.** An older backup is restored through the same migrations. A backup from a newer version than the app asks you to update the app first *(my call)*.
+- Android won't install an older version over a newer one, so the database never has to go backwards.
+
+## What goes into a backup (R48)
+
+One password-locked file (R56): the database and the settings, plus photos if you choose. It opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*. `07-architecture.md` says how the file is locked.
+
+| In | Left out on purpose |
+| --- | --- |
+| Every table above, with the SMS behind every entry and the Unread SMS | Ignored and fake SMS: codes and scam texts have no place in a file that travels (Settings mockup; fake ones *(my call)*) |
+| The settings, except those on the right | The exchange-rate cache: rates are fetched again, and every entry keeps its own *(my call)* |
+| `smsCaughtUpTo`, so a restored phone reads only the SMS since the backup (flow H3) | The lock (PIN and fingerprint): a forgotten PIN mustn't come back with the data, or flow H4's way out (clear the app and restore) fails *(my call)* |
+| Receipt photos, if chosen; never in the Google copy, which stays under Android's 25 MB limit (R62) | `backupFolder` and `backupKey`: they belong to this phone *(my call)* |
+| The database version (Q6) | |
+
+- **Size:** two years at the example's pace (about 2,300 entries with their SMS) comes to roughly 1 to 2 MB *(estimate)*, far below the 25 MB limit.
+- **After a restore,** the catch-up reads from a day before the backup's `smsCaughtUpTo`, and R11 keeps anything already there from counting twice (flow H3).
+
+## Owner decisions, 21 Dec (were open questions)
+
+The owner accepted every recommendation below on 21 Dec 2026; the tables above already follow them.
+
+1. **Restoring over data you already have** (a prototype gap): replace it, or merge?
+   Decided *(owner, 21 Dec)*: replace, after a warning that says how many entries you added by hand since the backup would go; SMS entries come back when SMS are read again (R11).
+2. **Cash loans and the Cash wallet** (a prototype gap): does lending Tk 1,000 in cash take it out of the wallet?
+   Decided *(owner, 21 Dec)*: yes, and borrowing cash puts it in. The tables above assume so.
+3. **Cash nobody counts:** R22's Check expects Tk 1,800 as "Cash, not itemised" with no count, but here cash you didn't log stays in the wallet and in free to spend until a count (Add cash mockup).
+   Decided *(owner, 21 Dec)*: keep counting as the only way, add "then count Tk 0" to R22's Check, and treat a count more than 7 days old like a stale balance (R30), as Home's "counted today" already hints.
+4. **A bill paid in cash and marked paid by hand:** should it add a cash entry?
+   Decided *(owner, 21 Dec)*: yes when the bill is paid from the Cash wallet, so the wallet and Spent stay right; otherwise just mark it, since the SMS brings the entry.
+5. **What else can be deleted** (a prototype gap: bills, budgets, goals and people; also event tags and days off)?
+   Decided *(owner, 21 Dec)*: all of them, into Recently deleted like the rest. Each table gets a `deletedAt` in one migration.
+6. **Fees and Family support:** can they be deleted like any category (R13)?
+   Decided *(owner, 21 Dec)*: no, like Other; renaming stays allowed, because Spent's fees and the Family support line rely on them.
+7. **Days off:** shared by every daily cost, or set for each one?
+   Decided *(owner, 21 Dec)*: shared, as Plan draws one Days off page. The tables above assume so.
+8. **A moved Eid day** "is fixed by hand" (R64), but how?
+   Decided *(owner, 21 Dec)*: untick the gazette's Eid and add the real days as your own days off, so no new screen is needed.
+9. **No fixed day:** does a cycle run from one arrival of money to the next, or by calendar month (R28)?
+   Decided *(owner, 21 Dec)*: arrival to arrival, so the chart and the forecast cover the same stretch, the brief's reason for payday cycles. `cycle` can store either.
+10. **A new sender in an update:** should the app read that sender's past SMS?
+    Decided *(owner, 21 Dec)*: yes, the last 6 months, for the new senders only.
+11. **Accounts added by hand** (in the Settings mockup, with no requirement):
+    Decided *(owner, 21 Dec)*: leave them out of v1. `account` can hold one later (no sender, a typed balance) with no change.
+12. **Which credit counts as the salary once payday is set?** R26 says how the pattern is found, not how each month's salary is told apart from a bonus or a refund, and that credit ends the cycle (R50).
+    Decided *(owner, 21 Dec)*: a credit to the salary account whose SMS says salary, or whose amount is within 20% of the salary, arriving from 3 days before the expected payday on; anything else is plain In, and a wrong guess is fixed on the entry.
+13. **Goal money in an account Home counts:** a transfer marked for a goal (R36) lands in one of your accounts, such as DBBL savings, so once a set-aside goal is saved, Home stops holding it back and free to spend rises by the same amount.
+    Decided *(owner, 21 Dec)*: free to spend leaves out what goals have saved by transfer into your own accounts, shown as its own line under How it's worked out.

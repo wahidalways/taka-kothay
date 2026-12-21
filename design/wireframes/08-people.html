@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>08 · People · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Same graphite ramp and scale as 01-home */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", "Nirmala UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: flex; flex-wrap: wrap; gap: 4px; width: 420px; justify-content: center; }
+  .states button { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); }
+  .states .tgap { width: 12px; }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* Phone tokens, light and dark (same ramp as 01-home) */
+  .phone {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a; --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --short: #dc2626; --solid: #171717; --on-solid: #ffffff; --knob-off: #ffffff; --scrim: rgba(0,0,0,.32); --was: rgba(23,23,23,.32);
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0b0b0c; --card: #18181b; --raised: #26262a;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93; --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14);
+    --short: #f05252; --solid: #ededee; --on-solid: #0b0b0c; --knob-off: #8b8b93; --scrim: rgba(0,0,0,.6); --was: rgba(255,255,255,.32);
+  }
+  .phone { width: 360px; height: 800px; background: var(--bg); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); flex: none; position: relative; z-index: 6; }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; background: var(--card); position: relative; z-index: 6; }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .6; }
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+  .meta { font-size: 13px; color: var(--ink-3); }
+  .appbar { height: 56px; padding: 0 8px 0 20px; display: flex; align-items: center; flex: none; gap: 4px; }
+  .appbar h1 { font-size: 17px; line-height: 24px; font-weight: 500; }
+  .appbar .sp { flex: 1; }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); border-radius: 8px; }
+  .top { height: 56px; padding: 0 8px; display: flex; align-items: center; flex: none; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 96px; scrollbar-width: none; }
+  .body::-webkit-scrollbar { display: none; }
+  h2 { font-size: 17px; line-height: 24px; font-weight: 500; margin: 32px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  h2 .meta { font-weight: 400; }
+  .btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--card); font: 500 14px/20px system-ui, sans-serif; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .btn.solid { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .btn.big { height: 48px; border-radius: 10px; font-size: 15px; }
+
+  /* the khata page: owed to you | you owe */
+  .khata { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; display: grid; grid-template-columns: 1fr 1fr; position: relative; overflow: hidden; }
+  .khata::before, .khata::after { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule-2); }
+  .khata::before { left: calc(50% - 2px); }
+  .khata::after { left: calc(50% + 1px); }
+  .col { padding: 12px 16px 0; display: flex; flex-direction: column; }
+  .col .hd { font-size: 13px; color: var(--ink-3); padding-bottom: 8px; border-bottom: 1px solid var(--rule-2); }
+  .col .hd span { display: block; font-size: 12px; }
+  .p { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .p .l { display: flex; justify-content: space-between; gap: 8px; }
+  .p b { font-weight: 500; }
+  .p small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .col .sp { flex: 1; }
+  .col .tot { display: flex; justify-content: space-between; padding: 10px 0 12px; border-top: 1px solid var(--rule-2); font-weight: 500; margin-top: 8px; }
+  .hold { margin-top: 12px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+
+  .rows .r { display: grid; grid-template-columns: 1fr auto 16px; column-gap: 8px; align-items: center; min-height: 56px; border-bottom: 1px solid var(--rule); }
+  .rows .r small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .rows .r .amt { font-weight: 500; text-align: right; }
+  .rows .r svg { width: 16px; height: 16px; color: var(--ink-3); }
+
+  /* person pages */
+  .h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
+  .fig { font-size: 32px; line-height: 40px; font-weight: 500; margin-top: 12px; }
+  .fig span { font-size: 15px; font-weight: 400; color: var(--ink-2); }
+  .say { margin-top: 4px; color: var(--ink-2); }
+  .track { height: 8px; border-radius: 4px; background: var(--raised); margin-top: 16px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
+  .ft { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+  .lg { margin-top: 8px; }
+  .lg > div { display: grid; grid-template-columns: 1fr auto; min-height: 52px; align-items: center; border-bottom: 1px solid var(--rule); }
+  .lg > div:first-child { border-top: 1px solid var(--rule-2); }
+  .lg small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .lg b { font-weight: 500; text-align: right; }
+  .lg .tot { border-top: 1px solid var(--rule-2); border-bottom: 0; }
+  .lg .tot span { font-weight: 500; }
+  .acts { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .set { margin-top: 20px; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 0 16px; }
+  .set > div { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .set > div:last-child { border-bottom: 0; }
+  .set .v { color: var(--ink-2); }
+  .sw { width: 44px; height: 24px; border-radius: 12px; background: var(--solid); position: relative; }
+  .sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--on-solid); }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 16px; margin-top: 20px; }
+  .card b { font-weight: 500; }
+  .card p { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 4px; }
+  .note { margin-top: 16px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+
+  /* sheet over the entries list */
+  .behind { position: absolute; inset: 0; padding: 0 20px; }
+  .behind .bar { height: 56px; display: flex; align-items: center; font-weight: 500; }
+  .behind .ln { height: 56px; border-bottom: 1px solid var(--rule); }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 20px 20px 0 0; padding: 8px 20px 20px; }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--rule-2); margin: 0 auto 16px; }
+  .sms { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--raised); font: 12px/18px ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink-2); }
+  .sms .from { display: flex; justify-content: space-between; font: 12px/16px system-ui, sans-serif; color: var(--ink-3); margin-bottom: 4px; }
+  .opt { display: grid; grid-template-columns: 20px 1fr; column-gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .opt:last-of-type { border-bottom: 0; }
+  .opt small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
+  .radio.on { border: 6px solid var(--ink); }
+
+  /* empty */
+  .empty { margin-top: 8px; }
+  .khata.blank .p { height: 44px; }
+  .empty-say { margin-top: 20px; text-align: center; }
+  .empty-say b { font-weight: 500; display: block; font-size: 17px; line-height: 24px; }
+  .empty-say p { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+
+  .fab { position: absolute; right: 20px; bottom: 80px; height: 48px; padding: 0 20px 0 16px; border-radius: 14px; background: var(--solid); color: var(--on-solid); display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .tabs { height: 64px; border-top: 1px solid var(--rule); display: none; grid-template-columns: repeat(4, 1fr); flex: none; background: var(--card); }
+  .tabs div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .tabs div span { width: 56px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
+  .tabs .on { color: var(--ink); font-weight: 500; }
+  .tabs .on span { background: var(--raised); }
+
+  [data-s="list"] .s-list, [data-s="person"] .s-person, [data-s="back"] .s-back,
+  [data-s="family"] .s-family, [data-s="empty"] .s-empty { display: flex; }
+  [data-s="list"] .tabs, [data-s="empty"] .tabs { display: grid; }
+
+  /* notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .notes .subt { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <button data-s="list" aria-pressed="true">People</button>
+      <button data-s="person">Someone owes you</button>
+      <button data-s="back">Paying back?</button>
+      <button data-s="family">Family</button>
+      <button data-s="empty">No one yet</button>
+      <span class="tgap"></span>
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="list" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- People list -->
+      <section class="scr s-list">
+        <div class="appbar"><h1>People</h1><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-eye"/></svg></span><span class="ib"><svg class="i"><use href="#i-set"/></svg></span></div>
+        <div class="body">
+          <div class="khata">
+            <div class="col">
+              <p class="hd">Owed to you</p>
+              <div class="p"><div class="l"><b>Sumi</b><span>2,000</span></div><small>Was due 15 Nov</small></div>
+              <div class="p"><div class="l"><b>Rafi</b><span>500</span></div><small>Due Thu 31 Dec</small></div>
+              <span class="sp"></span>
+              <div class="tot"><span>Tk</span><span>2,500</span></div>
+            </div>
+            <div class="col">
+              <p class="hd">You owe</p>
+              <div class="p"><div class="l"><b>Tanvir Bhai</b><span>3,000</span></div><small>Due Tue 5 Jan</small></div>
+              <span class="sp"></span>
+              <div class="tot"><span>Tk</span><span>3,000</span></div>
+            </div>
+          </div>
+          <p class="hold">Nothing you owe is due before payday, so Home holds nothing back. Money owed to you counts once it arrives.</p>
+
+          <h2>Family<span class="meta">This cycle</span></h2>
+          <div class="rows">
+            <div class="r"><div>Ammu<small>Sent Fri 11 Dec, Nagad</small></div><span class="amt">Tk 6,000</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="r"><div style="color:var(--ink-2)">Mark someone as family<small>Money sent to them shows on its own line on Home</small></div><span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+
+          <h2>Named numbers</h2>
+          <div class="rows">
+            <div class="r"><div>5 numbers have names<small>Like 01711•••482, Rafi</small></div><span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+        </div>
+        <div class="fab"><svg class="i"><use href="#i-plus"/></svg>Cash loan</div>
+      </section>
+
+      <!-- Someone owes you -->
+      <section class="scr s-person">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body" style="padding-bottom:24px">
+          <p class="h1">Sumi</p>
+          <p class="meta">01552•••907 · bKash</p>
+          <p class="fig">Tk 2,000 <span>owed to you</span></p>
+          <p class="say">Was due Sun 15 Nov, 5 weeks ago</p>
+          <div class="track"><i style="width:33%"></i></div>
+          <div class="ft"><span>Tk 1,000 paid back</span><span>of Tk 3,000</span></div>
+
+          <div class="lg" style="margin-top:24px">
+            <div><span>You lent<small>Mon 2 Nov, bKash send money</small></span><b>Tk 3,000</b></div>
+            <div><span>Paid back<small>Fri 20 Nov, bKash received</small></span><b>−Tk 1,000</b></div>
+            <div class="tot"><span>Still owed</span><b>Tk 2,000</b></div>
+          </div>
+
+          <div class="acts"><span class="btn solid">Record a repayment</span><span class="btn">Settled</span></div>
+          <div class="set">
+            <div><span>Due date</span><span class="v">Sun 15 Nov</span></div>
+            <div><span>Reminder on the due date</span><span class="sw"></span></div>
+          </div>
+          <p class="note">A repayment in cash is recorded here. One that comes by bKash or Nagad from Sumi's number is suggested by itself.</p>
+        </div>
+      </section>
+
+      <!-- Paying back? -->
+      <section class="scr s-back">
+        <div class="behind"><div class="bar">Entries</div><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <p class="h1" style="font-size:20px;line-height:28px">Is Sumi paying back?</p>
+          <p class="say" style="font-size:14px;line-height:20px">Sumi has owed you Tk 3,000 since 2 Nov</p>
+          <div class="sms"><div class="from"><span>bKash</span><span>Fri 20 Nov, 6:40 pm</span></div>You have received Tk 1,000.00 from 01552•••907. Ref Taka. Fee Tk 0.00. Balance Tk 4,310.00. TrxID BKD5R8L2WA</div>
+          <div style="margin-top:8px">
+            <div class="opt"><span class="radio on"></span><span>Yes, Tk 1,000 paid back<small>Sumi will owe Tk 2,000. Not counted as money that came in</small></span></div>
+            <div class="opt"><span class="radio"></span><span>No, it's other money<small>Counted as money that came in</small></span></div>
+          </div>
+          <div style="display:grid;margin-top:16px"><span class="btn solid big">Done</span></div>
+        </div>
+      </section>
+
+      <!-- Family -->
+      <section class="scr s-family">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body" style="padding-bottom:24px">
+          <p class="h1">Ammu</p>
+          <p class="meta">Family · 01712•••305 · Nagad</p>
+          <p class="fig">Tk 6,000 <span>this cycle</span></p>
+          <p class="say">Counted in spending, on its own Family support line</p>
+
+          <div class="card">
+            <b>Tk 6,000 every cycle since July</b>
+            <p>Make it a monthly bill on the 11th? Then the payday answer counts it before it's sent.</p>
+            <div class="acts" style="margin-top:12px"><span class="btn solid">Make it a bill</span><span class="btn">Not now</span></div>
+          </div>
+
+          <h2>Sent<span class="meta">2026: Tk 80,000</span></h2>
+          <div class="lg">
+            <div><span>Fri 11 Dec<small>Nagad</small></span><b>Tk 6,000</b></div>
+            <div><span>Thu 12 Nov<small>Nagad</small></span><b>Tk 6,000</b></div>
+            <div><span>Sat 10 Oct<small>Nagad</small></span><b>Tk 6,000</b></div>
+            <div><span>Wed 9 Sep<small>Nagad</small></span><b>Tk 6,000</b></div>
+          </div>
+          <div class="set">
+            <div><span>Family</span><span class="sw"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- No one yet -->
+      <section class="scr s-empty">
+        <div class="appbar"><h1>People</h1><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-eye"/></svg></span><span class="ib"><svg class="i"><use href="#i-set"/></svg></span></div>
+        <div class="body">
+          <div class="khata blank">
+            <div class="col"><p class="hd">Owed to you</p><div class="p"></div><div class="p"></div><div class="p" style="border-bottom:0"></div></div>
+            <div class="col"><p class="hd">You owe</p><div class="p"></div><div class="p"></div><div class="p" style="border-bottom:0"></div></div>
+          </div>
+          <div class="empty-say">
+            <b>No one here yet</b>
+            <p>Open a send or a received entry and choose A loan or Family. Cash loans can be added here.</p>
+          </div>
+          <div style="display:grid;margin-top:20px"><span class="btn big">Add a cash loan</span></div>
+        </div>
+      </section>
+
+      <div class="tabs">
+        <div><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div class="on"><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>08 · People</h1>
+    <p class="subt">Wireframe. Lending, borrowing and family. Pick a view above the phone; its note is outlined. Light, Dark and System switch above the phone; System follows this computer's setting, the way the app follows the phone's.</p>
+
+    <ol>
+      <li data-for="list"><b>People</b><p>The top is a hishab khata page: owed to you on the left, you owe on the right, split by a double rule, each with its total. In Bangla the columns read পাওনা and দেনা. One line says what Home does with it. Family below, then named numbers. + Cash loan for money lent or borrowed by hand.</p><span class="ref">R16, R37, R38, R40</span></li>
+      <li data-for="person"><b>Someone owes you</b><p>What's owed, when it was due, how much has come back, and the loan as a ledger. Record a repayment, or mark it settled. The due-date reminder can be switched off.</p><span class="ref">R37, R39, flow E4</span></li>
+      <li data-for="back"><b>Paying back?</b><p>When money arrives from the number of someone with an open loan, the app asks. Each answer says what happens to the totals.</p><span class="ref">R37, R38, flow E4 step 3</span></li>
+      <li data-for="family"><b>Family</b><p>Money sent this cycle, on its own line on Home. When it's the same every cycle, the app offers to make it a monthly bill, so the payday answer counts it. Every send below, with the year's total.</p><span class="ref">R40, flow E5</span></li>
+      <li data-for="empty"><b>No one yet</b><p>The blank khata page and how people get in: from an entry, or a cash loan added here.</p><span class="ref">R37</span></li>
+    </ol>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>Overdue loans aren't red.</b> Red only means running short. Sumi's says "was due 15 Nov, 5 weeks ago".</p>
+      <p><b>Settled</b> closes a loan without more money, for when it's forgiven or sorted out another way. It asks first.</p>
+      <p><b>Named numbers</b> live here, behind one row, since a name is a person even without a loan.</p>
+      <p><b>The family bill suggestion</b> comes after the same amount 3 cycles running.</p>
+    </div>
+
+    <h3>Example numbers</h3>
+    <div class="plain"><p>Rafi's Tk 500 is the send from 04 · Entry detail, due 31 Dec. Tanvir Bhai's Tk 3,000 is due 5 Jan, after payday, so Home's numbers don't change. Ammu's Tk 6,000 on 11 Dec is Home's family line and the last Nagad SMS, which is why Nagad's balance is 9 days old. Her 2026 total, Tk 80,000, matches the year view.</p></div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  document.querySelectorAll('.states [data-s]').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  show(location.hash.slice(1) || 'list');
+  // Light, Dark or System. System follows this computer's setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('.states [data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  document.querySelectorAll('.states [data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  setTheme(new URLSearchParams(location.search).get('theme') || 'light');  // ?theme=dark for screenshots
+</script>
+</body>
+</html>

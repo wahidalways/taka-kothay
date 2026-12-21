@@ -1,0 +1,319 @@
+# Taka Kothay: Requirements (version 1)
+
+Status: draft 3, updated 2026-12-21 (R64–R66, export, hiding entries). Goes with `01-brief.md`.
+
+How to read this:
+
+- Each requirement has a **Check** line that says how we'll know it's done.
+- *(my call)* marks a proposal the owner hasn't confirmed yet.
+- **[M1]**–**[M4]** is the build stage (section 13). M1 is the first build the owner can use daily; M4 ends with the public v1.0.
+
+## 1. Reading SMS
+
+**R1 Permission [M1].** One screen explains why SMS access is needed and that nothing leaves the phone, then asks for it. If it's refused, the app still opens, with manual entries working and a banner to allow SMS access later.
+Check: refuse → main screen with the banner; allow from the banner → the first import starts.
+
+**R2 First import [M1].** Reads the last 6 months *(my call)* of SMS from known senders and shows a progress bar.
+Check: 6 months of inbox imports in under 20 seconds on the OnePlus 9RT.
+
+**R3 Live capture [M1].** A new money SMS becomes an entry within 5 seconds, even when the app is closed or swiped away.
+Check: swipe the app away, make a bKash payment, open the app → the entry is there, with the SMS time.
+
+**R4 Catch-up [M1].** Every time the app opens, it re-reads the inbox from the last SMS it saw. If the phone blocked the background listener, entries arrive late but never go missing.
+Check: force-stop the app, receive a money SMS, open the app → the entry appears.
+
+**R5 Senders on day one.** bKash, Nagad, and the owner's own bank and card (DBBL), which R24 and R25 need for their Checks **[M1]** *(owner decision, 21 Dec)*. Rocket, Upay, and every other bank and card we have real samples for **[M4]**.
+
+**R6 Sender rule files [M1].** Each sender's reading rules live in one plain file in the repo, together with that sender's sample SMS (with fake numbers). The samples run as tests, so a rule change that breaks one fails the build. New senders reach users through app updates, and the app then reads that sender's SMS from the last 6 months *(owner decision, 21 Dec)*.
+Check: add a sample the rules can't read → the GitHub build fails and names the sample.
+
+**R7 What an entry holds [M1].**
+
+- Amount, and whether it's in or out.
+- Type: payment, send money, cash out, cash in, received, bill pay, mobile recharge, card purchase, card bill payment, ATM withdrawal, add money or transfer.
+- Who: a shop name or a number.
+- Fee, and the balance after.
+- Date and time.
+- Account: bKash, Nagad, a bank, a card, etc.
+- Transaction ID.
+- The original SMS text.
+
+**R8 What's ignored [M1].** OTPs, promos, failed transactions and balance-only notices create no entry. Reversals are to be confirmed from the samples. Ignored SMS go to an **Ignored** list in Settings, so a wrong ignore can be spotted.
+Check: a bKash OTP creates no entry and appears under Ignored.
+
+**R9 Unread SMS [M1].** An SMS from a known sender that mentions an amount but matches no rule goes to the **Unread SMS** list, with a count on the main screen. From there you can turn it into an entry by hand or dismiss it.
+Check: a bKash SMS with changed wording lands in Unread instead of disappearing.
+
+**R10 Help add this SMS [M4].** From Unread, "Help add this" opens a ready-made GitHub issue in the browser. Phone numbers, account numbers and names are masked first, and you see the text before anything is sent. The app itself sends nothing; the browser opens the issue (Q1).
+Check: the preview shows no digits from any phone or account number.
+
+**R11 No duplicates [M1].** The same transaction is never logged twice. It's matched by transaction ID, or by sender, amount and time when there's no ID. Re-importing is always safe.
+Check: run the first import twice → the number of entries stays the same.
+
+**R12 Balances [M2].** Each account shows the latest balance from its SMS, with that SMS's date.
+Check: after a bKash payment SMS saying "Balance Tk 4,210.50", the bKash account shows Tk 4,210.50 and today's date.
+
+**R59 Fake SMS warning [M1].** Money SMS are read only from the official sender names and short codes in the rule files. When an ordinary phone number sends a money-looking SMS ("You have received Tk 5,000…"), no entry is created, and a notification warns: "Careful: this looks like a fake bKash SMS. Real bKash SMS come from 'bKash', not a phone number."
+Check: a "received Tk 5,000" SMS from 01800000000 → no entry, and the warning appears.
+
+**R60 Balance check [M2].** When two SMS from the same account both show a balance, the change between them must equal the amount plus any fee. If it doesn't, the entry is flagged "Check this amount" and listed with the Unread SMS until it's confirmed or fixed.
+Check: a bKash SMS whose amount was misread as Tk 50 instead of Tk 500 → flagged, because the balance moved by Tk 500.
+
+## 2. Where did my money go
+
+**R13 Categories [M1].** Starter set *(my call)*: Food, Groceries, Transport, Bills, Mobile recharge, Shopping, Health, Education, Family support, Fees and Other. Categories can be added, renamed and deleted; a deleted category goes to Recently deleted (R66) and its entries move to Other until it's restored.
+
+**R14 Tag once [M1].** Tagging an entry's receiver creates a rule for that receiver. The rule covers all future entries, and the past ones too if you choose: the app asks "Also tag the N earlier ones?".
+Check: tag Shwapno → Groceries once → the next Shwapno payment arrives as Groceries.
+
+**R15 One-off change [M1].** A single entry can get a different category without changing the rule.
+
+**R16 Names for numbers [M1].** A number can be given a name, such as "01711… → Ammu". The app doesn't read your contacts *(my call: this keeps the permission list short)*.
+
+**R17 Fees [M1].** Fees, such as a cash-out charge or a transfer fee, count as spending under **Fees**, shown apart from the payment itself.
+
+**R18 Main screen [M1, finished in M2].** The top half answers "will I make it to payday" (section 4). The bottom half answers "where did my money go":
+
+- a cycle switcher
+- Spent and In totals
+- spending by category, as a chart
+- the top 5 receivers
+- the Family support line (R40)
+- the entries list, newest first
+- the Unread count, when it's above zero
+
+**R19 Category drill-down [M1].** Tapping a category shows its total, its receivers ranked by amount, and its entries.
+
+**R20 Entry detail [M1].** Shows every field from R7 plus the original SMS. From here you can change the category, mark the entry as a transfer or a loan, hide it, or share or download it (R49). An entry you added can also be deleted, into Recently deleted (R66). *(User decision, 21 Dec: Share and Download are icons at the top right; Hide and Delete are quiet grey text at the very end, because they're rare and costly when tapped by mistake.)* An entry from an SMS has only Hide, never Delete, and the page says why: the record keeps matching the SMS, and a deleted SMS can't come back as a new entry when SMS are read again *(user decision, 21 Dec)*. Hidden entries drop out of the totals and can be shown again. *(User decisions, 21 Dec:)* Several entries can be hidden at once by holding rows to select them, then Hide; there is no swipe to hide, so nothing hides by accident while scrolling. Each cycle's Entries list ends with a quiet line, such as "2 hidden entries", that opens them; Filter › Hidden finds them too. A hidden entry's page has Show again.
+
+**R21 Search [M1].** Finds entries by receiver name, number, amount, note or event tag, across all cycles.
+
+**R54 Compare with last cycle [M2].** Each category shows the change from the previous cycle in plain numbers: "Food Tk 6,200, Tk 900 more than last month".
+Check: Food Tk 5,300 last cycle and Tk 6,200 this one → "Tk 900 more than last month".
+
+**R55 Event tags [M3].** Any entry can carry event tags, such as #EidShopping, #CoxsBazarTrip or #Wedding, across categories. Each tag shows its total, split by category, and its entries.
+Check: tag a bus ticket, a hotel and meals #CoxsBazarTrip → the tag shows the total of all three.
+
+**R57 Year view [M4].** The whole year by month and by category, with each month's Spent, In and Family support, so seasonal spikes like Eid, Ramadan and weddings stand out.
+
+## 3. Cash, own transfers and cards
+
+**R22 Cash wallet [M1].** A bKash cash out or an ATM withdrawal moves money into a **Cash** wallet. It isn't spending yet. Cash spends you add by hand come out of that wallet, and whatever you haven't logged shows as **Cash, not itemised**.
+Check: withdraw Tk 5,000 and log Tk 3,200 of cash spends → then count Tk 0 in the wallet → the cycle shows Tk 3,200 in their categories and Tk 1,800 as "Cash, not itemised" *(count step: owner decision, 21 Dec; 08 decision 3)*. Total spent is Tk 5,000, not Tk 8,200.
+
+**R23 Manual entries [M1].** Add a cash spend or cash income. Fields: amount, category, an optional note, and the date (defaults to now). It takes three taps plus typing the amount.
+Check: a cash spend is saved from the main screen in under 10 seconds.
+
+**R64 Daily costs [M2].** *(Added 21 Dec at the user's request; the choices marked "user" are theirs.)* A cash cost that repeats on chosen days of the week, such as office or university transport, Tk 150 on Sunday to Thursday, so it doesn't have to be typed each day. Cash only, because bKash and bank payments already arrive by SMS and would be counted twice *(my call)*.
+
+- **Fields:** name, amount, category, the days of the week, and optional parts that add up to the amount (rickshaw 40 + bus 35 + bus 35 + rickshaw 40 = Tk 150). Each day makes one entry in the Cash wallet *(user)*; a second kind of cost, like lunch, is its own daily cost.
+- **Add by itself or Ask me each day,** picked by the person for each daily cost and changeable any time *(user)*. Added by itself, the day's entry appears in the evening *(my call: 9 pm)*, marked as a daily cost. Asked, a quiet notification says "Office transport, Tk 150 today?" with Yes, Change and Not today; a day left unanswered waits in Needs a look *(my call)*.
+- **Changing a day:** any day's entry can take another amount (a CNG day) or be removed with Not today *(user)*; a removed day goes to Recently deleted with Undo, like any delete (R66) *(my call)*.
+- **Government holidays** *(user decision, 21 Dec)*: Bangladesh's government holiday list comes inside the app, taken from the Cabinet Division's gazette (2027: 29 holidays, published 5 Nov 2026), and each app update brings the next year's. Nothing is fetched, so Q1 stands. The person unticks any holiday their office or university stays open on *(all ticked at first, except Chaitra Sankranti, which is for the three hill districts only: my call)*. Eid-ul-Fitr and Eid-ul-Azha depend on the moon and say "May move a day"; a moved day is fixed by hand.
+- **Next year's list missing:** from 1 December, if the app has no list for the coming year, Plan › Daily says quietly "Holidays for 2028 come with an app update" (with the right year), and nothing else *(owner decision, 21 Dec)*.
+- **Own days off:** the person adds days off as one date or a range, such as leave or a term break *(user)*.
+- **Editing:** amount, parts, days, the way it's added and the days off can be changed later, and a daily cost can be stopped; entries already made stay *(user)*.
+- **The payday answer** sets aside the daily costs for the days left before payday, like bills, and leaves them out of the spending pace (R29) *(user)*.
+
+Check: Office transport, Tk 150, Sun to Thu, added by itself. On Sun 20 Dec with payday on Thu 24 Dec, four days are left (Sun to Wed), so Tk 600 is set aside until each day's entry is made. With the 2027 list ticked, nothing is added from Mon 8 to Thu 11 Mar (Eid-ul-Fitr; Fri 12 is off anyway).
+
+**R53 Quick add cash [M2].** A button in the phone's swipe-down quick settings, plus an Add button on the widget, opens a small amount pad over whatever is on screen. It passes the app lock, because it can only add, never show.
+Check: from the home screen, a Tk 60 rickshaw fare is saved in two taps plus the amount.
+
+**R24 Own transfers [M1].** You mark which accounts are yours. Money moving between them, such as a bank → bKash "Add Money" or bKash → bank, is a **Transfer** and is left out of Spent and In. A bank debit and an add-money of the same amount within 30 minutes *(my call)* are paired into one transfer. Any entry can be marked or unmarked as a transfer by hand.
+Check: a Tk 2,000 bank → bKash top-up shows once, as a transfer, and Spent doesn't change.
+
+**R25 Credit cards [M1].** A card purchase is spending at the moment of the swipe. Paying the card bill later, from a bank or bKash, is a transfer, not spending.
+Check: Tk 10,000 of card purchases plus a Tk 10,000 card bill payment → Spent is Tk 10,000.
+
+## 4. Will I make it to payday
+
+**R26 Payday from salary SMS [M2].** The app looks for a bank credit that mentions "salary", or a similar amount arriving within 3 days of the same date for 2 months running *(my call)*. When it finds one, it asks once: "Is this your salary, paid around the 25th?" Payday and salary can also be set or changed by hand. If payday falls on a Friday or Saturday, the app does what your office did the last time that happened, as your salary SMS show (the Thursday before, or the Sunday after); with no such month yet, it expects the Sunday after. It can be changed by hand *(user decisions, 21 Dec)*.
+Check: two months of salary SMS around the 25th → the question appears, and Yes sets the cycle.
+
+**R27 Irregular income [M2].** For anyone without a fixed salary: you set "next money expected on" (a date) and an optional amount. The payday answer counts down to that date instead.
+
+**R28 Cycle [M2].** A cycle runs payday to payday. With no fixed day (R27), it runs from one arrival of money to the next *(owner decision, 21 Dec)*. With no payday set, it's a calendar month. You can switch to calendar months in Settings.
+
+**R29 The payday answer [M2].** At the top of the main screen:
+
+- **Free to spend** = the latest balances of your own accounts (R12) + the Cash wallet − bills due before payday − loans you must repay before payday − savings set aside before payday − daily costs on the days left before payday that haven't been added yet (R64).
+- **Days to payday**, and **safe to spend per day** = free to spend ÷ days left.
+- **Forecast at your current pace**: "On track, about Tk X left on payday", or "You'll run short by about Tk X around the Nth". The pace is your average daily spending this cycle, leaving out bills, transfers and loans *(my call)*, and daily costs (R64, the user's decision).
+
+Check: balances Tk 12,000, Tk 3,500 of bills due before payday, 10 days left, spending Tk 700 a day → "Tk 850 a day is safe" and "On track, about Tk 1,500 left on payday".
+
+**R30 Stale balances [M2].** If an account's latest balance SMS is more than 7 days old *(my call)*, or it never sent one, the answer says so ("bKash balance from 12 days ago"). Money owed to you isn't counted until it arrives *(my call)*.
+
+**R50 Late salary [M2].** If payday passes and no salary SMS has arrived, the cycle stays open and the answer says "Salary not arrived yet", instead of starting a new cycle at zero. The new cycle starts when the salary SMS arrives, or when you start it by hand.
+Check: payday is the 25th and no salary SMS has arrived by the 26th → the main screen says "Salary not arrived yet" and the old cycle continues.
+
+**R51 Can I afford it? [M2].** Type an amount and see the payday answer as if you'd spent it: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd". Nothing is saved.
+Check: same numbers as R29, test Tk 3,000 → "You'd run short by about Tk 1,500".
+
+## 5. Bills and subscriptions [M2]
+
+**R31 Add a bill.** Fields: name, amount (fixed, or "about" for ones that vary, like electricity), due day, repeat (monthly, every N months or yearly), the account it's paid from (optional), and a reminder N days before (default 2).
+
+**R32 Spot repeating payments.** When the same receiver is paid in 2 cycles running *(my call)*, the app suggests: "Looks like a monthly bill: Link3, Tk 1,050. Add it as a bill?"
+
+**R33 Marked paid by SMS.** A payment to the bill's receiver near the due date, with an amount within 20% *(my call)*, marks the bill as paid. Bills can also be marked paid by hand.
+Check: a DESCO bill-pay SMS through bKash marks the DESCO bill paid.
+
+**R34 Due and overdue.** A reminder arrives N days before the due date. Overdue bills show on the main screen until they're paid or skipped.
+
+**R52 Installments and DPS.** A bill can have an end: a number of payments, such as a phone EMI or a loan installment, or a monthly DPS deposit until a date. It shows progress ("Phone EMI, 7 of 12 paid") and stops by itself after the last payment. The payday answer counts the ones due before payday.
+Check: an EMI of 12 payments with 7 paid → "7 of 12 paid"; after payment 12 it disappears from upcoming bills.
+
+## 6. Budgets and savings goals [M4]
+
+**R35 Budgets.** A spending limit per category per cycle, shown as progress. You get a notification at 80% and at 100% *(my call)*.
+Check: Food budget Tk 6,000, spend Tk 4,800 → the 80% notification arrives.
+
+**R36 Savings goals.** Fields: name, target amount and target date. The app shows how much is needed per cycle to get there. Money saved is logged by hand, or by marking a transfer to a savings account as a contribution. A goal can set aside an amount before each payday, which the payday answer subtracts (R29).
+
+## 7. People: lending, borrowing and family [M3]
+
+**R37 Lend and borrow.** Record money given to or taken from a person, with amount, date and an optional due date. A send-money or received SMS can be marked as a loan or a repayment. Partial repayments are allowed. Each person shows a running balance ("Rafi owes you Tk 2,000").
+
+**R38 Loans aren't spending.** Loans and repayments are left out of Spent and In. The payday answer subtracts what you must repay before payday.
+Check: send Tk 2,000 to a friend and mark it as a loan → Spent doesn't change; the friend shows "owes you Tk 2,000".
+
+**R39 Loan reminders.** A notification arrives on the due date, for money you owe and for money owed to you.
+
+**R40 Family support.** People can be marked as family. Money sent to them shows on its own **Family support** line, apart from your own spending, and still counts in total money out. A regular monthly amount can be set up as a bill, so the payday answer counts it.
+Check: Tk 5,000 sent to a family member → the Family support line shows Tk 5,000; Spent includes it, with that part labelled.
+
+## 8. Notes, photos and privacy
+
+**R41 Notes and receipt photos [M3].** Any entry can have a note, and a photo taken with the camera or picked from the gallery through Android's own picker, so the app needs no camera permission. Photos are stored inside the app, and backups can include them if you choose.
+
+**R42 Hide salary [M3].** *(Changed on 20 Dec from "Hide amounts", which hid every amount.)* A switch in Settings, off at first, and offered once as a tick on the Salary step of setup. When it's on, the salary and every total it's part of show as dots: salary entries, "Came in" totals and the year's total in, and charts leave out their came-in bars. Spending, balances and safe to spend stay visible (balances have their own switch, R65). Tap a hidden figure, or the chart, to see it for 5 seconds, like bKash's Tap for Balance *(user decision, 21 Dec; it was press and hold)*. The salary-arrived notification leaves out the amount. There is no eye button. Without a fixed salary (R27), irregular income hides the same way: the expected amount, the money you confirm as arrived, and every total it's part of; the switch and the tick then say "Hide income" *(my call on the wording)*.
+Check: Hide salary on → the DBBL salary entry shows Tk ••••, the year's total in shows dots, Came in and spent has no came-in bars, a tap on the chart shows them for 5 seconds, and Shwapno's Tk 640 still shows.
+
+**R65 Hide balances [M3].** *(Added 21 Dec, user decisions.)* A second switch in Settings, next to Hide salary, off at first. When it's on, every balance shows as dots: Money now, each account's balance, the Cash wallet, an entry's "balance after", and the balance inside an SMS's text ("Balance Tk ••••"). Spending, safe to spend and the payday answer stay visible. Tap a hidden figure to see it for 5 seconds, as with Hide salary.
+
+**R43 App lock [M1].** A PIN, with fingerprint as an option. The app locks after 1 minute away *(my call; adjustable)*, and its content is hidden in the recent-apps screen. On Android 13 and newer that leaves screenshots working; on Android 12 and older the only way also blocks screenshots of the app, and the app uses it *(user decision, 21 Dec)*. Share and Download still make pictures and PDFs. There's no server, so a forgotten PIN can't be recovered: you'd clear the app's data and restore a backup. The setup screen says this plainly.
+
+## 9. Widget and notifications
+
+**R44 Widget [M2].** Shows safe to spend today, days to payday, and spent this cycle. It shows no salary, so Hide salary doesn't change it. It opens the app when tapped, and updates on each new entry and at midnight.
+
+**R45 Payment notification [M3].** After each captured payment, a notification shows the amount and receiver, with buttons for the 3 most likely categories. Tapping one tags the entry without opening the app.
+Check: pay a new shop → tap "Food" in the notification → the entry is tagged Food.
+
+**R46 Other notifications [M2–M4].** Bill due, budget at 80% or 100%, loan due, and "you'll run short" when the forecast flips from on track *(my call)*. Each type has its own off switch.
+
+**R58 Weekly summary [M4].** Every Friday morning *(my call)*: "Last week Tk 4,300, most on Food (Tk 1,900)." It shows spending only, so Hide salary doesn't change it, and it has its own off switch.
+
+## 10. Language
+
+**R47 Bangla and English [M1].** The whole app in both languages, including dates and numbers. It follows the phone's language, with a switch in Settings. In Bangla, numbers use Bangla digits *(my call)*. Amounts use ৳ and Bangladeshi grouping, as in 1,00,000 *(my call)*.
+Check: switch to Bangla → no English text is left on any screen.
+
+## 11. Your data
+
+**R48 Backup and restore [M2].** One file holds everything (entries, tags, rules, names, people, bills, goals and settings), with photos if you choose. You save it anywhere through Android's file picker, and it restores after a reinstall or on a new phone.
+Check: back up, uninstall, reinstall, restore → every cycle shows the same totals.
+
+**R56 Backup password [M2].** Every backup file is locked with a password you choose. Without the password, the file can't be read or restored. Like the PIN, a forgotten password can't be recovered, and the backup screen says so. The file opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*.
+Check: open the backup file in a text editor → no amounts, names or SMS text are readable.
+
+**R61 Backup reminder [M2].** If there has been no backup, manual or automatic, for 30 days, a monthly reminder: "Back up now? Last backup: 2 months ago." Settings always shows the date of the last backup.
+
+**R62 Automatic backup [M2].** Two parts, both set up once, during first setup (A1) or in Settings:
+
+1. **Phone folder:** once a day, a password-locked backup (R56) is saved to a folder on the phone (`Documents/Taka Kothay` by default *(my call)*, where it survives uninstalling the app). The last 7 are kept. Photos are included only if chosen.
+2. **Google account copy:** asked once at setup: "Also keep a locked copy in your Google account? Google can't read it." If Yes, Android's own backup carries the latest password-locked file (without photos, to stay under Android's 25 MB limit) to the person's Google Drive, about once a day over Wi-Fi. It's used only on phones that encrypt backups with the screen lock. When Taka Kothay is installed on a new phone with the same Google account, the copy comes back and asks for the backup password. It can be switched off at any time in Settings.
+
+Check: turn on both, uninstall, reinstall on the same Google account → the app offers to restore, and after the password every cycle shows the same totals.
+
+**R49 Export [M4].** Two kinds, both through Android's share/save sheet, so the file can be saved to Downloads or sent: all entries as a CSV file for a spreadsheet, or *(user decision, 21 Dec)* a PDF cycle report for one payday-to-payday cycle or a date range, readable and printable like a bank statement: the totals, spending by category, bills, loans and family support, then every entry. Hidden figures print as dots, as chosen in the step before sharing (below).
+
+- **One entry** *(user decision, 21 Dec)*: an entry's page has **Share or print**, as a PDF (to print or save to Downloads) or a picture (to send on WhatsApp or Messenger). It holds the amount, date and time, account, category, note, and for an SMS entry the original SMS with its transaction ID.
+- **A bill's payment history** *(user decision, 21 Dec)*: a bill's page has **Share or print**: every payment of that bill over a period you pick (this year is picked), as a PDF, for a landlord, the office or tax.
+- **Share and Download** *(user decision, 21 Dec)*: an entry's page and a bill's page carry both as icons at the top right. Share hands the copy to Android's share sheet (WhatsApp, Messenger, print); Download saves the PDF or picture to the phone's Downloads, and a bar offers Open. Entries' top bar has a Download icon that exports the cycle on screen (PDF report or CSV) with that cycle picked; Settings › Export stays for other dates.
+- **Before sharing** *(user decision, 21 Dec)*: one short step chooses what the copy hides: **Hide salary**, **Hide balances** (as dots inside the SMS text too, R65) and, for a report, **Leave out entries** you pick. The switches start as the app's own settings; the choice applies to that copy only. A bill's payment history skips this step, because it holds no salary or balance.
+- **Never an official receipt** *(my call)*: everything made here says so. An SMS entry's page says "Made from your bKash SMS. Not an official receipt; the transaction ID can be checked with bKash" (or the bank); a cash entry says "Added by hand".
+
+**R66 Recently deleted [M1].** *(Added 21 Dec, user decision: nothing deleted is gone at once, and it can be recovered for 60 days.)* Whatever is deleted goes to **Recently deleted** in Settings and is removed for good after 60 days. Until then it's out of every total and list, as if deleted, and shows the days it has left. **Restore** puts it back as it was, totals and the Cash wallet included; **Delete now** removes it for good after a question. Deleting shows "Moved to Recently deleted" with **Undo**.
+
+- What goes there: entries you added (SMS entries are only hidden, R20), categories and receiver rules *(my call: everything that can be deleted, in one place)*. A restored category takes back the entries that moved to Other *(my call)*.
+
+Check: delete the Tk 60 rickshaw entry on Sun 20 Dec. The Cash wallet goes back up by Tk 60, and Recently deleted shows it with 60 days left. Restored on Sun 3 Jan, it's back in the 25 Nov–23 Dec cycle and the wallet is Tk 60 lower again; left alone, it's removed for good on Thu 18 Feb 2027.
+
+## 11b. Currencies
+
+**R63 Currencies [M3; every amount stores its currency from M1].** *(Added 20 Dec, owner decision.)* A default currency, chosen in Settings, starts as taka (৳). Totals, the payday answer, budgets and the widget all show the default currency.
+- Spending can be in another currency. The amount field has a currency picker, recent ones first. An SMS in another currency (a card used abroad or online) is read in that currency.
+- The app converts to the default currency at the day's rate, fetched online (rates are the one thing Q1 allows online), and shows both amounts: the converted one as the main figure, and what was actually paid, with the rate, under it. Example: a TV for USD 500 shows "৳61,200", then "Paid USD 500 at ৳122.40".
+- The rate is kept with the entry, so the entry and past totals don't move when rates change later. The rate can be edited on the entry *(my call)*.
+- When a bank SMS states the taka it actually charged, that amount is used, because it's what was really paid, fees included *(my call)*.
+- With no connection, the last rate fetched is used and its date is shown, or a rate can be typed *(my call)*.
+- Changing the default currency later converts everything once, at that day's rate between the old and the new currency *(my call)*.
+Check: USD 500 at ৳122.40 is saved as ৳61,200 of this cycle's spending and shows "Paid USD 500 at ৳122.40"; with the phone offline, it still saves, using the last rate and showing its date.
+
+## 12. Quality
+
+**Q1 Privacy.** *(Changed 20 Dec, owner decision: the app may go online for exchange rates only.)* No account, no analytics, no ads, no crash reports sent anywhere. The app goes online for one thing: fetching exchange rates (R63), and only once another currency is in use. The request carries nothing about the person or their money. It asks for SMS and notification permissions, plus internet for the rates. The only data that ever leaves the phone is the password-locked backup copy in the person's own Google account, and only if they said yes to it (R62).
+Check: a build test fails if any code other than the rates module opens a network connection, and the rates request holds no data from the phone.
+
+**Q2 Offline.** Everything works with no network. Another currency then uses the last rate fetched, or a typed one (R63).
+
+**Q3 Fast.**
+Check:
+
+- The app opens in under 1 second on the OnePlus 9RT, and under 2 seconds on a low-end phone (2–3 GB RAM).
+- Switching cycles takes under 100 ms with 2 years of data.
+- The APK is under 10 MB.
+
+**Q4 Battery.** Nothing stays running. The app only wakes for an incoming SMS, a reminder, the 9 pm daily-cost entry or question (R64), or one job a day around midnight, which updates the widget, runs a catch-up and makes the automatic backup.
+Check: under 1% battery a day in Android's battery screen over a normal week.
+
+**Q5 Nothing lost silently.** Every SMS from a known sender ends up as an entry, in Unread or in Ignored.
+
+**Q6 Updates keep data.** Every build uses the same signing key, and database changes never wipe data.
+
+**Q7 Phones.** Android 8.0 and newer *(owner decision, 21 Dec)*.
+
+**Q8 Accessibility.** Every control has a TalkBack label, every screen works at the largest font size, and colour is never the only signal.
+
+**Q9 Open source.** GPL-3.0 and a public GitHub repo. GitHub builds every release. No closed-source libraries, which is an F-Droid rule.
+
+**Q10 Zero cost.** Building, testing, releasing and maintaining cost nothing: free tools on the owner's PC, GitHub (repo, Actions builds, Releases, Pages) and F-Droid. Google Play is optional later, with a one-time $25 fee. Google's developer verification, if it reaches Bangladesh in 2027, will be paid once ($25) so that anyone can install the app normally (owner decision, 2026-12-20; see risk 2). Nothing in the app may depend on a paid service.
+
+**Q11 Look.** Light and dark mode follow the phone. Everything else about the look is decided in the design step.
+
+## 13. Build stages *(my call)*
+
+| Stage | What's in it | Outcome |
+| --- | --- | --- |
+| **M1 Core** | Reading SMS (bKash, Nagad), fake SMS warning, entries, categories, tag once, cash wallet, own transfers, cards, recently deleted, main screen (where it went), search, app lock, Bangla + English, every amount stored with its currency (R63) | The owner uses it daily |
+| **M2 Payday** | Payday and irregular income, late salary, cycle, balances, balance check, the payday answer, Can I afford it?, bills, installments and DPS, daily costs, compare with last cycle, widget, quick add cash, backup with password, automatic backup, backup reminder | Both questions answered |
+| **M3 Personal** | Lend and borrow, family support, notes and photos, event tags, Hide salary, Hide balances, payment notification, other currencies and the default currency (R63) | Covers real life |
+| **M4 Planning + release** | Budgets, savings goals, year view, weekly summary, more senders, Help add this SMS, export, F-Droid submission | Public v1.0 |
+
+New requirements were added with the next free number (R50–R66) and placed in the section they belong to, so earlier numbers don't change.
+
+## 14. Not in version 1
+
+iPhone, sign-in, sync or a server, the Play Store (possible later), sending money or paying from the app, stocks and investments, splitting a payment across categories, AI chat, contacts access, new senders without an app update, and accounts added by hand for banks that send no SMS (drawn in the Settings mockup; `account` can hold them later) *(owner decision, 21 Dec)*.
+
+## 15. Assumptions to confirm
+
+| # | Assumption | Confirmed by |
+| --- | --- | --- |
+| A1 | Money SMS arrive in English. Some banks may send Bangla. | Sample SMS set |
+| A2 | bKash and Nagad SMS carry a transaction ID. | Sample SMS set |
+| A3 | Most money SMS include the balance after. If a sender doesn't, the payday answer uses its last known balance plus entries since. | Sample SMS set |
+| A4 | Money SMS sit in the phone's standard SMS store, even with Truecaller on the phone. | Spike |
+| A5 | Android 14 on the OnePlus lets an APK installed by hand use SMS permission. | Spike |
+| A6 | The background listener survives the app being swiped away. If not, R4 covers it. | Spike |
+| A7 | F-Droid accepts SMS-reading money apps. Similar apps are listed there today. | F-Droid submission |
+
+## 16. Owner decisions, 21 Dec (were open questions)
+
+1. **Banks and cards for day one:** which ones send you SMS, and whose friends' or family's SMS can we borrow (masked)?
+   Decided *(owner, 21 Dec)*: yours first, then 3–5 more banks from people you know.
+2. **Low-end test phone:** do you have one? You don't have a 2–3 GB phone, so Q3's low-end check can't be run yet.
+   Decided *(owner, 21 Dec)*: borrow one for a day before the public release.

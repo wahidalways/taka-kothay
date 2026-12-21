@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Entries in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* Entries only. The shared look is in instrument.css */
+  .tb .tot { font-size: 22px; line-height: 28px; padding-right: 16px; }
+
+  /* search, the All | Needs a look switch and the filter chips stay above the list */
+  .tools { flex: none; display: grid; gap: 8px; padding: 0 12px 12px; }
+  .tools.q { padding-top: 8px; }
+  /* a count inside a switch: Home's count square, one size down */
+  .cnt { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; background: var(--ink); color: var(--card); font-size: 12px; line-height: 18px; font-weight: 500; text-align: center; }
+  /* the chips row scrolls sideways, so it runs off the right edge */
+  .chips { display: flex; gap: 8px; overflow: hidden; margin-right: -12px; }
+
+  /* the list: days as quiet headings with the day's total, rows as Home's Latest */
+  .summary { font-size: 13px; line-height: 16px; color: var(--ink-2); padding: 4px 4px 0; }
+  .dayh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .dayh b { font-weight: 500; color: var(--ink-2); }
+  .day > .card { padding-top: 4px; padding-bottom: 4px; }
+  .cat { display: inline-flex; align-items: center; gap: 5px; }
+  .rows .r.quiet .amt { color: var(--ink-3); font-weight: 400; }
+  /* a hidden figure (Hide salary or Hide balances) shows for 5 seconds when tapped */
+  .phone [data-real] { cursor: pointer; user-select: none; }
+
+  /* the payday line where a cycle starts: the line in ink, payday's stop a green ring */
+  .payday { padding: 20px 4px 0; }
+  /* the end of a cycle's entries: how many are hidden, quietly (21 Dec) */
+  .hidl { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; padding: 0 4px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .hidl span { flex: 1; }
+  .hidl svg { width: 16px; height: 16px; }
+  /* the snackbar lifts + Cash, as Android does */
+  .phone:is([data-state="hid"], [data-state="del"]) .fab { transform: translateY(-60px); }
+  /* Deleted, with Undo: the rickshaw has gone to Recently deleted, and its day is Tk 60 lower */
+  .phone[data-state="del"] #rick, .phone[data-state="del"] .was, .phone:not([data-state="del"]) .now { display: none; }
+  /* Hidden, with Undo: the three picked in Select several have left the list, their days and the cycle */
+  .phone[data-state="hid"] .pk3, .phone[data-state="hid"] .nohid, .phone:not([data-state="hid"]) .ifhid { display: none; }
+  .payday .pl { position: relative; height: 12px; }
+  .payday .pl::before { content: ""; position: absolute; left: 12px; right: 0; top: 5px; height: 2px; border-radius: 1px; background: var(--ink); }
+  .payday .pl i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--acc-text); }
+  .payday .pt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .payday .pt b { font-weight: 500; color: var(--ink); }
+
+  /* select several */
+  .pk { display: flex; align-items: center; gap: 16px; }
+  .rows .r.picked { background: var(--raised); border-radius: 12px; margin: 0 -8px; padding: 0 8px; border-bottom-color: transparent; }
+  .actbar { height: 64px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(3, 1fr); flex: none; background: var(--nav); position: relative; z-index: 4; }
+  .actbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--ink); }
+
+  /* search results, grouped by cycle */
+  mark { background: var(--rule-2); color: inherit; border-radius: 3px; padding: 0 2px; margin: 0 -2px; }
+  .more { min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; color: var(--ink-2); }
+  .more svg { width: 16px; height: 16px; }
+
+  /* needs a look */
+  .ask h2 { font-size: 16px; line-height: 24px; font-weight: 500; }
+  .ask .say { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 4px; }
+  .ask .say b { font-weight: 500; color: var(--ink); }
+  /* the SMS as it arrived: a message, in the app's own face */
+  .ask .ah { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .cacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  .seen { font-size: 13px; line-height: 16px; color: var(--ink-3); text-align: center; padding: 4px 0; }
+
+  /* help add this SMS */
+  .lead { font-size: 15px; line-height: 22px; color: var(--ink-2); padding: 0 4px; }
+  .redact { background: var(--ink); color: transparent; border-radius: 2px; }
+  .kv { display: grid; grid-template-columns: 48px 1fr; gap: 6px 12px; margin-top: 16px; font-size: 13px; line-height: 18px; }
+  .kv span:nth-child(odd) { color: var(--ink-3); }
+  .card .fld { margin-top: 20px; }
+  .well.tall { min-height: 72px; align-items: flex-start; padding-top: 14px; }
+  .fine { font-size: 13px; line-height: 20px; color: var(--ink-3); padding: 0 4px; }
+
+  /* filter sheet */
+  .sheet .hd { display: flex; justify-content: space-between; align-items: center; }
+  .sheet .hd .btn.text { margin-right: -12px; }
+  .sheet h3 { font-size: 13px; line-height: 16px; font-weight: 400; color: var(--ink-3); margin: 16px 0 8px; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sheet .btn.fill { margin-top: 24px; }
+
+  /* round 3 */
+  .rows .r:has(.cb.on) { background: var(--raised); border-radius: 12px; margin: 0 -8px; padding: 0 8px; border-bottom-color: transparent; }
+  .actbar span { cursor: pointer; }
+  .empty { padding: 48px 24px 16px; text-align: center; }
+  .empty svg { width: 32px; height: 32px; color: var(--ink-3); }
+  .empty h2 { font-size: 17px; line-height: 24px; font-weight: 500; margin-top: 12px; }
+  .card > .fld + .fld, .card > .fld + .seg { margin-top: 16px; }
+  .card > .seg { margin-top: 16px; }
+  /* Make an entry: the SMS on top, then the fields */
+  .mk .sms { margin-top: 8px; }
+  /* GitHub in the browser: Android's custom tab, a stand-in in neutral tokens */
+  .ctab { position: absolute; inset: 0; z-index: 8; background: var(--ncard); color: var(--n-ink); display: flex; flex-direction: column; }
+  .ctab .bar { margin-top: 24px; height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 4px; background: var(--shade); }
+  .ctab .bar .ib { color: var(--n-ink); }
+  .ctab .bar b { display: block; font-size: 15px; line-height: 20px; font-weight: 500; }
+  .ctab .bar small { display: block; font-size: 12px; line-height: 16px; color: var(--n-ink-3); }
+  .ctab .pg { padding: 20px 16px; display: grid; gap: 12px; }
+  .ctab .box { border: 1px solid var(--tile); border-radius: 6px; padding: 12px; font-size: 13px; line-height: 20px; color: var(--n-ink-2); }
+  .ctab .ln { height: 10px; border-radius: 5px; background: var(--tile); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen state" style="display:contents">
+        <button data-s="all">All entries</button>
+        <button data-s="search">Search</button>
+        <button data-s="filter">Filters</button>
+        <button data-s="select">Select several</button>
+        <button data-s="look">Needs a look</button>
+        <button data-s="help">Help add this SMS</button>
+        <button data-s="salhidden" data-mask>Salary hidden</button>
+        <button data-s="looka">Amount settled</button>
+        <button data-s="lookb">SMS dismissed</button>
+        <button data-s="lookdone">Nothing to look at</button>
+        <button data-s="make">Make an entry</button>
+        <button data-s="browser">GitHub in the browser</button>
+        <button data-s="shwapno">One shop, this cycle</button>
+        <button data-s="hidden">Hidden entries</button>
+        <button data-s="hid">Hidden, with Undo</button>
+        <button data-s="del">Deleted, with Undo</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" id="phone">
+      <div class="status"><span>1:42</span>
+        <span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span>
+      </div>
+
+      <!-- top bars -->
+      <div class="tb" data-in="all filter look salhidden looka lookb lookdone shwapno hid del">
+        <h1>Entries</h1>
+        <span class="ib" title="Download this cycle" data-go="09-settings#export"><svg class="i"><use href="#i-dl"/></svg></span>
+        <span class="ib" title="Settings" data-go="09-settings#main"><svg class="i"><use href="#i-set"/></svg></span>
+      </div>
+      <div class="tb back" data-in="select">
+        <span class="ib" title="Stop selecting" data-go="#all"><svg class="i"><use href="#i-x"/></svg></span>
+        <h1>3 selected</h1>
+        <span class="tot rd">Tk 2,210</span>
+      </div>
+      <div class="tb back" data-in="hidden">
+        <span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span>
+        <h1>Hidden entries</h1>
+      </div>
+      <div class="tb back" data-in="make">
+        <span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span>
+        <h1>Make an entry</h1>
+      </div>
+      <div class="tb back" data-in="help">
+        <span class="ib" title="Back" data-go="#look"><svg class="i"><use href="#i-back"/></svg></span>
+        <h1>Help add this SMS</h1>
+      </div>
+
+      <!-- search, switch, filters -->
+      <div class="tools" data-in="all filter select look salhidden looka lookb lookdone hid del">
+        <div class="well search" data-go="#search"><svg class="i"><use href="#i-search"/></svg><span class="ph">Search</span></div>
+        <div class="seg full onpage" id="seg"><span data-v="all" data-go="#all">All</span><span data-v="look" data-go="#look">Needs a look<b class="cnt">2</b></span></div>
+        <div class="chips" data-in="all filter select salhidden hid del">
+          <span class="fc on" data-go="#filter">This cycle<svg class="i"><use href="#i-down"/></svg></span>
+          <span class="fc" data-go="#filter">Kind<svg class="i"><use href="#i-down"/></svg></span>
+          <span class="fc" data-go="#filter">Account<svg class="i"><use href="#i-down"/></svg></span>
+          <span class="fc" data-go="#filter">Category<svg class="i"><use href="#i-down"/></svg></span>
+        </div>
+      </div>
+      <div class="tools q" data-in="shwapno">
+        <div class="well search"><svg class="i"><use href="#i-search"/></svg><span class="q">Shwapno</span><svg class="i" data-go="#all"><use href="#i-x"/></svg></div>
+      </div>
+      <div class="tools q" data-in="search">
+        <div class="well search focus"><svg class="i"><use href="#i-search"/></svg><span class="q">pathao<i class="caret"></i></span><svg class="i" data-go="#all"><use href="#i-x"/></svg></div>
+      </div>
+
+      <div class="scroll" id="scroll">
+        <!-- ALL, FILTERS and SALARY HIDDEN: the list -->
+        <div class="stack" data-in="all filter salhidden hid del">
+          <p class="summary"><span class="was nohid">95 entries, Tk 39,960 out,</span><span class="now">94 entries, Tk 39,900 out,</span><span class="ifhid">92 entries, Tk 37,750 out,</span> <span class="sal">Tk 47,000</span> in</p>
+          <div class="day">
+            <div class="subh dayh"><b>Today, Sun 20 Dec</b><span><span class="nohid">Tk 2,145 out</span><span class="ifhid">Tk 1,505 out</span></span></div>
+            <div class="card"><div class="rows">
+              <div class="r" data-go="05-add-cash#count"><div>Cash, not itemised<small>1:42 pm, Cash, from your count</small></div><span class="amt">−Tk 1,320</span></div>
+              <div class="r pk3" data-go="04-entry-detail#shop"><div>Shwapno<small>1:30 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span></small></div><span class="amt">−Tk 640</span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div>Pathao<small>9:10 am, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 185</span></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>Yesterday, Sat 19 Dec</b><span><span class="was nohid">Tk 980 out</span><span class="now">Tk 920 out</span><span class="ifhid">Tk 560 out</span></span></div>
+            <div class="card"><div class="rows">
+              <div class="r" data-go="04-entry-detail#number"><div>01711•••482<small>8:42 pm, bKash, not tagged</small></div><span><span class="tagbtn">Tag</span><span class="amt">−Tk 500</span></span></div>
+              <div class="r" id="rick" data-go="04-entry-detail#cash"><div>Rickshaw<small>6:15 pm, Cash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 60</span></div>
+              <div class="r pk3" data-go="04-entry-detail#shop"><div>Foodpanda<small>2:05 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-food)"></i>Food</span></small></div><span class="amt">−Tk 420</span></div>
+              <div class="r quiet" data-go="04-entry-detail#transfer"><div>Add money from DBBL<small>11:20 am, DBBL to bKash, your own money</small></div><span class="amt">Tk 2,000<small>Transfer</small></span></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>Fri 18 Dec</b><span><span class="nohid">Tk 1,386 out</span><span class="ifhid">Tk 236 out</span></span></div>
+            <div class="card"><div class="rows">
+              <div class="r pk3" data-go="04-entry-detail#shop"><div>Star Kabab<small>9:30 pm, DBBL card, <span class="cat"><i class="dot" style="background:var(--c-food)"></i>Food</span></small></div><span class="amt">−Tk 1,150</span></div>
+              <div class="r quiet" data-go="04-entry-detail#cashout"><div>Cash out<small>5:40 pm, bKash to Cash wallet, fee Tk 37</small></div><span class="amt">Tk 2,000<small>To cash</small></span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div>Grameenphone<small>10:05 am, bKash, <span class="cat"><i class="dot" style="background:var(--c-other)"></i>Mobile recharge</span></small></div><span class="amt">−Tk 199</span></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="payday">
+              <div class="pl"><i></i></div>
+              <div class="pt"><b>Payday, Wed 25 Nov</b><span>This cycle starts</span></div>
+            </div>
+            <div class="card" style="margin-top:8px"><div class="rows">
+              <div class="r" id="salrow" data-go="04-entry-detail#salary"><div>Salary<small>10:02 am, DBBL savings</small></div><span class="amt in sal">+Tk 45,000</span></div>
+            </div></div>
+            <div class="hidl" data-go="#hidden"><svg class="i"><use href="#i-eyeoff"/></svg><span class="nohid">1 hidden entry this cycle</span><span class="ifhid">4 hidden entries this cycle</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>Tue 24 Nov</b><span>Tk 1,164 out</span></div>
+            <div class="card"><div class="rows">
+              <div class="r" data-go="04-entry-detail#shop"><div>DESCO<small>8:20 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-bills)"></i>Bills</span></small></div><span class="amt">−Tk 1,000</span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div>Pathao<small>6:48 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 164</span></div>
+            </div></div>
+          </div>
+        </div>
+
+        <!-- HIDDEN ENTRIES: from the line at the end of a cycle, or Filter, Hidden -->
+        <div class="stack" data-in="hidden">
+          <p class="summary">Not in any total. Open one to show it again</p>
+          <div class="day">
+            <div class="subh dayh"><b>25 Nov – 23 Dec</b><span>1 entry</span></div>
+            <div class="card"><div class="rows">
+              <div class="r quiet" data-go="04-entry-detail#hiddenentry"><div>Daraz<small>Mon 14 Dec, DBBL card, <span class="cat"><i class="dot" style="background:var(--c-shop)"></i>Shopping</span></small></div><span class="amt">−Tk 2,350<small>Hidden</small></span></div>
+            </div></div>
+          </div>
+        </div>
+
+        <!-- SELECT SEVERAL -->
+        <div class="stack" data-in="select">
+          <div class="day">
+            <div class="subh dayh"><b>Today, Sun 20 Dec</b><span>Tk 2,145 out</span></div>
+            <div class="card"><div class="rows">
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Cash, not itemised<small>1:42 pm, Cash, from your count</small></div></div><span class="amt">−Tk 1,320</span></div>
+              <div class="r picked"><div class="pk"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div>Shwapno<small>1:30 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span></small></div></div><span class="amt">−Tk 640</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Pathao<small>9:10 am, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div></div><span class="amt">−Tk 185</span></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>Yesterday, Sat 19 Dec</b><span><span class="was">Tk 980 out</span><span class="now">Tk 920 out</span></span></div>
+            <div class="card"><div class="rows">
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>01711•••482<small>8:42 pm, bKash, not tagged</small></div></div><span class="amt">−Tk 500</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Rickshaw<small>6:15 pm, Cash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div></div><span class="amt">−Tk 60</span></div>
+              <div class="r picked"><div class="pk"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div>Foodpanda<small>2:05 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-food)"></i>Food</span></small></div></div><span class="amt">−Tk 420</span></div>
+              <div class="r quiet"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Add money from DBBL<small>11:20 am, DBBL to bKash</small></div></div><span class="amt">Tk 2,000<small>Transfer</small></span></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>Fri 18 Dec</b><span>Tk 1,386 out</span></div>
+            <div class="card"><div class="rows">
+              <div class="r picked"><div class="pk"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div>Star Kabab<small>9:30 pm, DBBL card, <span class="cat"><i class="dot" style="background:var(--c-food)"></i>Food</span></small></div></div><span class="amt">−Tk 1,150</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Grameenphone<small>10:05 am, bKash, <span class="cat"><i class="dot" style="background:var(--c-other)"></i>Mobile recharge</span></small></div></div><span class="amt">−Tk 199</span></div>
+            </div></div>
+          </div>
+        </div>
+
+        <!-- SEARCH -->
+        <div class="stack" data-in="search">
+          <p class="summary">52 found in all cycles, Tk 6,480 out</p>
+          <div class="day">
+            <div class="subh dayh"><b><span data-lang="en">This cycle</span><span data-lang="bn">এই মাস, ২৫ নভে – ২৩ ডিসে</span></b><span>18 found, Tk 2,140</span></div>
+            <div class="card"><div class="rows">
+              <div class="r" data-go="04-entry-detail#shop"><div><mark>Pathao</mark><small>Today 9:10 am, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 185</span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div><mark>Pathao</mark><small>Thu 17 Dec, 8:05 am, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 142</span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div><mark>Pathao</mark><small>Sun 13 Dec, 7:55 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 176</span></div>
+              <div class="more">15 more<svg class="i"><use href="#i-down"/></svg></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>25 Oct – 24 Nov</b><span>19 found, Tk 2,310</span></div>
+            <div class="card"><div class="rows">
+              <div class="r" data-go="04-entry-detail#shop"><div><mark>Pathao</mark><small>Tue 24 Nov, 6:48 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 164</span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div><mark>Pathao</mark><small>Sat 21 Nov, 7:30 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></small></div><span class="amt">−Tk 95</span></div>
+              <div class="more">17 more<svg class="i"><use href="#i-down"/></svg></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>Earlier</b><span>15 found, Tk 2,030</span></div>
+            <div class="card"><div class="rows">
+              <div class="more">Show<svg class="i"><use href="#i-down"/></svg></div>
+            </div></div>
+          </div>
+        </div>
+
+        <!-- ONE SHOP: Shwapno's "See all" on Entry detail opens Entries searched for it -->
+        <div class="stack" data-in="shwapno">
+          <div class="day">
+            <div class="subh dayh"><b><span data-lang="en">This cycle</span><span data-lang="bn">এই মাস, ২৫ নভে – ২৩ ডিসে</span></b><span>14 found, Tk 5,180</span></div>
+            <div class="card"><div class="rows">
+              <div class="r" data-go="04-entry-detail#shop"><div><mark>Shwapno</mark><small>Today 1:30 pm, bKash, <span class="cat"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span></small></div><span class="amt">−Tk 640</span></div>
+              <div class="more">13 more<svg class="i"><use href="#i-down"/></svg></div>
+            </div></div>
+          </div>
+          <div class="day">
+            <div class="subh dayh"><b>Earlier</b></div>
+            <div class="card"><div class="rows">
+              <div class="more">Show<svg class="i"><use href="#i-down"/></svg></div>
+            </div></div>
+          </div>
+        </div>
+
+        <!-- NEEDS A LOOK -->
+        <div class="stack" data-in="look looka lookb lookdone">
+          <div class="empty" data-in="lookdone"><svg class="i"><use href="#i-inbox"/></svg><h2>Nothing needs a look</h2></div>
+          <div class="card ask" data-in="look lookb">
+            <h2>Check this amount</h2>
+            <p class="say"><span data-lang="en">Read as <b>Tk 50</b> to Daraz, but your bKash balance went down by <b>Tk 500</b></span><span data-lang="bn">এসএমএস থেকে <span>Daraz</span>-কে <b>৳৫০</b> পেমেন্ট ধরা হয়েছে, কিন্তু আপনার বিকাশ ব্যালেন্স কমেছে <b>৳৫০০</b>।</span></p>
+            <div class="sms"><div class="from"><b>bKash</b><span>Thu 17 Dec, 4:12 pm</span></div>Payment Tk 500.00 to Daraz Bangladesh Ltd. successful. Fee Tk 0.00. Balance Tk <span class="bal">5,221.00</span>. TrxID BLH7Q2K4MZ at 17/12/2026 16:12</div>
+            <div class="cacts"><span class="btn tonal fix" data-go="#looka">Make it Tk 500</span><span class="btn fix" data-go="#looka">Tk 50 is right</span></div>
+          </div>
+          <div class="card ask" data-in="look looka">
+            <div class="ah"><h2>Couldn't read this SMS</h2><span class="link" data-go="#help">Help add this<svg class="i"><use href="#i-right"/></svg></span></div>
+            <p class="say">It looks like money moved, but the wording is new to Taka Kothay</p>
+            <div class="sms"><div class="from"><b>DBBL</b><span>Wed 16 Dec, 9:00 am</span></div>Dear Customer, SI executed for BDT 2,000.00 from A/C 1171••1234 to DPS A/C 1171••0045 on 16-DEC-26. Avl Bal BDT <span class="bal">6,450.00</span>. DBBL</div>
+            <div class="cacts"><span class="btn tonal" data-go="#make">Make an entry</span><span class="btn" id="dismiss" data-go="#lookb">Dismiss</span></div>
+          </div>
+          <p class="seen" data-go="09-settings#ignored">Dismissed SMS stay under Settings, Ignored SMS</p>
+        </div>
+
+        <!-- MAKE AN ENTRY (flow F1): a form filled with what the SMS gave -->
+        <div class="stack mk" data-in="make" style="padding-bottom:24px">
+          <div class="card">
+            <div class="lbl">From this SMS</div>
+            <div class="sms"><div class="from"><b>DBBL</b><span>Wed 16 Dec, 9:00 am</span></div>Dear Customer, SI executed for BDT 2,000.00 from A/C 1171••1234 to DPS A/C 1171••0045 on 16-DEC-26. Avl Bal BDT <span class="bal">6,450.00</span>. DBBL</div>
+          </div>
+          <div class="card">
+            <span class="seg full"><span class="on">Spent</span><span>Came in</span><span>Transfer</span></span>
+            <div class="fld"><label>Amount</label><div class="well" data-pad><span class="ph">Tk</span><span class="rd" style="font-size:22px">2,000</span></div></div>
+            <div class="fld"><label>Name</label><div class="well"><span class="ph">Who it went to</span></div></div>
+            <div class="fld"><label>Category</label><div class="well sel" data-opts="Food|Groceries|Transport|Bills|Mobile recharge|Shopping|Health|Education|Family support|Fees|Other"><span class="ph">Pick a category</span><svg class="i"><use href="#i-down"/></svg></div></div>
+            <div class="fld"><label>Account</label><div class="well sel" data-opts="bKash|Nagad|DBBL savings|DBBL card|Cash">DBBL savings<svg class="i"><use href="#i-down"/></svg></div></div>
+            <div class="fld"><label>Date</label><div class="well sel" data-date>Wed 16 Dec<svg class="i"><use href="#i-cal"/></svg></div></div>
+          </div>
+        </div>
+
+        <!-- HELP ADD THIS SMS -->
+        <div class="stack" data-in="help" style="padding-bottom:24px">
+          <p class="lead">A volunteer can teach Taka Kothay this wording. Below is exactly what goes into a public GitHub issue.</p>
+          <div class="card">
+            <div class="sms" style="margin-top:0"><div class="from"><b>DBBL</b><span>16 Dec</span></div>Dear Customer, SI executed for BDT 2,000.00 from A/C <span class="redact">••••••••••</span> to DPS A/C <span class="redact">••••••••••</span> on 16-DEC-26. Avl Bal BDT 6,450.00. DBBL</div>
+            <div class="kv"><span>Hidden</span><span>2 account numbers</span><span>Kept</span><span>Amounts and the wording, so the rule can be tested</span></div>
+            <div class="fld"><label>Anything to add? (optional)</label><div class="well tall"><span class="ph">Like "this is my monthly DPS"</span></div></div>
+          </div>
+          <p class="fine">Posting needs a free GitHub account, so your browser does this part.</p>
+        </div>
+      </div>
+
+      <div class="foot" data-in="make"><span class="btn fill wide" data-go="back">Save</span></div>
+      <div class="foot" data-in="help"><span class="btn fill wide" data-go="#browser">Open GitHub in my browser</span><span class="btn wide" data-go="#look">Cancel</span></div>
+
+      <!-- GitHub in the browser: Android's custom tab, a stand-in; GitHub's page itself isn't drawn -->
+      <div class="ctab os" data-in="browser">
+        <div class="sbar"><span>1:42</span></div>
+        <div class="bar" translate="no"><span class="ib" title="Close" data-go="back"><svg class="i"><use href="#i-x"/></svg></span><div><b>New issue</b><small>github.com</small></div></div>
+        <div class="pg" translate="no">
+          <div class="ln" style="width:40%"></div>
+          <div class="box">Dear Customer, SI executed for BDT 2,000.00 from A/C •••••••••• to DPS A/C •••••••••• on 16-DEC-26. Avl Bal BDT 6,450.00. DBBL</div>
+          <div class="ln"></div><div class="ln" style="width:70%"></div>
+        </div>
+        <div class="gbar"><i></i></div>
+      </div>
+
+      <!-- filter sheet -->
+      <div class="scrim" data-in="filter" data-go="#all"></div>
+      <div class="sheet" data-in="filter">
+        <div class="handle"></div>
+        <div class="hd"><h2>Filter</h2><span class="btn text" id="reset" data-go="#filter" data-replace>Reset</span></div>
+        <h3>When</h3>
+        <div class="wrap" data-one><span class="fc on"><svg class="i"><use href="#i-check"/></svg>This cycle</span><span class="fc">Last cycle</span><span class="fc">Last 7 days</span><span class="fc">Pick dates</span></div>
+        <h3>Kind</h3>
+        <div class="wrap"><span class="fc">Spent</span><span class="fc">Came in</span><span class="fc">Transfers</span><span class="fc" id="fhid">Hidden</span></div>
+        <h3>Account</h3>
+        <div class="wrap"><span class="fc">bKash</span><span class="fc">Nagad</span><span class="fc">DBBL savings</span><span class="fc">DBBL card</span><span class="fc">Cash</span></div>
+        <h3>Category</h3>
+        <div class="wrap"><span class="fc"><i class="dot" style="background:var(--c-food)"></i>Food</span><span class="fc"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span><span class="fc"><i class="dot" style="background:var(--c-trans)"></i>Transport</span><span class="fc"><i class="dot" style="background:var(--c-bills)"></i>Bills</span><span class="fc" id="more7">7 more</span></div>
+        <span class="btn fill wide" id="fshow" data-go="#all">Show 95 entries</span>
+      </div>
+
+      <div class="fab" data-in="all salhidden hid del" data-go="05-add-cash#spent"><svg class="i"><use href="#i-plus"/></svg>Cash</div>
+      <div class="snack" data-in="hid">Hidden from every total<span class="sp"></span><span class="act" data-go="#all" data-replace>Undo</span></div>
+      <div class="snack" data-in="del">Moved to Recently deleted<span class="sp"></span><span class="act" data-go="#all" data-replace>Undo</span></div>
+      <div class="actbar" data-in="select">
+        <span data-go="04-entry-detail#eventtag"><svg class="i"><use href="#i-tag"/></svg>Event tag</span>
+        <span data-go="04-entry-detail#cat"><svg class="i"><use href="#i-folder"/></svg>Category</span>
+        <span data-go="#hid" data-replace><svg class="i"><use href="#i-eyeoff"/></svg>Hide</span>
+      </div>
+      <div class="tabs" data-in="all filter search look salhidden looka lookb lookdone shwapno hid del">
+        <div data-go="home-b-instrument#track"><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div class="on" data-go="#all"><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div data-go="07-plan#bills"><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div data-go="08-people#list"><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Entries<small>03, style B Instrument</small></h1>
+    <p class="sub">The Entries tab: every entry newest first, as ledger days with a total on each, and the payday line where a cycle starts. The SMS that need a look sit behind the switch at the top.</p>
+
+    <h3>Decided</h3>
+    <div class="blk">
+      <p><b>All entries.</b> Search, the All / Needs a look switch, then filter chips with This cycle set. One summary line, then days as headings with the day's total out. Transfers and cash outs are grey, without a minus, labelled Transfer or To cash, because they don't count as spending; the cash-out fee shows in the line under it and counts under Fees. Where a cycle starts, the payday line says so. Scrolling goes on into earlier cycles. R7, R17, R18, R22, R24, R25</p>
+      <p><b>Search</b> matches name, number, amount, note or event tag, across all cycles. Results are grouped by cycle, each with its count and total, so "how much on Pathao" is answered without opening anything. R21, flow G4</p>
+      <p><b>Filters:</b> one sheet with when, kind, account and category. Hidden is a kind, so hidden entries can be found and shown again. The button says how many entries match. R20, R21</p>
+      <p><b>Hidden entries</b> (user decisions, 21 Dec): hide one on its page, or several by holding rows to select them, then Hide. No swipe to hide, so nothing hides by accident while scrolling. Each cycle's entries end with a quiet "1 hidden entry this cycle" line that opens them; Filter, Hidden does too. Open one and tap Show again. The Daraz entry, bought for the office, is a made-up example. R20</p>
+      <p><b>Select several:</b> a long press starts it. The top bar shows how many and their total; Event tag, Category and Hide apply to all of them at once. R55, flow G2</p>
+      <p><b>Needs a look:</b> amounts that don't match the balance, and SMS that couldn't be read. Each shows the original SMS and the one or two answers that settle it. Home's count also includes bills due; this list has only SMS. Dismissed SMS go to Settings, Ignored SMS, so they can be brought back. R9, R60, flow F1</p>
+      <p><b>Help add this SMS</b> shows exactly what will be posted before the browser opens. Account numbers, phone numbers, names and transaction IDs are blacked out; amounts and the wording stay, since the rule needs real-looking numbers to test. Nothing is sent by the app. R10, Q1</p>
+      <p><b>Hide salary</b> (20 Dec) replaces Hide amounts, so the top bar has no eye button. With the switch on (in Settings and on setup's Salary step), only the salary and the totals it's part of show as dots: here the salary entry at the cycle start and the summary's money in. Tap a hidden figure to see it for 5 seconds. Spending, other money in and balances stay visible. Hide balances (21 Dec, R65) turns the balance inside an SMS into dots: both SMS in Needs a look and the one in Make an entry; tap it to see it for 5 seconds. Help add this SMS still shows it, because that's exactly what gets posted (my call).</p>
+      <p><b>Example numbers</b> match Home: 95 entries this cycle, Tk 39,960 out and Tk 47,000 in, Pathao 18 rides for Tk 2,140, and the latest five entries. Today's Tk 2,145 includes the Tk 1,320 Cash, not itemised that today's count made (05, R22; the owner, 21 Dec). The list skips 17 Dec to 26 Nov.</p>
+    </div>
+
+    <h3>Mockup calls</h3>
+    <div class="blk">
+      <p><b>Days are cards on the page,</b> each under a quiet heading with its total out; the rows are Home's Latest rows, with the category as a small dot in its chart colour. Mobile recharge has no colour of its own, so it takes Other's grey.</p>
+      <p><b>The payday line in the list</b> is a 2 px ink rule with payday's green ring at its start, the same ring that ends Home's "This cycle" scale. It is the only green in the list apart from money coming in.</p>
+      <p><b>Fields sit on top:</b> the search field and the switch take the top surface, like Home's "Can I afford it?". The chips row runs off the right edge, to show it scrolls sideways.</p>
+      <p><b>One fill per screen.</b> The answers in Needs a look are tonal, so the two cards weigh the same; Show 95 entries and Open GitHub are the fills. "Help add this" moved up to the card's heading row as a link, as Home's cards carry theirs, because a third button didn't fit beside the two answers.</p>
+      <p><b>The SMS reads as a message:</b> the app's own face, not monospace, in a bubble with one sharp corner. Blacked-out numbers are solid ink bars.</p>
+      <p><b>Selected rows</b> get a grey highlight with green check boxes, and an action bar takes the tabs' place. Help add this SMS puts its title in the top bar.</p>
+      <p><b>Salary hidden</b> keeps the dots in the salary's green. Tap one to see the figure for 5 seconds.</p>
+      <p><b>Download</b> (the user, 21 Dec): the icon at the top right exports the cycle on screen as a PDF report or CSV; it opens Export with this cycle picked (Settings › Export stays for other dates).</p>
+      <p><b>Delete</b> (user decision, 21 Dec, R66): an entry you added goes to Recently deleted, in Settings, for 60 days, and the bar offers Undo. Deleted, with Undo is where Delete on the rickshaw lands: the row is gone and its day and the cycle are Tk 60 lower (Tk 920 out; 94 entries, Tk 39,900 out).</p>
+      <p><b>Hidden, with Undo</b> (my call): Hide in Select several brings the list back without the three picked, with a bar, "Hidden from every total" (new copy), and Undo, like Delete's; the docs give Hide no bar. They leave their days (Tk 1,505, Tk 560 and Tk 236 out), the cycle (92 entries, Tk 37,750 out) and the end line (4 hidden entries). The Hidden entries list it opens stays as drawn (stand-in). R20</p>
+      <p><b>In the prototype</b> (my call), a row opens the Entry detail of its kind: shop and bill payments open Paid a shop (Shwapno stands in), the number opens Sent to a number, Rickshaw opens Cash you added, Add money opens Between your accounts, Cash out its own, and Salary opens Salary (Salary hidden from here). Cash, not itemised opens Count your cash, which made it; it has no category, so no dot, and the docs draw no entry page for it. Hold a row for half a second to select several; the action bar's Event tag and Category open Entry detail's pickers, Hide goes back to the list.</p>
+      <p><b>Round 3 (taps respond).</b> Each answer in Needs a look leaves the list one shorter (Amount settled, SMS dismissed, then Nothing needs a look); the list doesn't change otherwise. Make an entry is a form with what the SMS gave: amount, account and date filled, kind, name and category to pick (F1). Open GitHub shows Android's custom tab as a neutral stand-in; GitHub's page isn't drawn. Shwapno's See all opens Entries searched for Shwapno: this cycle's 14 for Tk 5,180, the rest collapsed, since the sample data has no other Shwapno rows. Filter: When is pick-one, 7 more opens the rest in place, Reset puts every chip back. "Nothing needs a look" and "Who it went to" are new copy (my call).</p>
+      <p><b>Middle dots became commas or a count:</b> "Needs a look" carries a count square, and each search group reads "18 found, Tk 2,140".</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  // the switch follows the state: Needs a look is on only in its own view
+  const LOOK = { look: 2, looka: 1, lookb: 1, lookdone: 0 };
+  MOCK.onState(s => {
+    const lk = s in LOOK;
+    document.querySelectorAll('#seg span').forEach(x => x.classList.toggle('on', lk === (x.dataset.v === 'look')));
+    // one settled, then the other: each answer leaves the list one shorter
+    const c = document.querySelector('#seg .cnt'); c.hidden = LOOK[s] === 0; c.textContent = lk ? LOOK[s] : 2;
+    document.querySelectorAll('.fix').forEach(b => b.dataset.go = s === 'lookb' ? '#lookdone' : '#looka');
+    document.getElementById('dismiss').dataset.go = s === 'looka' ? '#lookdone' : '#lookb';
+    document.getElementById('salrow').dataset.go = '04-entry-detail#' + (s === 'salhidden' ? 'salhidden' : 'salary');
+  });
+  // Filter: 7 more opens the rest of the categories in place; Reset puts every chip back as it opened
+  const REST = [['Mobile recharge', 'other'], ['Shopping', 'shop'], ['Health', 'other'], ['Education', 'other'], ['Family support', 'fam'], ['Fees', 'other'], ['Other', 'other']];
+  const wraps = [...document.querySelectorAll('.sheet .wrap')], first = wraps.map(w => w.innerHTML);
+  document.addEventListener('click', e => {
+    if (e.target.closest('#more7')) { e.stopPropagation(); document.getElementById('more7').outerHTML = REST.map(([n, c]) => `<span class="fc"><i class="dot" style="background:var(--c-${c})"></i>${n}</span>`).join(''); }
+    if (e.target.closest('#reset')) wraps.forEach((w, i) => w.innerHTML = first[i]);
+  }, true);
+  // Filter, Hidden: the button then opens the hidden entries (21 Dec); runs after the chip has toggled
+  addEventListener('DOMContentLoaded', () => document.addEventListener('click', e => {
+    if (!e.target.closest('#fhid, #reset')) return;
+    const on = !!document.querySelector('#fhid.on'), b = document.getElementById('fshow');
+    b.textContent = on ? 'Show 1 entry' : 'Show 95 entries'; b.dataset.go = on ? '#hidden' : '#all'; b.toggleAttribute('data-replace', on);
+  }));
+  // Select several: hold a row in the list for half a second, as in the app; the tap that ends the hold opens nothing
+  let hold, held = false;
+  document.querySelectorAll('.phone .stack[data-in~="all"] .r').forEach(r => {
+    r.addEventListener('pointerdown', e => { if (e.target.closest('.sal, .bal')?.dataset.real != null) return; hold = setTimeout(() => { held = true; MOCK.go('#select'); }, 500); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => r.addEventListener(ev, () => clearTimeout(hold)));
+  });
+  document.addEventListener('click', e => { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true);
+</script>
+</body>
+</html>

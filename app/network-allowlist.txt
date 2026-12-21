@@ -1,0 +1,6 @@
+# Classes allowed to use the network (Q1, 07 section 8). The networkScan task fails on any other.
+# One real class name per line; its inner classes are allowed with it.
+# Adding a line needs the owner's review (09 section 4). Say why on the line above it.
+
+# The one class that may go online: Frankfurter exchange rates (M3).
+io.github.wahidalways.takakothay.rates.RatesClient

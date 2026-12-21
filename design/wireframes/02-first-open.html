@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>02 · First open · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Page around the phone (light only) */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", "Nirmala UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  /* left: switcher + phone */
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: grid; gap: 4px; width: 520px; }
+  .states .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .states .lbl { font-size: 12px; color: var(--ink-3); width: 44px; flex: none; }
+  .states button, .states a { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); text-decoration: none; }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* ---------- Phone tokens, light and dark (same ramp as 01-home) ---------- */
+  .phone {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --band: #18181b; --on-band: #fafafa; --on-band-2: rgba(250,250,250,.64); --band-rule: rgba(250,250,250,.12);
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16); --axis: #c4c4c8;
+    --bar: #b4b4ba; --bar-hi: #3f3f46;
+    --solid: #171717; --on-solid: #ffffff;
+    --scrim: rgba(0,0,0,.32); --dlg: #f2f2f2; --dlg-btn: #dfe3ea; --dlg-ink: #1d2b4a; --dlg-ic: #3a5ba0;
+    --kbd: #e9e9eb; --key: #ffffff;
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0b0b0c; --card: #18181b; --raised: #26262a;
+    --band: #141416; --on-band: #ededee; --on-band-2: rgba(237,237,238,.6); --band-rule: rgba(255,255,255,.1);
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93;
+    --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14); --axis: #45454b;
+    --bar: #4a4a52; --bar-hi: #d4d4d8;
+    --solid: #ededee; --on-solid: #0b0b0c;
+    /* Android's own popup and keyboard, as they look in dark */
+    --scrim: rgba(0,0,0,.6); --dlg: #2b2b30; --dlg-btn: #3a4358; --dlg-ink: #d8e2ff; --dlg-ic: #a8c4ff;
+    --kbd: #1c1c1f; --key: #2c2c31;
+  }
+
+  .phone { width: 360px; height: 800px; background: var(--bg); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); flex: none; }
+  .phone[data-s="welcome"] .status { background: var(--band); color: var(--on-band-2); }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .6; }
+
+  /* one screen at a time */
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .top { height: 56px; padding: 0 16px 0 8px; display: flex; align-items: center; flex: none; }
+  .top .sp { flex: 1; }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); border-radius: 8px; }
+  .count { font-size: 13px; color: var(--ink-3); }
+  .textbtn { height: 36px; padding: 0 8px; display: inline-flex; align-items: center; font-weight: 500; font-size: 14px; color: var(--ink-2); border-radius: 8px; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 16px; scrollbar-width: none; }
+  .body::-webkit-scrollbar { display: none; }
+  .foot { padding: 12px 24px 20px; display: grid; gap: 8px; flex: none; }
+  .foot .center { text-align: center; }
+
+  h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
+  .lead { margin-top: 8px; font-size: 15px; line-height: 24px; color: var(--ink-2); }
+  .meta { font-size: 13px; color: var(--ink-3); }
+  .block { margin-top: 24px; }
+  .link { font-size: 14px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
+
+  .btn { height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--rule-2); background: var(--card); font: 500 15px/20px system-ui, "Nirmala UI", sans-serif; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+  .btn.solid { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+
+  /* ruled rows: the ledger world */
+  .ruled > div { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .ruled > div:first-child { border-top: 1px solid var(--rule-2); }
+  .ruled small { display: block; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+  .ruled .n { text-align: right; font-weight: 500; }
+  .ruled .n small { font-weight: 400; }
+  .ruled .total { border-bottom: 0; border-top: 1px solid var(--rule-2); }
+  .facts > div { grid-template-columns: 1fr; }
+  .facts b { font-weight: 500; }
+
+  /* 1 welcome: Home's band, before there are any numbers */
+  .wband { flex: 1; min-height: 0; background: var(--band); color: var(--on-band); display: flex; flex-direction: column; justify-content: space-between; padding: 44px 0 8px; }
+  .wname { padding: 0 20px; }
+  .wname .bn { font-size: 44px; line-height: 56px; font-weight: 500; }
+  .wname .en { margin-top: 4px; font-size: 17px; line-height: 24px; color: var(--on-band-2); }
+  .wdraw { position: relative; }
+  svg.runw { display: block; width: 100%; height: auto; overflow: visible; }
+  .runw text { font: 12px system-ui, sans-serif; fill: var(--on-band-2); }
+  .wq { position: absolute; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--on-band); }
+  .wq span { display: block; font-size: 14px; line-height: 22px; font-weight: 400; color: var(--on-band-2); }
+  .wq.q1 { left: 20px; top: 190px; }
+  .wq.q2 { right: 20px; top: 8px; text-align: right; }
+  .wfacts { list-style: none; padding: 24px 24px 4px; display: grid; gap: 12px; flex: none; }
+  .wfacts li { display: flex; gap: 12px; align-items: center; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .wfacts svg { color: var(--ink-3); }
+  /* the one moment: the line draws itself when the app first opens */
+  .s-welcome .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1s var(--ease) .15s forwards; }
+  .s-welcome .after { opacity: 0; animation: fadein .3s ease forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fadein { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .s-welcome .draw, .s-welcome .after { animation: none; stroke-dashoffset: 0; opacity: 1; } }
+
+  /* 3 android popup */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); display: none; z-index: 4; }
+  .dlg { position: absolute; left: 24px; right: 24px; top: 236px; background: var(--dlg); border-radius: 28px; padding: 24px; text-align: center; display: none; z-index: 5; }
+  .dlg .ic { width: 24px; height: 24px; margin: 0 auto 16px; color: var(--dlg-ic); }
+  .dlg p { font-size: 20px; line-height: 28px; }
+  .dlg .db { display: grid; gap: 8px; margin-top: 24px; }
+  .dlg .db span { height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--dlg-btn); font-weight: 500; font-size: 14px; color: var(--dlg-ink); }
+  .sys { position: absolute; top: 516px; left: 50%; transform: translateX(-50%); padding: 4px 8px; border-radius: 6px; background: var(--solid); font-size: 12px; color: var(--on-solid); z-index: 5; display: none; white-space: nowrap; }
+
+  /* 4 reading + found: one thin bar a month, rounded at the top, square on the axis */
+  .months { display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; height: 128px; margin-top: 32px; }
+  .months div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+  .months i { display: block; width: 20px; border-radius: 4px 4px 0 0; background: var(--bar-hi); }
+  .months .wait i { background: none; border: 1.5px dashed var(--rule-2); border-bottom: 0; }
+  .months b { font-size: 11px; line-height: 16px; font-weight: 500; color: var(--ink); }
+  .months.zero { height: 24px; margin-top: 32px; }
+  .months.zero b { font-weight: 400; color: var(--ink-3); }
+  .axis { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--axis); padding-top: 6px; font-size: 12px; line-height: 16px; color: var(--ink-3); text-align: center; }
+  .bar { height: 4px; border-radius: 2px; background: var(--rule); margin-top: 24px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 76%; background: var(--ink); border-radius: 2px; }
+  /* senders: a ranked list with thin bars, quieter than the months */
+  .senders > div { display: grid; grid-template-columns: 1fr auto; row-gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .senders > div:first-child { border-top: 1px solid var(--rule-2); }
+  .senders .n { font-weight: 500; }
+  .senders i { grid-column: 1 / -1; display: block; height: 4px; border-radius: 2px; background: var(--bar); }
+
+  /* 5 accounts */
+  .ck { width: 20px; height: 20px; border-radius: 4px; background: var(--solid); color: var(--on-solid); display: grid; place-items: center; }
+  .ck svg { width: 16px; height: 16px; stroke-width: 2; }
+  .acc > div { grid-template-columns: 20px 1fr auto; }
+
+  /* 6 cash */
+  .amount { margin-top: 32px; display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+  .amount span { font-size: 20px; color: var(--ink-3); }
+  .amount b { font-size: 40px; line-height: 48px; font-weight: 500; }
+  .amount .caret { width: 2px; height: 40px; background: var(--ink); align-self: center; }
+  .kbd { flex: none; background: var(--kbd); padding: 8px 8px 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kbd span { height: 48px; border-radius: 8px; background: var(--key); display: grid; place-items: center; font-size: 20px; }
+  .kbd .k2 { background: none; }
+
+  /* 7 salary + payday: the cycle as the payday line */
+  .cyc { display: block; width: 100%; height: auto; margin-top: 12px; overflow: visible; }
+  .cyc text { font: 11px system-ui, sans-serif; fill: var(--ink-3); }
+  .cyc .k { fill: var(--ink); font-weight: 500; font-size: 12px; }
+  .opt { display: grid; grid-template-columns: 20px 1fr; column-gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .opt:first-child { border-top: 1px solid var(--rule-2); }
+  .radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink-3); margin-top: 2px; }
+  .radio.on { border: 6px solid var(--ink); }
+  .opt small { display: block; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+  .field { margin-top: 12px; height: 44px; border: 1px solid var(--rule-2); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: var(--card); }
+  .field svg { width: 16px; height: 16px; color: var(--ink-3); }
+
+  /* 8 lock + lock screen */
+  .dots { display: flex; justify-content: center; gap: 16px; margin-top: 40px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink-2); }
+  .dots i.f { background: var(--ink); border-color: var(--ink); }
+  .pad { flex: none; display: grid; grid-template-columns: repeat(3, 72px); justify-content: center; gap: 8px 32px; padding: 8px 0 16px; }
+  .pad span { height: 56px; display: grid; place-items: center; font-size: 24px; border-radius: 28px; }
+  .warn { margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 20px; color: var(--ink-2); }
+
+  /* 9 backup */
+  .in { height: 48px; border: 1px solid var(--rule-2); border-radius: 8px; padding: 0 12px; display: flex; align-items: center; background: var(--card); color: var(--ink-3); letter-spacing: 2px; }
+  .in + .in { margin-top: 8px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .seg span { height: 40px; border-radius: 8px; border: 1px solid var(--rule-2); display: grid; place-items: center; font-weight: 500; font-size: 14px; background: var(--card); }
+  .lbl2 { font-size: 13px; color: var(--ink-2); margin: 16px 0 8px; display: block; }
+  .q { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule-2); }
+  .q p { font-weight: 500; }
+  .q .meta { margin-top: 4px; line-height: 20px; font-weight: 400; }
+
+  /* which screen shows */
+  [data-s="welcome"] .s-welcome, [data-s="sms"] .s-sms, [data-s="android"] .s-sms,
+  [data-s="reading"] .s-reading, [data-s="found"] .s-found, [data-s="none"] .s-none,
+  [data-s="accounts"] .s-accounts, [data-s="cash"] .s-cash, [data-s="salary"] .s-salary,
+  [data-s="payday"] .s-payday, [data-s="lock"] .s-lock, [data-s="backup"] .s-backup,
+  [data-s="restore"] .s-restore, [data-s="locked"] .s-locked { display: flex; }
+  [data-s="android"] .scrim, [data-s="android"] .dlg, [data-s="android"] .sys { display: block; }
+
+  /* right: notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; }
+  .notes .sub { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li > span { font-weight: 500; color: var(--ink-3); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+  <symbol id="i-finger" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <div class="row"><span class="lbl">Setup</span>
+        <button data-s="welcome" aria-pressed="true">1 Welcome</button>
+        <button data-s="sms">2 Your SMS</button>
+        <button data-s="android">3 Android</button>
+        <button data-s="reading">4 Reading</button>
+        <button data-s="found">4 Found</button>
+      </div>
+      <div class="row"><span class="lbl"></span>
+        <button data-s="accounts">5 Accounts</button>
+        <button data-s="cash">6 Cash</button>
+        <button data-s="salary">7 Salary</button>
+        <button data-s="lock">8 Lock</button>
+        <button data-s="backup">9 Backup</button>
+        <a id="homeLink" href="01-home.html#first">10 Home ↗</a>
+      </div>
+      <div class="row"><span class="lbl">Other</span>
+        <button data-s="none">4 Nothing found</button>
+        <button data-s="payday">7 No salary</button>
+        <button data-s="restore">Restore found</button>
+        <button data-s="locked">Lock screen</button>
+      </div>
+      <div class="row"><span class="lbl">Theme</span>
+        <button data-t="light" aria-pressed="true">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </div>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="welcome" data-theme="light" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- 1 Welcome -->
+      <section class="scr s-welcome">
+        <div class="wband">
+          <div class="wname">
+            <p class="bn" lang="bn">টাকা কোথায়?</p>
+            <p class="en">Taka Kothay</p>
+          </div>
+          <div class="wdraw">
+            <svg class="runw" viewBox="0 0 360 304" aria-hidden="true">
+              <line x1="252" x2="252" y1="76" y2="260" stroke="var(--band-rule)"/>
+              <line x1="0" x2="360" y1="260" y2="260" stroke="var(--on-band-2)" stroke-opacity=".35"/>
+              <line x1="340" x2="340" y1="64" y2="264" stroke="var(--on-band-2)" stroke-dasharray="2 3"/>
+              <path class="after" style="animation-delay:.9s" d="M20,32 L100,68 L100,108 L180,140 L180,170 L252,192 L252,260 L20,260 Z" fill="var(--on-band)" fill-opacity=".07"/>
+              <path class="draw" pathLength="1" d="M20,32 L100,68 L100,108 L180,140 L180,170 L252,192" fill="none" stroke="var(--on-band)" stroke-width="2" stroke-linejoin="round"/>
+              <path class="after" style="animation-delay:1.1s" d="M252,192 L340,228" fill="none" stroke="var(--on-band)" stroke-width="2" stroke-dasharray="4 3"/>
+              <circle cx="20" cy="32" r="4" fill="var(--on-band)" stroke="var(--band)" stroke-width="2"/>
+              <circle class="after" style="animation-delay:.4s" cx="100" cy="68" r="4" fill="var(--band)" stroke="var(--on-band)" stroke-width="1.5"/>
+              <circle class="after" style="animation-delay:.7s" cx="180" cy="140" r="4" fill="var(--band)" stroke="var(--on-band)" stroke-width="1.5"/>
+              <circle class="after" style="animation-delay:1s" cx="252" cy="192" r="4" fill="var(--on-band)" stroke="var(--band)" stroke-width="2"/>
+              <circle class="after" style="animation-delay:1.2s" cx="340" cy="228" r="4" fill="var(--band)" stroke="var(--on-band)" stroke-width="2"/>
+              <text x="20" y="286">Payday</text>
+              <text x="252" y="286" text-anchor="middle">Today</text>
+              <text x="340" y="286" text-anchor="end">Payday</text>
+            </svg>
+            <p class="wq q1">Where did my money go?<span lang="bn">আমার টাকা কোথায় গেল?</span></p>
+            <p class="wq q2">Will it last to payday?<span lang="bn">বেতন পর্যন্ত চলবে তো?</span></p>
+          </div>
+        </div>
+        <ul class="wfacts">
+          <li><svg class="i"><use href="#i-msg"/></svg>Reads your bKash, Nagad and bank SMS</li>
+          <li><svg class="i"><use href="#i-phone"/></svg>No account. Nothing leaves your phone</li>
+        </ul>
+        <div class="foot">
+          <span class="btn solid">Continue in English</span>
+          <span class="btn" lang="bn">বাংলায় চালিয়ে যান</span>
+          <p class="center" style="margin-top:8px"><span class="link">Restore from a backup</span></p>
+        </div>
+      </section>
+
+      <!-- 2 Your SMS (3 shows Android's popup over it) -->
+      <section class="scr s-sms">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">1 of 7</span></div>
+        <div class="body">
+          <h1>Your SMS stay on this phone</h1>
+          <p class="lead">Taka Kothay reads your money SMS to see where your money goes. That's all it does with them.</p>
+          <div class="ruled facts block">
+            <div><span><b>Reads money SMS only</b><small>bKash, Nagad, banks and cards. OTPs and chats are skipped</small></span></div>
+            <div><span><b>Never sends an SMS</b><small>It can't text anyone or cost you anything</small></span></div>
+            <div><span><b>Has no internet at all</b><small>Android doesn't let it go online, so nothing is uploaded</small></span></div>
+          </div>
+          <p class="warn">Android's next popup will say "send and view SMS messages". That's Android's name for SMS access. Taka Kothay only reads.</p>
+        </div>
+        <div class="foot"><span class="btn solid">Allow SMS access</span></div>
+      </section>
+      <div class="scrim"></div>
+      <p class="sys">Android's popup, not ours</p>
+      <div class="dlg">
+        <svg class="i ic"><use href="#i-msg"/></svg>
+        <p>Allow <b style="font-weight:500">Taka Kothay</b> to send and view SMS messages?</p>
+        <div class="db"><span>Allow</span><span>Don't allow</span></div>
+      </div>
+
+      <!-- 4 Reading -->
+      <section class="scr s-reading">
+        <div class="top"><span class="sp"></span><span class="count">2 of 7</span></div>
+        <div class="body">
+          <h1>Reading your SMS</h1>
+          <p class="lead">The last 6 months, here on your phone. This takes up to 20 seconds.</p>
+          <div class="months" aria-hidden="true">
+            <div><i style="height:30.1%"></i></div>
+            <div><i style="height:92.5%"></i></div>
+            <div><i style="height:97.8%"></i></div>
+            <div><i style="height:90.3%"></i></div>
+            <div><i style="height:94.6%"></i></div>
+            <div><b>50</b><i style="height:53.8%"></i></div>
+            <div class="wait"><i style="height:60%"></i></div>
+          </div>
+          <div class="axis"><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+          <div class="bar"><i></i></div>
+          <p class="meta" style="margin-top:8px">427 money SMS so far</p>
+        </div>
+      </section>
+
+      <!-- 4 Found -->
+      <section class="scr s-found">
+        <div class="top"><span class="sp"></span><span class="count">2 of 7</span></div>
+        <div class="body">
+          <h1>Found 532 money SMS</h1>
+          <p class="lead">From 20 Jun to today, read here on your phone</p>
+          <div class="months" style="margin-top:24px" aria-label="Money SMS each month, June to December">
+            <div><i style="height:30.1%"></i></div>
+            <div><i style="height:92.5%"></i></div>
+            <div><i style="height:97.8%"></i></div>
+            <div><i style="height:90.3%"></i></div>
+            <div><i style="height:94.6%"></i></div>
+            <div><i style="height:100%"></i></div>
+            <div><i style="height:66.7%"></i></div>
+          </div>
+          <div class="axis"><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+          <div class="senders block">
+            <div><span>bKash</span><span class="n">318</span><i style="width:100%"></i></div>
+            <div><span>Dutch-Bangla Bank</span><span class="n">132</span><i style="width:41.5%"></i></div>
+            <div><span>Nagad</span><span class="n">82</span><i style="width:25.8%"></i></div>
+          </div>
+          <p class="meta" style="margin-top:12px;line-height:20px">3 couldn't be read. They wait in Unread, so you can check them later</p>
+        </div>
+        <div class="foot"><span class="btn solid">Next</span></div>
+      </section>
+
+      <!-- 4 Nothing found -->
+      <section class="scr s-none">
+        <div class="top"><span class="sp"></span><span class="count">2 of 7</span></div>
+        <div class="body">
+          <h1>No money SMS yet</h1>
+          <p class="lead">New ones are picked up as they arrive, and you can add entries by hand.</p>
+          <div class="months zero" aria-label="None in June to December">
+            <div><b>0</b></div><div><b>0</b></div><div><b>0</b></div><div><b>0</b></div><div><b>0</b></div><div><b>0</b></div><div><b>0</b></div>
+          </div>
+          <div class="axis"><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+          <div class="ruled block">
+            <div><span>Your bank sends SMS but isn't read?<small>Tell us, with the numbers hidden, and we'll add it</small></span></div>
+          </div>
+          <p style="margin-top:12px"><span class="link">Help add my bank</span></p>
+        </div>
+        <div class="foot"><span class="btn solid">Next</span></div>
+      </section>
+
+      <!-- 5 Accounts -->
+      <section class="scr s-accounts">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">3 of 7</span></div>
+        <div class="body">
+          <h1>Which of these are yours?</h1>
+          <p class="lead">Untick any that isn't, like a parent's bank SMS that comes to your phone. Unticked ones stay out of every total.</p>
+          <div class="ruled acc block">
+            <div><span class="ck"><svg class="i"><use href="#i-check"/></svg></span><span>bKash<small>318 SMS</small></span><span class="n">Tk 3,240<small>today</small></span></div>
+            <div><span class="ck"><svg class="i"><use href="#i-check"/></svg></span><span>DBBL savings ••1234<small>96 SMS</small></span><span class="n">Tk 4,450<small>19 Dec</small></span></div>
+            <div><span class="ck"><svg class="i"><use href="#i-check"/></svg></span><span>Nagad<small>82 SMS</small></span><span class="n">Tk 1,150<small>11 Dec</small></span></div>
+            <div><span class="ck"><svg class="i"><use href="#i-check"/></svg></span><span>DBBL card ••5678<small>36 SMS, purchases</small></span><span class="n"></span></div>
+            <div class="total"><span></span><span>In your accounts</span><span class="n">Tk 8,840</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="btn solid">Next</span></div>
+      </section>
+
+      <!-- 6 Cash -->
+      <section class="scr s-cash">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="textbtn">Skip</span><span class="count" style="margin-left:8px">4 of 7</span></div>
+        <div class="body">
+          <h1>Cash on you now</h1>
+          <p class="lead">Count your wallet. A rough number is fine, and you can change it any time.</p>
+          <div class="amount"><span>Tk</span><b>760</b><i class="caret"></i></div>
+          <p class="meta" style="margin-top:12px;line-height:20px">Cash you spend comes out of this. What you don't log shows as Cash, not itemised</p>
+        </div>
+        <div class="foot"><span class="btn solid">Next</span></div>
+        <div class="kbd" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2"></span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+      </section>
+
+      <!-- 7 Salary found -->
+      <section class="scr s-salary">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">5 of 7</span></div>
+        <div class="body">
+          <h1>Is this your salary?</h1>
+          <p class="lead">Tk 45,000 from Dutch-Bangla Bank, around the 25th each month</p>
+          <div class="ruled block">
+            <div><span>Thu 24 Sep</span><span class="n">Tk 45,000</span></div>
+            <div><span>Sun 25 Oct</span><span class="n">Tk 45,000</span></div>
+            <div><span>Wed 25 Nov</span><span class="n">Tk 45,000</span></div>
+          </div>
+          <p class="meta block" style="margin-bottom:4px">If yes, your months run payday to payday</p>
+          <svg class="cyc" viewBox="0 0 312 84" aria-label="This cycle: from Wed 25 Nov, today is Sun 20 Dec, next payday Thu 24 Dec">
+            <line x1="304" x2="304" y1="20" y2="52" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="2 3"/>
+            <line x1="8" x2="264" y1="36" y2="36" stroke="var(--ink)" stroke-width="2"/>
+            <line x1="264" x2="304" y1="36" y2="36" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="8" cy="36" r="4" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>
+            <circle cx="264" cy="36" r="4" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>
+            <circle cx="304" cy="36" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+            <text x="264" y="16" text-anchor="middle">Today</text>
+            <text class="k" x="8" y="64">Wed 25 Nov</text>
+            <text x="8" y="80">Last salary</text>
+            <text class="k" x="304" y="64" text-anchor="end">Thu 24 Dec</text>
+            <text x="304" y="80" text-anchor="end">Next payday</text>
+          </svg>
+          <p class="meta" style="margin-top:12px;line-height:20px">The 25th is a Friday this month, so payday is expected the Thursday before</p>
+        </div>
+        <div class="foot"><span class="btn solid">Yes, that's my salary</span><span class="btn">No, it's other income</span></div>
+      </section>
+
+      <!-- 7 No salary found -->
+      <section class="scr s-payday">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">5 of 7</span></div>
+        <div class="body">
+          <h1>When does your money come?</h1>
+          <p class="lead">Taka Kothay counts down to that day and shows what's safe to spend each day.</p>
+          <div class="block">
+            <div class="opt"><span class="radio on"></span><div>On a fixed day each month<small>Like a salary</small>
+              <div class="field"><span>The 25th</span><svg class="i"><use href="#i-down"/></svg></div>
+              <small style="margin-top:8px">On a Friday or Saturday, it's expected the Thursday before</small></div></div>
+            <div class="opt"><span class="radio"></span><div>No fixed day<small>Pick when money next comes, and how much if you know</small></div></div>
+            <div class="opt"><span class="radio"></span><div>Skip for now<small>Use calendar months</small></div></div>
+          </div>
+        </div>
+        <div class="foot"><span class="btn solid">Next</span></div>
+      </section>
+
+      <!-- 8 Lock -->
+      <section class="scr s-lock">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="textbtn">Not now</span><span class="count" style="margin-left:8px">6 of 7</span></div>
+        <div class="body">
+          <h1>Lock Taka Kothay</h1>
+          <p class="lead">Choose a 4-digit PIN. You can add your fingerprint next.</p>
+          <div class="dots"><i class="f"></i><i class="f"></i><i></i><i></i></div>
+          <p class="warn" style="margin-top:32px">A forgotten PIN can't be reset, because there's no server. You'd clear the app and restore a backup.</p>
+        </div>
+        <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span></span><span>0</span><span><svg class="i"><use href="#i-del"/></svg></span></div>
+      </section>
+
+      <!-- 9 Backup -->
+      <section class="scr s-backup">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="textbtn">Not now</span><span class="count" style="margin-left:8px">7 of 7</span></div>
+        <div class="body">
+          <h1>Keep a backup</h1>
+          <p class="lead">Every night a locked copy goes to Documents/Taka Kothay. It stays even if you uninstall the app.</p>
+          <span class="lbl2">Backup password</span>
+          <div class="in">••••••••</div>
+          <div class="in">Type it again</div>
+          <p class="warn">Nobody can reset this password, not even us. Without it, a backup can't be opened.</p>
+          <div class="q">
+            <p>Also keep a locked copy in your Google account?</p>
+            <p class="meta">If you lose this phone, it comes back when you install Taka Kothay again. Google can't read it.</p>
+            <div class="seg"><span>Yes</span><span>No</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="btn solid">Turn on backup</span></div>
+      </section>
+
+      <!-- Restore found -->
+      <section class="scr s-restore">
+        <div class="body" style="padding-top:64px">
+          <h1>Found your backup from 19 Dec</h1>
+          <p class="lead">It came back from your Google account with this install. Enter its password to bring everything back.</p>
+          <span class="lbl2" style="margin-top:24px">Backup password</span>
+          <div class="in">••••••</div>
+          <p class="meta" style="margin-top:12px;line-height:20px">SMS that came after 19 Dec are read again, and nothing is counted twice</p>
+        </div>
+        <div class="foot"><span class="btn solid">Restore</span><span class="btn">Start fresh</span></div>
+      </section>
+
+      <!-- Lock screen -->
+      <section class="scr s-locked">
+        <div class="body" style="text-align:center;padding-top:72px">
+          <p style="font-weight:500">Taka Kothay</p>
+          <p class="meta" style="margin-top:4px">Enter your PIN</p>
+          <div class="dots" style="margin-top:32px"><i></i><i></i><i></i><i></i></div>
+          <div style="margin:40px auto 0;width:56px;height:56px;border-radius:28px;background:var(--raised);display:grid;place-items:center;color:var(--ink-2)"><svg class="i" style="width:28px;height:28px"><use href="#i-finger"/></svg></div>
+          <p class="meta" style="margin-top:8px">Or touch the fingerprint sensor</p>
+        </div>
+        <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span></span><span>0</span><span><svg class="i"><use href="#i-del"/></svg></span></div>
+        <p class="center" style="text-align:center;padding-bottom:16px"><span class="textbtn">Forgot PIN?</span></p>
+      </section>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>02 · First open</h1>
+    <p class="sub">Wireframe. What someone sees the first time they open Taka Kothay, from flow A1, plus the other cases. Pick a screen above the phone; the matching note is outlined. Light, Dark and System switch under the screens; System follows this computer's setting, the way the app follows the phone's. Same direction as Home: calm, frank, a little warm; ruled ledger rows; the payday line as the signature. Second pass on 20 Dec: dark mode on every screen, a new Welcome, the scan bars in Home's chart style, and the salary cycle drawn as the payday line.</p>
+
+    <ol>
+      <li data-for="welcome"><span>1</span><div><b>Welcome</b><p>Home's dark band before there are any numbers. The name in Bangla, with "Taka Kothay" under it, then one cycle drawn as the payday line: payday on the left, today, payday on the right. The solid part is what has happened, stepping down at each payment; the dashed part is what's to come. The two questions sit on the drawing: "Where did my money go?" under the past, "Will it last to payday?" by the payday mark, where Home later shows its answer. Both are in English and Bangla, because no language is picked yet. Below the band: two plain facts, then the language buttons; the phone's language is the filled one, and Bangla speakers get a Bangla button even if the phone is in English. The line draws itself once, in about a second, the first time the app opens; with reduced motion it is simply there.</p><span class="ref">R47, flow A1 step 1, H3</span></div></li>
+      <li data-for="sms"><span>2</span><div><b>Your SMS stay on this phone</b><p>Three plain facts on ruled rows, then a warning about Android's wording before the popup appears (spike finding: the popup says "send and view").</p><span class="ref">R1, Q1, spike part 1</span></div></li>
+      <li data-for="android"><span>3</span><div><b>Android asks</b><p>Android's own popup; we can't change its words, and it follows the phone's light or dark setting. Don't allow leads to flow A2: Home opens with a banner, and entries by hand still work.</p><span class="ref">R1, flow A2</span></div></li>
+      <li data-for="reading"><span>4</span><div><b>Reading your SMS</b><p>One thin bar a month, filling as each month is read; the month being read shows its running count, and December waits as an outline. A count and a progress bar under it.</p><span class="ref">R2 (under 20 seconds)</span></div></li>
+      <li data-for="found"><span>4</span><div><b>Found</b><p>The count is the headline. The same bars, now all read, then the senders as a ranked list with thin bars, the same kind as Home's "Who got the most". SMS that couldn't be read go to Unread, never lost.</p><span class="ref">R2, R5, R9</span></div></li>
+      <li data-for="none"><span>4</span><div><b>Nothing found</b><p>A zero under each month, so it's clear all six were checked, a plain reason to carry on, and a way to ask for their bank to be added. Setup continues.</p><span class="ref">R10 (Help add this SMS)</span></div></li>
+      <li data-for="accounts"><span>5</span><div><b>Which of these are yours?</b><p>Every account found, all ticked. The last balance and its date help people recognise each one, and the total matches what Home will show. A card has no balance; its purchases count as spending.</p><span class="ref">R12, R25</span></div></li>
+      <li data-for="cash"><span>6</span><div><b>Cash on you now</b><p>One amount, with the number keyboard open. Skip leaves it at zero.</p><span class="ref">R22</span></div></li>
+      <li data-for="salary"><span>7</span><div><b>Is this your salary?</b><p>The three credits that made us ask, then the cycle as the payday line: solid from the last salary on Wed 25 Nov to today, dashed to the payday mark on Thu 24 Dec. The Friday rule is said in place, for this month.</p><span class="ref">R26, R28</span></div></li>
+      <li data-for="payday"><span>7</span><div><b>When does your money come?</b><p>No salary pattern found: a fixed day, no fixed day (next date and an optional amount), or calendar months for now.</p><span class="ref">R26, R27, flow C2</span></div></li>
+      <li data-for="lock"><span>8</span><div><b>Lock Taka Kothay</b><p>A PIN pad straight away, with Not now at the top. Fingerprint is offered on the next screen. The no-server warning is said up front.</p><span class="ref">R43</span></div></li>
+      <li data-for="backup"><span>9</span><div><b>Keep a backup</b><p>A password twice, the can't-be-reset warning, then the one Google question with no answer picked; the person chooses. On phones that can't encrypt backups, the question isn't shown.</p><span class="ref">R56, R62, R61</span></div></li>
+      <li data-for="home"><span>10</span><div><b>Home</b><p>Home's "First day" state, with "Tag your 5 biggest receivers" in place of Needs a look. The band they saw on Welcome now carries their own numbers. See 01 · Home; the link above opens it in the same theme.</p><span class="ref">R14</span></div></li>
+      <li data-for="restore"><span>·</span><div><b>Restore found</b><p>When Android brings back the Google copy with the install, this replaces Welcome. Only the date is shown: the file is locked, so nothing else can be read before the password.</p><span class="ref">R62, flow H3</span></div></li>
+      <li data-for="locked"><span>·</span><div><b>Lock screen</b><p>Every open after a minute away. Fingerprint first if set; Forgot PIN explains the clear-and-restore route.</p><span class="ref">R43, flows A3, H4</span></div></li>
+    </ol>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>Step counter:</b> "1 of 7" from the SMS screen to Backup. Welcome and Android's popup don't count.</p>
+      <p><b>PIN length:</b> 4 digits.</p>
+      <p><b>Backup question:</b> neither Yes nor No is picked; Turn on backup asks for an answer.</p>
+      <p><b>Balances on the accounts screen:</b> shown with their date, so a stale one (Nagad, 11 Dec) is clear from the start.</p>
+      <p><b>Welcome:</b> it is Home's band with no numbers yet, so the first screen and Home look like one app. The drawing has no amounts on purpose: they would be made up.</p>
+      <p><b>Bangla questions:</b> "আমার টাকা কোথায় গেল?" and "বেতন পর্যন্ত চলবে তো?". The second says salary (বেতন), not payday; please check it reads right for people paid another way.</p>
+      <p><b>Second fact on Welcome:</b> "No account" is there because there's no server, so there's nothing to sign up for.</p>
+      <p><b>Theme during setup:</b> System, so it matches the phone's light or dark setting. There's no theme step and no theme button on Welcome (decided 20 Dec); the Light / Dark / System toggle is in Settings, This phone (see 09).</p>
+      <p><b>Welcome motion:</b> the line draws once on the first open only, never on later opens.</p>
+    </div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const homeLink = document.getElementById('homeLink');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  // System follows this computer's light or dark setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => {
+    mode = t;
+    phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t;
+    document.querySelectorAll('.states [data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t));
+    homeLink.href = '01-home.html' + (t === 'light' ? '' : '?theme=' + t) + '#first';
+  };
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  document.querySelectorAll('.states [data-s]').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  document.querySelectorAll('.states [data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  // Fit the 800 px phone into short laptop screens.
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  // ?theme=dark for screenshots
+  setTheme(new URLSearchParams(location.search).get('theme') || 'light');
+  show(location.hash.slice(1) || 'welcome');
+</script>
+</body>
+</html>

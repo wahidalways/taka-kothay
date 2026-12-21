@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>06 · More from Home · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Same graphite ramp and scale as 01-home */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --short: #dc2626;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: flex; flex-wrap: wrap; gap: 4px; width: 420px; justify-content: center; }
+  .states button { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); }
+  .states .tgap { width: 12px; }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* Phone tokens, light and dark (same ramp as 01-home) */
+  .phone {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a; --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --short: #dc2626; --solid: #171717; --on-solid: #ffffff; --knob-off: #ffffff; --scrim: rgba(0,0,0,.32); --was: rgba(23,23,23,.32);
+    --leg: rgba(23,23,23,.24); --bar: #c4c4c8;
+    /* category colours: the validated set from 01-home, fixed per category on every screen */
+    --c-food: #4f7cc4; --c-groc: #e07b39; --c-fam: #2a9d8f; --c-bills: #d6a12a; --c-trans: #b85c8a; --c-shop: #6f8f3a; --c-other: #b4b4ba;
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0b0b0c; --card: #18181b; --raised: #26262a;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93; --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14);
+    --short: #f05252; --solid: #ededee; --on-solid: #0b0b0c; --knob-off: #8b8b93; --scrim: rgba(0,0,0,.6); --was: rgba(255,255,255,.32);
+    --leg: rgba(255,255,255,.24); --bar: #4a4a52;
+    --c-food: #6b93d6; --c-groc: #d07a3c; --c-fam: #3bb0a1; --c-bills: #bf9630; --c-trans: #c86f9f; --c-shop: #8aa955; --c-other: #5c5c64;
+  }
+  .phone { width: 360px; height: 800px; background: var(--bg); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); flex: none; position: relative; z-index: 6; }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; position: relative; z-index: 6; }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .6; }
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+  .meta { font-size: 13px; color: var(--ink-3); }
+  .top { height: 56px; padding: 0 8px; display: flex; align-items: center; flex: none; }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); border-radius: 8px; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 24px; scrollbar-width: none; }
+  .body::-webkit-scrollbar { display: none; }
+  .h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
+  .fig { font-size: 32px; line-height: 40px; font-weight: 500; margin-top: 12px; }
+  .say { margin-top: 4px; color: var(--ink-2); }
+  .say b { color: var(--ink); font-weight: 500; }
+  h2 { font-size: 17px; line-height: 24px; font-weight: 500; margin: 32px 0 12px; display: flex; justify-content: space-between; align-items: baseline; }
+  h2 .meta { font-weight: 400; }
+
+  /* behind a sheet */
+  .behind { position: absolute; inset: 0; padding: 0 20px; }
+  .behind .bar { height: 56px; display: flex; align-items: center; font-weight: 500; }
+  .behind .blk { height: 300px; border-radius: 16px; background: var(--card); border: 1px solid var(--rule); }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--rule-2); margin: 8px auto 4px; }
+  .sh-top { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 0 20px; }
+  .sh-top b { font-size: 17px; line-height: 24px; font-weight: 500; }
+
+  /* can I afford it */
+  .amount { display: flex; align-items: baseline; gap: 8px; padding: 8px 20px 0; }
+  .amount span { font-size: 20px; color: var(--ink-3); }
+  .amount b { font-size: 32px; line-height: 40px; font-weight: 500; }
+  .amount .caret { width: 2px; height: 32px; background: var(--ink); align-self: center; }
+  .answer { padding: 8px 20px 0; font-size: 17px; line-height: 24px; }
+  .answer b { font-weight: 500; }
+  .answer .neg { color: var(--short); }
+  svg.chart { display: block; width: calc(100% - 40px); margin: 12px 20px 0; height: auto; overflow: visible; }
+  .chart text { font: 11px system-ui, sans-serif; fill: var(--ink-3); }
+  .chart .lab { fill: var(--ink-2); }
+  .chart .end { fill: var(--ink); font-weight: 500; }
+  .key { display: flex; gap: 16px; padding: 4px 20px 0; font-size: 12px; color: var(--ink-3); }
+  .key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--ink); vertical-align: 3px; margin-right: 4px; }
+  .key i.was { border-top: 1.5px dashed var(--was); }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px 8px 8px; background: var(--raised); margin-top: 12px; }
+  .pad span { height: 48px; border-radius: 8px; background: var(--card); display: grid; place-items: center; font-size: 22px; }
+  .pad span.k2 { background: none; font-size: 17px; }
+
+  /* cycle switcher */
+  .cycles { padding: 8px 20px 0; }
+  .cy { display: grid; grid-template-columns: 1fr 72px; column-gap: 12px; align-items: center; min-height: 64px; border-bottom: 1px solid var(--rule); }
+  .cy small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .cy small .neg { color: var(--short); }
+  .cy.on { background: var(--raised); margin: 0 -20px; padding: 0 20px; border-radius: 0; }
+  .cy svg { width: 72px; height: 28px; overflow: visible; }
+  .cy.year { grid-template-columns: 1fr 16px; border-bottom: 0; }
+  .cy.year svg { width: 16px; height: 16px; color: var(--ink-3); }
+
+  /* ledger rows (category and tag pages) */
+  .lg > div { display: grid; grid-template-columns: 1fr 48px 72px; column-gap: 8px; align-items: center; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .lg > div:first-child { border-top: 1px solid var(--rule-2); }
+  .lg span:not(:first-child) { text-align: right; }
+  .lg .c { font-size: 13px; color: var(--ink-3); }
+  .lg .a { font-weight: 500; }
+  .lg .nm i { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: var(--cat, var(--leg)); }
+  .lg .nm small { font-size: 12px; color: var(--ink-3); }
+  .cmp { display: grid; grid-template-columns: 40px 1fr 64px; gap: 8px 8px; align-items: center; margin-top: 16px; font-size: 13px; }
+  .cmp i { display: block; height: 8px; border-radius: 4px; background: var(--bar); }
+  .cmp i.now { background: var(--cat, var(--ink)); }
+  .s-category { --cat: var(--c-food); }
+  .h1 .sw { width: 12px; height: 12px; border-radius: 3px; margin-right: 12px; vertical-align: 2px; }
+  .chip .sw { margin-right: 6px; }
+  .cmp span:last-child, .cmp .r { text-align: right; }
+  .rows .r { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 52px; border-bottom: 1px solid var(--rule); }
+  .rows .r small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .rows .r .amt { font-weight: 500; text-align: right; }
+  .more { height: 44px; display: flex; align-items: center; font-size: 14px; color: var(--ink-2); }
+  .quiet { margin-top: 20px; height: 44px; border-radius: 12px; background: var(--raised); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 14px; color: var(--ink-2); }
+  .stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin-top: 16px; }
+  .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; vertical-align: 1px; }
+
+  /* year */
+  .stats { display: grid; grid-template-columns: 1.3fr 1.2fr 1fr; gap: 8px; margin-top: 16px; }
+  .stats div { font-size: 12px; color: var(--ink-3); }
+  .stats b { display: block; font-size: 17px; line-height: 24px; font-weight: 500; color: var(--ink); }
+  .chips { display: flex; gap: 8px; margin-top: 20px; overflow: hidden; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--rule-2); display: inline-flex; align-items: center; font-size: 13px; color: var(--ink-2); white-space: nowrap; background: var(--card); }
+  .chip.on { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 148px; margin-top: 16px; border-bottom: 1px solid var(--rule-2); }
+  .bars div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+  .bars i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--bar); }
+  .bars .now i { background: var(--ink); }
+  .bars b { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-2); }
+  .months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; font-size: 11px; color: var(--ink-3); text-align: center; padding-top: 4px; }
+  .tags { margin-top: 12px; display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
+  .tags span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-2); margin-right: 8px; vertical-align: 1px; }
+  .tbl { margin-top: 8px; font-size: 13px; }
+  .tbl div { display: grid; grid-template-columns: 40px 1fr 1fr 1fr; min-height: 36px; align-items: center; border-bottom: 1px solid var(--rule); }
+  .tbl div span:not(:first-child) { text-align: right; }
+  .tbl .hd { color: var(--ink-3); font-size: 12px; border-bottom: 1px solid var(--rule-2); min-height: 32px; }
+  .tbl .now { font-weight: 500; }
+  .tbl .tot { border-top: 1px solid var(--rule-2); border-bottom: 0; font-weight: 500; }
+
+  /* which view shows */
+  [data-s="yes"] .s-yes, [data-s="short"] .s-short, [data-s="cycles"] .s-cycles,
+  [data-s="category"] .s-category, [data-s="tag"] .s-tag, [data-s="year"] .s-year { display: flex; }
+
+  /* notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .notes .subt { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <button data-s="yes" aria-pressed="true">Afford it: yes</button>
+      <button data-s="short">Afford it: short</button>
+      <button data-s="cycles">Cycle switcher</button>
+      <button data-s="category">Category page</button>
+      <button data-s="tag">Event tag page</button>
+      <button data-s="year">Year</button>
+      <span class="tgap"></span>
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="yes" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- Can I afford it: yes -->
+      <section class="scr s-yes">
+        <div class="behind"><div class="bar">25 Nov – 23 Dec</div><div class="blk"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-top"><b>Can I afford it?</b><span class="ib"><svg class="i"><use href="#i-x"/></svg></span></div>
+          <div class="amount"><span>Tk</span><b>500</b><i class="caret"></i></div>
+          <p class="answer">Yes. You'd still have about <b>Tk 400</b> on payday</p>
+          <svg class="chart" viewBox="0 0 320 140" aria-label="Money to payday if you spend Tk 500 today">
+            <line x1="0" x2="320" y1="96" y2="96" stroke="var(--rule-2)"/>
+            <text x="0" y="92">Tk 0</text>
+            <line x1="312" x2="312" y1="12" y2="100" stroke="var(--rule-2)" stroke-dasharray="2 3"/>
+            <path d="M8,16 L84,26.7 L160,37.4 L160,46.2 L236,56.9 L236,77.7 L312,88.4" fill="none" stroke="var(--was)" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <path d="M8,16 L8,20.2 L84,30.9 L160,41.6 L160,50.4 L236,61.1 L236,81.9 L312,92.6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="8" cy="16" r="4" fill="var(--ink)"/>
+            <circle cx="160" cy="41.6" r="3.5" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><text class="lab" x="166" y="36">Link3 1,050</text>
+            <circle cx="236" cy="61.1" r="3.5" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><text class="lab" x="230" y="54" text-anchor="end">EMI 2,500</text>
+            <circle cx="312" cy="92.6" r="3.5" fill="var(--ink)"/><text class="end" x="304" y="84" text-anchor="end">≈ 400 left</text>
+            <text x="8" y="132">Today</text><text x="84" y="132" text-anchor="middle">Mon</text><text x="160" y="132" text-anchor="middle">Tue</text><text x="236" y="132" text-anchor="middle">Wed</text><text x="312" y="132" text-anchor="end">Payday</text>
+          </svg>
+          <div class="key"><span><i></i>If you spend it</span><span><i class="was"></i>As things are</span></div>
+          <p class="meta" style="padding:8px 20px 0">Nothing is saved. Home stays as it is</p>
+          <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+        </div>
+      </section>
+
+      <!-- Can I afford it: short -->
+      <section class="scr s-short">
+        <div class="behind"><div class="bar">25 Nov – 23 Dec</div><div class="blk"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-top"><b>Can I afford it?</b><span class="ib"><svg class="i"><use href="#i-x"/></svg></span></div>
+          <div class="amount"><span>Tk</span><b>3,000</b><i class="caret"></i></div>
+          <p class="answer">You'd run <b class="neg">short by about Tk 2,100</b>, around Wed 23 Dec when the EMI is due</p>
+          <svg class="chart" viewBox="0 0 320 140" aria-label="Money to payday if you spend Tk 3,000 today">
+            <line x1="0" x2="320" y1="96" y2="96" stroke="var(--rule-2)"/>
+            <text x="0" y="92">Tk 0</text>
+            <line x1="312" x2="312" y1="12" y2="100" stroke="var(--rule-2)" stroke-dasharray="2 3"/>
+            <path d="M8,16 L84,26.7 L160,37.4 L160,46.2 L236,56.9 L236,77.7 L312,88.4" fill="none" stroke="var(--was)" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <path d="M8,16 L8,41 L84,51.7 L160,62.4 L160,71.2 L236,81.9 L236,96" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M236,96 L236,102.7 L312,113.4" fill="none" stroke="var(--short)" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="8" cy="16" r="4" fill="var(--ink)"/>
+            <text class="lab" x="14" y="34">−3,000 today</text>
+            <circle cx="160" cy="62.4" r="3.5" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><text class="lab" x="166" y="56">Link3 1,050</text>
+            <circle cx="236" cy="81.9" r="3.5" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><text class="lab" x="230" y="76" text-anchor="end">EMI 2,500</text>
+            <circle cx="236" cy="96" r="3.5" fill="var(--short)"/>
+            <text class="end" x="304" y="104" text-anchor="end" style="fill:var(--short)">−2,100</text>
+            <text x="8" y="132">Today</text><text x="84" y="132" text-anchor="middle">Mon</text><text x="160" y="132" text-anchor="middle">Tue</text><text x="236" y="132" text-anchor="middle">Wed</text><text x="312" y="132" text-anchor="end">Payday</text>
+          </svg>
+          <div class="key"><span><i></i>If you spend it</span><span><i class="was"></i>As things are</span></div>
+          <p class="meta" style="padding:8px 20px 0">Nothing is saved. Home stays as it is</p>
+          <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+        </div>
+      </section>
+
+      <!-- Cycle switcher -->
+      <section class="scr s-cycles">
+        <div class="behind"><div class="bar">25 Nov – 23 Dec</div><div class="blk"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-top"><b>Cycles</b><span class="meta" style="padding-right:12px">Did each one last?</span></div>
+          <div class="cycles">
+            <div class="cy on"><div>25 Nov – 23 Dec<small>Spent Tk 38,640 · 4 days to go, about Tk 900 left</small></div>
+              <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24" y2="24" stroke="var(--rule-2)"/><path d="M4,4 L54,16" stroke="var(--ink)" stroke-width="1.5" fill="none"/><path d="M54,16 L68,21" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 2" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink)"/><circle cx="54" cy="16" r="2.5" fill="var(--ink)"/></svg></div>
+            <div class="cy"><div>25 Oct – 24 Nov<small>Spent Tk 41,380 · Tk 1,960 left on payday</small></div>
+              <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24" y2="24" stroke="var(--rule-2)"/><path d="M4,4 L68,20" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="68" cy="20" r="2.5" fill="var(--ink-2)"/></svg></div>
+            <div class="cy"><div>24 Sep – 24 Oct<small>Spent Tk 44,950 · <span class="neg">ran out 2 days early</span></small></div>
+              <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24" y2="24" stroke="var(--rule-2)"/><path d="M4,4 L60,24" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><path d="M60,24 L68,24" stroke="var(--short)" stroke-width="2.5" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="60" cy="24" r="2.5" fill="var(--short)"/></svg></div>
+            <div class="cy"><div>25 Aug – 23 Sep<small>Spent Tk 39,800 · Tk 3,120 left on payday</small></div>
+              <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24" y2="24" stroke="var(--rule-2)"/><path d="M4,4 L68,16" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="68" cy="16" r="2.5" fill="var(--ink-2)"/></svg></div>
+            <div class="cy"><div>23 Jul – 24 Aug<small>Spent Tk 38,900 · Tk 2,280 left on payday</small></div>
+              <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24" y2="24" stroke="var(--rule-2)"/><path d="M4,4 L68,19" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="68" cy="19" r="2.5" fill="var(--ink-2)"/></svg></div>
+            <div class="cy year"><div>2026, the whole year<small>Every cycle by month and category</small></div><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <p class="meta" style="padding:4px 20px 20px">Calendar months instead of paydays: Settings, Payday and cycle</p>
+        </div>
+      </section>
+
+      <!-- Category page: Food -->
+      <section class="scr s-category">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <p class="h1"><span class="sw" style="background:var(--cat)"></span>Food</p>
+          <p class="meta">25 Nov – 23 Dec</p>
+          <p class="fig">Tk 9,820</p>
+          <p class="say"><b>Tk 900 more</b> than the cycle before</p>
+          <div class="cmp">
+            <span>Dec</span><i class="now" style="width:100%"></i><span>Tk 9,820</span>
+            <span class="meta">Nov</span><i style="width:91%"></i><span class="meta">Tk 8,920</span>
+          </div>
+
+          <h2>Where<span class="meta">Times · Tk</span></h2>
+          <div class="lg">
+            <div><span class="nm">Foodpanda<i style="width:100%"></i></span><span class="c">21</span><span class="a">3,960</span></div>
+            <div><span class="nm">Star Kabab<i style="width:58%"></i></span><span class="c">2</span><span class="a">2,300</span></div>
+            <div><span class="nm">Sultan's Dine<i style="width:41%"></i></span><span class="c">2</span><span class="a">1,640</span></div>
+            <div><span class="nm">Kacchi Bhai<i style="width:30%"></i></span><span class="c">2</span><span class="a">1,180</span></div>
+            <div><span class="nm">Tea and snacks <small>cash</small><i style="width:19%"></i></span><span class="c">11</span><span class="a">740</span></div>
+          </div>
+
+          <h2>Latest</h2>
+          <div class="rows">
+            <div class="r"><div>Foodpanda<small>Sat 19 Dec, 2:05 pm, bKash</small></div><span class="amt">−Tk 420</span></div>
+            <div class="r"><div>Star Kabab<small>Fri 18 Dec, 9:30 pm, DBBL card</small></div><span class="amt">−Tk 1,150</span></div>
+            <div class="r"><div>Tea and snacks<small>Mon 14 Dec, 4:30 pm, Cash</small></div><span class="amt">−Tk 60</span></div>
+          </div>
+          <p class="more">All 38 Food entries</p>
+          <div class="quiet"><span>No budget for Food</span><span>Set one in Plan</span></div>
+        </div>
+      </section>
+
+      <!-- Event tag page -->
+      <section class="scr s-tag">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <p class="h1">#CoxsBazarTrip</p>
+          <p class="meta">9 – 12 Oct · 14 entries</p>
+          <p class="fig">Tk 18,460</p>
+          <div class="stack" aria-hidden="true">
+            <i style="flex:6800;background:var(--c-other)"></i><i style="flex:5200;background:var(--c-trans)"></i><i style="flex:4860;background:var(--c-food)"></i><i style="flex:1600;background:var(--c-shop)"></i>
+          </div>
+          <div class="lg" style="margin-top:16px">
+            <div><span><span class="sw" style="background:var(--c-other)"></span>Other<small class="meta" style="display:block;margin-left:16px;font-size:12px">The hotel</small></span><span class="c">1</span><span class="a">6,800</span></div>
+            <div><span><span class="sw" style="background:var(--c-trans)"></span>Transport</span><span class="c">5</span><span class="a">5,200</span></div>
+            <div><span><span class="sw" style="background:var(--c-food)"></span>Food</span><span class="c">7</span><span class="a">4,860</span></div>
+            <div><span><span class="sw" style="background:var(--c-shop)"></span>Shopping</span><span class="c">1</span><span class="a">1,600</span></div>
+          </div>
+
+          <h2>Entries</h2>
+          <div class="rows">
+            <div class="r"><div>Hotel, 3 nights<small>Fri 9 Oct, bKash, Other</small></div><span class="amt">−Tk 6,800</span></div>
+            <div class="r"><div>Green Line<small>Thu 8 Oct, DBBL card, Transport</small></div><span class="amt">−Tk 3,600</span></div>
+            <div class="r"><div>Seafood dinner<small>Sat 10 Oct, Cash, Food</small></div><span class="amt">−Tk 1,450</span></div>
+          </div>
+          <p class="more">All 14 entries</p>
+          <div class="quiet"><span>Rename or remove this tag</span><svg class="i" style="width:16px;height:16px"><use href="#i-right"/></svg></div>
+        </div>
+      </section>
+
+      <!-- Year -->
+      <section class="scr s-year">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <p class="h1">2026</p>
+          <p class="meta">12 cycles, each named by the month it ends in</p>
+          <div class="stats">
+            <div>Spent<b>Tk 4,95,570</b></div>
+            <div>Came in<b>Tk 5,87,000</b></div>
+            <div>Family<b>Tk 80,000</b></div>
+          </div>
+          <div class="chips"><span class="chip on">All spending</span><span class="chip"><span class="sw" style="background:var(--c-food)"></span>Food</span><span class="chip"><span class="sw" style="background:var(--c-groc)"></span>Groceries</span><span class="chip"><span class="sw" style="background:var(--c-shop)"></span>Shopping</span><span class="chip"><span class="sw" style="background:var(--c-fam)"></span>Family</span></div>
+          <div class="bars" aria-label="Spent per cycle in 2026">
+            <div><i style="height:83px"></i></div>
+            <div><i style="height:87px"></i></div>
+            <div><b></b><i style="height:120px"></i></div>
+            <div><i style="height:87px"></i></div>
+            <div><i style="height:88px"></i></div>
+            <div><b></b><i style="height:118px"></i></div>
+            <div><i style="height:86px"></i></div>
+            <div><i style="height:89px"></i></div>
+            <div><i style="height:91px"></i></div>
+            <div><b></b><i style="height:103px"></i></div>
+            <div><i style="height:95px"></i></div>
+            <div class="now"><i style="height:88px"></i></div>
+          </div>
+          <div class="months"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+          <div class="tags"><span>Mar · #EidShopping, Tk 9,800</span><span>Jun · #Qurbani, Tk 14,000</span><span>Oct · #CoxsBazarTrip, Tk 18,460</span></div>
+
+          <div class="tbl" style="margin-top:20px">
+            <div class="hd"><span></span><span>Spent</span><span>Came in</span><span>Family</span></div>
+            <div><span>Jan</span><span>36,200</span><span>45,000</span><span>6,000</span></div>
+            <div><span>Feb</span><span>37,800</span><span>45,000</span><span>6,000</span></div>
+            <div><span>Mar</span><span>52,400</span><span>67,500</span><span>10,000</span></div>
+            <div><span>Apr</span><span>38,100</span><span>45,000</span><span>6,000</span></div>
+            <div><span>May</span><span>38,400</span><span>67,500</span><span>6,000</span></div>
+            <div><span>Jun</span><span>51,500</span><span>45,000</span><span>10,000</span></div>
+            <div><span>Jul</span><span>37,500</span><span>45,000</span><span>6,000</span></div>
+            <div><span>Aug</span><span>38,900</span><span>45,000</span><span>6,000</span></div>
+            <div><span>Sep</span><span>39,800</span><span>45,000</span><span>6,000</span></div>
+            <div><span>Oct</span><span>44,950</span><span>45,000</span><span>6,000</span></div>
+            <div><span>Nov</span><span>41,380</span><span>45,000</span><span>6,000</span></div>
+            <div class="now"><span>Dec</span><span>38,640</span><span>47,000</span><span>6,000</span></div>
+            <div class="tot"><span></span><span>4,95,570</span><span>5,87,000</span><span>80,000</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>06 · More from Home</h1>
+    <p class="subt">Wireframe. The screens Home opens: Can I afford it, the cycle switcher, a category, an event tag and the year. The payday line comes back in the first three. Pick a view above the phone; its note is outlined. Light, Dark and System switch above the phone; System follows this computer's setting, the way the app follows the phone's.</p>
+
+    <ol>
+      <li data-for="yes"><b>Can I afford it: yes</b><p>Type an amount and the answer comes in one sentence, with the payday line redrawn as if you'd spent it today. The dashed line is how things are now, so the difference is visible.</p><span class="ref">R51, flow C4</span></li>
+      <li data-for="short"><b>Can I afford it: short</b><p>Tk 3,000 now: the line drops at today, then hits zero on Wednesday when the EMI is due. The sentence says how short and when.</p><span class="ref">R51, R29</span></li>
+      <li data-for="cycles"><b>Cycle switcher</b><p>Opened from the cycle at the top of Home. Each past cycle has a small payday line, ending above zero with what was left on payday, or in red where the money ran out. So the list also answers "did it last?" for every month. The year is at the bottom.</p><span class="ref">R28, R57</span></li>
+      <li data-for="category"><b>Category page</b><p>Opened from the ledger on Home. The total, the change from the cycle before in plain words, and both cycles side by side as two bars. The page wears its category's colour, the same as on Home: Food is blue, so this cycle's bar and the shop bars are blue, and last cycle stays grey. Then where the money went, as a ledger with how many times and how much, then the latest entries.</p><span class="ref">R19, R54, R35</span></li>
+      <li data-for="tag"><b>Event tag page</b><p>A trip, Eid or a wedding, across categories. The total, one bar split by category in the same colours as Home, the same split as a ledger, then the entries. Other is grey, as on Home.</p><span class="ref">R55, flow G2</span></li>
+      <li data-for="year"><b>Year</b><p>Spent, came in and family for the year, in lakh grouping. One bar per cycle, the current one dark. Event tags mark the months they fall in, so the spikes explain themselves. Chips switch the bars to one category; each chip shows its colour, and the bars take it. A table of every month underneath.</p><span class="ref">R57, R47</span></li>
+    </ol>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>Cycle names:</b> a cycle is named by the month it ends in, so 25 Nov – 23 Dec is "Dec". That's how Home's "vs Nov" reads too.</p>
+      <p><b>"Did it last?" in the switcher:</b> what was left in your accounts and cash just before the salary arrived, or the day the money ran out.</p>
+      <p><b>Spikes are labelled by your own event tags,</b> not by a built-in holiday list, so nothing is guessed.</p>
+      <p><b>Can I afford it</b> takes the amount off today and keeps your usual daily spending after that.</p>
+    </div>
+
+    <h3>Example numbers</h3>
+    <div class="plain"><p>Same as Home: Tk 9,600 today, Link3 Tk 1,050 on Tuesday, the phone EMI Tk 2,500 on Wednesday, about Tk 1,285 a day. Tk 500 leaves about Tk 400; Tk 3,000 leaves you about Tk 2,100 short. Food Tk 9,820 is Tk 900 more than Nov. The year adds up from the twelve cycles.</p></div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  document.querySelectorAll('.states [data-s]').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  show(location.hash.slice(1) || 'yes');
+  // Light, Dark or System. System follows this computer's setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('.states [data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  document.querySelectorAll('.states [data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  setTheme(new URLSearchParams(location.search).get('theme') || 'light');  // ?theme=dark for screenshots
+</script>
+</body>
+</html>

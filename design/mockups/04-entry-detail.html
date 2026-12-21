@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Entry detail in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* Entry detail only. The shared look is in instrument.css */
+  /* the slip's paper: white in light; in dark one step above the cards */
+  .phone { --paper: #ffffff; }
+  .phone[data-theme="dark"] { --paper: #2a2c2b; }
+
+  /* the receipt slip, the one real object here: a torn foot, a perforation, dotted leaders. No shadow, no grain */
+  .slip { margin: 0 8px; padding: 24px 20px 29px; background: var(--paper);
+    border-radius: 16px 16px 0 0;
+    -webkit-mask: linear-gradient(black 0 0) top / 100% calc(100% - 5px) no-repeat, conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) bottom / 10px 5px repeat-x;
+    mask: linear-gradient(black 0 0) top / 100% calc(100% - 5px) no-repeat, conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) bottom / 10px 5px repeat-x; }
+  .slip .who { text-align: center; font-size: 17px; line-height: 24px; font-weight: 500; }
+  .slip .sub { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .slip .fig { display: flex; justify-content: center; align-items: baseline; margin-top: 16px; }
+  .slip .fig .u { font-size: 22px; line-height: 28px; color: var(--ink-2); margin-right: 6px; }
+  .slip .fig b { font-size: 52px; line-height: 52px; }
+  .slip .paid { text-align: center; margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .slip .paid + .when { margin-top: 2px; color: var(--ink-3); }
+  .slip .when { text-align: center; margin-top: 8px; font-size: 13px; line-height: 16px; color: var(--ink-2); }
+  .slip dl { display: grid; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--rule-2); font-size: 13px; line-height: 16px; }
+  .slip dl div { display: flex; align-items: baseline; gap: 8px; }
+  .slip dl div::after { content: ""; order: 2; flex: 1; min-width: 16px; border-bottom: 1px dotted var(--ink-3); opacity: .6; }
+  .slip dt { color: var(--ink-3); }
+  .slip dd { order: 3; }
+  .phone[data-state="hidden"] .slip { opacity: .55; }
+
+  /* a hidden entry opens with this */
+  .banner { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px 8px 16px; border-radius: 16px; background: var(--card); }
+  .banner > svg { color: var(--ink-2); }
+  .banner > span:not(.btn) { flex: 1; font-weight: 500; }
+  .banner small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); font-weight: 400; margin-top: 2px; }
+
+  /* what you can change, under the slip */
+  .card.list { padding-top: 4px; padding-bottom: 4px; }
+  .fv { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .fv.add { color: var(--ink-3); }
+  .fv svg { width: 16px; height: 16px; color: var(--ink-3); }
+  /* the SMS as it arrived: a message, in the app's own face */
+  /* Share and Download sit at the top right; Hide and Delete are quiet grey text at the very end (user, 21 Dec) */
+  .tb .sp { flex: 1; }
+  .btn.quiet { color: var(--ink-3); box-shadow: none; align-self: center; }
+  .stack > div:has(> .btn.quiet:first-child) { text-align: center; }
+  .snack { bottom: 24px; }
+  .explain { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--ink-3); text-align: center; }
+
+  /* what was this: one choice a row */
+  .ask { padding: 4px 16px; }
+  .ask h2 { font-size: 16px; line-height: 24px; font-weight: 500; padding: 12px 0 4px; }
+  .ch { display: grid; grid-template-columns: 20px 1fr 16px; column-gap: 16px; align-items: center; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 20px; }
+  .ch:last-child { border-bottom: 0; }
+  .ch small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .ch > svg { width: 16px; height: 16px; color: var(--ink-3); }
+  .dlg .ch { grid-template-columns: 20px 1fr; }
+  .dlg h2 + .ch { margin-top: 8px; }
+  .dlg .ch:nth-last-child(2) { border-bottom: 0; }
+
+  /* category sheet: tiles, most used first */
+  .shd { display: flex; justify-content: space-between; align-items: baseline; }
+  .shd span { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .tiles span { height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--rule-2); display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; font-size: 14px; }
+  .tiles span.on { background: var(--acc-ctr); color: var(--on-acc-ctr); box-shadow: none; font-weight: 500; }
+  .tiles span.on svg { width: 18px; height: 18px; margin-left: auto; }
+  .tiles span.new { box-shadow: none; border: 1px dashed var(--ink-3); color: var(--ink-2); }
+  .tiles span.new svg { width: 16px; height: 16px; margin-left: -4px; }
+
+  /* loan sheet */
+  .sheet .fld { margin-top: 16px; }
+  .sugg { margin-top: 4px; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--rule-2); font-size: 14px; }
+  .sugg svg { width: 18px; height: 18px; color: var(--ink-3); }
+  .ckr { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 14px; line-height: 20px; }
+  /* the effect is said in words, not in a well, so it can't pass for a field */
+  .sheet .effect { margin-top: 16px; }
+  .sheet .btn.fill { margin-top: 20px; }
+
+  /* round 3: pickers and small sheets over the entry they came from */
+  .phone[data-state="hidden"] .hb { display: none; }
+  .tiles span:not(.on) > .ck { display: none; }
+  .slip .fig.in b { color: var(--acc-text); }
+  .slip .sms + .sms { margin-top: 8px; }
+  .sheet .pick { padding: 12px 0; }
+  .sheet .lbl { margin-top: 16px; }
+  .sheet .well.tall { min-height: 96px; align-items: flex-start; padding: 14px; }
+  .phone:not([data-base="cash"]) .if-cash, .phone[data-base="cash"] .if-new { display: none; }
+  .sheet .rows .r { grid-template-columns: 24px 1fr; column-gap: 16px; }
+  .sheet .rows .r > svg { color: var(--ink-2); }
+  .phone[data-state="salhidden"] .sal { cursor: pointer; user-select: none; }
+  /* Share or print (21 Dec) */
+  .sheet .seg { margin-top: 16px; }
+  /* a day of a daily cost (21 Dec): two quiet buttons, and the amount on the pad in a sheet, as quick add */
+  .two-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .amount { display: flex; justify-content: center; align-items: baseline; padding: 4px 0 0; }
+  .amount .u { font-size: 22px; line-height: 28px; color: var(--ink-3); margin-right: 8px; }
+  .amount b { font-size: 56px; line-height: 60px; }
+  .amount .caret { display: block; height: 44px; margin-left: 4px; align-self: center; }
+  .sheet .pad { padding: 16px 0 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen state" style="display:contents">
+        <button data-s="shop">Paid a shop</button>
+        <button data-s="cat">Category</button>
+        <button data-s="which">Just this one?</button>
+        <button data-s="hidden">Hidden</button>
+        <button data-s="hiddenentry">A hidden entry</button>
+        <button data-s="number">Sent to a number</button>
+        <button data-s="loan">It was a loan</button>
+        <button data-s="cash">Cash you added</button>
+        <button data-s="usd">Paid in another currency</button>
+        <button data-s="transfer">Between your accounts</button>
+        <button data-s="cashout">Cash out</button>
+        <button data-s="salary">Salary</button>
+        <button data-s="salhidden" data-mask>Salary hidden</button>
+        <button data-s="eventtag">Event tag</button>
+        <button data-s="note">Note</button>
+        <button data-s="photo">Receipt photo</button>
+        <button data-s="name">Name this number</button>
+        <button data-s="rate">Rate</button>
+        <button data-s="dailyday">From a daily cost</button>
+        <button data-s="dailyamt">Change amount</button>
+        <button data-s="dailynot">Not today</button>
+        <button data-s="share">Share or print</button>
+        <button data-s="download">Download</button>
+        <button data-s="saved">Saved, with Open</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" id="phone">
+      <div class="status"><span>1:42</span>
+        <span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span>
+      </div>
+      <div class="tb back" data-in="shop which number loan cash transfer cashout salary salhidden hiddenentry dailyday dailyamt dailynot"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="ib" title="Share" data-go="#share"><svg class="i"><use href="#i-share"/></svg></span><span class="ib" title="Download" data-go="#download"><svg class="i"><use href="#i-dl"/></svg></span></div><div class="tb back" data-in="usd"><span class="ib" title="Back" data-go="home-b-instrument#track"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="ib" title="Share" data-go="#share"><svg class="i"><use href="#i-share"/></svg></span><span class="ib" title="Download" data-go="#download"><svg class="i"><use href="#i-dl"/></svg></span></div>
+
+      <div class="scroll" id="scroll">
+        <!-- Paid a shop (also Category, Just this one?, Hidden) -->
+        <div class="stack" data-in="shop which" style="padding-bottom:32px">
+          <div class="banner" data-in="hidden"><svg class="i"><use href="#i-eyeoff"/></svg><span>Hidden<small>This entry isn't in any total</small></span><span class="btn fill sm" data-go="back">Show again</span></div>
+          <div class="slip">
+            <p class="who">Shwapno</p>
+            <p class="sub"><i class="dot" style="background:var(--c-groc)"></i>Groceries, bKash</p>
+            <p class="fig"><span class="u">−Tk</span><b class="rd">640</b></p>
+            <p class="when">Sun 20 Dec, 1:30 pm</p>
+            <dl>
+              <div><dt>Type</dt><dd>Payment</dd></div>
+              <div><dt>Fee</dt><dd>Tk 0</dd></div>
+              <div><dt>bKash balance after</dt><dd><span class="bal">Tk 3,240</span></dd></div>
+              <div><dt>Transaction ID</dt><dd>BLK8M2Q7RX</dd></div>
+            </dl>
+          </div>
+          <div class="group">
+            <div class="card list"><div class="rows">
+              <div class="r" data-go="#cat"><span>Category</span><span class="fv"><i class="dot" style="background:var(--c-groc)"></i>Groceries<svg class="i"><use href="#i-right"/></svg></span></div>
+              <div class="r" data-go="#eventtag"><span>Event tag</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+              <div class="r" data-go="#note"><span>Note</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+              <div class="r" data-go="#photo"><span>Receipt photo</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+            </div></div>
+            <div class="card list"><div class="rows">
+              <div class="r" data-go="03-entries#shwapno"><div>Shwapno this cycle<small>14 payments, Tk 5,180</small></div><span class="fv">See all<svg class="i"><use href="#i-right"/></svg></span></div>
+            </div></div>
+          </div>
+          <div class="card">
+            <div class="lbl">The SMS it came from</div>
+            <div class="sms"><div class="from"><b>bKash</b><span>20 Dec, 1:30 pm</span></div>Payment Tk 640.00 to SHWAPNO-Mirpur 10 successful. Fee Tk 0.00. Balance Tk <span class="bal">3,240.00</span>. TrxID BLK8M2Q7RX at 20/12/2026 13:30</div>
+          </div>
+          <div class="hb">
+            <span class="btn text quiet" data-go="#hidden"><svg class="i"><use href="#i-eyeoff"/></svg>Hide this entry</span>
+            <p class="explain">From an SMS, so it can be hidden, not deleted. Hidden, it leaves every total; find it again at the end of its cycle in Entries, or under Filter, Hidden</p>
+          </div>
+        </div>
+
+        <!-- A hidden entry, opened from Entries' hidden list (21 Dec); example made up: a purchase for the office -->
+        <div class="stack" data-in="hiddenentry" style="padding-bottom:32px">
+          <div class="banner"><svg class="i"><use href="#i-eyeoff"/></svg><span>Hidden<small>This entry isn't in any total</small></span><span class="btn fill sm" data-go="back">Show again</span></div>
+          <div class="slip" style="opacity:.55">
+            <p class="who">Daraz</p>
+            <p class="sub"><i class="dot" style="background:var(--c-shop)"></i>Shopping, DBBL card</p>
+            <p class="fig"><span class="u">−Tk</span><b class="rd">2,350</b></p>
+            <p class="when">Mon 14 Dec, 7:10 pm</p>
+            <dl>
+              <div><dt>Type</dt><dd>Card purchase</dd></div>
+              <div><dt>Card</dt><dd>DBBL card ••5678</dd></div>
+            </dl>
+          </div>
+          <div class="group">
+            <div class="card list"><div class="rows">
+              <div class="r" data-go="#cat"><span>Category</span><span class="fv"><i class="dot" style="background:var(--c-shop)"></i>Shopping<svg class="i"><use href="#i-right"/></svg></span></div>
+              <div class="r" data-go="#note"><span>Note</span><span class="fv">For the office, paid back<svg class="i"><use href="#i-right"/></svg></span></div>
+            </div></div>
+          </div>
+          <div class="card">
+            <div class="lbl">The SMS it came from</div>
+            <div class="sms"><div class="from"><b>DBBL</b><span>14 Dec, 7:10 pm</span></div>Your DBBL card ending 5678 was used for BDT 2,350.00 at DARAZ BD on 14-DEC-26 19:10. DBBL</div>
+          </div>
+        </div>
+
+        <!-- Sent to a number (also It was a loan) -->
+        <div class="stack" data-in="number loan" style="padding-bottom:32px">
+          <div class="banner" data-in="hidden"><svg class="i"><use href="#i-eyeoff"/></svg><span>Hidden<small>This entry isn't in any total</small></span><span class="btn fill sm" data-go="back">Show again</span></div>
+          <div class="slip">
+            <p class="who">01711•••482</p>
+            <p class="sub">Not tagged yet, bKash</p>
+            <p class="fig"><span class="u">−Tk</span><b class="rd">500</b></p>
+            <p class="when">Sat 19 Dec, 8:42 pm</p>
+            <dl>
+              <div><dt>Type</dt><dd>Send money</dd></div>
+              <div><dt>Fee</dt><dd>Tk 0</dd></div>
+              <div><dt>bKash balance after</dt><dd><span class="bal">Tk 4,065</span></dd></div>
+              <div><dt>Transaction ID</dt><dd>BLJ3T9W1PC</dd></div>
+            </dl>
+          </div>
+          <div class="group">
+            <div class="card ask">
+              <h2>What was this?</h2>
+              <div class="ch" data-go="#cat"><span class="rb"></span><span>Spending<small>Pick a category</small></span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="ch" data-go="#loan"><span class="rb"></span><span>A loan I gave<small>Not spending; People keeps track</small></span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="ch"><span class="rb"></span><span>Family support<small>Counted apart from your own spending</small></span></div>
+              <div class="ch"><span class="rb"></span><span>To my own account<small>A transfer, not counted</small></span></div>
+            </div>
+            <div class="card list"><div class="rows">
+              <div class="r" data-go="#name"><span>Name this number</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+              <div class="r" data-go="#note"><span>Note</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+            </div></div>
+          </div>
+          <div class="card">
+            <div class="lbl">The SMS it came from</div>
+            <div class="sms"><div class="from"><b>bKash</b><span>19 Dec, 8:42 pm</span></div>Send Money Tk 500.00 to 01711••••82 successful. Ref none. Fee Tk 0.00. Balance Tk <span class="bal">4,065.00</span>. TrxID BLJ3T9W1PC at 19/12/2026 20:42</div>
+          </div>
+          <div class="hb">
+            <span class="btn text quiet" data-go="#hidden"><svg class="i"><use href="#i-eyeoff"/></svg>Hide this entry</span>
+            <p class="explain">From an SMS, so it can be hidden, not deleted. Hidden, it leaves every total; find it again at the end of its cycle in Entries, or under Filter, Hidden</p>
+          </div>
+        </div>
+
+        <!-- Cash you added -->
+        <div class="stack" data-in="cash" style="padding-bottom:32px">
+          <div class="slip">
+            <p class="who">Rickshaw</p>
+            <p class="sub"><i class="dot" style="background:var(--c-trans)"></i>Transport, Cash</p>
+            <p class="fig"><span class="u">−Tk</span><b class="rd">60</b></p>
+            <p class="when">Sat 19 Dec, 6:15 pm</p>
+            <dl>
+              <div><dt>Type</dt><dd>Cash spend</dd></div>
+              <div><dt>Added</dt><dd>By you, no SMS</dd></div>
+              <div><dt>Paid from</dt><dd>Cash wallet</dd></div>
+            </dl>
+          </div>
+          <div class="card list"><div class="rows">
+            <div class="r" data-go="05-add-cash#spent"><span>Amount, name and date</span><span class="fv">Edit<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#cat"><span>Category</span><span class="fv"><i class="dot" style="background:var(--c-trans)"></i>Transport<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#eventtag"><span>Event tag</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#note"><span>Note</span><span class="fv">Mirpur 10 to office<svg class="i"><use href="#i-right"/></svg></span></div>
+          </div></div>
+          <div>
+            <span class="btn text quiet" data-go="03-entries#del" data-replace><svg class="i"><use href="#i-trash"/></svg>Delete</span>
+            <p class="explain">Tk 60 goes back into your Cash wallet. Recently deleted keeps it for 60 days</p>
+          </div>
+        </div>
+        <!-- A day of a daily cost (R64, flow B6): the cash entry it made at 9 pm; this day can change or go -->
+        <div class="stack" data-in="dailyday dailyamt dailynot" style="padding-bottom:32px">
+          <div class="slip">
+            <p class="who">Office transport</p>
+            <p class="sub"><i class="dot" style="background:var(--c-trans)"></i>Transport, Cash</p>
+            <p class="fig"><span class="u">−Tk</span><b class="rd" data-echo>150</b></p>
+            <p class="paid">From your daily cost</p>
+            <p class="when">Sun 20 Dec, 9:00 pm</p>
+            <dl>
+              <div><dt>Type</dt><dd>Cash spend</dd></div>
+              <div><dt>Paid from</dt><dd>Cash wallet</dd></div>
+            </dl>
+          </div>
+          <div class="card list"><div class="rows">
+            <div class="r" data-go="07-plan#dailyedit"><div>Daily cost<small>Office transport, Sun to Thu</small></div><span class="fv">Edit<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#cat"><span>Category</span><span class="fv"><i class="dot" style="background:var(--c-trans)"></i>Transport<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#eventtag"><span>Event tag</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#note"><span>Note</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+          </div></div>
+          <div>
+            <div class="two-b"><span class="btn" data-go="#dailyamt">Change amount</span><span class="btn" data-go="#dailynot">Not today</span></div>
+            <p class="explain">Only this day changes. The daily cost stays as it is</p>
+          </div>
+        </div>
+
+        <!-- Paid in another currency (flow H7): built like Cash you added -->
+        <div class="stack" data-in="usd" style="padding-bottom:32px">
+          <div class="slip">
+            <p class="who">TV</p>
+            <p class="sub"><i class="dot" style="background:var(--c-shop)"></i>Shopping, Cash</p>
+            <p class="fig"><span class="u">−Tk</span><b class="rd">61,200</b></p>
+            <p class="paid">Paid USD 500 at Tk 122.40</p>
+            <p class="when">Sun 20 Dec, 1:42 pm</p>
+            <dl>
+              <div><dt>Type</dt><dd>Cash spend</dd></div>
+              <div><dt>Added</dt><dd>By you, no SMS</dd></div>
+              <div><dt>Paid from</dt><dd>Cash wallet</dd></div>
+            </dl>
+          </div>
+          <div class="card list"><div class="rows">
+            <div class="r" data-go="05-add-cash#usd"><span>Amount, name and date</span><span class="fv">Edit<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#rate"><div>Rate<small>Tk 122.40, the rate on 20 Dec</small></div><span class="fv">Edit<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#cat"><span>Category</span><span class="fv"><i class="dot" style="background:var(--c-shop)"></i>Shopping<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#eventtag"><span>Event tag</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#note"><span>Note</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+          </div></div>
+          <div>
+            <span class="btn text quiet" data-go="03-entries#del" data-replace><svg class="i"><use href="#i-trash"/></svg>Delete</span>
+            <p class="explain">Tk 61,200 goes back into your Cash wallet. Recently deleted keeps it for 60 days</p>
+          </div>
+        </div>
+
+        <!-- Between your own accounts, and Cash out (R24, E1, E2): not spending, so no category -->
+        <div class="stack" data-in="transfer cashout" style="padding-bottom:32px">
+          <div class="banner" data-in="hidden"><svg class="i"><use href="#i-eyeoff"/></svg><span>Hidden<small>This entry isn't in any total</small></span><span class="btn fill sm" data-go="back">Show again</span></div>
+          <div class="slip" data-in="transfer">
+            <p class="who">Add money from DBBL</p>
+            <p class="sub">DBBL savings to bKash</p>
+            <p class="fig"><span class="u">Tk</span><b class="rd">2,000</b></p>
+            <p class="when">Sat 19 Dec, 11:20 am</p>
+            <dl>
+              <div><dt>Type</dt><dd>Add money</dd></div>
+              <div><dt>Fee</dt><dd>Tk 0</dd></div>
+              <div><dt>bKash balance after</dt><dd><span class="bal">Tk 4,985</span></dd></div>
+              <div><dt>DBBL balance after</dt><dd><span class="bal">Tk 4,450</span></dd></div>
+              <div><dt>Transaction ID</dt><dd>BLJ0N5V2HD</dd></div>
+            </dl>
+          </div>
+          <div class="slip" data-in="cashout">
+            <p class="who">Cash out</p>
+            <p class="sub">bKash to Cash wallet</p>
+            <p class="fig"><span class="u">Tk</span><b class="rd">2,000</b></p>
+            <p class="paid">The Tk 37 fee counts as spending, under Fees</p>
+            <p class="when">Fri 18 Dec, 5:40 pm</p>
+            <dl>
+              <div><dt>Type</dt><dd>Cash out</dd></div>
+              <div><dt>Fee</dt><dd>Tk 37</dd></div>
+              <div><dt>bKash balance after</dt><dd><span class="bal">Tk 2,985</span></dd></div>
+              <div><dt>Transaction ID</dt><dd>BLH5C8R3TQ</dd></div>
+            </dl>
+          </div>
+          <div class="card list"><div class="rows">
+            <div class="r" data-in="transfer"><div>Between my own accounts<small>Left out of Spent and In</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+            <div class="r" data-go="#eventtag"><span>Event tag</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#note"><span>Note</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+          </div></div>
+          <div class="card" data-in="transfer">
+            <div class="lbl">The 2 SMS it came from</div>
+            <div class="sms"><div class="from"><b>DBBL</b><span>19 Dec, 11:19 am</span></div>Dear Customer, BDT 2,000.00 transferred from A/C 1171••1234 to bKash on 19-DEC-26. Avl Bal BDT <span class="bal">4,450.00</span>. DBBL</div>
+            <div class="sms"><div class="from"><b>bKash</b><span>19 Dec, 11:20 am</span></div>Add Money Tk 2,000.00 from DBBL A/C ••1234 successful. Fee Tk 0.00. Balance Tk <span class="bal">4,985.00</span>. TrxID BLJ0N5V2HD at 19/12/2026 11:20</div>
+          </div>
+          <div class="card" data-in="cashout">
+            <div class="lbl">The SMS it came from</div>
+            <div class="sms"><div class="from"><b>bKash</b><span>18 Dec, 5:40 pm</span></div>Cash Out Tk 2,000.00 to Agent 01819••••21 successful. Fee Tk 37.00. Balance Tk <span class="bal">2,985.00</span>. TrxID BLH5C8R3TQ at 18/12/2026 17:40</div>
+          </div>
+          <div class="hb">
+            <span class="btn text quiet" data-go="#hidden"><svg class="i"><use href="#i-eyeoff"/></svg>Hide this entry</span>
+            <p class="explain">From an SMS, so it can be hidden, not deleted. Hidden, it leaves every total; find it again at the end of its cycle in Entries, or under Filter, Hidden</p>
+          </div>
+        </div>
+
+        <!-- Salary (R26, R42): with Hide salary on, the amount is dots; a tap shows it for 5 seconds -->
+        <div class="stack" data-in="salary salhidden" style="padding-bottom:32px">
+          <div class="banner" data-in="hidden"><svg class="i"><use href="#i-eyeoff"/></svg><span>Hidden<small>This entry isn't in any total</small></span><span class="btn fill sm" data-go="back">Show again</span></div>
+          <div class="slip">
+            <p class="who">Salary</p>
+            <p class="sub">DBBL savings</p>
+            <p class="fig in"><span class="u">+Tk</span><b class="rd sal">45,000</b></p>
+            <p class="explain" data-in="salhidden">Tap to see it for 5 seconds</p>
+            <p class="when">Wed 25 Nov, 10:02 am</p>
+            <dl>
+              <div><dt>Type</dt><dd>Received</dd></div>
+              <div><dt>Cycle</dt><dd>Starts 25 Nov – 23 Dec</dd></div>
+            </dl>
+          </div>
+          <div class="card list"><div class="rows">
+            <div class="r" data-go="#eventtag"><span>Event tag</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+            <div class="r" data-go="#note"><span>Note</span><span class="fv add">Add<svg class="i"><use href="#i-right"/></svg></span></div>
+          </div></div>
+          <div class="card">
+            <div class="lbl">The SMS it came from</div>
+            <div class="sms"><div class="from"><b>DBBL</b><span>25 Nov, 10:02 am</span></div>Dear Customer, A/C 1171••1234 credited with <span class="sal">BDT 45,000.00</span> SALARY on 25-NOV-26. DBBL</div>
+          </div>
+          <div class="hb">
+            <span class="btn text quiet" data-go="#hidden"><svg class="i"><use href="#i-eyeoff"/></svg>Hide this entry</span>
+            <p class="explain">From an SMS, so it can be hidden, not deleted. Hidden, it leaves every total; find it again at the end of its cycle in Entries, or under Filter, Hidden</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="scrim" data-in="which" data-go="#shop"></div>
+      <div class="scrim" data-in="cat eventtag note photo name rate share download" data-go="back"></div>
+      <div class="scrim" data-in="loan" data-go="#number"></div>
+
+      <!-- Pick a category (cat): the one picker, for any entry -->
+      <div class="sheet" data-in="cat">
+        <div class="handle"></div>
+        <div class="shd"><h2>Category</h2><span>Most used first</span></div>
+        <div class="tiles" id="tiles">
+          <span data-go="back"><i class="dot" style="background:var(--c-food)"></i>Food<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-groc)"></i>Groceries<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-trans)"></i>Transport<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-bills)"></i>Bills<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-shop)"></i>Shopping<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Mobile recharge<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Health<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Fees<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Education<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-fam)"></i>Family support<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Other<svg class="i ck"><use href="#i-check"/></svg></span>
+          <span class="new" data-go="09-settings#catnew"><svg class="i"><use href="#i-plus"/></svg>New category</span>
+        </div>
+      </div>
+
+      <!-- Add an event tag (eventtag): tags you have, or a new one -->
+      <div class="sheet" data-in="eventtag">
+        <div class="handle"></div>
+        <h2>Event tag</h2>
+        <div class="fld"><label>New tag</label><div class="well"><span class="ph">Like #Wedding</span></div></div>
+        <div class="lbl">Your tags</div>
+        <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>#CoxsBazarTrip<small>Tk 18,460</small></span></div>
+        <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>#Qurbani<small>Tk 14,000</small></span></div>
+        <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>#EidShopping<small>Tk 9,800</small></span></div>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+
+      <!-- Note -->
+      <div class="sheet" data-in="note">
+        <div class="handle"></div>
+        <h2>Note</h2>
+        <div class="fld"><div class="well tall focus"><span class="ph if-new">What was it for?</span><span class="if-cash">Mirpur 10 to office</span><i class="caret"></i></div></div>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+
+      <!-- Receipt photo (R41): Android's own camera or picker, so no camera permission -->
+      <div class="sheet" data-in="photo">
+        <div class="handle"></div>
+        <h2>Receipt photo</h2>
+        <p>Android's own camera or photo picker opens, so Taka Kothay needs no camera permission.</p>
+        <div class="rows" style="margin-top:8px">
+          <div class="r" data-go="back"><svg class="i"><use href="#i-camera"/></svg><span>Take a photo</span></div>
+          <div class="r" data-go="back"><svg class="i"><use href="#i-image"/></svg><span>Pick from your gallery</span></div>
+        </div>
+      </div>
+
+      <!-- Name this number (R16) -->
+      <div class="sheet" data-in="name">
+        <div class="handle"></div>
+        <h2>Name this number</h2>
+        <p>01711•••482</p>
+        <div class="fld"><label>Name</label><div class="well focus"><span>Rafi<i class="caret"></i></span></div></div>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+
+      <!-- Rate (R63, my call): kept with the entry, editable here -->
+      <div class="sheet" data-in="rate">
+        <div class="handle"></div>
+        <h2>Rate</h2>
+        <div class="fld"><label>Taka for 1 US dollar</label><div class="well focus"><span class="ph">Tk</span><span>122.40<i class="caret"></i></span></div></div>
+        <p class="effect">USD 500 comes to Tk 61,200</p>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+
+      <!-- Share or print (R49, flow H5, 21 Dec): a PDF or a picture; the switches start as the app's, off here, and change this copy only -->
+      <div class="sheet" data-in="share download">
+        <div class="handle"></div>
+        <h2><span data-in="share">Share</span><span data-in="download">Download</span></h2>
+        <div class="seg full" id="shkind"><span class="on" data-k="slip">PDF</span><span data-k="pic">Picture</span></div>
+        <div class="lbl">For this copy only</div>
+        <div class="opt line"><span>Hide salary</span><span class="sp"></span><span class="tg" role="switch" aria-checked="false" data-hide="sal"></span></div>
+        <div class="opt"><span>Hide balances<small>In the SMS text too</small></span><span class="sp"></span><span class="tg" role="switch" aria-checked="false" data-hide="bal"></span></div>
+        <span class="btn fill wide" id="shgo" data-in="share" data-go="11-cycle-report#slip" data-copy>Share</span>
+        <span class="btn fill wide" id="dlgo" data-in="download" data-go="#saved" data-replace>Download</span>
+      </div>
+      <div class="snack" data-in="saved">Saved to Downloads<span class="sp"></span><span class="act" id="svopen" data-go="11-cycle-report#slip" data-copy>Open</span></div>
+
+      <!-- just this one? -->
+      <div class="dlg" data-in="which">
+        <h2><span data-lang="en">Change to <span class="wc">Food</span></span><span data-lang="bn"><span class="wc">Food</span> করে দেবেন?</span></h2>
+        <div class="ch"><span class="rb on"></span><span>Just this payment<small>Shwapno stays Groceries</small></span></div>
+        <div class="ch"><span class="rb"></span><span>Every Shwapno payment<small>From now on, and the 60 earlier ones</small></span></div>
+        <div class="acts"><span class="btn text" data-go="#shop">Cancel</span><span class="btn text" data-go="#shop">Change</span></div>
+      </div>
+
+      <!-- loan sheet -->
+      <div class="sheet" data-in="loan">
+        <div class="handle"></div>
+        <h2>A loan of Tk 500</h2>
+        <div class="fld"><label>Who to?</label><div class="well focus" data-opts="Rafi|Sumi|Tanvir Bhai|Ammu"><span>Rafi<i class="caret"></i></span></div></div>
+        <div class="sugg"><svg class="i"><use href="#i-plus"/></svg>Add Rafi as a new person</div>
+        <div class="fld"><label>Due back (optional)</label><div class="well" data-date><span style="flex:1">Thu 31 Dec</span><svg class="i"><use href="#i-cal"/></svg></div></div>
+        <div class="ckr"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><span>Call 01711•••482 Rafi from now on</span></div>
+        <p class="effect">Spent goes down by Tk 500. People shows "Rafi owes you Tk 500", with a reminder on 31 Dec.</p>
+        <span class="btn fill wide" data-go="08-people#list">Save loan</span>
+      </div>
+
+      <!-- the day's amount on the pad, and Not today -->
+      <div class="scrim" data-in="dailyamt dailynot" data-go="back"></div>
+      <div class="sheet" data-in="dailyamt">
+        <div class="handle"></div>
+        <h2>Change amount</h2>
+        <div class="amount"><span class="u">Tk</span><b class="rd" data-pad>150</b><i class="caret"></i></div>
+        <p class="explain">Office transport, Sun 20 Dec. Only this day</p>
+        <span class="btn fill wide" data-go="back" data-echo>Save Tk 150</span>
+        <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+      </div>
+      <div class="dlg" data-in="dailynot">
+        <h2>Not today?</h2>
+        <p>This day's Tk 150 goes back into your Cash wallet, and Recently deleted keeps the entry for 60 days. The daily cost stays.</p>
+        <div class="acts"><span class="btn text" data-go="back">Cancel</span><span class="btn text" id="notok" data-go="back">Not today</span></div>
+      </div>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Entry detail<small>04, style B Instrument</small></h1>
+    <p class="sub">What opens when you tap an entry. The entry is a receipt slip, the one real object on the screen, with every field the SMS gave; what you can change and the SMS itself follow below it.</p>
+
+    <h3>Decided</h3>
+    <div class="blk">
+      <p><b>Paid a shop.</b> The receipt: who, category and account, the amount, when, then type, fee, the balance after and the transaction ID. Below it, the things you can change, a line about this shop in the cycle (count and total, opening that shop's entries), the original SMS, and Hide. R7, R12, R20, R41, R55</p>
+      <p><b>SMS entries are hidden, never deleted or edited,</b> so the record always matches the SMS: a wrong amount is fixed through the balance check (R60), not by typing a new number. <b>Cash entries can be edited and deleted.</b></p>
+      <p><b>Category:</b> a sheet with the categories as tiles, most used first and New category last, in two columns so all 11 starter categories fit without scrolling. R13, R15</p>
+      <p><b>Just this one?</b> After picking a different category for a shop that's already tagged: just this payment, or every payment from that shop, including the earlier ones. R14, R15, flow B5</p>
+      <p><b>Hidden:</b> an entry you hid opens with a banner and Show again, and the receipt is faded. R20</p>
+      <p><b>Sent to a number:</b> the app can't guess, so it asks: spending, a loan, family support or your own account, and each choice says what it does to the totals. Naming the number is offered here too. R16, R24, R37, R40, flows E2, E4, E5</p>
+      <p><b>It was a loan:</b> who to (an existing person or a new one), an optional due date, and naming the number after them. The sheet says the effect before saving. R37, R38, R39, flow E4</p>
+      <p><b>Cash you added:</b> no SMS behind it, so amount, name and date can be edited, and it can be deleted. Deleting puts the money back in the Cash wallet. R22, R23</p>
+      <p><b>Paid in another currency:</b> a cash entry for a TV, paid USD 500 (flow H7). The main figure is the taka it came to, Tk 61,200, and what was actually paid sits under it: "Paid USD 500 at Tk 122.40". The rate is kept with the entry, so the entry and past totals don't move when rates change. Built like Cash you added: editable and deletable, with a Rate row that shows the rate's date. R63</p>
+      <p><b>The rate can be edited on the entry</b> from its own row (my call, R63's). No screen shows typing it yet (Add cash offers Type a rate only with no connection), so Rate stays unwired; Amount, name and date opens Add cash's USD form (05 Spent in USD).</p>
+      <p><b>This TV sits outside the sample month.</b> Tk 61,200 would change every figure on Home, so it's in no list or total on the other screens; the only way in is Add cash's USD Save, a prototype shortcut.</p>
+      <p><b>Wiring in the prototype.</b> Back goes back. Every picker opens over the entry it came from (over Shwapno, or the number for Name, the TV for Rate, when opened on its own): Category (key cat, the one picker; a shop's change asks "Just this one?", other entries just take it), Event tag (eventtag: your tags as ticks, or a new one), Note, Receipt photo (Android's camera or picker, not drawn; both come straight back), Name this number, Rate. Save or the scrim goes back. Hide this entry opens Hidden over that same entry; Show again goes back. See all opens Entries searched for Shwapno. A loan I gave opens the loan sheet: Who to picks a person, Due back a date; Save loan goes to People. Delete opens Entries with the rickshaw's row gone and the "Moved to Recently deleted" bar with Undo (03); the TV is in no list, so its Delete lands on that same screen (stand-in); on Paid in another currency, Back goes to Home.</p>
+      <p><b>Round 3 states.</b> Between your accounts: the paired DBBL and bKash SMS shown once, with a switch to unmark it (R24). Cash out: the fee said under the amount (R17, E1). Salary, and Salary hidden: only the amount and the SMS's salary figure turn to dots; a tap shows them for 5 seconds (R42; it was hold until 21 Dec). Family support and To my own account now just pick, without a chevron; New category opens Settings' New category (09). Transaction IDs, the DBBL transfer SMS wording and the salary SMS are example values (my call).</p>
+      <p><b>From a daily cost (21 Dec).</b> The cash entry Office transport's daily cost made at 9 pm, marked "From your daily cost", which fits both Add by itself and a Yes to the question. A day you didn't go, or went by CNG: Change amount puts the amount on the pad; Not today moves the day's entry to Recently deleted and goes back; the "Moved to Recently deleted" bar with Undo on Plan isn't drawn. Only that day changes. The Daily cost row opens its edit in Plan. R64, R66, flow B6. My calls: Not today asks once first (the docs don't ask); the two answers are quiet outlined buttons side by side; the pad comes up in a sheet like quick add, and the slip's figure follows what's typed; opened in the prototype from Plan › Daily's "Tonight's entry" (in the app it's also in Entries once made). The status bar keeps 1:42 although the entry is from 9 pm.</p>
+      <p><b>Hide salary and Hide balances</b> (R42, R65): there's no eye button. The salary figure hides with Hide salary; every "balance after" and the balance inside each SMS's text hide with Hide balances, so the SMS reads "Balance Tk ••••". A tap shows a hidden figure for 5 seconds. "Hidden" above is an entry you hid, a different thing.</p>
+      <p><b>Share or print</b> (the user, 21 Dec): every entry has it, a quiet button above the entry's own action (Hide or Delete). It opens a sheet over that entry: PDF or Picture, then the step before sharing, Hide salary and Hide balances, which start as the app's settings (off here) and change this copy only. Share opens the PDF or the picture (11), which shows the Shwapno payment whichever entry it came from; the switches that are on go with it, so those figures print as dots. R20, R49, flow H5</p>
+      <p><b>Delete is never at once</b> (the user, 21 Dec): a deleted cash entry waits 60 days in Settings' Recently deleted, out of every total, and can be restored; the line under Delete says so. R66, flow H8</p>
+      <p><b>Example numbers</b> match Home and Entries. The Tk 500 send on Sat 19 Dec is on bKash, so Nagad's balance stays 9 days old as Home says. bKash balances chain from SMS to SMS: Tk 5,221 after Daraz on Thu, Tk 4,065 after that send, Tk 3,240 after Shwapno today.</p>
+    </div>
+
+    <h3>Mockup calls</h3>
+    <div class="blk">
+      <p><b>The slip</b> is paper (white in light; #2a2c2b in dark, a step above the cards), a little narrower than the cards so it lies on the page. It has a torn foot, a dashed perforation under the header and dotted leaders from each label to its value. No shadow and no grain.</p>
+      <p><b>The amount is the reading:</b> the narrow width at 52 px with a small "−Tk", as Home's band sets Tk 1,512.</p>
+      <p><b>Share or print</b> sits above Hide or Delete with Android's share mark, outlined like them. Its sheet labels the switches "For this copy only", so they don't read as the Settings ones, and Hide balances says "In the SMS text too". In the prototype the switches don't follow Settings' switches; they're drawn off.</p>
+      <p><b>Share and Download</b> are icons at the top right of every entry (the user, 21 Dec): each opens the same sheet, PDF or Picture with Hide salary and Hide balances for this copy; Share then goes to Android's share sheet (the 11 sample stands in), Download saves to Downloads and the bar offers Open. <b>Hide this entry and Delete</b> are quiet grey text at the very end (the user, 21 Dec), never red. An entry from an SMS has only Hide, and its line says why (the user, 21 Dec): the record keeps matching the SMS, and a deleted SMS can't come back as a new entry when SMS are read again. Show again is the one fill, on Hidden; Save loan is the loan sheet's.</p>
+      <p><b>Category tiles</b> carry their chart colour as a dot. Mobile recharge, Health, Fees and Education have no colour of their own, so they share Other's grey, as in Home's "4 more". The current one, Groceries, is the selected tile.</p>
+      <p><b>The dialog</b> uses text buttons, as the kit's dialog does. In the loan sheet, the new-person suggestion is an outlined row under the field, and the effect is a plain line above Save: in a filled well it looked like one more field.</p>
+      <p><b>The SMS reads as a message:</b> the app's own face, not monospace, in a bubble with one sharp corner.</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.querySelector('.phone');
+  // a picker sheet, or Hidden, opens over the entry it came from; opened on its own, over the entry named here
+  const OVER = { cat: 'shop', eventtag: 'shop', note: 'shop', photo: 'shop', name: 'number', rate: 'usd', hidden: 'shop', share: 'shop', download: 'shop', saved: 'shop' };
+  // each entry's category, so the picker marks it; only a shop's change asks "Just this one?"
+  const CUR = { shop: 'Groceries', cash: 'Transport', usd: 'Shopping', hiddenentry: 'Shopping', dailyday: 'Transport' };
+  const tiles = [...document.querySelectorAll('#tiles span:not(.new)')];
+  tiles.forEach(t => { t.dataset.c = t.textContent.trim(); t.addEventListener('click', () => document.querySelectorAll('.wc').forEach(w => w.textContent = t.dataset.c)); });
+  MOCK.onState(s => {
+    const f = history.state && history.state.from;
+    const base = !(s in OVER) ? s : s === 'saved' && phone.dataset.base ? phone.dataset.base : f && !(f in OVER) ? f : (f in OVER && phone.dataset.base) || OVER[s];
+    phone.dataset.base = base;
+    if (s in OVER) phone.querySelectorAll('[data-in]').forEach(e => { if (e.dataset.in.split(' ').includes(base)) e.hidden = false; });
+    if (s === 'cat') tiles.forEach(t => { const on = t.dataset.c === CUR[base]; t.classList.toggle('on', on); t.dataset.go = base === 'shop' && !on ? '#which' : 'back'; });
+  });
+  // Not today removes the day's entry, so it goes back past the entry to where that was opened from
+  document.getElementById('notok').addEventListener('click', e => { if (history.state?.from === 'dailyday' && history.length > 2) { e.stopPropagation(); history.go(-2); } });
+  // Share and Download: Picture opens the picture sample, PDF the PDF one (11)
+  document.getElementById('shkind').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) ['shgo', 'svopen'].forEach(id => document.getElementById(id).dataset.go = '11-cycle-report#' + k.dataset.k); });
+  // the copy's switches start as the app's own settings each time the sheet opens (R49); in the prototype those are Settings' switches
+  MOCK.onState(s => { if (s === 'share' || s === 'download') phone.querySelectorAll('.tg[data-hide]').forEach(t => { const on = (sessionStorage.getItem('mock-mask') || '').split(' ').includes(t.dataset.hide); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); }); });
+  // Download closes its sheet and shows "Saved to Downloads" over the same entry, so Back then leaves the entry as usual
+  document.getElementById('dlgo').addEventListener('click', e => {
+    if (history.state?.from !== phone.dataset.base || history.length <= 1) return;
+    e.stopPropagation(); addEventListener('popstate', () => MOCK.go('#saved', undefined, true), { once: true }); history.go(-1);
+  });
+</script>
+</body>
+</html>

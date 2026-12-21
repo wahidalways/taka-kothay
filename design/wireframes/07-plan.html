@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>07 · Plan · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Same graphite ramp and scale as 01-home */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: flex; flex-wrap: wrap; gap: 4px; width: 420px; justify-content: center; }
+  .states button { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); }
+  .states .tgap { width: 12px; }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* Phone tokens, light and dark (same ramp as 01-home) */
+  .phone {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a; --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --short: #dc2626; --solid: #171717; --on-solid: #ffffff; --knob-off: #ffffff; --scrim: rgba(0,0,0,.32); --was: rgba(23,23,23,.32);
+    --dot-next: #a3a3a3;
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0b0b0c; --card: #18181b; --raised: #26262a;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93; --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14);
+    --short: #f05252; --solid: #ededee; --on-solid: #0b0b0c; --knob-off: #8b8b93; --scrim: rgba(0,0,0,.6); --was: rgba(255,255,255,.32);
+    --dot-next: #5c5c64;
+  }
+  .phone { width: 360px; height: 800px; background: var(--bg); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); flex: none; }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; background: var(--card); }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .6; }
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+  .meta { font-size: 13px; color: var(--ink-3); }
+  .appbar { height: 56px; padding: 0 8px 0 20px; display: flex; align-items: center; flex: none; gap: 4px; }
+  .appbar h1 { font-size: 17px; line-height: 24px; font-weight: 500; }
+  .appbar .sp { flex: 1; }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); border-radius: 8px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border-radius: 8px; background: var(--raised); height: 36px; margin: 0 20px 8px; flex: none; }
+  .seg span { display: grid; place-items: center; border-radius: 6px; font-size: 14px; color: var(--ink-2); }
+  .seg .on { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px var(--rule); }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 96px; scrollbar-width: none; }
+  .body::-webkit-scrollbar { display: none; }
+  .btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--card); font: 500 14px/20px system-ui, sans-serif; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .btn.solid { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .btn.big { height: 48px; border-radius: 10px; font-size: 15px; }
+
+  /* a bill that needs a look */
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 16px; margin-top: 8px; }
+  .card b { font-weight: 500; }
+  .card p { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 4px; }
+  .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .paidrow { display: flex; justify-content: space-between; align-items: center; height: 44px; margin-top: 12px; padding: 0 16px; border-radius: 12px; background: var(--raised); font-size: 14px; color: var(--ink-2); }
+  .paidrow svg { width: 16px; height: 16px; color: var(--ink-3); }
+
+  /* the payday line, turned to run down the list */
+  .tl { margin-top: 16px; }
+  .ev { display: grid; grid-template-columns: 24px 1fr auto; column-gap: 12px; align-items: center; min-height: 60px; position: relative; }
+  .ev::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+  .ev.first::before { top: 50%; }
+  .ev.next::before { background: var(--rule-2); }
+  .ev.last::before { bottom: 50%; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink); justify-self: center; position: relative; z-index: 1; }
+  .ev.next .dot { border-color: var(--dot-next); }
+  .dot.start { background: var(--ink); width: 10px; height: 10px; border: 0; }
+  .ev.pay .dot { width: 16px; height: 16px; background: var(--ink); border: 0; }
+  .ev small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .ev .amt { font-weight: 500; text-align: right; white-space: nowrap; }
+  .ev.next .amt { font-weight: 400; color: var(--ink-2); }
+  .ev.pay b, .ev.first b { font-weight: 500; }
+  .ev.sum { min-height: 40px; font-size: 13px; color: var(--ink-3); }
+  .ev.sum b { font-weight: 500; color: var(--ink); }
+  .spot { margin-top: 20px; padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--rule-2); font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .spot .acts { margin-top: 8px; }
+
+  /* budgets */
+  .cyc { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); padding: 8px 0 4px; }
+  .bud { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .bud .hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .bud .hd b { font-weight: 500; }
+  .track { position: relative; height: 8px; border-radius: 4px; background: var(--raised); margin-top: 8px; }
+  .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--ink); }
+  .track u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink-3); border-radius: 1px; }
+  .bud .ft { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+  .addrow { display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .addrow small { display: block; font-size: 12px; color: var(--ink-3); }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); margin-top: 16px; }
+  .legend u { width: 2px; height: 12px; background: var(--ink-3); display: inline-block; }
+
+  /* goals */
+  .goal { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 16px; margin-top: 12px; }
+  .goal .hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .goal .hd b { font-weight: 500; }
+  .goal .fig { font-size: 20px; line-height: 28px; font-weight: 500; margin-top: 8px; }
+  .goal .fig span { font-size: 14px; font-weight: 400; color: var(--ink-3); }
+  .goal p { font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+
+  /* goal page and form */
+  .top { height: 56px; padding: 0 8px; display: flex; align-items: center; flex: none; }
+  .h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
+  .big { font-size: 32px; line-height: 40px; font-weight: 500; margin-top: 12px; }
+  .big span { font-size: 15px; font-weight: 400; color: var(--ink-3); }
+  .lead { margin-top: 8px; font-size: 15px; line-height: 24px; color: var(--ink-2); }
+  .lead b { color: var(--ink); font-weight: 500; }
+  .toggle { display: grid; grid-template-columns: 1fr 44px; column-gap: 12px; align-items: center; margin-top: 20px; padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); }
+  .toggle small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .sw { width: 44px; height: 24px; border-radius: 12px; background: var(--rule-2); position: relative; }
+  .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--knob-off); }
+  h2 { font-size: 13px; font-weight: 400; color: var(--ink-3); margin: 24px 0 8px; }
+  .lg > div { display: grid; grid-template-columns: 1fr auto; min-height: 48px; align-items: center; border-bottom: 1px solid var(--rule); }
+  .lg > div:first-child { border-top: 1px solid var(--rule-2); }
+  .lg small { display: block; font-size: 12px; color: var(--ink-3); }
+  .lg b { font-weight: 500; text-align: right; }
+  .lg .tot { border-top: 1px solid var(--rule-2); border-bottom: 0; }
+  .form { display: grid; gap: 16px; margin-top: 16px; }
+  .form label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+  .in { height: 48px; border: 1px solid var(--rule-2); border-radius: 8px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; background: var(--card); }
+  .in span { color: var(--ink-3); }
+  .in svg { width: 16px; height: 16px; color: var(--ink-3); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 8px; background: var(--raised); height: 36px; width: 144px; }
+  .mini span { display: grid; place-items: center; border-radius: 6px; font-size: 13px; color: var(--ink-2); }
+  .mini .on { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px var(--rule); }
+  .preview { padding: 12px 16px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 20px; color: var(--ink-2); }
+  .preview b { color: var(--ink); font-weight: 500; }
+  .foot { padding: 12px 20px 20px; display: grid; flex: none; background: var(--bg); }
+
+  .fab { position: absolute; right: 20px; bottom: 80px; height: 48px; padding: 0 20px 0 16px; border-radius: 14px; background: var(--solid); color: var(--on-solid); display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .tabs { height: 64px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4, 1fr); flex: none; background: var(--card); }
+  .tabs div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .tabs div span { width: 56px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
+  .tabs .on { color: var(--ink); font-weight: 500; }
+  .tabs .on span { background: var(--raised); }
+
+  /* which view shows */
+  [data-s="bills"] .s-bills, [data-s="add"] .s-add, [data-s="budgets"] .s-budgets,
+  [data-s="goals"] .s-goals, [data-s="goal"] .s-goal { display: flex; }
+  .tabs { display: none; } [data-s="bills"] .tabs, [data-s="budgets"] .tabs, [data-s="goals"] .tabs { display: grid; }
+
+  /* notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .notes .subt { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <button data-s="bills" aria-pressed="true">Bills</button>
+      <button data-s="add">Add an installment</button>
+      <button data-s="budgets">Budgets</button>
+      <button data-s="goals">Goals</button>
+      <button data-s="goal">One goal</button>
+      <span class="tgap"></span>
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="bills" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- Bills -->
+      <section class="scr s-bills">
+        <div class="appbar"><h1>Plan</h1><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-eye"/></svg></span><span class="ib"><svg class="i"><use href="#i-set"/></svg></span></div>
+        <div class="seg"><span class="on">Bills</span><span>Budgets</span><span>Goals</span></div>
+        <div class="body">
+          <div class="card">
+            <b>DPS, Tk 2,000 was due Wed 16 Dec</b>
+            <p>No payment seen. An unread DBBL SMS from that morning may be it.</p>
+            <div class="acts"><span class="btn solid">See the SMS</span><span class="btn">Mark paid</span><span class="btn">Skip</span></div>
+          </div>
+          <div class="paidrow"><span>Paid this cycle: 2 bills, Tk 3,080</span><svg class="i"><use href="#i-right"/></svg></div>
+
+          <div class="tl">
+            <div class="ev first"><span class="dot start"></span><b>Today, Sun 20 Dec</b><span></span></div>
+            <div class="ev sum"><span></span><span>Before payday: <b>Tk 3,550</b>, already held back on Home</span><span></span></div>
+            <div class="ev"><span class="dot"></span><div>Link3 internet<small>Tue 22 Dec · bKash · reminded today</small></div><span class="amt">Tk 1,050</span></div>
+            <div class="ev"><span class="dot"></span><div>Phone EMI<small>Wed 23 Dec · DBBL card · 8th of 12</small></div><span class="amt">Tk 2,500</span></div>
+            <div class="ev pay"><span class="dot"></span><b>Payday, Thu 24 Dec</b><span class="meta">Tk 45,000</span></div>
+            <div class="ev sum next"><span></span><span>Next cycle, to 24 Jan: <b>Tk 8,630</b></span><span></span></div>
+            <div class="ev next"><span class="dot"></span><div>Building service charge<small>Sun 3 Jan · Cash</small></div><span class="amt">Tk 2,000</span></div>
+            <div class="ev next"><span class="dot"></span><div>Titas gas<small>Sun 10 Jan · bKash</small></div><span class="amt">Tk 1,080</span></div>
+            <div class="ev next"><span class="dot"></span><div>DPS<small>Sat 16 Jan · DBBL · 22nd of 60</small></div><span class="amt">Tk 2,000</span></div>
+            <div class="ev next"><span class="dot"></span><div>Link3 internet<small>Fri 22 Jan · bKash</small></div><span class="amt">Tk 1,050</span></div>
+            <div class="ev next last"><span class="dot"></span><div>Phone EMI<small>Sat 23 Jan · DBBL card · 9th of 12</small></div><span class="amt">Tk 2,500</span></div>
+          </div>
+
+          <div class="spot">Looks like a monthly bill: <b style="font-weight:500;color:var(--ink)">Dish line, Tk 170</b>, paid 2 cycles running
+            <div class="acts"><span class="btn">Add as a bill</span><span class="btn">Not a bill</span></div>
+          </div>
+        </div>
+        <div class="fab"><svg class="i"><use href="#i-plus"/></svg>Bill</div>
+      </section>
+
+      <!-- Add an installment -->
+      <section class="scr s-add">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-x"/></svg></span></div>
+        <div class="body" style="padding-bottom:16px">
+          <p class="h1">Add to Plan</p>
+          <div class="seg" style="margin:16px 0 0"><span>Bill</span><span class="on">Installment</span><span>DPS</span></div>
+          <p class="meta" style="margin-top:8px;line-height:20px">A set number of payments, like a phone EMI or a loan. It stops by itself after the last one</p>
+          <div class="form">
+            <div><label>Name</label><div class="in">Phone EMI</div></div>
+            <div class="two">
+              <div><label>Amount</label><div class="in">Tk 2,500</div></div>
+              <div><label>&nbsp;</label><div class="mini"><span class="on">Fixed</span><span>About</span></div></div>
+            </div>
+            <div class="two">
+              <div><label>Due day</label><div class="in">23rd<svg class="i"><use href="#i-down"/></svg></div></div>
+              <div><label>Reminder</label><div class="in">2 days before<svg class="i"><use href="#i-down"/></svg></div></div>
+            </div>
+            <div class="two">
+              <div><label>Payments</label><div class="in">12</div></div>
+              <div><label>Already paid</label><div class="in">7</div></div>
+            </div>
+            <div><label>Paid from (optional)</label><div class="in">DBBL card ••5678<svg class="i"><use href="#i-down"/></svg></div></div>
+            <p class="preview">Next: <b>8th of 12 on Wed 23 Dec</b>, before payday, so Home holds it back. Last: 12th on Fri 23 Apr 2027.</p>
+          </div>
+        </div>
+        <div class="foot"><span class="btn solid big">Save</span></div>
+      </section>
+
+      <!-- Budgets -->
+      <section class="scr s-budgets">
+        <div class="appbar"><h1>Plan</h1><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-eye"/></svg></span><span class="ib"><svg class="i"><use href="#i-set"/></svg></span></div>
+        <div class="seg"><span>Bills</span><span class="on">Budgets</span><span>Goals</span></div>
+        <div class="body">
+          <div class="cyc"><span>25 Nov – 23 Dec</span><span>4 days left</span></div>
+          <div class="bud">
+            <div class="hd"><b>Groceries</b><span><b>Tk 7,350</b> <span class="meta">of 8,000</span></span></div>
+            <div class="track"><i style="width:92%"></i><u style="left:90%"></u></div>
+            <div class="ft"><span>Tk 650 left</span><span>A little ahead of the days</span></div>
+          </div>
+          <div class="bud">
+            <div class="hd"><b>Transport</b><span><b>Tk 3,940</b> <span class="meta">of 4,500</span></span></div>
+            <div class="track"><i style="width:88%"></i><u style="left:90%"></u></div>
+            <div class="ft"><span>Tk 560 left</span><span>On pace</span></div>
+          </div>
+          <div class="bud">
+            <div class="hd"><b>Shopping</b><span><b>Tk 2,850</b> <span class="meta">of 5,000</span></span></div>
+            <div class="track"><i style="width:57%"></i><u style="left:90%"></u></div>
+            <div class="ft"><span>Tk 2,150 left</span><span>Well under</span></div>
+          </div>
+          <div class="addrow"><span>Add a budget<small>Food, Bills and 7 more have none</small></span><svg class="i" style="width:16px;height:16px;color:var(--ink-3)"><use href="#i-right"/></svg></div>
+          <p class="legend"><u></u>Today: 26 of the cycle's 29 days have gone</p>
+          <p class="meta" style="margin-top:8px;line-height:20px">A notification comes at 80% and at 100% of a budget</p>
+        </div>
+      </section>
+
+      <!-- Goals -->
+      <section class="scr s-goals">
+        <div class="appbar"><h1>Plan</h1><span class="sp"></span><span class="ib"><svg class="i"><use href="#i-eye"/></svg></span><span class="ib"><svg class="i"><use href="#i-set"/></svg></span></div>
+        <div class="seg"><span>Bills</span><span>Budgets</span><span class="on">Goals</span></div>
+        <div class="body">
+          <div class="goal">
+            <div class="hd"><b>Emergency fund</b><span class="meta">by Dec 2027</span></div>
+            <p class="fig">Tk 24,000 <span>of 60,000</span></p>
+            <div class="track"><i style="width:40%"></i></div>
+            <p>Tk 3,000 a cycle gets you there</p>
+          </div>
+          <div class="goal">
+            <div class="hd"><b>Eid gifts</b><span class="meta">by Fri 5 Mar 2027</span></div>
+            <p class="fig">Tk 3,000 <span>of 15,000</span></p>
+            <div class="track"><i style="width:20%"></i></div>
+            <p>Tk 4,000 a cycle for the 3 cycles left</p>
+          </div>
+          <p class="meta" style="margin-top:16px;line-height:20px">Neither is set aside before payday, so Home doesn't hold any of it back</p>
+        </div>
+        <div class="fab"><svg class="i"><use href="#i-plus"/></svg>Goal</div>
+      </section>
+
+      <!-- One goal -->
+      <section class="scr s-goal">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><span style="flex:1"></span><span class="btn" style="margin-right:8px">Edit</span></div>
+        <div class="body" style="padding-bottom:16px">
+          <p class="h1">Emergency fund</p>
+          <p class="big">Tk 24,000 <span>of Tk 60,000</span></p>
+          <div class="track" style="margin-top:12px"><i style="width:40%"></i></div>
+          <p class="lead"><b>Tk 36,000</b> to go by Dec 2027. That's <b>Tk 3,000 a cycle</b> for 12 cycles.</p>
+          <div class="toggle"><span>Set aside before each payday<small>Home would hold back Tk 3,000 until it's saved</small></span><span class="sw"></span></div>
+          <h2>Saved so far</h2>
+          <div class="lg">
+            <div><span>Added by hand<small>Thu 26 Nov</small></span><b>Tk 3,000</b></div>
+            <div><span>Transfer to DBBL savings<small>Wed 28 Oct, marked for this goal</small></span><b>Tk 3,000</b></div>
+            <div><span>Started with<small>Thu 1 Oct</small></span><b>Tk 18,000</b></div>
+            <div class="tot"><span>Total</span><b>Tk 24,000</b></div>
+          </div>
+        </div>
+        <div class="foot"><span class="btn solid big">Add money saved</span></div>
+      </section>
+
+      <div class="tabs">
+        <div><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div class="on"><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>07 · Plan</h1>
+    <p class="subt">Wireframe. Money that's already spoken for: bills, installments and DPS, budgets, and savings goals. Pick a view above the phone; its note is outlined. Light, Dark and System switch above the phone; System follows this computer's setting, the way the app follows the phone's.</p>
+
+    <ol>
+      <li data-for="bills"><b>Bills</b><p>The payday line runs down the list: today, the bills before payday as stops, the payday dot, then next cycle's bills in grey. Each group says its total, and the first one says it's already held back on Home. A bill with no payment seen comes first, with the likely SMS. Paid bills fold into one row. Repeating payments the app spotted wait at the bottom.</p><span class="ref">R31, R32, R33, R34, R52, flows D1, D3</span></li>
+      <li data-for="add"><b>Add an installment</b><p>Bill, Installment or DPS, then the fields. Installments add how many payments and how many are paid. A preview says when the next one falls, whether Home holds it back, and when it ends.</p><span class="ref">R31, R52, flow D2</span></li>
+      <li data-for="budgets"><b>Budgets</b><p>Only the categories that have one. Spent of the limit, a bar, and a tick for today, so it's clear whether spending is ahead of the days. Amount left in plain words.</p><span class="ref">R35, flow D4</span></li>
+      <li data-for="goals"><b>Goals</b><p>Saved of the target, the date, and what each cycle needs.</p><span class="ref">R36, flow D5</span></li>
+      <li data-for="goal"><b>One goal</b><p>What's left and what it takes per cycle, the set-aside switch with what it would do to Home, and a ledger of what's been saved.</p><span class="ref">R36, R29</span></li>
+    </ol>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>An overdue bill isn't held back on Home.</b> It's often been paid in a way the app didn't see, like this DPS, whose SMS is unread. It waits at the top of Bills, and counts as "1 bill" in Home's Needs a look, until it's marked paid or skipped.</p>
+      <p><b>Today's tick on budgets:</b> how far through the cycle we are, so 92% spent with 90% of the days gone reads as "a little ahead".</p>
+      <p><b>Set aside is off in the example,</b> so Home's numbers hold. When it's on, Home subtracts the amount until it's saved.</p>
+      <p><b>Food has no budget,</b> matching the Food page.</p>
+    </div>
+
+    <h3>Example numbers</h3>
+    <div class="plain"><p>Link3 Tk 1,050 on 22 Dec and the phone EMI Tk 2,500 on 23 Dec are Home's Tk 3,550. Paid this cycle: the building charge Tk 2,000 and Titas gas Tk 1,080. With DESCO Tk 1,980 and the dish line Tk 170 they make Home's Bills Tk 5,230. The DPS SMS took DBBL to Tk 6,450 on 16 Dec; Tk 2,000 added to bKash on 19 Dec leaves the Tk 4,450 in your accounts. Next payday after this one: Mon 25 Jan.</p></div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  document.querySelectorAll('.states [data-s]').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  show(location.hash.slice(1) || 'bills');
+  // Light, Dark or System. System follows this computer's setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('.states [data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  document.querySelectorAll('.states [data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  setTheme(new URLSearchParams(location.search).get('theme') || 'light');  // ?theme=dark for screenshots
+</script>
+</body>
+</html>

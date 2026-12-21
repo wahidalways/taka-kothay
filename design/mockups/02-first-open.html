@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First open in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* 02 First open only. The shared look is in instrument.css */
+
+  /* Android's own surfaces keep Android's neutral tokens, not Instrument's: the permission popup */
+  .phone { --dlg: #f2f2f2; --dlg-text: #1b1b1f; --dlg-btn: #dfe3ea; --dlg-ink: #1d2b4a; --dlg-ic: #3a5ba0; }
+  .phone[data-theme="dark"] { --dlg: #2b2b30; --dlg-text: #e4e4e8; --dlg-btn: #3a4358; --dlg-ink: #d8e2ff; --dlg-ic: #a8c4ff; }
+
+  /* stage: the wireframe's rows of screens */
+  .srow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; width: 100%; }
+  .srow .k { width: 44px; flex: none; font-size: 12px; line-height: 16px; opacity: .6; }
+
+  /* setup steps: the bar holds back, Skip or Not now, and the step count; the heading sits on the page */
+  .tb .sp { flex: 1; }
+  .count { font-size: 13px; line-height: 16px; color: var(--ink-3); margin: 0 16px 0 4px; white-space: nowrap; }
+  .pg { padding: 0 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .hd { padding: 4px 16px 12px; }
+  .hd h1 { font-size: 28px; line-height: 36px; font-weight: 500; text-wrap: balance; }
+  .hd p { margin-top: 8px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+  /* the number pad comes up on its own panel, so the gesture bar under it takes the panel's tone */
+  .phone[data-state="cash"] .navbar, .phone[data-state="lock"] .navbar, .phone[data-state="locked"] .navbar, .phone[data-state="forgot"] .navbar { background: var(--top); }
+  .q { font-size: 15px; line-height: 20px; font-weight: 500; }
+  .pmeta { padding: 0 16px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+
+  /* 1 Welcome: Home's band before there are any numbers */
+  .wel { min-height: 100%; display: flex; flex-direction: column; }
+  .wband { flex: 1; background: var(--band); color: var(--on-band); display: flex; flex-direction: column; justify-content: space-between; padding: 36px 0 12px; }
+  .wname { padding: 0 28px; }
+  .wname .bn { font-size: 48px; line-height: 64px; font-weight: 500; }
+  .wname .en { font-size: 17px; line-height: 24px; color: var(--on-band-2); }
+  .wdraw { position: relative; margin-top: 16px; }
+  svg.runw { display: block; width: 100%; height: auto; overflow: visible; }
+  .runw text { font: 12px var(--sans); fill: var(--on-band-2); }
+  .runw text.end { fill: var(--on-band); }
+  .wq { position: absolute; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--on-band); }
+  .wq span { display: block; font-size: 14px; line-height: 22px; font-weight: 400; color: var(--on-band-2); }
+  .wq.q1 { left: 28px; top: 236px; }
+  .wq.q2 { right: 28px; top: 2px; text-align: right; }
+  .wfacts { list-style: none; padding: 20px 28px 4px; display: grid; gap: 12px; }
+  .wfacts li { display: flex; gap: 12px; align-items: center; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .wfacts svg { color: var(--ink-3); }
+  .ql { justify-self: center; padding: 8px 12px 0; font-size: 14px; line-height: 20px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
+
+  /* 2 and 3: plain facts on ruled rows, and Android's own popup */
+  .facts .r { padding: 10px 0; }
+  .facts b { font-weight: 500; }
+  .facts small { font-size: 13px; line-height: 18px; }
+  .adlg { position: absolute; left: 24px; right: 24px; top: 236px; background: var(--dlg); color: var(--dlg-text); border-radius: 28px; padding: 24px; text-align: center; z-index: 9; font-family: Roboto, system-ui, 'Segoe UI', sans-serif; }
+  .adlg > svg { display: block; width: 24px; height: 24px; margin: 0 auto 16px; color: var(--dlg-ic); }
+  .adlg p { font-size: 20px; line-height: 28px; }
+  .adlg b { font-weight: 500; }
+  .phone[lang="bn"] .adlg b { font-weight: 700; } /* Nirmala UI has no 500, so the app name would fall back to regular */
+  .adlg .db { display: grid; gap: 8px; margin-top: 24px; }
+  .adlg .db span { height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--dlg-btn); color: var(--dlg-ink); font-size: 14px; font-weight: 500; }
+
+  /* 4: month bars and the running count */
+  .chart text.cnt { fill: var(--ink); font-weight: 500; }
+  .chart text.k { font-size: 12px; font-weight: 500; fill: var(--ink); }
+  .readn { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .readn b { font-weight: 500; color: var(--ink); }
+
+  /* 5: accounts with a tick, closed with the ledger rule */
+  .acc .r { padding: 8px 0; }
+  .acc small { font-weight: 400; }
+  .ckn { display: flex; align-items: center; gap: 16px; }
+  .acc .sum span.t { padding-left: 34px; }
+
+  /* 6: one amount in a field, the app's number pad under it (from the kit) */
+  .cashin { min-height: 72px; justify-content: flex-start; }
+  .cashin .v { display: flex; align-items: baseline; gap: 8px; }
+  .cashin .u { font-size: 20px; line-height: 24px; color: var(--ink-3); }
+  .cashin b { font-size: 40px; line-height: 48px; }
+  .caret { display: block; height: 36px; margin-left: 0; }
+
+  /* 7: three choices, one open; and the Hide salary tick */
+  .pick .well { justify-content: space-between; margin-top: 12px; }
+  .pick .well + small { margin-top: 8px; }
+  .cred .r { min-height: 44px; }
+  .hide { display: grid; grid-template-columns: 18px 1fr; column-gap: 16px; font-size: 15px; line-height: 20px; }
+  .hide .cb { margin-top: 1px; }
+  .hide.pick { padding: 0; border: 0; }
+  /* No salary: the chosen way opens its fields; the income tick belongs to No fixed day */
+  .rb:not(.on) + div > .more { display: none; }
+  .more .fld { margin-top: 12px; }
+  .more .fld .well { margin-top: 0; }
+  .pick:has(> .rb:not(.on)) + .nf { display: none; }
+  .pick:has(> .rb.on):has(+ .nf) { border-bottom: 0; }
+  .hide.nf { padding: 0 0 14px 36px; border-bottom: 1px solid var(--rule); }
+  [data-pad].focus .ph { color: var(--ink); }
+  .hide small { display: block; font-size: 13px; line-height: 18px; color: var(--ink-3); margin-top: 2px; }
+
+  /* 8, 9 and the lock screen: the PIN on the app's number pad (from the kit) */
+  .dots { display: flex; justify-content: center; gap: 20px; }
+  .dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); display: block; }
+  .dots i.f { background: var(--ink); box-shadow: none; }
+  .pw { letter-spacing: 2px; }
+  .lk { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 72px 28px 16px; }
+  .lk .nm { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .lk .mt { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .fp { width: 56px; height: 56px; border-radius: 28px; background: var(--card); display: grid; place-items: center; color: var(--ink-2); margin-top: 40px; }
+  .fp svg { width: 28px; height: 28px; }
+  .dlg p + p { margin-top: 8px; }
+  .forgot { flex: none; display: flex; justify-content: center; padding: 0 0 12px; }
+
+  /* notes: the open screen's line is marked */
+  .scr p { padding: 4px 8px; margin: 0 -8px; border-radius: 6px; }
+  .scr p.on { background: rgba(29,30,30,.06); }
+  .scr .ref { font-size: 12px; opacity: .8; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+  <symbol id="i-finger" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <div class="srow" role="group" aria-label="Setup screens"><span class="k">Setup</span>
+        <button data-s="welcome" aria-pressed="true">1 Welcome</button>
+        <button data-s="sms">2 Your SMS</button>
+        <button data-s="android">3 Android</button>
+        <button data-s="reading" data-auto="#found 2500">4 Reading</button>
+        <button data-s="found">4 Found</button>
+      </div>
+      <div class="srow" role="group" aria-label="More setup screens"><span class="k"></span>
+        <button data-s="accounts">5 Accounts</button>
+        <button data-s="cash">6 Cash</button>
+        <button data-s="salary">7 Salary</button>
+        <button data-s="lock">8 Lock</button>
+        <button data-s="backup">9 Backup</button>
+        <button id="homeLink" title="Opens Home in the same theme and language">10 Home ↗</button>
+      </div>
+      <div class="srow" role="group" aria-label="Other cases"><span class="k">Other</span>
+        <button data-s="none">4 Nothing found</button>
+        <button data-s="payday">7 No salary</button>
+        <button data-s="restore">Restore found</button>
+        <button data-s="locked">Lock screen</button>
+        <button data-s="forgot">Forgot PIN?</button>
+      </div>
+      <div class="srow" role="group" aria-label="Theme"><span class="k">Theme</span>
+        <button data-t="light" aria-pressed="true">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </div>
+    </div>
+    <div class="fit">
+    <div class="phone" data-state="welcome" data-theme="light" id="phone">
+      <div class="status" id="status"><span>1:42</span>
+        <span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span>
+      </div>
+
+      <!-- top bars: back, Skip or Not now, the step count. Welcome, Restore and the lock screen have none -->
+      <div class="tb back" data-in="sms android"><span class="ib" title="Back" data-go="#welcome"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">1 of 7</span></div>
+      <div class="tb" data-in="reading found none"><span class="sp"></span><span class="count">2 of 7</span></div>
+      <div class="tb back" data-in="accounts"><span class="ib" title="Back" data-go="#found"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">3 of 7</span></div>
+      <div class="tb back" data-in="cash"><span class="ib" title="Back" data-go="#accounts"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="btn text" data-go="#salary">Skip</span><span class="count">4 of 7</span></div>
+      <div class="tb back" data-in="salary"><span class="ib" title="Back" data-go="#cash"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">5 of 7</span></div>
+      <div class="tb back" data-in="payday"><span class="ib" title="Back" data-go="#salary"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="count">5 of 7</span></div>
+      <div class="tb back" data-in="lock"><span class="ib" title="Back" data-go="#salary"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="btn text" data-go="#backup">Not now</span><span class="count">6 of 7</span></div>
+      <div class="tb back" data-in="backup"><span class="ib" title="Back" data-go="#lock"><svg class="i"><use href="#i-back"/></svg></span><span class="sp"></span><span class="btn text" data-go="home-b-instrument#track">Not now</span><span class="count">7 of 7</span></div>
+
+      <div class="scroll" id="scroll">
+        <!-- 1 Welcome -->
+        <section class="wel" data-in="welcome">
+          <div class="wband">
+            <div class="wname">
+              <p class="bn" lang="bn">টাকা কোথায়?</p>
+              <p class="en" translate="no">Taka Kothay</p>
+            </div>
+            <div class="wdraw">
+              <svg class="runw" id="runw" viewBox="0 0 360 336" aria-label="One cycle as the payday line: from payday, down a little each day and at each payment, to today, then dashed to the next payday"></svg>
+              <p class="wq q1" data-lang="en">Where did my money go?<span lang="bn">টাকা কোথায় গেল?</span></p>
+              <p class="wq q2" data-lang="en">Will it last to payday?<span lang="bn">বেতন পর্যন্ত চলবে তো?</span></p>
+              <p class="wq q1" data-lang="bn">টাকা কোথায় গেল?<span lang="en" translate="no">Where did my money go?</span></p>
+              <p class="wq q2" data-lang="bn">বেতন পর্যন্ত চলবে তো?<span lang="en" translate="no">Will it last to payday?</span></p>
+            </div>
+          </div>
+          <ul class="wfacts">
+            <li><svg class="i"><use href="#i-msg"/></svg>Reads your bKash, Nagad and bank SMS</li>
+            <li><svg class="i"><use href="#i-phone"/></svg>No account. Nothing about you leaves your phone</li>
+          </ul>
+        </section>
+
+        <!-- 2 Your SMS (3 shows Android's popup over it) -->
+        <section class="pg" data-in="sms android">
+          <div class="hd"><h1>Your SMS stay on this phone</h1><p>Taka Kothay reads your money SMS to see where your money goes. That's all it does with them.</p></div>
+          <div class="card facts" style="padding-top:4px;padding-bottom:4px">
+            <div class="rows" data-static>
+              <div class="r"><div><b>Reads money SMS only</b><small>bKash, Nagad, banks and cards. OTPs and chats are skipped</small></div></div>
+              <div class="r"><div><b>Never sends an SMS</b><small>It can't text anyone or cost you anything</small></div></div>
+              <div class="r"><div><b>Online only for exchange rates</b><small>Only once you use another currency, and nothing about you or your money is sent</small></div></div>
+            </div>
+          </div>
+          <p class="callout">Android's next popup will say "send and view SMS messages". That's Android's name for SMS access. Taka Kothay only reads.</p>
+        </section>
+
+        <!-- 4 Reading -->
+        <section class="pg" data-in="reading">
+          <div class="hd"><h1>Reading your SMS</h1><p>The last 6 months, here on your phone. This takes up to 20 seconds.</p></div>
+          <div class="card" data-go="#found">
+            <svg class="chart" id="mo-read" viewBox="0 0 304 156" style="margin-top:4px" aria-hidden="true"></svg>
+            <div class="prog" style="margin-top:20px"><i style="width:76%"></i></div>
+            <p class="readn" data-lang="en"><b>427</b> money SMS so far</p><p class="readn" data-lang="bn">এ পর্যন্ত <b>427</b>টি লেনদেনের এসএমএস</p>
+          </div>
+        </section>
+
+        <!-- 4 Found -->
+        <section class="pg" data-in="found">
+          <div class="hd"><h1>Found 532 money SMS</h1><p>From 20 Jun to today, read here on your phone</p></div>
+          <div class="group">
+            <div class="card">
+              <svg class="chart" id="mo-found" viewBox="0 0 304 156" style="margin-top:4px" aria-label="Money SMS each month, June to December"></svg>
+            </div>
+            <div class="card" style="padding-top:8px">
+              <div class="rk" style="margin-top:0" data-static>
+                <div class="rk-r"><div class="rk-t"><b>bKash</b><span>318</span></div><div class="rk-b" style="width:100%;background:var(--a1)"></div></div>
+                <div class="rk-r"><div class="rk-t"><b>Dutch-Bangla Bank</b><span>132</span></div><div class="rk-b" style="width:41.5%;background:var(--a2)"></div></div>
+                <div class="rk-r"><div class="rk-t"><b>Nagad</b><span>82</span></div><div class="rk-b" style="width:25.8%;background:var(--a3)"></div></div>
+              </div>
+            </div>
+          </div>
+          <p class="pmeta">3 couldn't be read. They wait in Unread, so you can check them later</p>
+        </section>
+
+        <!-- 4 Nothing found -->
+        <section class="pg" data-in="none">
+          <div class="hd"><h1>No money SMS yet</h1><p>New ones are picked up as they arrive, and you can add entries by hand.</p></div>
+          <div class="card">
+            <svg class="chart" id="mo-none" viewBox="0 0 304 52" style="margin-top:0" aria-label="None in June to December"></svg>
+          </div>
+          <div class="card">
+            <p class="q">Your bank sends SMS but isn't read?</p>
+            <p class="tk2">Tell us, with the numbers hidden, and we'll add it</p>
+            <span class="btn sm" style="margin-top:12px" data-go="03-entries#help">Help add my bank</span>
+          </div>
+        </section>
+
+        <!-- 5 Accounts -->
+        <section class="pg" data-in="accounts">
+          <div class="hd"><h1>Which of these are yours?</h1><p>Untick any that isn't, like a parent's bank SMS that comes to your phone. Unticked ones stay out of every total.</p></div>
+          <div class="card acc" style="padding-top:4px">
+            <div class="rows">
+              <div class="r"><span class="ckn"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><span>bKash<small>318 SMS</small></span></span><span class="amt">Tk 3,240<small>today</small></span></div>
+              <div class="r"><span class="ckn"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><span>DBBL savings ••1234<small>96 SMS</small></span></span><span class="amt">Tk 4,450<small>19 Dec</small></span></div>
+              <div class="r"><span class="ckn"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><span>Nagad<small>82 SMS</small></span></span><span class="amt">Tk 1,150<small>11 Dec</small></span></div>
+              <div class="r"><span class="ckn"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><span>DBBL card ••5678<small>36 SMS, purchases</small></span></span><span class="amt"></span></div>
+            </div>
+            <div class="sum"><span class="t">In your accounts</span><b class="t">Tk 8,840</b></div>
+          </div>
+        </section>
+
+        <!-- 6 Cash -->
+        <section class="pg" data-in="cash">
+          <div class="hd"><h1>Cash on you now</h1><p>Count your wallet. A rough number is fine, and you can change it any time.</p></div>
+          <div class="card">
+            <div class="fld">
+              <div class="well focus cashin" data-pad><span class="v"><span class="u">Tk</span><b class="rd">760</b></span><i class="caret"></i></div>
+              <p class="help" style="font-size:13px;line-height:18px;margin-top:8px">Cash you spend comes out of this. What you don't log shows as Cash, not itemised</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7 Salary found -->
+        <section class="pg" data-in="salary">
+          <div class="hd"><h1>Is this your salary?</h1><p><span>Tk 45,000</span> from Dutch-Bangla Bank, around the 25th each month</p></div>
+          <div class="group">
+            <div class="card cred" style="padding-top:2px;padding-bottom:2px">
+              <div class="rows" data-static>
+                <div class="r"><span>Thu 24 Sep</span><span class="amt">Tk 45,000</span></div>
+                <div class="r"><span>Sun 25 Oct</span><span class="amt">Tk 45,000</span></div>
+                <div class="r"><span>Wed 25 Nov</span><span class="amt">Tk 45,000</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="lbl">If yes, your months run payday to payday</div>
+              <svg class="chart" id="cyc2" viewBox="0 0 304 74" style="margin-top:10px" aria-label="This cycle: from Wed 25 Nov, today is Sun 20 Dec, next payday Thu 24 Dec"></svg>
+              <p class="tk2" style="margin-top:8px">The 25th is a Friday this month. In September your salary came the Thursday before, so it's expected then</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="hide pick"><span class="cb" data-pref="sal"><svg class="i"><use href="#i-check"/></svg></span><span>Hide my salary in the app<small>Hides it and the totals it's in. Tap a hidden figure to see it. You can change this in Settings</small></span></div>
+          </div>
+        </section>
+
+        <!-- 7 No salary found -->
+        <section class="pg" data-in="payday">
+          <div class="hd"><h1>When does your money come?</h1><p>Taka Kothay counts down to that day and shows what's safe to spend each day.</p></div>
+          <div class="card" style="padding-top:2px;padding-bottom:2px">
+            <div class="pick"><span class="rb on"></span><div>On a fixed day each month<small>Like a salary</small>
+              <div class="more"><div class="well sel" id="pday">The 25th<svg class="i"><use href="#i-down"/></svg></div>
+              <small>On a Friday or Saturday, it's expected the Sunday after</small></div></div></div>
+            <div class="pick"><span class="rb"></span><div>No fixed day<small>Pick when money next comes, and how much if you know</small>
+              <div class="more">
+                <div class="fld"><label>Next money expected on</label><div class="well sel" data-date>Thu 24 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+                <div class="fld"><label>Amount (optional)</label><div class="well" data-pad><span class="ph">Tk 0</span></div></div>
+              </div></div></div>
+            <div class="hide pick nf"><span class="cb" data-pref="sal"><svg class="i"><use href="#i-check"/></svg></span><span>Hide my income in the app<small>Hides it and the totals it's in. Tap a hidden figure to see it. You can change this in Settings</small></span></div>
+            <div class="pick"><span class="rb"></span><div>Skip for now<small>Use calendar months</small></div></div>
+          </div>
+        </section>
+
+        <!-- 8 Lock -->
+        <section class="pg" data-in="lock">
+          <div class="hd"><h1>Lock Taka Kothay</h1><p>Choose a 4-digit PIN. You can add your fingerprint next.</p></div>
+          <div class="dots" style="margin:20px 0 28px" aria-label="2 of 4 digits"><i class="f"></i><i class="f"></i><i></i><i></i></div>
+          <p class="callout">A forgotten PIN can't be reset, because there's no server. You'd clear the app and restore a backup.</p>
+        </section>
+
+        <!-- 9 Backup -->
+        <section class="pg" data-in="backup">
+          <div class="hd"><h1>Keep a backup</h1><p>Every night a locked copy goes to <span translate="no">Documents/Taka Kothay</span>. It stays even if you uninstall the app.</p></div>
+          <div class="card">
+            <div class="fld"><label>Backup password</label><div class="well pw">••••••••</div></div>
+            <div class="well" style="margin-top:8px"><span class="ph">Type it again</span></div>
+          </div>
+          <p class="callout">Nobody can reset this password, not even us. Without it, a backup can't be opened.</p>
+          <div class="card">
+            <p class="q">Also keep a locked copy in your Google account?</p>
+            <p class="tk2" style="margin-top:4px">If you lose this phone, it comes back when you install Taka Kothay again. Google can't read it.</p>
+            <div class="seg full" style="margin-top:16px" role="radiogroup" aria-label="Google copy"><span role="radio">Yes</span><span role="radio">No</span></div>
+          </div>
+        </section>
+
+        <!-- Restore found: replaces Welcome when Android brings the Google copy back -->
+        <section class="pg" data-in="restore" style="padding-top:64px">
+          <div class="hd"><h1>Found your backup from 19 Dec</h1><p>It came back from your Google account with this install. Enter its password to bring everything back.</p></div>
+          <div class="card">
+            <div class="fld"><label>Backup password</label><div class="well pw">••••••</div>
+              <p class="help" style="font-size:13px;line-height:18px;margin-top:8px">SMS that came after 19 Dec are read again, and nothing is counted twice</p></div>
+          </div>
+        </section>
+
+        <!-- Lock screen -->
+        <section class="lk" data-in="locked forgot">
+          <p class="nm">Taka Kothay</p>
+          <p class="mt">Enter your PIN</p>
+          <div class="dots" style="margin-top:32px" aria-label="No digits yet"><i></i><i></i><i></i><i></i></div>
+          <span class="fp" title="Fingerprint" data-go="home-b-instrument#track"><svg class="i"><use href="#i-finger"/></svg></span>
+          <p class="mt" style="margin-top:8px">Or touch the fingerprint sensor</p>
+        </section>
+      </div>
+
+      <!-- feet: the one filled button is the step's primary action -->
+      <div class="foot" data-in="welcome">
+        <span class="btn fill wide" data-lang="en" data-lang-set="en" data-go="#sms">Continue in English</span>
+        <span class="btn wide" data-lang="en" lang="bn" data-lang-set="bn" data-go="#sms">বাংলায় চালিয়ে যান</span>
+        <span class="btn fill wide" data-lang="bn" lang="bn" data-lang-set="bn" data-go="#sms">বাংলায় চালিয়ে যান</span>
+        <span class="btn wide" data-lang="bn" lang="en" translate="no" data-lang-set="en" data-go="#sms">Continue in English</span>
+        <span class="ql" data-go="#restore">Restore from a backup</span>
+      </div>
+      <div class="foot" data-in="sms android"><span class="btn fill wide" data-go="#android">Allow SMS access</span></div>
+      <div class="foot" data-in="found"><span class="btn fill wide" data-go="#accounts">Next</span></div>
+      <div class="foot" data-in="none accounts"><span class="btn fill wide" data-go="#cash">Next</span></div>
+      <div class="foot" data-in="cash"><span class="btn fill wide" data-go="#salary">Next</span></div>
+      <div class="foot" data-in="payday"><span class="btn fill wide" data-go="#lock">Next</span></div>
+      <div class="foot" data-in="salary"><span class="btn fill wide" data-go="#lock">Yes, that's my salary</span><span class="btn wide" data-go="#payday">No, it's other income</span></div>
+      <div class="foot" data-in="backup"><span class="btn fill wide" data-go="home-b-instrument#track">Turn on backup</span></div>
+      <div class="foot" data-in="restore"><span class="btn fill wide" data-go="home-b-instrument#track">Restore</span><span class="btn wide" data-go="#welcome">Start fresh</span></div>
+
+      <!-- the app's own number pad: cash on you (6) and the PIN (8, lock screen) -->
+      <div class="padp" data-in="cash" aria-hidden="true"><div class="pad"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div></div>
+      <div class="padp" data-in="lock"><div class="pad" aria-hidden="true" data-go="#backup"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span></span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div></div>
+      <div class="padp" data-in="locked forgot"><div class="pad" aria-hidden="true" data-go="home-b-instrument#track"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span></span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div><p class="forgot"><span class="btn text" data-go="#forgot">Forgot PIN?</span></p></div>
+
+      <!-- 3 Android's popup over Your SMS -->
+      <div class="scrim" data-in="android" data-go="#sms"></div>
+      <div class="adlg" data-in="android" role="dialog">
+        <svg class="i"><use href="#i-msg"/></svg>
+        <p data-lang="en">Allow <b>Taka Kothay</b> to send and view SMS messages?</p>
+        <p data-lang="bn"><b>টাকা কোথায়</b>-কে এসএমএস পাঠাতে ও দেখতে অনুমতি দেবেন?</p>
+        <div class="db"><span data-go="#reading">Allow</span><span data-go="home-b-instrument#track">Don't allow</span></div>
+      </div>
+
+      <!-- Forgot PIN? (flow H4) over the lock screen -->
+      <div class="scrim" data-in="forgot" data-go="#locked"></div>
+      <div class="dlg" data-in="forgot" role="dialog">
+        <h2>Forgot your PIN?</h2>
+        <p>It can't be recovered, because there's no server.</p>
+        <p>If you set up your fingerprint, it still opens Taka Kothay, and you can change the PIN in Settings.</p>
+        <p>If not, clear Taka Kothay's data in Android Settings, then restore a backup.</p>
+        <div class="acts"><span class="btn text" data-go="#locked">OK</span></div>
+      </div>
+
+      <div class="navbar page"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>First open<small>02, style B Instrument</small></h1>
+    <p class="sub">What someone sees the first time they open Taka Kothay (flow A1), plus the other cases. Welcome is Home's band before there are any numbers; every other step sits on the page, with cards in front.</p>
+
+    <h3>Decided</h3>
+    <div class="blk scr">
+      <p data-for="welcome"><b>1 Welcome.</b> টাকা কোথায়? with "Taka Kothay" under it, then one cycle drawn as the payday line: payday, today, payday. Solid where it has happened, stepping down at each payment; dashed for what's to come. No amounts: they'd be made up. The two questions sit on the drawing in English and Bangla, because no language is picked yet: "Where did my money go?" under the past, "Will it last to payday?" by the payday mark, where Home later answers it. Then two plain facts and the language buttons. The phone's language is the filled one, and Bangla speakers get a Bangla button even on an English phone. The line draws itself once, in about a second, on the first open only; with reduced motion it is simply there. <span class="ref">R47, flow A1 step 1, H3</span></p>
+      <p data-for="sms"><b>2 Your SMS.</b> Three plain facts, then a warning about Android's wording before its popup appears (spike finding: it says "send and view"). <span class="ref">R1, Q1, spike part 1</span></p>
+      <p data-for="android"><b>3 Android.</b> Android's own popup, not ours: we can't change its words, and it follows the phone's light or dark setting. Don't allow leads to flow A2: Home opens with a banner, and entries by hand still work. <span class="ref">R1, flow A2</span></p>
+      <p data-for="reading"><b>4 Reading.</b> One thin bar a month, filling as each month is read; the month being read shows its running count, December waits as an outline. A progress bar and a count under it. <span class="ref">R2 (under 20 seconds)</span></p>
+      <p data-for="found"><b>4 Found.</b> The count is the headline. The same bars, all read, then the senders ranked with thin bars, the same kind as Home's "Who got the most". SMS that couldn't be read wait in Unread, never lost. <span class="ref">R2, R5, R9</span></p>
+      <p data-for="none"><b>4 Nothing found.</b> A zero under each month, so it's clear all six were checked, a plain reason to carry on, and a way to ask for their bank to be added. Setup continues. <span class="ref">R10 (Help add this SMS)</span></p>
+      <p data-for="accounts"><b>5 Accounts.</b> Every account found, all ticked. The last balance with its date helps people recognise each one, so a stale one (Nagad, 11 Dec) is clear from the start, and the total matches Home. A card has no balance; its purchases count as spending. <span class="ref">R12, R25</span></p>
+      <p data-for="cash"><b>6 Cash.</b> One amount, with the app's number pad open, the same pad as Add cash. Skip leaves it at zero. <span class="ref">R22</span></p>
+      <p data-for="salary"><b>7 Salary.</b> The three credits that made us ask, then the cycle as the payday line: solid from the last salary on Wed 25 Nov to today, dashed to the payday mark on Thu 24 Dec. The Friday rule is said in place, for this month. <span class="ref">R26, R28</span></p>
+      <p data-for="payday"><b>7 No salary.</b> No salary pattern found: a fixed day, no fixed day (the next date and an optional amount), or calendar months for now. <span class="ref">R26, R27, flow C2</span></p>
+      <p data-for="lock"><b>8 Lock.</b> A 4-digit PIN pad straight away, with Not now at the top. Fingerprint is offered on the next screen. The no-server warning is said up front. <span class="ref">R43</span></p>
+      <p data-for="backup"><b>9 Backup.</b> A password twice, the can't-be-reset warning, then the one Google question with neither answer picked: Turn on backup asks for one. On phones that can't encrypt backups, the question isn't shown. <span class="ref">R56, R62, R61</span></p>
+      <p data-for="home"><b>10 Home.</b> Home's First day state, with "Tag your 5 biggest receivers" in place of Needs a look. The band they saw on Welcome now carries their own numbers. <span class="ref">R14</span></p>
+      <p data-for="restore"><b>Restore found.</b> When Android brings back the Google copy with the install, this replaces Welcome. Only the date is shown: the file is locked, so nothing else can be read before the password. <span class="ref">R62, flow H3</span></p>
+      <p data-for="locked"><b>Lock screen.</b> Every open after a minute away. Fingerprint first if set; Forgot PIN explains the clear-and-restore route. <span class="ref">R43, flows A3, H4</span></p>
+      <p data-for="forgot"><b>Forgot PIN?</b> A dialog over the lock screen with flow H4's three facts: no server, so no recovery; a fingerprint still opens the app and the PIN changes in Settings; otherwise clear the app's data and restore a backup. <span class="ref">R43, flow H4</span></p>
+    </div>
+    <div class="blk" style="margin-top:8px">
+      <p><b>Hide salary</b> (20 Dec) replaces Hide amounts, and there's no eye button. Only the salary and every total it's part of hide; spending, balances and safe-to-spend stay visible. Tap a hidden figure to see it for 5 seconds (21 Dec; it was hold). The switch is in Settings, off at first, and offered once here: an unticked "Hide my salary in the app" on the Salary step, which itself still shows Tk 45,000 because that's where you confirm it. For No fixed day (R27) it covers the expected amount, money confirmed as arrived and the totals it's in, and reads "Hide income" and "Hide my income in the app": pick No fixed day on 7 No salary to see the tick (flow C2).</p>
+      <p><b>Step counter:</b> "1 of 7" from Your SMS to Backup. Welcome and Android's popup don't count.</p>
+      <p><b>Theme during setup:</b> System, so it matches the phone. No theme step and no theme button on Welcome (20 Dec); Light, Dark and System live in Settings, This phone (09).</p>
+      <p><b>Bangla questions:</b> "টাকা কোথায় গেল?" and "বেতন পর্যন্ত চলবে তো?", as in the glossary (was "আমার টাকা কোথায় গেল?"). The second says salary (বেতন), not payday; worth checking it reads right for people paid another way. On a Bangla phone the Bangla question leads with the English under it, the Bangla button is the filled one and comes first, and "Taka Kothay" under the big name stays Latin.</p>
+      <p><b>"No account"</b> on Welcome: there's no server, so there's nothing to sign up for.</p>
+    </div>
+
+    <h3>Mockup calls</h3>
+    <div class="blk">
+      <p><b>Welcome</b> takes Home's band and day scale: a tick a day, long green ticks at today and the coming payday, payment stops as rings, the past filled faintly. The last payday's tick stays grey, so green marks only now and next. The name is 48/64 in Anek Bangla. The line drawing is the page's one motion; shots show it finished.</p>
+      <p><b>Setup steps</b> keep only back, Skip or Not now, and the step count in the bar. The heading (28/36, 500) sits on the page, in line with the text inside the cards.</p>
+      <p><b>Groups:</b> Found's months and senders meet in one group, as do Salary's credits and its cycle.</p>
+      <p><b>Scan charts:</b> month bars in one grey (the darker bar step), December waiting as a dashed outline. Sender bars use Home's account greys (bKash darkest, then DBBL, then Nagad), because these are accounts, not categories.</p>
+      <p><b>Salary's cycle</b> is Home's "This cycle" scale on a card: 29 day ticks, the line in ink, solid to today and dashed to payday; green only for today's tick and the payday ring.</p>
+      <p><b>Accounts total</b> is closed with the ledger rule, single over and double under, as in Home's sum.</p>
+      <p><b>Warnings</b> are outlined notes: not red, since nothing is short, and not cards.</p>
+      <p><b>One number pad</b> (cleanup, 20 Dec): the cash step and the PIN use the kit's pad, the same one Add cash opens. It comes up on its own top-tone panel, so its wells read the same in light and dark; the PIN leaves the 000 key empty. The cash step used Android's keyboard before; the app's pad keeps money typed one way, with 000 for round taka. Android's permission popup keeps its own neutral tokens and the system font. The wireframe's on-phone label "Android's popup, not ours" moved into the notes above.</p>
+      <p><b>Text buttons</b> (Skip, Not now, Forgot PIN?) are the kit's green text button. "Restore from a backup" is a quiet underlined link, so the two language buttons lead.</p>
+      <p><b>10 Home</b> opens Home B in the same theme; Home's First day state isn't drawn in Instrument yet. No app icon appears on these screens.</p>
+    </div>
+    <h3>Prototype</h3>
+    <div class="blk">
+      <p><b>The path:</b> Welcome, either language button, sets the language and goes to Your SMS; Allow SMS access opens Android's popup; Allow reads for about 2.5 seconds, then Found (a tap on the reading card skips the wait, prototype only); Next through Accounts, Cash, Salary, Lock and Backup to Home B. Every back arrow goes to the step before, so Lock goes back to Salary or No salary, and Cash to Accounts or Nothing found, whichever was shown. "No, it's other income" on Salary opens No salary, whose Next goes to Lock.</p>
+      <p><b>Don't allow</b> goes to Home B. Flow A2 puts a banner on Home; that banner isn't drawn yet, so Home opens as usual (my call).</p>
+      <p><b>Nothing found</b> is reached from the screen menu (Reading always finds the sample's SMS). Its Next goes to Cash, past Accounts, because there are no accounts to confirm (my call). "Help add my bank" opens Entries' Help add this SMS, with its DBBL sample standing in: the docs don't say how someone picks their bank's SMS when none was read (my call).</p>
+      <p><b>PIN pads:</b> a tap anywhere on the pad stands for typing the whole PIN (my call). On Lock it moves on to Backup (the fingerprint offer isn't drawn); on the lock screen, the pad or the fingerprint opens Home B, and Forgot PIN? opens its dialog; OK or a tap outside closes it.</p>
+      <p><b>Restore from a backup</b> opens Restore found; Restore opens Home B, Start fresh goes back to Welcome. Flow H3 picks the file first and asks for SMS access after; both are skipped here (my call). Backup's Yes and No are a two-way switch with neither picked, so a tap picks one and stays on the screen.</p>
+      <p><b>Taps (21 Dec):</b> the cash amount types on the pad; No salary's ways each open their fields when picked: the 25th is a day list, No fixed day asks for the date (date dialog), an optional amount (pad) and offers the Hide my income tick. Tapping a password field shows its focus ring. Read-only: Your SMS's three facts, Found's senders and Salary's three credits (they're what was found, nothing to change).</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+  const $ = id => document.getElementById(id);
+  const col = (s, x, y, w, base, f, r = 2) => s.append(el('path', { d: `M${x},${base} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${base} Z`, fill: f }));
+
+  // Welcome: one cycle on Home's day scale, payday to today to payday. No amounts on purpose: they'd be made up
+  (() => {
+    const s = $('runw'), N = 30, T = 22, x = d => 30.5 + d * 10, y0 = 298.5;
+    s.classList.toggle('anim', !MOCK.SHOT);
+    // full after payday, down a little each day, dropping at two payments; dashed from today
+    const past = [[0, 44], [7, 84], [7, 126], [15, 162], [15, 198], [T, 222]], next = [[T, 222], [N, 262]];
+    const path = P => P.map(([d, y], i) => (i ? 'L' : 'M') + x(d) + ',' + y).join(' ');
+    const add = (t, a, txt) => s.append(el(t, a, txt));
+    add('path', { class: 'late', style: 'animation-delay:.9s', d: path(past) + ` L${x(T)},${y0} L${x(0)},${y0} Z`, fill: 'var(--on-band)', 'fill-opacity': .045 });
+    add('line', { x1: x(N), x2: x(N), y1: 60, y2: y0, stroke: 'var(--on-band-2)', 'stroke-opacity': .5 });
+    // the scale: a tick a day; long at the last payday (grey), today and the coming payday (green)
+    add('line', { x1: x(0) - 1, x2: x(N) + 1, y1: y0, y2: y0, stroke: 'var(--on-band-2)', 'stroke-opacity': .6 });
+    for (let d = 0; d <= N; d++) {
+      if (d === 0 || d === T || d === N) add('line', { x1: x(d) - .5, x2: x(d) - .5, y1: y0, y2: y0 + 14, stroke: d ? 'var(--acc-band)' : 'var(--on-band-2)', 'stroke-width': 2 });
+      else add('line', { x1: x(d), x2: x(d), y1: y0, y2: y0 + 7, stroke: 'var(--on-band-2)', 'stroke-opacity': d < T ? 1 : .45 });
+    }
+    [['Payday', 0, 'start', ''], ['Today', T, 'middle', 'end'], ['Payday', N, 'end', 'end']].forEach(([t, d, a, c]) => add('text', { class: c, x: x(d) + (a === 'start' ? -1.5 : a === 'end' ? .5 : -.5), y: y0 + 30, 'text-anchor': a }, t));
+    // Bangla: আজ beside বেতনের দিন on one row reads "today is payday", so Today sits above its dot instead
+    if (MOCK.LANG === 'bn') { const t = s.querySelectorAll('text')[1]; t.setAttribute('x', x(T)); t.setAttribute('y', 206); }
+    add('path', { class: 'trace', pathLength: 1, d: path(past), fill: 'none', stroke: 'var(--acc-band)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    add('path', { class: 'late', style: 'animation-delay:1.1s', d: path(next), fill: 'none', stroke: 'var(--acc-band)', 'stroke-width': 2, 'stroke-dasharray': '4 3' });
+    // stops are small rings where a payment drops the line
+    [[7, 84, .45], [15, 162, .75]].forEach(([d, y, t]) => add('circle', { class: 'late', style: `animation-delay:${t}s`, cx: x(d), cy: y, r: 4, fill: 'var(--band)', stroke: 'var(--acc-band)', 'stroke-width': 2 }));
+    add('circle', { cx: x(0), cy: 44, r: 4, fill: 'var(--acc-band)', stroke: 'var(--band)', 'stroke-width': 2 });
+    add('circle', { class: 'late', style: 'animation-delay:1s', cx: x(T), cy: 222, r: 5, fill: 'var(--acc-band)', stroke: 'var(--band)', 'stroke-width': 2 });
+    add('circle', { class: 'late', style: 'animation-delay:1.2s', cx: x(N), cy: 262, r: 5, fill: 'var(--band)', stroke: 'var(--acc-band)', 'stroke-width': 2 });
+  })();
+
+  // Money SMS each month, Jun to Dec: one thin bar a month, rounded at the top, square on the axis
+  const MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], cw = 304 / 7;
+  const months = (id, H, cnt, wait) => {
+    const s = $(id), bw = 16, base = 132;
+    H.forEach((p, i) => {
+      const x = Math.round(i * cw + (cw - bw) / 2), y = base - p / 100 * 128;
+      if (i === wait) s.append(el('path', { d: `M${x + .75},${base} V${y + 4} Q${x + .75},${y + .75} ${x + 4},${y + .75} H${x + bw - 4} Q${x + bw - .75},${y + .75} ${x + bw - .75},${y + 4} V${base}`, fill: 'none', stroke: 'var(--ink-3)', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
+      else col(s, x, y, bw, base, 'var(--bar-hi)', 4);
+      if (cnt && cnt[0] === i) s.append(el('text', { class: 'cnt', x: x + bw / 2, y: y - 6, 'text-anchor': 'middle' }, cnt[1]));
+      s.append(el('text', { x: x + bw / 2, y: 150, 'text-anchor': 'middle' }, MONTHS[i]));
+    });
+    s.append(el('line', { x1: 0, x2: 304, y1: base + .5, y2: base + .5, stroke: 'var(--axis)' }));
+  };
+  months('mo-read', [30.1, 92.5, 97.8, 90.3, 94.6, 53.8, 60], [5, '50'], 6);
+  months('mo-found', [30.1, 92.5, 97.8, 90.3, 94.6, 100, 66.7]);
+  // Nothing found: a zero over each month, so it's clear all six were checked
+  (() => {
+    const s = $('mo-none');
+    MONTHS.forEach((m, i) => { const cx = i * cw + cw / 2; s.append(el('text', { x: cx, y: 16, 'text-anchor': 'middle' }, '0')); s.append(el('text', { x: cx, y: 46, 'text-anchor': 'middle' }, m)); });
+    s.append(el('line', { x1: 0, x2: 304, y1: 28.5, y2: 28.5, stroke: 'var(--axis)' }));
+  })();
+
+  // Salary: the cycle as the payday line on the card. Ink line, a tick a day, green only for today and payday
+  (() => {
+    const s = $('cyc2'), n = 29, T = 25, x = d => 7.5 + d * 10, y = 32;
+    const add = (t, a, txt) => s.append(el(t, a, txt));
+    for (let d = 1; d < n; d++) if (d !== T) add('line', { x1: x(d), x2: x(d), y1: y - 1, y2: y - 7, stroke: d < T ? 'var(--ink-3)' : 'var(--rule-2)' });
+    add('line', { x1: x(0), x2: x(T), y1: y, y2: y, stroke: 'var(--ink)', 'stroke-width': 2 });
+    add('line', { x1: x(T) + 3, x2: x(n) - 6, y1: y, y2: y, stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-dasharray': '4 3' });
+    add('line', { x1: x(T) - .5, x2: x(T) - .5, y1: y + 4, y2: y - 14, stroke: 'var(--acc-text)', 'stroke-width': 2 });
+    add('circle', { cx: x(0), cy: y, r: 4, fill: 'var(--ink)', stroke: 'var(--card)', 'stroke-width': 2 });
+    add('circle', { cx: x(n), cy: y, r: 4, fill: 'var(--card)', stroke: 'var(--acc-text)', 'stroke-width': 2 });
+    add('text', { class: 'lb', x: x(T) - .5, y: 11, 'text-anchor': 'middle' }, 'Today');
+    add('text', { class: 'k', x: 0, y: 56 }, 'Wed 25 Nov'); add('text', { x: 0, y: 72 }, 'Last salary');
+    add('text', { class: 'k', x: 304, y: 56, 'text-anchor': 'end' }, 'Thu 24 Dec'); add('text', { x: 304, y: 72, 'text-anchor': 'end' }, 'Next payday');
+  })();
+
+  // Per screen: the status bar sits on the band only on Welcome; each screen starts at the top; its note is marked
+  MOCK.onState(st => {
+    $('status').classList.toggle('on-band', st === 'welcome');
+    $('scroll').scrollTop = 0;
+    document.querySelectorAll('.scr [data-for]').forEach(p => { p.classList.toggle('on', p.dataset.for === st); if (p.dataset.for === st && !MOCK.SHOT) p.scrollIntoView({ block: 'nearest' }); });
+  });
+  // Lock and Cash each follow one of two screens: their back arrow goes to whichever was shown (the markup keeps the default)
+  MOCK.onState(st => { const bar = { salary: 'lock', payday: 'lock', accounts: 'cash', none: 'cash' }[st]; if (bar) document.querySelector(`.tb[data-in="${bar}"] .ib`).dataset.go = '#' + st; });
+  // No salary's fixed day: a list of days, 1st to 31st
+  const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+  $('pday').dataset.opts = Array.from({ length: 31 }, (_, i) => 'The ' + ord(i + 1)).join('|');
+  // 10 Home opens Home B in the same theme and language
+  $('homeLink').onclick = () => MOCK.go('home-b-instrument#track', { theme: document.querySelector('[data-t][aria-pressed="true"]').dataset.t });
+</script>
+</body>
+</html>

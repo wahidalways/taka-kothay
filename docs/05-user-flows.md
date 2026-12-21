@@ -1,0 +1,349 @@
+# Taka Kothay: User flows
+
+Status: draft 1, updated 2026-12-21. Goes with `02-requirements.md` (R-numbers) and `04-risks.md`.
+
+Each flow says what starts it, the steps, what can branch off, and where it ends. *(my call)* marks something the requirements didn't settle, proposed here for the owner to confirm. The look of each screen comes in the next step, the wireframes.
+
+## App map (confirmed 2026-12-20)
+
+Four tabs along the bottom, plus Settings behind a gear icon at the top.
+
+| Tab | What's there |
+| --- | --- |
+| **Home** | The payday answer on top, "where did my money go" below (R18). A **+** button to add cash. |
+| **Entries** | Every entry, newest first, with search and filters (R21). The Unread SMS list sits here too. |
+| **Plan** | Bills and installments, daily costs, budgets, savings goals. |
+| **People** | Lending and borrowing, family. |
+| Settings (gear) | Language (first), accounts, categories, receivers and rules, payday and cycle, currency, lock, Hide salary, Hide balances, backup and restore, Recently deleted, notifications, Ignored SMS, export, About. |
+
+There's no eye button in the top bars: **Hide salary** and **Hide balances** are switches in Settings (R42, R65); Hide salary is also offered on the salary question in A1.
+
+## A. Getting started
+
+### A1. First open
+
+Starts when: the app is opened for the first time.
+
+1. **Welcome.** The name and the two questions it answers. Two buttons: বাংলা / English, with the phone's language picked by default (R47). A small "Restore from a backup" link leads to H3.
+2. **Your SMS stay on your phone.** It explains that the app reads only money SMS (bKash, Nagad, banks, cards), never sends an SMS, and goes online only for exchange rates, sending nothing about you. It also warns that Android's own popup will say "send and view SMS", and that the app only reads (spike finding). Button: **Allow SMS access**.
+3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 13 and newer, the notification popup follows on the same screen, because the fake-SMS warning (R59) needs it *(owner decision, 21 Dec; 07 decision 1)*. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9).
+4. **Reading your SMS.** A progress bar while the last 6 months are read (R2), then a result: "Found 214 money SMS: bKash 120, Nagad 40, DBBL 54. 3 couldn't be read; they're in Unread."
+   - If none are found: "No money SMS yet. New ones will be picked up as they arrive, and you can add entries by hand. Bank not listed? Tell us." It then goes on to step 5.
+5. **Your accounts.** Every account found (bKash, Nagad, DBBL ••1234, card ••5678), all ticked as "mine". Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*.
+6. **Cash on you now** (optional). The starting amount for the Cash wallet (R22), so the payday answer counts it. It can be skipped.
+7. **When does your money come?**
+   - If a salary pattern was found: "Is this your salary? Tk 45,000, paid around the 25th." Yes sets the payday cycle (R26, R28). A tick under it offers "Hide my salary in the app", unticked (R42).
+   - Otherwise there are three choices: a **fixed payday** (pick the day), **no fixed day** (pick the next date, R27), or **skip for now** (calendar months).
+8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43).
+9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later. **Not now** skips this; the monthly reminder (R61) will ask again.
+10. **Home.** A first-time card: "Tag your 5 biggest receivers", listing the untagged receivers with the most money (R14). Tagging those few makes the chart useful straight away *(my call)*.
+
+Ends at: Home, with both answers showing.
+
+### A2. SMS access refused
+
+1. Home opens with a banner: "Taka Kothay can't see your SMS. Entries you add by hand still work." (R1)
+2. Tapping the banner shows the explanation again, then Android's popup.
+3. If Android won't show the popup again (it was refused twice), the app opens its page in Android Settings with one line on what to switch on.
+
+### A3. Unlocking
+
+1. The app opens to the lock screen: fingerprint, or the PIN.
+2. "Forgot PIN?" leads to H4.
+3. Locking happens after 1 minute away (R43). The recent-apps screen shows a plain cover, not the content.
+
+## B. Every day
+
+### B1. A payment SMS arrives
+
+Starts when: a money SMS arrives from a known sender, even with the app closed (R3).
+
+1. The entry is created within 5 seconds.
+2. If the receiver is already tagged: a quiet notification, "Tk 250 to Shwapno · Groceries" (R45).
+3. If the receiver is new: a notification with the 3 most likely categories as buttons, plus **More**. Tapping a category tags the receiver, so future payments to it are tagged too (R14, R45; confirmed: the notification sets the rule for the shop, not just this one entry).
+4. The widget updates (R44). If the payday forecast flips from "on track" to "short", a separate notification says so (R46).
+
+Branches:
+
+- It's the salary and Hide salary is on → "Salary arrived from DBBL", without the amount (R42).
+- Cash out or ATM withdrawal → E1. Own transfer → E2. Ordinary-number scam SMS → F2.
+- The SMS can't be read → F1.
+
+### B2. Opening the app
+
+1. Unlock (A3).
+2. Catch-up quietly reads any SMS the background listener missed (R4). If it finds any, a short message says "3 new entries".
+3. Home shows, at the top, **free to spend**, **days to payday**, **safe per day** and the forecast sentence (R29). Below that: Spent and In, the category chart with changes from last cycle (R54), the top receivers, the Family support line, and the latest entries.
+4. If there are Unread SMS, Home shows "3 SMS need a look" (F1).
+
+### B3. Adding cash spending
+
+Three ways in:
+
+- **+** on Home or Entries.
+- The **quick settings tile**: swipe down from the top of the phone and tap "Add cash" (R53).
+- The **Add** button on the widget.
+
+Steps:
+
+1. An amount pad opens. From the tile or the widget, it opens over whatever is on screen, without unlocking, because it can only add (R53).
+2. Category chips, most used first. Optional: note, date (defaults to now), event tag.
+3. **Save.** The Cash wallet goes down by that amount.
+
+Branch: if the Cash wallet would go below zero: "Your cash looks lower than what you've logged. Update how much cash you have?" *(my call)*.
+
+### B4. Tagging a receiver
+
+1. Tap an untagged entry, then pick a category.
+2. If there are earlier entries from the same receiver: "Also tag the 12 earlier ones from Shwapno?" Yes or No (R14).
+3. For a phone number: "Give this number a name?" ("01711… → Ammu", R16).
+
+### B5. Fixing an entry
+
+Entry detail shows every field plus the original SMS (R20). From there:
+
+- **Change category:** asks "Just this one, or all from Shwapno?" (R15, R14).
+- **Mark as a transfer** (E2), **a loan** (E4) or **family** (E5).
+- **Add a note or photo** (R41), or **add an event tag** (G2).
+- **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide. No swipe to hide (21 Dec).
+- **Hide and Delete** sit at the very end of the page as quiet grey text (21 Dec); Share and Download are icons at the top right.
+- **Delete** (entries you added; SMS entries are only hidden): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
+- **Finding hidden entries:** each cycle's list ends with "2 hidden entries"; tap it for the hidden list, open one, Show again. Filter › Hidden also lists them (21 Dec).
+
+### B6. Daily costs (R64)
+
+For cash that goes out the same way on set days, like office or university transport. Added 21 Dec.
+
+1. Plan → **Daily** → **+ Daily cost**.
+2. Fields: name ("Office transport"), amount on the pad (Tk 150), category (Transport) and the days (Sun to Thu picked; Fri and Sat not). **Parts** are optional: rickshaw 40 + bus 35 + bus 35 + rickshaw 40, and their sum fills the amount.
+3. **Each day:** pick **Add by itself** or **Ask me each day**.
+4. **Days off:** the government holidays come ticked, from the year's list inside the app, all but Chaitra Sankranti (hill districts only). Untick any your office or university stays open on; the two Eids say "May move a day", and a moved day is fixed by hand. Add your own days off as a date or a range, like leave (optional).
+5. Save. The payday answer now sets aside the days left before payday (R29): from Sun 20 Dec to payday on Thu 24 Dec, that's 4 × Tk 150 = Tk 600.
+6. Each office day in the evening: added by itself, a cash entry "Office transport, Tk 150" appears, marked as a daily cost. Asked, a notification comes: "Office transport, Tk 150 today?" → **Yes** (added), **Change** (the pad opens with 150) or **Not today** (nothing added).
+
+Branches:
+- A day you didn't go, or went by CNG: open that day's entry → **Not today** (moved to Recently deleted, with Undo; R66) or **Change amount**.
+- A day left unanswered waits in **Needs a look** with the same three answers.
+- Plan → Daily → the daily cost → **Edit**: change anything, including Add by itself or Ask me each day; or **Stop** it. Entries already made stay.
+
+## C. Payday
+
+### C1. Payday found from SMS
+
+1. After two months of salary-like credits (or one SMS that says "salary"), Home shows a card: "Is this your salary? Tk 45,000 on 25 Nov and 24 Dec." (R26)
+2. Yes switches to payday-to-payday cycles, and the payday answer appears.
+3. "No, it's other income" keeps it as plain income and stops asking about this sender.
+
+### C2. No fixed income
+
+1. In first open (A1, step 7) or in Settings: **No fixed day**, then the date money is next expected, plus an amount if known (R27). A tick under it offers "Hide my income in the app", unticked (R42).
+2. Home counts down to that date.
+3. When the date passes with no money: "Did your money arrive?" Yes, or set a new date.
+
+### C3. Salary is late
+
+1. Payday passes with no salary SMS.
+2. Home says "Salary not arrived yet (expected the 25th)" and the old cycle continues (R50). Free to spend still shows; safe per day is replaced by the late notice *(my call)*.
+3. The new cycle starts by itself when the salary SMS arrives, or by hand with "Start new cycle" (for example when the salary came in cash).
+
+### C4. Can I afford it?
+
+1. Home → **Can I afford it?** → type an amount (R51).
+2. One sentence answers: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd".
+3. Close. Nothing is saved.
+
+## D. Bills and plans
+
+### D1. A repeating payment is spotted
+
+1. The same receiver gets paid in 2 cycles running (R32).
+2. A card: "Looks like a monthly bill: Link3, Tk 1,050. Add it?"
+3. **Add** opens D2 already filled in. **Not a bill** stops asking about that receiver.
+
+### D2. Adding a bill, installment or DPS
+
+1. Plan → Bills → **+**.
+2. Choose a type: **Bill** (repeats), **Installment** (a number of payments, like a phone EMI) or **DPS** (monthly until a date) (R31, R52).
+3. Fields: name, amount (fixed or "about"), due day, the account it's paid from (optional), and the reminder (default 2 days before). Installments also ask for the number of payments and how many are already paid.
+4. Save. From then on, the payday answer counts it whenever it falls due before payday.
+
+### D3. A bill comes due
+
+1. A reminder N days before: "DESCO, about Tk 1,200, due on the 5th." (R34)
+2. A matching payment SMS marks it paid by itself (R33). An installment moves on to "8 of 12 paid" (R52).
+3. If the due date passes unpaid, an overdue card on Home offers **Mark paid** or **Skip this time**.
+
+### D4. Setting a budget
+
+1. Plan → Budgets → pick a category → an amount per cycle (R35).
+2. A progress bar appears on the category. Notifications come at 80% and 100%.
+
+### D5. Saving for a goal
+
+1. Plan → Goals → **+**: name, target amount and date. The app shows the amount needed per cycle (R36).
+2. Optional: "Set aside Tk 3,000 before each payday", which the payday answer subtracts.
+3. Money saved is added by hand, or by marking a transfer to a savings account as "for this goal".
+
+## E. Money that isn't spending
+
+### E1. Cash withdrawal
+
+1. A bKash cash out or ATM SMS → entry type **Cash out** → the Cash wallet goes up (R22).
+2. Spent doesn't change; the fee goes under Fees (R17).
+
+### E2. Moving money between your own accounts
+
+1. A bank debit and a bKash "Add Money" of the same amount within 30 minutes are paired and shown once, as a **Transfer** (R24).
+2. If only one side is seen (for example, a bank that sends no SMS), the entry can be marked "Transfer to my own account" by hand.
+
+### E3. Paying a credit card bill
+
+1. A payment to your own card is a Transfer. The spending was already counted at each purchase (R25).
+
+### E4. Lending and borrowing
+
+1. A send-money entry to a number → **This was a loan** → pick or name the person → optional due date (R37).
+2. People shows "Rafi owes you Tk 2,000". Spent doesn't change (R38).
+3. When money later arrives from the same number: "Repayment from Rafi?" Yes takes it off the balance. Partial amounts are fine *(my call: suggest it whenever that person has an open loan)*.
+4. Borrowing works the same way from a received entry, with **I borrowed this**. The payday answer subtracts what's due before payday.
+5. A reminder comes on the due date (R39).
+
+### E5. Family support
+
+1. People → a person → **Family**, or from an entry: "Ammu is family" (R40).
+2. Money sent to them shows on the Family support line on Home: still counted in money out, but apart from your own spending.
+3. If it's the same amount every month: "Make it a monthly bill?" so the payday answer counts it.
+
+## F. When SMS go wrong
+
+### F1. An SMS couldn't be read
+
+1. Home → "3 SMS need a look" → Entries → Unread (R9).
+2. Each one shows the original SMS, with three choices:
+   - **Make an entry:** a form filled with any amount found.
+   - **Dismiss.**
+   - **Help add this:** shows the masked text, then opens a ready-made GitHub issue in the browser (R10).
+
+### F2. A fake money SMS arrives (R59)
+
+1. An ordinary phone number sends "You have received Tk 5,000…".
+2. A notification: "Careful: this looks like a fake bKash SMS. Real bKash SMS come from 'bKash', not a phone number."
+3. No entry is created.
+
+### F3. Checking what was ignored
+
+1. Settings → Ignored SMS shows OTPs, promos and failed transactions (R8).
+2. **This is a money SMS** moves it to Unread, where F1 takes over.
+
+## G. Looking back
+
+### G1. Into a category
+
+1. Home chart → a category → its total, the change from last cycle (R54), its receivers ranked by amount, and its entries (R19).
+
+### G2. An event: a trip, Eid or a wedding
+
+1. Entries → long-press to select several entries → **Add tag** → "#CoxsBazarTrip" (R55) *(my call: selecting many entries at once, since tagging a trip one entry at a time is tedious)*.
+2. The tag's page shows its total and the split by category.
+
+### G3. The year
+
+1. Home → the cycle switcher → **Year** → months against categories, with each month's Spent, In and Family support (R57).
+
+### G4. Finding an entry
+
+1. Entries → search box: receiver, number, amount, note or tag (R21).
+
+### G5. Weekly summary
+
+1. Friday morning: "Last week Tk 4,300, most on Food (Tk 1,900)." (R58)
+2. Tapping it opens Entries filtered to the last 7 days.
+
+## H. Your data and privacy
+
+### H1. Hide salary
+
+1. Settings → Hide salary on, or tick it on the salary question in A1 → the salary and every total it's part of show as dots, and charts leave out their came-in bars (R42). Everything else stays visible.
+2. Tap a hidden figure, or the chart, to see it for 5 seconds, like bKash's Tap for Balance (changed 21 Dec from press and hold).
+3. Turn the switch off in Settings to show it for good.
+
+With no fixed income (C2), the same switch reads **Hide income** and hides the expected amount, the money you confirm as arrived, and every total it's part of.
+
+### H1b. Hide balances (R65)
+
+1. Settings → **Hide balances** on → Money now, each account's balance, the Cash wallet, an entry's balance after, and the balance inside SMS text show as dots. Spending, safe to spend and the payday answer stay visible.
+2. Tap one to see it for 5 seconds.
+
+### H2. Backing up
+
+Automatic (R62, set up in A1 step 9 or here):
+
+1. Settings → Backup shows "Every day to Documents/Taka Kothay, last: today 00:14", plus a switch for "Locked copy in my Google account".
+2. Nothing else to do: the daily backup runs with the midnight update (Q4), and the last 7 are kept.
+
+By hand:
+
+1. Settings → Backup → **Back up now** → choose whether to include photos.
+2. The first time: set the backup password twice, with the warning that it can't be recovered (R56).
+3. Android's file picker: Drive, Downloads or anywhere.
+4. "Last backup: today" shows in Settings. With no backup for 30 days, a monthly reminder asks (R61).
+
+### H3. Restoring on a new phone
+
+1. If the Google account copy was on (R62): after Taka Kothay is installed on the new phone, first open says "Found a backup from 19 Dec. Restore it?" → enter the backup password.
+2. Otherwise: first open → Welcome → **Restore from a backup** → pick the file (from `Documents/Taka Kothay`, Drive or wherever it was saved) → enter the password (R48, R56).
+3. Everything comes back. Then the SMS permission step, and a catch-up import of SMS received since the backup. Duplicates can't happen (R11).
+
+### H4. Forgot the PIN
+
+1. Lock screen → **Forgot PIN?** explains that the PIN can't be recovered, because there's no server.
+2. If fingerprint was set up, it still opens the app, and the PIN can be changed in Settings.
+3. If not: clear the app's data in Android Settings, then restore a backup (H3).
+
+### H5. Export
+
+**Before any copy is made** (21 Dec), one step: **Hide salary**, **Hide balances** (also inside the SMS text) and, for a report, **Leave out entries** (pick them from the list). They start as the app's settings and apply to this copy only.
+
+1. Entries → **Download** (top right; this cycle is picked), or Settings → Export → choose **PDF report** or **CSV**.
+2. PDF report: pick the cycle (this one is picked) or a date range → Export → the step above → Android's share/save sheet (save to Downloads, or send). The report: totals, spending by category, bills, loans and family, then every entry; what you chose to hide prints as dots (R49).
+3. CSV: all entries → the step above (without Leave out entries) → the same sheet (R49).
+
+From one entry or one bill (21 Dec):
+
+- **An entry:** Entry detail → **Share** or **Download** (icons at the top right) → **PDF** or **Picture** → the step above → Share: Android's share sheet (WhatsApp, Messenger, print); Download: saved to Downloads, and the bar offers **Open**. The page says it was made from the SMS and isn't an official receipt.
+- **A bill:** Plan → Bills → the bill → **Share** or **Download** (top right) → pick the period (this year is picked) → a PDF of every payment (it holds no salary or balance, so the step above is skipped) → the same sheet.
+
+### H6. Language
+
+1. Settings → Language → বাংলা, English or the phone's language (R47). It changes at once, with no restart.
+
+### H7. Spending in another currency (R63)
+
+1. On the amount (Add cash, or fixing an entry), tap the currency next to it and pick one, recent ones first: say USD, then 500 for a TV.
+2. Under the amount: "= ৳61,200 at ৳122.40, today's rate". With no connection: the last rate and its date, or type a rate.
+3. Save. The entry shows ৳61,200 as its amount and "Paid USD 500 at ৳122.40" under it. Totals and the payday answer count ৳61,200.
+4. A card SMS in another currency arrives the same way; if the bank SMS states the taka it charged, that amount is used.
+5. Settings → Currency sets the default currency (taka at first).
+
+### H8. Recently deleted (R66)
+
+1. Delete an entry you added, a category or a receiver rule → the bar says "Moved to Recently deleted" with **Undo**.
+2. Settings → **Recently deleted**: everything deleted in the last 60 days, each with its days left.
+3. Tap one → **Restore** (back as it was, totals included; a category takes back the entries that moved to Other) or **Delete now** (asks first, then gone for good).
+4. Left alone, each is removed for good 60 days after it was deleted.
+
+## Screen list (for the wireframes)
+
+**Setup:** Welcome · SMS explanation · Reading progress and result · Your accounts · Cash on you now · Payday setup · Lock setup · Backup setup · Restore found · Lock screen
+
+**Home:** Home · Can I afford it? sheet · Category page · Tag page · Year view
+
+**Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and Download at the top right) · Share or Download sheet (PDF or picture, what this copy hides) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · Unread SMS · Help add this preview
+
+**Plan:** Bills and installments list · One bill (payment history, Share, Download) · Bill edit · Daily costs list · Daily cost edit · Days off (government holidays, own days off) · Budgets · Goals list · Goal edit
+
+**People:** People list · Person page (loans, family)
+
+**Settings:** Settings · Accounts · Categories · Receivers and rules · Payday and cycle · Currency · Notifications · Language · Lock · Backup and restore · Export · Recently deleted · Ignored SMS · About (licence, "not affiliated", source link)
+
+**Outside the app:** Widget · Quick settings tile · Notifications: payment, daily cost question, bill due, budget, loan due, running short, weekly summary, fake SMS warning, backup reminder

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>11 Cycle report (PDF) in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* Cycle report only: the PDF that Export makes. The shared look is in instrument.css.
+     The shared frame holds A4 paper instead of a phone: 794 x 1123 px a page at 96 px an inch, always light */
+  .stage { height: 100vh; overflow-y: auto; }
+  body:not(.shot) .stage { padding-bottom: 24px; }
+  .fit { width: 794px !important; height: 1123px !important; }
+  .phone.paper { width: 794px; height: 1123px; display: block; transform: none !important; border-radius: 0; background: var(--card); padding: 40px 56px 0; font-size: 13px; line-height: 20px; }
+  body.shot .phone.paper { outline: 0; }
+
+  /* running head and foot: who made it and when; what it is and the page */
+  .rh, .rf { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .rh { padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
+  .rh b { font-size: 15px; line-height: 20px; font-weight: 500; }
+  .rh span, .rf { font-size: 11px; line-height: 16px; color: var(--ink-3); }
+  .rf { position: absolute; left: 56px; right: 56px; bottom: 28px; padding-top: 8px; border-top: 1px solid var(--rule-2); }
+
+  /* the cycle, then the payday line on its day scale, as Home's This cycle */
+  .cy { margin-top: 20px; }
+  .cy h1 { font-size: 32px; line-height: 40px; margin-top: 2px; }
+  svg.pl { display: block; width: 100%; height: auto; margin-top: 12px; overflow: visible; }
+  .pl text { font: 11px var(--sans); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .pl text.k { fill: var(--ink); font-weight: 500; }
+
+  /* the three totals, each a label, a reading and what it means */
+  .rds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule-2); }
+  .rds .big { margin-top: 4px; }
+  .rds .tk2 { font-size: 13px; }
+  /* paper can't be tapped to see, so a hidden reading says why, whether the state or the copy's own choice hid it */
+  .rds div:has(> [data-real]) > .shown, .rds div:not(:has(> [data-real])) > .why { display: none; }
+
+  /* a section: its title on a rule, then a ledger table */
+  .sec { margin-top: 20px; }
+  .sec h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; line-height: 20px; font-weight: 500; padding-bottom: 4px; border-bottom: 1px solid var(--ink-3); }
+  .sec h2 small { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+  .paper table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .paper th { font-size: 11px; line-height: 16px; font-weight: 400; color: var(--ink-3); text-align: left; padding: 6px 12px 2px 0; }
+  .paper td { height: 26px; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  .paper .num { text-align: right; padding-right: 0; white-space: nowrap; }
+  .paper td small { font-size: 12px; color: var(--ink-3); margin-left: 8px; }
+  /* page 1's rows close up 2 px, so the count's Cash, not itemised line fits and the tables still end above the foot */
+  .paper [data-in="p1 salhidden"] td { padding-top: 3px; padding-bottom: 3px; }
+  .ct { display: inline-flex; align-items: center; gap: 8px; }
+  .chg { color: var(--ink-3); }
+  /* a thin bar a category, in its colour, with a rounded data-end */
+  .bar { display: block; height: 6px; border-radius: 0 3px 3px 0; }
+  /* the sum, closed with a rule the khata way */
+  .paper tr.tot td { border-bottom: 0; padding-top: 8px; font-weight: 500; }
+  .paper tr.tot td.num span { display: inline-block; padding: 4px 0 3px; border-top: 1px solid var(--ink-3); border-bottom: 3px double var(--ink-3); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .cols tr:last-child td { border-bottom: 0; }
+  .cols .sec td { color: var(--ink); }
+  .cols .sec td + td:not(.num) { color: var(--ink-3); }
+
+  /* Bangla runs longer: rows close up and the loan dates keep to one line, so page 1 still ends above its foot */
+  .phone[lang="bn"] .sec { margin-top: 14px; }
+  .phone[lang="bn"] .cols td + td:not(.num) { white-space: nowrap; }
+
+  /* page 2: the entries, a day at a time; a move between your own accounts stays quiet */
+  .cnt { margin-top: 8px; color: var(--ink-2); }
+  .paper tr.day td { padding-top: 14px; height: 36px; font-weight: 500; border-bottom-color: var(--rule-2); }
+  .paper tr.day td.num { font-weight: 400; color: var(--ink-3); }
+  .paper tr.q td { color: var(--ink-3); }
+  .more { margin-top: 12px; color: var(--ink-3); }
+
+  /* one entry and a bill's history: a key and its value; the SMS kept to a message's width */
+  .kv td:first-child { color: var(--ink-3); }
+  .paper .sms { max-width: 520px; }
+
+  /* one entry as a picture for chat apps: 1080 x 1350 (4:5), drawn at half that. The page tone with the entry on one card,
+     type a size up from the PDF so it reads on a phone. No torn foot: it mustn't pass for a receipt */
+  .fit:has(> .phone[data-state="pic"]) { width: 540px !important; height: 675px !important; }
+  .phone.paper[data-state="pic"] { width: 540px; height: 675px; padding: 28px 32px 0; background: var(--page); font-size: 15px; }
+  .phone[data-state="pic"] .rh b { font-size: 17px; }
+  .phone[data-state="pic"] .rh span, .phone[data-state="pic"] .rf { font-size: 13px; }
+  .phone[data-state="pic"] .rf { left: 32px; right: 32px; bottom: 24px; }
+  .pc { margin-top: 16px; padding: 20px 24px 24px; border-radius: 16px; background: var(--card); }
+  .pc .who { text-align: center; font-size: 22px; line-height: 28px; font-weight: 500; }
+  .pc .sub { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 4px; color: var(--ink-3); }
+  .pc .fig { display: flex; justify-content: center; align-items: baseline; margin-top: 14px; }
+  .pc .fig .u { font-size: 24px; line-height: 28px; color: var(--ink-2); margin-right: 6px; }
+  .pc .fig b { font-size: 56px; line-height: 56px; }
+  .pc .when { text-align: center; margin-top: 6px; color: var(--ink-2); }
+  .pc dl { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--rule-2); }
+  .pc dl div { display: flex; align-items: baseline; gap: 8px; }
+  .pc dl div::after { content: ""; order: 2; flex: 1; min-width: 16px; border-bottom: 1px dotted var(--ink-3); opacity: .6; }
+  .pc dt { color: var(--ink-3); }
+  .pc dd { order: 3; }
+  .pc .sms { margin-top: 16px; font-size: 14px; }
+  .disc { margin-top: 12px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Page" style="display:contents">
+        <button data-s="p1">Page 1</button>
+        <button data-s="p2">Page 2, entries</button>
+        <button data-s="salhidden" data-mask>Salary hidden</button>
+        <button data-s="slip">One entry, PDF</button>
+        <button data-s="pic">One entry, picture</button>
+        <button data-s="billhist">A bill's history, PDF</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone paper" id="phone">
+      <div class="rh"><b>Taka Kothay</b><span>Made Sun 20 Dec 2026</span></div>
+
+      <!-- Page 1: the cycle and its totals, then where the money went, bills, loans and family, accounts -->
+      <div data-in="p1 salhidden">
+        <div class="cy">
+          <p class="lbl">Cycle report, payday to payday</p>
+          <h1 class="rd">25 Nov – 23 Dec 2026</h1>
+          <p class="tk2">Made on day 26 of 29, so it runs to Sun 20 Dec.</p>
+          <svg class="pl" id="pl" role="img" aria-label="The cycle from payday Wed 25 Nov to payday Thu 24 Dec, made on Sun 20 Dec"></svg>
+        </div>
+
+        <div class="rds">
+          <div><p class="lbl">Came in</p><p class="big rd sal">Tk 47,000</p><p class="tk2 shown">Loans left out</p><p class="tk2 why">Hidden, as Hide salary is on</p></div>
+          <div><p class="lbl">Spent</p><p class="big rd">Tk 39,960</p><p class="tk2">Family support Tk 6,000 of it</p></div>
+          <div><p class="lbl">Money now</p><p class="big rd bal">Tk 9,600</p><p class="tk2 shown">In 4 accounts on Sun 20 Dec</p><p class="tk2 why">Hidden, as Hide balances is on</p></div>
+        </div>
+
+        <div class="sec">
+          <h2>Spending by category<small>Most of it on Food</small></h2>
+          <table>
+            <colgroup><col><col style="width:200px"><col style="width:104px"><col style="width:88px"></colgroup>
+            <thead><tr><th>Category</th><th></th><th class="num">vs last cycle</th><th class="num">Tk</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--c-food)"></i>Food</span></td><td><i class="bar" style="width:100%;background:var(--c-food)"></i></td><td class="num chg">+900</td><td class="num">9,820</td></tr>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span></td><td><i class="bar" style="width:74.8%;background:var(--c-groc)"></i></td><td class="num chg">−420</td><td class="num">7,350</td></tr>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--c-fam)"></i>Family</span><small>Sent to Ammu</small></td><td><i class="bar" style="width:61.1%;background:var(--c-fam)"></i></td><td class="num chg">0</td><td class="num">6,000</td></tr>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--c-bills)"></i>Bills</span></td><td><i class="bar" style="width:53.3%;background:var(--c-bills)"></i></td><td class="num chg">0</td><td class="num">5,230</td></tr>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></td><td><i class="bar" style="width:40.1%;background:var(--c-trans)"></i></td><td class="num chg">+610</td><td class="num">3,940</td></tr>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--c-shop)"></i>Shopping</span></td><td><i class="bar" style="width:29%;background:var(--c-shop)"></i></td><td class="num chg">+1,200</td><td class="num">2,850</td></tr>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--c-other)"></i>4 more</span><small>Health, Phone, Gifts, Other</small></td><td><i class="bar" style="width:35.1%;background:var(--c-other)"></i></td><td class="num chg"></td><td class="num">3,450</td></tr>
+              <tr><td><span class="ct"><i class="dot" style="background:var(--ink-3)"></i>Cash, not itemised</span><small>From the count on Sun 20 Dec</small></td><td><i class="bar" style="width:13.4%;background:var(--ink-3)"></i></td><td class="num chg"></td><td class="num">1,320</td></tr>
+              <tr class="tot"><td>Total</td><td></td><td></td><td class="num"><span>39,960</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec">
+          <h2>Bills<small>Paid Tk 3,080, before payday Tk 3,550</small></h2>
+          <table>
+            <colgroup><col><col style="width:136px"><col style="width:260px"><col style="width:88px"></colgroup>
+            <thead><tr><th>Bill</th><th>Account</th><th>When</th><th class="num">Tk</th></tr></thead>
+            <tbody>
+              <tr><td>Building service charge</td><td>Cash</td><td>Paid</td><td class="num">2,000</td></tr>
+              <tr><td>Titas gas</td><td>bKash</td><td>Paid</td><td class="num">1,080</td></tr>
+              <tr><td>DPS</td><td>DBBL</td><td>Was due Wed 16 Dec, no payment seen</td><td class="num">2,000</td></tr>
+              <tr><td>Link3 internet</td><td>bKash</td><td>Due Tue 22 Dec</td><td class="num">1,050</td></tr>
+              <tr><td>Phone EMI</td><td>DBBL card</td><td>Due Wed 23 Dec, 8th of 12</td><td class="num">2,500</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cols">
+          <div class="sec">
+            <h2>Loans and family<small>Loans aren't in the totals</small></h2>
+            <table>
+              <colgroup><col><col style="width:128px"><col style="width:56px"></colgroup>
+              <tbody>
+                <tr><td>Sumi owes you</td><td>Was due Sun 15 Nov</td><td class="num">2,000</td></tr>
+                <tr><td>Rafi owes you</td><td>Due Thu 31 Dec</td><td class="num">500</td></tr>
+                <tr><td>You owe Tanvir Bhai</td><td>Due Tue 5 Jan</td><td class="num">3,000</td></tr>
+                <tr><td>Sent to Ammu</td><td>Fri 11 Dec, Nagad</td><td class="num">6,000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="sec">
+            <h2>Accounts<small>Each balance and its day</small></h2>
+            <table>
+              <colgroup><col><col style="width:112px"><col style="width:56px"></colgroup>
+              <tbody>
+                <tr><td>bKash</td><td>20 Dec</td><td class="num bal">3,240</td></tr>
+                <tr><td>DBBL savings ••1234</td><td>19 Dec</td><td class="num bal">4,450</td></tr>
+                <tr><td>Nagad</td><td>11 Dec</td><td class="num bal">1,150</td></tr>
+                <tr><td>Cash wallet</td><td>Counted 20 Dec</td><td class="num bal">760</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page 2: every entry, newest first, a day at a time, as the Entries tab -->
+      <div data-in="p2">
+        <div class="sec" style="margin-top:24px">
+          <h2>Every entry<small>Newest first</small></h2>
+          <p class="cnt">95 entries, Tk 39,960 out, <span class="sal">Tk 47,000</span> in</p>
+          <table>
+            <colgroup><col style="width:76px"><col><col style="width:152px"><col style="width:168px"><col style="width:80px"></colgroup>
+            <thead><tr><th>Time</th><th>Entry</th><th>Account</th><th>Category</th><th class="num">Tk</th></tr></thead>
+            <tbody>
+              <tr class="day"><td colspan="4">Sun 20 Dec</td><td class="num">Tk 2,145 out</td></tr>
+              <tr><td>1:42 pm</td><td>Cash, not itemised</td><td>Cash</td><td>From your count</td><td class="num">−1,320</td></tr>
+              <tr><td>1:30 pm</td><td>Shwapno</td><td>bKash</td><td><span class="ct"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span></td><td class="num">−640</td></tr>
+              <tr><td>9:10 am</td><td>Pathao</td><td>bKash</td><td><span class="ct"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></td><td class="num">−185</td></tr>
+              <tr class="day"><td colspan="4">Sat 19 Dec</td><td class="num">Tk 980 out</td></tr>
+              <tr><td>8:42 pm</td><td>01711•••482</td><td>bKash</td><td>Not tagged</td><td class="num">−500</td></tr>
+              <tr><td>6:15 pm</td><td>Rickshaw</td><td>Cash</td><td><span class="ct"><i class="dot" style="background:var(--c-trans)"></i>Transport</span></td><td class="num">−60</td></tr>
+              <tr><td>2:05 pm</td><td>Foodpanda</td><td>bKash</td><td><span class="ct"><i class="dot" style="background:var(--c-food)"></i>Food</span></td><td class="num">−420</td></tr>
+              <tr class="q"><td>11:20 am</td><td>Add money from DBBL</td><td>DBBL to bKash</td><td>Transfer, your own money</td><td class="num">2,000</td></tr>
+              <tr class="day"><td colspan="4">Fri 18 Dec</td><td class="num">Tk 1,386 out</td></tr>
+              <tr><td>9:30 pm</td><td>Star Kabab</td><td>DBBL card</td><td><span class="ct"><i class="dot" style="background:var(--c-food)"></i>Food</span></td><td class="num">−1,150</td></tr>
+              <tr class="q"><td>5:40 pm</td><td>Cash out</td><td>bKash to Cash wallet</td><td>To cash, fee Tk 37</td><td class="num">2,000</td></tr>
+              <tr><td>10:05 am</td><td>Grameenphone</td><td>bKash</td><td><span class="ct"><i class="dot" style="background:var(--c-other)"></i>Mobile recharge</span></td><td class="num">−199</td></tr>
+            </tbody>
+          </table>
+          <p class="more">The list goes on, back to the payday on Wed 25 Nov.</p>
+        </div>
+      </div>
+
+      <!-- One entry, from its page's Share or print: the Shwapno payment as Entry detail shows it (R49) -->
+      <div data-in="slip">
+        <div class="cy">
+          <p class="lbl">One entry</p>
+          <h1 class="rd">Shwapno</h1>
+          <p class="tk2">Made from your bKash SMS. Not an official receipt; the transaction ID can be checked with bKash.</p>
+        </div>
+        <div class="rds">
+          <div><p class="lbl">Amount</p><p class="big rd">−Tk 640</p><p class="tk2">Payment, fee Tk 0</p></div>
+          <div><p class="lbl">When</p><p class="big rd">Sun 20 Dec</p><p class="tk2">1:30 pm, 2026</p></div>
+          <div><p class="lbl">Account</p><p class="big rd">bKash</p><p class="tk2">Balance after <span class="bal">Tk 3,240</span></p></div>
+        </div>
+        <div class="sec">
+          <h2>Details</h2>
+          <table class="kv">
+            <colgroup><col style="width:200px"><col></colgroup>
+            <tbody>
+              <tr><td>Category</td><td><span class="ct"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span></td></tr>
+              <tr><td>Transaction ID</td><td>BLK8M2Q7RX</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sec">
+          <h2>The SMS it came from</h2>
+          <div class="sms"><div class="from"><b>bKash</b><span>20 Dec, 1:30 pm</span></div>Payment Tk 640.00 to SHWAPNO-Mirpur 10 successful. Fee Tk 0.00. Balance Tk <span class="bal">3,240.00</span>. TrxID BLK8M2Q7RX at 20/12/2026 13:30</div>
+        </div>
+      </div>
+
+      <!-- The same entry as a picture, to send on WhatsApp or Messenger -->
+      <div data-in="pic">
+        <div class="pc">
+          <p class="who">Shwapno</p>
+          <p class="sub"><i class="dot" style="background:var(--c-groc)"></i>Groceries, bKash</p>
+          <p class="fig"><span class="u">−Tk</span><b class="rd">640</b></p>
+          <p class="when">Sun 20 Dec 2026, 1:30 pm</p>
+          <dl>
+            <div><dt>Type</dt><dd>Payment</dd></div>
+            <div><dt>Fee</dt><dd>Tk 0</dd></div>
+            <div><dt>bKash balance after</dt><dd class="bal">Tk 3,240</dd></div>
+            <div><dt>Transaction ID</dt><dd>BLK8M2Q7RX</dd></div>
+          </dl>
+          <div class="sms"><div class="from"><b>bKash</b><span>20 Dec, 1:30 pm</span></div>Payment Tk 640.00 to SHWAPNO-Mirpur 10 successful. Fee Tk 0.00. Balance Tk <span class="bal">3,240.00</span>. TrxID BLK8M2Q7RX at 20/12/2026 13:30</div>
+        </div>
+        <p class="disc">Made from your bKash SMS. Not an official receipt; the transaction ID can be checked with bKash.</p>
+      </div>
+
+      <!-- A bill's payment history, from its page's Share or print, this year picked. Dates and IDs are examples, from Tk 1,050 on the 22nd -->
+      <div data-in="billhist">
+        <div class="cy">
+          <p class="lbl">Bill payments, this year</p>
+          <h1 class="rd">Link3 internet</h1>
+          <p class="tk2">Made from your bKash SMS. Not an official receipt; each transaction ID can be checked with bKash.</p>
+        </div>
+        <div class="rds">
+          <div><p class="lbl">Paid in 2026</p><p class="big rd">Tk 11,550</p><p class="tk2">11 payments, Jan to Nov</p></div>
+          <div><p class="lbl">Each month</p><p class="big rd">Tk 1,050</p><p class="tk2">On the 22nd, by bKash</p></div>
+          <div><p class="lbl">Next due</p><p class="big rd">Tue 22 Dec</p><p class="tk2">Not paid yet</p></div>
+        </div>
+        <div class="sec">
+          <h2>Every payment<small>1 Jan – 31 Dec 2026, oldest first</small></h2>
+          <table>
+            <colgroup><col style="width:160px"><col style="width:152px"><col><col style="width:88px"></colgroup>
+            <thead><tr><th>Date</th><th>Account</th><th>Transaction ID</th><th class="num">Tk</th></tr></thead>
+            <tbody>
+              <tr><td>Thu 22 Jan</td><td>bKash</td><td>BAM4T7K2PQ</td><td class="num">1,050</td></tr>
+              <tr><td>Sun 22 Feb</td><td>bKash</td><td>BBM9D3R6WL</td><td class="num">1,050</td></tr>
+              <tr><td>Sun 22 Mar</td><td>bKash</td><td>BCM2H8N5XC</td><td class="num">1,050</td></tr>
+              <tr><td>Wed 22 Apr</td><td>bKash</td><td>BDM7Q1V4JS</td><td class="num">1,050</td></tr>
+              <tr><td>Fri 22 May</td><td>bKash</td><td>BEM5L9C3TA</td><td class="num">1,050</td></tr>
+              <tr><td>Mon 22 Jun</td><td>bKash</td><td>BFM8R2W6KD</td><td class="num">1,050</td></tr>
+              <tr><td>Wed 22 Jul</td><td>bKash</td><td>BGM3N7P1QZ</td><td class="num">1,050</td></tr>
+              <tr><td>Sat 22 Aug</td><td>bKash</td><td>BHM6X4D9LE</td><td class="num">1,050</td></tr>
+              <tr><td>Tue 22 Sep</td><td>bKash</td><td>BIM1K5T8RW</td><td class="num">1,050</td></tr>
+              <tr><td>Thu 22 Oct</td><td>bKash</td><td>BJM9C2Q4VN</td><td class="num">1,050</td></tr>
+              <tr><td>Sun 22 Nov</td><td>bKash</td><td>BKM4W8L3HP</td><td class="num">1,050</td></tr>
+              <tr class="q"><td>Tue 22 Dec</td><td>bKash</td><td>Due, not paid yet</td><td class="num"></td></tr>
+              <tr class="tot"><td colspan="3">Total paid, 11 payments</td><td class="num"><span>11,550</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rf"><span data-in="p1 p2 salhidden">Cycle report, 25 Nov – 23 Dec 2026. Made from your SMS and what you added by hand; not an official receipt</span><span data-in="slip pic">One entry, Shwapno, Sun 20 Dec 2026</span><span data-in="billhist">Bill payments, Link3 internet, 2026</span><span data-in="p1 salhidden slip billhist">Page 1</span><span data-in="p2">Page 2</span></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Cycle report<small>11, style B Instrument, the PDF</small></h1>
+    <p class="sub">The PDF that Settings, Export makes: one payday-to-payday cycle, or dates you choose, set out to read and print like a bank statement. Page 1 holds the totals and where the money went; page 2 starts the list of entries. Also here: one entry as a PDF or a picture, and a bill's payment history.</p>
+
+    <h3>Decided</h3>
+    <ul>
+      <li><b>A PDF cycle report besides the CSV</b> (the user, 21 Dec): for one cycle or a date range; the totals, spending by category, bills, loans and family support, then every entry. Saved to Downloads or sent through Android's share sheet. Comes from <a href="09-settings.html#export" data-go="09-settings#export">Settings, Export</a>. (R49, flow H5)</li>
+      <li><b>What a copy hides</b> (the user, 21 Dec): one step before sharing has Hide salary, Hide balances and, for a report, Leave out entries; they start as the app's settings and apply to this copy only. Hide salary prints the salary and every total it's in as dots, here Came in and the entries' total in; Hide balances prints Money now, each account, the Cash wallet, an entry's balance after and the balance in the SMS text as dots; entries left out don't print. Spending and bills print as they are. Paper can't be tapped to see, so the line under a hidden reading says why ("Hidden, as Hide balances is on" is new copy, my call). (R49, R42, R65, flow H5)</li>
+      <li><b>One entry as a PDF or a picture</b> (the user, 21 Dec): Share or Download, at the top right of an entry's page, makes a PDF, to print or save to Downloads, or a picture, to send on WhatsApp or Messenger. It holds the amount, day and time, account, category, any note, and for an SMS entry the SMS with its transaction ID. (R49, flow H5)</li>
+      <li><b>A bill's payment history</b> (the user, 21 Dec): Share or Download, at the top right of a bill's page, makes a PDF of every payment of that bill in a period you pick, this year at first, for a landlord, the office or tax. It holds no salary or balance, so it skips the step before sharing. (R49, flow H5)</li>
+      <li><b>Never an official receipt</b> (R49): each one says "Made from your bKash SMS. Not an official receipt; the transaction ID can be checked with bKash" (or the bank). A cash entry would say "Added by hand".</li>
+    </ul>
+
+    <h3>Mockup calls</h3>
+    <ul>
+      <li><b>A4 at 96 px an inch,</b> 794 x 1123 a page, white, whatever the theme: it's paper, so it ignores the theme switch.</li>
+      <li><b>Instrument on paper:</b> Anek Latin and Anek Bangla, ink and graphite, readings in the narrow width, tabular figures, hairline rules and the khata's double rule under a total. Category colours only in the dots and the thin bars. No shadows; no red, since red means short and this cycle is on track.</li>
+      <li><b>The payday line heads the cycle:</b> Home's This cycle scale, one tick a day from payday to payday, the day it was made as the long green tick, the next payday ringed in green.</li>
+      <li><b>Three readings first,</b> like a card: Came in, Spent (family support's part named, R40) and Money now. Then the tables, each titled on a rule.</li>
+      <li><b>A plain head and foot:</b> the app's name and the day it was made; the cycle, the page number, and on every page that it's made from your SMS and what you added by hand and isn't an official receipt (R49; my call on the words), so a loose page still says so. "Nothing left the phone" isn't printed: the docs say the app goes online for rates and can keep a Google copy, and this file is itself sent on. Pages have no "of N", since the mockup can't count them.</li>
+      <li><b>Every figure is from the other pages:</b> Home's totals, categories and accounts, 06's cycle names, Plan's bills, People's loans and Ammu's Tk 6,000, and Entries' rows. Bills are Plan's, each with where it stands; the DPS reads "no payment seen", as on Plan.</li>
+      <li><b>Entries run newest first,</b> as the Entries tab, a day at a time with the day's total out. Only the 10 entries Entries draws (18 to 20 Dec) are on page 2, so the page stops half way with "The list goes on". The real report fills each page and lists all 95, ending at the payday on Wed 25 Nov with the salary.</li>
+      <li><b>Cash, not itemised</b> (the owner, 21 Dec): today's cash count found Tk 1,320 missing (05, R22), so it's in Spent, Tk 39,960, on its own line under the categories with a graphite dot and bar, since it isn't a category, and on page 2 at 1:42 pm with no category. Page 1's rows closed up 2 px to make room for the line.</li>
+      <li><b>Moves between your own accounts</b> (Add money, Cash out) print in grey with no sign, as in Entries; Cash out's fee is counted in the day's total out. Hidden entries are left out, as they're out of every total (my call).</li>
+      <li><b>One entry, PDF:</b> the report's head, foot and type. The entry's name is the title with the not-a-receipt line under it, then three readings (amount, when, account), the rest of Entry detail's slip as a table, and the SMS as bKash sent it. This entry has no note, so there's no note row. One entry leaves most of the page empty.</li>
+      <li><b>One entry, picture:</b> 1080 x 1350, the 4:5 portrait chat apps show uncropped, drawn here at 540 x 675. The page tone with the entry on one card, as on Entry detail, type a size up from the PDF so it reads on a phone. No torn foot, so it can't pass for a receipt, and no page number, as it's one picture.</li>
+      <li><b>A bill's history:</b> Link3 internet, this year. The 11 payments of 22 Jan to 22 Nov, oldest first like a statement, each with its transaction ID, closed the khata way at Tk 11,550. December's, due Tue 22 Dec, is listed as not paid yet and stays out of the total. <b>The dates and IDs are an example,</b> derived from the bill's fixed Tk 1,050 and its due day, the 22nd.</li>
+    </ul>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+
+  // The cycle on its day scale, as Home's This cycle: day 1 is payday Wed 25 Nov, day 26 is Sun 20 Dec, when it was made,
+  // and day 30 is the next payday, Thu 24 Dec
+  (() => {
+    const s = document.getElementById('pl'), n = 29, made = 26, base = 24.5, X = d => 8 + (d - 1) * 666 / n;
+    s.setAttribute('viewBox', '0 0 682 52');
+    s.append(el('line', { x1: X(1), x2: X(made), y1: base, y2: base, stroke: 'var(--ink-2)' }));
+    s.append(el('line', { x1: X(made), x2: X(n + 1), y1: base, y2: base, stroke: 'var(--rule-2)' }));
+    // a tick a day, a little longer on the 1st
+    for (let d = 2; d <= n; d++) if (d !== made) s.append(el('line', { x1: X(d), x2: X(d), y1: base, y2: base - (d === 7 ? 9 : 5), stroke: d < made ? 'var(--ink-3)' : 'var(--rule-2)' }));
+    s.append(el('line', { x1: X(made), x2: X(made), y1: base + 3, y2: base - 13, stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+    s.append(el('text', { class: 'k', x: X(made), y: base - 17, 'text-anchor': 'middle' }, 'Made Sun 20 Dec'));
+    // the payday it started on in ink, the next in green
+    s.append(el('circle', { cx: X(1), cy: base, r: 3.5, fill: 'var(--card)', stroke: 'var(--ink-2)', 'stroke-width': 1.5 }));
+    s.append(el('circle', { cx: X(n + 1), cy: base, r: 4, fill: 'var(--card)', stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+    [[1, 'Payday, Wed 25 Nov', 'start', -4], [7, '1 Dec'], [14, '8 Dec'], [21, '15 Dec'], [n + 1, 'Payday, Thu 24 Dec', 'end', 4]]
+      .forEach(([d, t, a = 'middle', dx = 0]) => s.append(el('text', { x: X(d) + dx, y: base + 21, 'text-anchor': a }, t)));
+  })();
+
+  // Paper stays light: whatever theme the prototype carries in, or a theme button sets
+  const paper = () => MOCK.setTheme('light');
+  document.addEventListener('DOMContentLoaded', paper);
+  document.addEventListener('click', e => { if (e.target.closest('[data-t]')) paper(); });
+</script>
+</body>
+</html>

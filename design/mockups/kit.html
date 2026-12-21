@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parts kit, style B Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .card > .row + .row, .card > .fld + .fld, .card > .row + .fld, .card > .fld + .row { margin-top: 12px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+</svg>
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Part" style="display:contents">
+        <button data-s="controls">Controls</button>
+        <button data-s="lists">Lists</button>
+        <button data-s="sheet">Sheet</button>
+        <button data-s="dialog">Dialog</button>
+        <button data-s="bits">Screen parts</button>
+        <button data-s="pad">Number pad</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+      <div class="tb back"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Parts<span class="sub">Style B, Instrument</span></h1><span class="ib"><svg class="i"><use href="#i-search"/></svg></span><span class="ib"><svg class="i"><use href="#i-more"/></svg></span></div>
+      <div class="scroll">
+        <div class="stack" data-in="controls sheet dialog">
+          <div class="card">
+            <div class="lbl">Buttons</div>
+            <div class="row" style="margin-top:8px"><span class="btn fill">Save</span><span class="btn tonal">Set payday</span><span class="btn">No fixed day</span></div>
+            <div class="row"><span class="btn text">Undo</span><span class="btn sm">Tag</span><span class="tagbtn">Tag</span><span class="btn fill sm"><svg class="i"><use href="#i-plus"/></svg>Cash</span></div>
+          </div>
+          <div class="card">
+            <div class="lbl">Filter chips, pills, switch</div>
+            <div class="row" style="margin-top:8px"><span class="fc on"><svg class="i"><use href="#i-check"/></svg>bKash</span><span class="fc">Nagad</span><span class="fc">Cash</span><span class="fc">Not tagged</span></div>
+            <div class="row"><span class="pill ok"><svg class="i"><use href="#i-check"/></svg>On track</span><span class="pill short"><svg class="i"><use href="#i-alert"/></svg>Short</span><span class="pill">Due 31 Dec</span><span class="n">3</span></div>
+            <div class="row"><span class="seg"><span class="on">Bars</span><span>Calendar</span></span></div>
+          </div>
+          <div class="card">
+            <div class="lbl">Fields</div>
+            <div class="fld" style="margin-top:8px"><label>Amount</label><div class="well focus" data-pad><span class="rd" style="font-size:22px">Tk 1,320</span></div></div>
+            <div class="fld"><label>Due back</label><div class="well sel" data-date>Thu 31 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+            <div class="fld"><label>Reminder</label><div class="well sel" data-opts="On the day|1 day before|2 days before|A week before|No reminder">2 days before<svg class="i"><use href="#i-down"/></svg></div></div>
+            <div class="fld"><label>Note</label><div class="well"><span class="ph">What was it for?</span></div></div>
+            <div class="fld"><label>Backup password</label><div class="well err">••••</div><p class="help err">At least 8 letters or numbers</p></div>
+            <div class="fld"><div class="well"><svg class="i"><use href="#i-search"/></svg><span class="ph">Search entries</span></div></div>
+          </div>
+          <div class="card">
+            <div class="lbl">Setting rows</div>
+            <div class="opt line"><span>Weekly summary<small>Friday morning</small></span><span class="sp"></span><span class="tg" role="switch" aria-checked="false"></span></div>
+            <div class="opt"><span>Payment notification</span><span class="sp"></span><span class="tg on" role="switch" aria-checked="true"></span></div>
+            <div class="prog" style="margin-top:8px"><i style="width:62%"></i></div>
+          </div>
+          <div class="card" style="padding-top:4px;padding-bottom:4px">
+            <div class="pick"><span class="rb on" role="radio" aria-checked="true"></span><span>Payday to payday<small>Salary around the 25th</small></span></div>
+            <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>Calendar months<small>1st to the last day</small></span></div>
+            <div class="pick"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><span>Family support</span></div>
+            <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>Hide my salary in the app</span></div>
+          </div>
+          <div class="opt" style="padding:0 16px"><span>Off on the page</span><span class="sp"></span><span class="tg" role="switch" aria-checked="false"></span></div>
+        </div>
+
+        <div class="stack" data-in="bits">
+          <div class="well search"><svg class="i"><use href="#i-search"/></svg>Search</div>
+          <div class="seg full onpage"><span class="on">All</span><span>Needs a look</span></div>
+          <div class="card">
+            <p class="ttl">DPS, Tk 2,000 was due Wed 16 Dec</p>
+            <p class="say">No payment seen. An unread DBBL SMS from that morning may be it.</p>
+            <div class="sms"><div class="from"><b>DBBL</b><span>16 Dec</span></div>Dear Customer, SI executed for BDT 2,000.00 from A/C •••••••••• to DPS A/C •••••••••• on 16-DEC-26. Avl Bal BDT 6,450.00. DBBL</div>
+            <div class="row-acts"><span class="btn tonal">Mark paid</span><span class="btn text">Skip</span></div>
+          </div>
+          <p class="note">A plain note sits under the group it explains</p>
+          <p class="callout">An outlined note is read before going on. A forgotten PIN can't be reset, because there's no server.</p>
+        </div>
+
+        <div class="stack" data-in="pad">
+          <div class="card">
+            <div class="fld"><label>Cash on you now</label><div class="well focus" data-pad><span class="ph">Tk</span><span class="rd" style="font-size:22px">760</span><i class="caret"></i></div></div>
+          </div>
+          <p class="note">Wherever money or the PIN is typed, this pad comes up. For the PIN the 000 key is left empty.</p>
+        </div>
+
+        <div class="stack" data-in="lists">
+          <div class="look"><span class="n">3</span><span>2 SMS and 1 bill need a look</span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+          <div>
+            <div class="subh">Today</div>
+            <div class="card" style="padding-top:0;padding-bottom:0">
+              <div class="li"><span class="lead">S</span><div>Shwapno<small><span class="dot" style="background:var(--c-groc);margin-right:6px"></span>Groceries, bKash, 1:30 pm</small></div><span class="end a">−Tk 640</span></div>
+              <div class="li"><span class="lead">P</span><div>Pathao<small><span class="dot" style="background:var(--c-trans);margin-right:6px"></span>Transport, bKash, 9:10 am</small></div><span class="end a">−Tk 185</span></div>
+              <div class="li"><span class="lead"><svg class="i"><use href="#i-wallet"/></svg></span><div>Salary<small>DBBL</small></div><span class="end a" style="color:var(--acc-text)">+Tk 45,000</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Yesterday</div>
+            <div class="card" style="padding-top:4px;padding-bottom:4px">
+              <div class="rows">
+                <div class="r"><div>01711•••482<small>bKash, not tagged</small></div><span><span class="tagbtn">Tag</span><span class="amt a">−Tk 500</span></span></div>
+                <div class="r"><div>Rickshaw<small>Cash, Transport</small></div><span class="amt a">−Tk 60</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="lbl">Ledger sum</div>
+            <div class="sum">
+              <span>Your accounts</span><b class="a">Tk 8,840</b>
+              <span>Cash wallet</span><b class="a">Tk 760</b>
+              <span class="t">Money now</span><b class="t a">Tk 9,600</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="snack" data-in="lists">Tagged Shwapno as Groceries<span class="sp"></span><span class="act">Undo</span></div>
+      <div class="scrim" data-in="sheet dialog"></div>
+      <div class="sheet" data-in="sheet">
+        <div class="handle"></div>
+        <h2>Paid in cash? Start new cycle</h2>
+        <p>This cycle closes today and a new one starts. Nothing resets to zero</p>
+        <div class="acts"><span class="btn">Not now</span><span class="btn fill">Start new cycle</span></div>
+      </div>
+      <div class="dlg" data-in="dialog">
+        <h2>Delete this cash entry?</h2>
+        <p>Rickshaw, Tk 60, yesterday. Cash entries can be deleted; SMS entries can only be hidden</p>
+        <div class="acts"><span class="btn text">Cancel</span><span class="btn text">Delete</span></div>
+      </div>
+      <div class="fab" data-in="lists"><svg class="i"><use href="#i-plus"/></svg>Cash</div>
+      <div class="padp" data-in="pad" aria-hidden="true"><div class="pad"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div><div class="navbar clear"><i></i></div></div>
+      <div class="tabs" data-in="controls lists sheet dialog bits">
+        <div class="on"><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar" data-in="controls lists sheet dialog bits"><i></i></div>
+    </div>
+    </div>
+  </div>
+  <div class="notes">
+    <h1>Parts kit<small>Style B, Instrument</small></h1>
+    <p class="sub">The shared parts every mockup uses, from instrument.css. Switch the part and the theme above the phone. A screen adds only what is its own; a part needed on more than one screen goes here first.</p>
+    <h3>Rules the parts keep</h3>
+    <div class="blk">
+      <p><b>Depth</b> is tonal steps: page, card, well, field on top. No shadows on cards. Sheets and dialogs sit on a scrim.</p>
+      <p><b>Corners nest:</b> phone 28, sheets and dialogs 28, cards 16, buttons and wells 12, chips and small buttons 8, pills 6.</p>
+      <p><b>Green</b> marks the primary action, what is selected, and money coming in. <b>Red</b> only means short, nothing else, not even Delete. Category colours stay inside charts and the small category dot.</p>
+      <p><b>Type:</b> Anek Latin with Anek Bangla. Readings (amounts that are the point of a screen) use the narrow width at 500 through class rd; every number is tabular.</p>
+      <p><b>Hide salary</b> (20 Dec): only the salary and the totals it's part of hide, as dots, never blurred digits. Give those figures class sal and plain text; the state button with data-mask turns them into dots. A tap shows a hidden figure for 5 seconds. Balances carry class bal (data-mask="bal"). There is no eye button.</p>
+      <p><b>Gathered on 20 Dec:</b> parts two or more screens had each built for themselves now live here. Home's band, compact bar, payday line and Can I afford it; the setting row, choice row, notes, the SMS bubble, search, the caret and the full-width switch; one number pad for money and the PIN; Android's own neutrals, status bar and gesture bar.</p>
+      <p><b>One number pad.</b> Its wells need the top tone, so it always comes up in a sheet or its own panel, the same in light and dark. The cash step on first open uses it too, so money is always typed one way, with 000 for round taka.</p>
+      <p><b>The off switch</b> has an ink ring, so it reads on the page as well as on a card.</p>
+      <p><b>Taps respond</b> (21 Dec): switches, checkboxes, radios, segments and chips react to a tap, and a tap on their row works too. A field with a list of choices opens a menu, a date opens the date dialog, and an amount types on the number pad, which rises from the bottom when the screen has none of its own. Try them in Controls. Nothing typed is added to a list.</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+</body>
+</html>

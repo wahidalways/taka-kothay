@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10 Widget and notifications in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* Widget and notifications only. The shared look is in instrument.css */
+  /* the lock screen's own tones; Android's other neutrals, status bar and gesture bar are in instrument.css */
+  .phone {
+    --lockbg: #3f3f46; --lock-n: rgba(255,255,255,.92); --on-lock: #ffffff; --fp: rgba(255,255,255,.5);
+  }
+  .phone[data-theme="dark"] {
+    --lockbg: #111113; --lock-n: rgba(34,34,38,.92);
+  }
+
+  /* each screen fills the phone, under Android's status bar and gesture bar */
+  .scr { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 40px 16px 20px; }
+  .phone[data-state="lock"] .sbar { color: var(--on-lock); }
+  .phone[data-state="lock"] .gbar i { background: var(--on-lock); }
+
+  /* the phone's own home screen */
+  .home { background: var(--wall); }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 24px; padding: 0 12px; }
+  .icons i, .dock i { aspect-ratio: 1; border-radius: 16px; background: var(--icon); display: block; }
+  .dock { margin-top: auto; padding: 12px 12px 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .dock i { background: var(--dock); }
+  .cap { font-size: 12px; line-height: 16px; color: var(--sys-2); padding: 0 4px; margin-top: -4px; }
+  .row2 { display: grid; grid-template-columns: 156px 1fr; gap: 16px; align-items: start; }
+  .row2 .icons { grid-template-columns: repeat(2, 1fr); padding: 0; gap: 16px; }
+
+  /* the widget is ours: it follows the app's Theme and sits on the card surface, not the band */
+  .w { background: var(--card); color: var(--ink); border-radius: 24px; padding: 16px 16px 12px; position: relative; }
+  .w .add { position: absolute; right: 12px; top: 12px; }
+  .w .sq { width: 32px; padding: 0; }
+  .w .k { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .w .rdg { display: flex; align-items: baseline; margin-top: 6px; }
+  .w .rdg .u { font-size: 18px; line-height: 24px; color: var(--ink-2); margin-right: 4px; }
+  .w .rdg b { font-size: 40px; line-height: 40px; }
+  .w .rdg .per { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-left: 8px; }
+  .w .say { font-size: 13px; line-height: 16px; color: var(--ink-2); margin-top: 6px; }
+  .w .say b { font-weight: 500; color: var(--ink); }
+  .w .short { color: var(--short); font-weight: 500; }
+  .w .wf { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 6px; }
+  .w .late { font-size: 22px; line-height: 28px; font-weight: 500; margin-top: 6px; }
+  svg.wl { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+  .wl text { font: 500 12px var(--sans); fill: var(--ink); font-variant-numeric: tabular-nums; }
+  /* 2 x 2: the label and + at the top, the reading sits at the foot */
+  .w22 { width: 156px; height: 156px; padding: 14px; display: flex; flex-direction: column; }
+  .w22 .rdg { margin-top: auto; }
+  .w22 .rdg .u { font-size: 14px; line-height: 20px; }
+  .w22 .rdg b { font-size: 32px; line-height: 36px; }
+  .w22 .rdg .per { font-size: 13px; line-height: 16px; margin-left: 4px; }
+  /* the Bangla label runs longer: it wraps clear of the + */
+  .phone[lang="bn"] .w22 .k { padding-right: 36px; }
+  /* ৳ is a sign, not a word like Tk: it sits on the figure, as on Home */
+  .phone[lang="bn"] .w .rdg .u { font-size: 24px; margin-right: 2px; }
+  .phone[lang="bn"] .w22 .rdg .u { font-size: 20px; }
+  .phone[lang="bn"] .w41 .rdg .u { font-size: 14px; }
+  .w41 { height: 64px; padding: 0 8px 0 20px; display: flex; align-items: center; gap: 8px; border-radius: 32px; }
+  .w41 .rdg { flex: 1; margin: 0; display: block; }
+  .w41 .rdg b { font-size: 22px; line-height: 24px; }
+  .w41 .rdg .u, .w41 .rdg .per { font-size: 13px; line-height: 16px; margin: 0 2px 0 0; }
+  .w41 .rdg .per { margin: 0 0 0 4px; }
+  .w41 small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+
+  /* the notification shade */
+  .shade { background: var(--shade); padding: 0; gap: 0; }
+  .qs { display: flex; gap: 12px; padding: 36px 20px 12px; }
+  .qs i { width: 48px; height: 48px; border-radius: 16px; background: var(--tile); display: block; }
+  .qs i.ours { background: var(--n-ink); color: var(--ncard); display: grid; place-items: center; }
+  .clock { padding: 0 20px 4px; font-size: 13px; line-height: 20px; color: var(--sys-2); }
+  .nl { padding: 8px 12px; display: grid; gap: 4px; }
+  .nt { background: var(--ncard); border-radius: 20px; padding: 12px 16px 14px; }
+  .nt.g1 { border-radius: 20px 20px 6px 6px; }
+  .nt.g2 { border-radius: 6px; }
+  .nt.g3 { border-radius: 6px 6px 20px 20px; }
+  .nt.other { margin-top: 8px; }
+  /* Android's header: the small icon, the app and the time */
+  .nt .hd { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--n-ink-3); }
+  .nt .hd .sp { flex: 1; }
+  .nt .hd svg { width: 16px; height: 16px; }
+  /* the small icon: the wireframe's ৳ stand-in, tinted with our green the way Android tints an app's small icon */
+  .nt .ic { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: var(--on-acc); display: grid; place-items: center; font: 500 12px/1 var(--sans); }
+  .nt.other .ic { background: var(--other-ic); }
+  /* what our notification says, and its buttons: Instrument */
+  .nt .t { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--ink); margin-top: 8px; }
+  .nt .x { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 2px; }
+  .nt .short { color: var(--short); font-weight: 500; }
+  .nt .nacts { display: flex; gap: 8px; margin-top: 12px; }
+  .nt.other .t { color: var(--n-ink); }
+  .nt.other .x { color: var(--n-ink-2); }
+  /* the fake SMS warning is loud by its priority (a heads-up banner with sound) and its words, never by red; Android draws no border on a notification */
+
+  /* the lock screen */
+  .lock { background: var(--lockbg); color: var(--on-lock); padding: 0; gap: 0; }
+  .lock .time { text-align: center; font-size: 72px; line-height: 80px; font-weight: 300; margin-top: 88px; }
+  .lock .date { text-align: center; font-size: 15px; line-height: 20px; opacity: .8; }
+  .lock .nl { margin-top: 32px; }
+  .lock .nt { background: var(--lock-n); }
+  .lock .fp { position: absolute; bottom: 48px; left: 50%; margin-left: -28px; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--fp); }
+
+  /* the daily cost's Change: the app's pad over the home screen, as quick add in 05 */
+  .quick { position: absolute; left: 8px; right: 8px; bottom: 28px; z-index: 9; background: var(--top); color: var(--ink); border-radius: 24px; padding-top: 8px; }
+  .sh-top { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; }
+  .sh-top h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .amount { display: flex; justify-content: center; align-items: baseline; padding: 4px 20px 0; }
+  .amount .u { font-size: 22px; line-height: 28px; color: var(--ink-3); margin-right: 8px; }
+  .amount b { font-size: 56px; line-height: 60px; }
+  .amount .caret { display: block; height: 44px; margin-left: 4px; align-self: center; }
+  .quick .save { padding: 16px 20px 0; }
+  .quick .pad { padding-bottom: 12px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen" style="display:contents">
+        <button data-s="widgets">Widgets</button>
+        <button data-s="wstates">Widget states</button>
+        <button data-s="pay">Payments</button>
+        <button data-s="tagged">Shop tagged</button>
+        <button data-s="warn">Warnings</button>
+        <button data-s="paid">Bill marked paid</button>
+        <button data-s="quiet">Quiet ones</button>
+        <button data-s="lock">Lock screen</button>
+        <button data-s="dailyask">Daily cost question</button>
+        <button data-s="dailyyes">Daily cost: Yes</button>
+        <button data-s="dailychange">Daily cost: Change</button>
+        <button data-s="dailynot">Daily cost: Not today</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" id="phone">
+      <div class="sbar os"><span id="clk">1:42</span>
+        <span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span>
+      </div>
+
+      <!-- Widgets on the home screen -->
+      <section class="scr home" data-in="widgets">
+        <div class="w" data-go="home-b-instrument#track">
+          <span class="btn fill sm add" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+          <p class="k">Safe today</p>
+          <p class="rdg"><span class="u">Tk</span><b class="rd">1,512</b><span class="per">a day</span></p>
+          <p class="say">Payday <b>Thu 24 Dec</b>, in 4 days</p>
+          <svg class="wl" id="wl-track" aria-label="Money from today to payday, one step a day, with Link3 and the EMI as stops"></svg>
+          <div class="wf"><span>Spent this cycle Tk 39,960</span><span>1:42 pm</span></div>
+        </div>
+        <span class="cap os">4 × 2</span>
+        <div class="row2">
+          <div>
+            <div class="w w22" data-go="home-b-instrument#track">
+              <span class="btn fill sm add sq" aria-label="Add cash" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg></span>
+              <p class="k">Safe today</p>
+              <p class="rdg"><span class="u">Tk</span><b class="rd">1,512</b><span class="per">a day</span></p>
+              <p class="say"><b>4 days</b> to payday</p>
+            </div>
+            <span class="cap os" style="display:block;margin-top:8px">2 × 2</span>
+          </div>
+          <div class="icons"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="w w41" data-go="home-b-instrument#track">
+          <p class="rdg"><span class="u">Tk</span><b class="rd">1,512</b><span class="per">a day</span><small>4 days to payday</small></p>
+          <span class="btn fill sm" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+        </div>
+        <span class="cap os">4 × 1</span>
+        <div class="dock"><i></i><i></i><i></i><i></i></div>
+      </section>
+
+      <!-- Widget states -->
+      <section class="scr home" data-in="wstates">
+        <span class="cap os">Running short</span>
+        <div class="w" data-go="home-b-instrument#short">
+          <span class="btn fill sm add" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+          <p class="k">Safe today</p>
+          <p class="rdg"><span class="u">Tk</span><b class="rd">1,512</b><span class="per">a day</span></p>
+          <p class="say"><span data-lang="en">At your pace, <span class="short">Tk 1,150 short</span> by Wed night</span><span data-lang="bn">এভাবে চললে বুধবার রাতে শেষ, <span class="short">৳১,১৫০ কম পড়বে</span></span></p>
+          <svg class="wl" id="wl-short" aria-label="At your pace the line crosses zero on Wed night and ends Tk 1,150 short on payday"></svg>
+          <div class="wf"><span>Payday Thu 24 Dec</span><span>1:42 pm</span></div>
+        </div>
+        <span class="cap os">Salary late</span>
+        <div class="w" data-go="home-b-instrument#track">
+          <span class="btn fill sm add" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+          <p class="k">Payday was Thu 24 Dec</p>
+          <p class="late">Salary not arrived yet</p>
+          <p class="say">Free to spend now <b>Tk 940</b></p>
+          <div class="wf" style="margin-top:12px"><span>1 day late</span><span>9:00 am</span></div>
+        </div>
+      </section>
+
+      <!-- Payment notifications -->
+      <section class="scr shade" data-in="pay tagged">
+        <div class="qs"><i></i><i></i><i></i><i class="ours" aria-label="Add cash, Taka Kothay" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg></i></div>
+        <p class="clock os">Sun 20 Dec</p>
+        <div class="nl">
+          <div class="nt g1">
+            <div class="hd os" data-go="04-entry-detail#shop"><span class="ic">৳</span>Taka Kothay · now<span class="sp"></span><svg class="i"><use href="#i-down"/></svg></div>
+            <p class="t" data-go="04-entry-detail#shop">Tk 350 to Chillox</p>
+            <p class="x" data-go="04-entry-detail#shop" data-in="pay">bKash, a new shop. Which category? Tap here for all of them</p>
+            <p class="x" data-go="04-entry-detail#shop" data-in="tagged"><span id="tagcat">Food</span>, and every Chillox payment from now on</p>
+            <div class="nacts" data-in="pay"><span class="btn sm" data-go="#tagged" data-replace data-cat="Food"><i class="dot" style="background:var(--c-food)"></i>Food</span><span class="btn sm" data-go="#tagged" data-replace data-cat="Groceries"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span><span class="btn sm" data-go="#tagged" data-replace data-cat="Shopping"><i class="dot" style="background:var(--c-shop)"></i>Shopping</span></div>
+          </div>
+          <div class="nt g3" data-go="04-entry-detail#shop">
+            <div class="hd os"><span class="ic">৳</span>Taka Kothay · 1:30 pm</div>
+            <p class="t">Tk 640 to Shwapno</p>
+            <p class="x">Groceries, bKash balance <span class="bal">Tk 3,240</span></p>
+          </div>
+          <div class="nt other os">
+            <div class="hd"><span class="ic"></span>Messages · 1:30 pm</div>
+            <p class="t" translate="no">bKash</p>
+            <p class="x" translate="no">Payment Tk 640.00 to SHWAPNO-Mirpur 10 successful…</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Warnings -->
+      <section class="scr shade" data-in="warn paid">
+        <div class="qs"><i></i><i></i><i></i><i class="ours" aria-label="Add cash, Taka Kothay" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg></i></div>
+        <p class="clock os">Sun 20 Dec</p>
+        <div class="nl">
+          <div class="nt warn" data-go="03-entries#look">
+            <div class="hd os"><span class="ic">৳</span>Taka Kothay · now</div>
+            <p class="t">Careful: this looks like a fake bKash SMS</p>
+            <p class="x">"You have received Tk 5,000" came from 01800•••000, a phone number. Real bKash SMS come from "bKash". No entry was made.</p>
+            <div class="nacts"><span class="btn sm">Show the SMS</span></div>
+          </div>
+          <div class="nt" data-go="home-b-instrument#short">
+            <div class="hd os"><span class="ic">৳</span>Taka Kothay · 11:15 am</div>
+            <p class="t">You might run short before payday</p>
+            <p class="x">At your pace you'd run out Wed night, <span class="short">about Tk&nbsp;1,150 short</span>. Tk 1,512 a day keeps you safe.</p>
+          </div>
+          <div class="nt">
+            <div class="hd os" data-go="07-plan#bills"><span class="ic">৳</span>Taka Kothay · 9:00 am</div>
+            <p class="t" data-go="07-plan#bills" data-in="warn">Link3, Tk 1,050, due Tue 22 Dec</p>
+            <p class="x" data-go="07-plan#bills" data-in="warn">It's marked paid by itself when the SMS comes.</p>
+            <div class="nacts" data-in="warn"><span class="btn sm" data-go="#paid" data-replace>Mark paid</span></div>
+            <p class="t" data-go="07-plan#bills" data-in="paid">Link3, Tk 1,050, marked paid</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quiet ones -->
+      <section class="scr shade" data-in="quiet">
+        <div class="qs"><i></i><i></i><i></i><i class="ours" aria-label="Add cash, Taka Kothay" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg></i></div>
+        <p class="clock os">Fri 18 Dec</p>
+        <div class="nl">
+          <div class="nt" data-go="07-plan#budgets">
+            <div class="hd os"><span class="ic">৳</span>Taka Kothay · 8:12 pm</div>
+            <p class="t">Groceries at 80% of its budget</p>
+            <p class="x">Tk 6,400 of Tk 8,000, with 5 days to go.</p>
+          </div>
+          <div class="nt" data-go="03-entries#all">
+            <div class="hd os"><span class="ic">৳</span>Taka Kothay · 9:00 am</div>
+            <p class="t">Last week Tk 7,850</p>
+            <p class="x">Most on Food, Tk 2,140. Payday in 6 days.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Daily cost, Ask me each day (R64, flow B6): a quiet question; Yes and Not today answer in place -->
+      <section class="scr shade" data-in="dailyask dailyyes dailynot">
+        <div class="qs"><i></i><i></i><i></i><i class="ours" aria-label="Add cash, Taka Kothay" data-go="05-add-cash#quick"><svg class="i"><use href="#i-plus"/></svg></i></div>
+        <p class="clock os">Sun 20 Dec</p>
+        <div class="nl">
+          <div class="nt">
+            <div class="hd os" data-go="07-plan#daily"><span class="ic">৳</span>Taka Kothay · 9:00 pm</div>
+            <p class="t" data-go="07-plan#daily" data-in="dailyask">Office transport, Tk 150 today?</p>
+            <div class="nacts" data-in="dailyask"><span class="btn sm" data-go="#dailyyes" data-replace>Yes</span><span class="btn sm" data-go="#dailychange">Change</span><span class="btn sm" data-go="#dailynot" data-replace>Not today</span></div>
+            <p class="t" data-go="04-entry-detail#dailyday" data-in="dailyyes">Office transport, <span id="dyamt">Tk 150</span> added</p>
+            <p class="t" data-go="07-plan#daily" data-in="dailynot">Office transport, not today. Nothing added</p>
+          </div>
+        </div>
+      </section>
+      <!-- Change: the app's pad with 150, over the home screen once the shade closes -->
+      <section class="scr home" data-in="dailychange">
+        <div class="icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="dock"><i></i><i></i><i></i><i></i></div>
+      </section>
+      <div class="scrim" data-in="dailychange" data-go="back"></div>
+      <div class="quick" data-in="dailychange">
+        <div class="sh-top"><h2>Office transport today</h2><span class="ib" title="Close" data-go="back"><svg class="i"><use href="#i-x"/></svg></span></div>
+        <div class="amount"><span class="u">Tk</span><b class="rd" data-pad id="dpad">150</b><i class="caret"></i></div>
+        <div class="save"><span class="btn fill wide" data-go="#dailyyes" data-replace data-echo id="dsave">Save Tk 150</span></div>
+        <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+      </div>
+
+      <!-- Lock screen -->
+      <section class="scr lock" data-in="lock">
+        <p class="time os">1:42</p>
+        <p class="date os">Sunday, 20 December</p>
+        <div class="nl">
+          <div class="nt g1" data-go="03-entries#look"><div class="hd os"><span class="ic">৳</span>Taka Kothay · now</div><p class="t">Careful: possible fake SMS</p></div>
+          <div class="nt g2" data-go="04-entry-detail#shop"><div class="hd os"><span class="ic">৳</span>Taka Kothay · now</div><p class="t">Payment captured</p></div>
+          <div class="nt g3" data-go="04-entry-detail#shop"><div class="hd os"><span class="ic">৳</span>Taka Kothay · 1:30 pm</div><p class="t">Payment captured</p></div>
+        </div>
+        <span class="fp" data-go="#widgets"></span>
+      </section>
+
+      <div class="gbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Widget and notifications<small>10, style B Instrument</small></h1>
+    <p class="sub">Taka Kothay outside the app: on the home screen, in the notification shade and on the lock screen. Those three are Android's and stay neutral; the widget and what our notifications say are drawn in Instrument.</p>
+
+    <h3>Decided</h3>
+    <ul>
+      <li><b>Widgets:</b> three sizes. The big one carries the payday line: safe today, payday and days left, the line with this cycle's bills as stops, and spent this cycle. The small ones keep the safe amount and the days. Every size has + Cash, which opens the quick-add pad without unlocking; tapping anywhere else opens the app. (R44, R53)</li>
+      <li><b>Widget states:</b> running short turns the end of the line red. A late salary replaces the line with the notice and what's free now. (R42, R44, R50)</li>
+      <li><b>Hide salary</b> (the user, 20 Dec) replaces Hide amounts, with no eye button anywhere. The widget shows no salary (safe to spend, days to payday, spent), so it lost its amounts-hidden variant, and a payment notification always shows its amount. With Hide salary on, the salary's own notification leaves out the amount: "Salary arrived from DBBL" (not drawn here). The weekly summary shows spending only, so it has nothing to hide.</li>
+      <li><b>Hide balances</b> (the user, 21 Dec, R65): a payment notification's "bKash balance" shows as dots (my call: R65 hides every balance). A notification can't be tapped to see it, so a tap opens the entry.</li>
+      <li><b>Payments:</b> a new shop gets the 3 likeliest categories as buttons; tapping one tags the shop from now on. Android allows at most three buttons, so "More" (flow B1's "3 categories plus More") is tapping the notification itself, which opens all categories. A shop already tagged gets a quiet one-line note with no sound. Both sit grouped under Taka Kothay. (R45, flow B1)</li>
+      <li><b>Warnings:</b> the fake SMS warning is the loud one, the only one that arrives as a heads-up banner with sound, even at night (Android draws every notification alike, so it gets no border); the rest use a quiet channel. Running short says how short and what keeps you safe. Bill due offers Mark paid. (R34, R46, R59)</li>
+      <li><b>Quiet ones:</b> the weekly summary when it's switched on, and a budget at 80%. The third, a payment while amounts were hidden, went with Hide amounts. (R35, R42, R58)</li>
+      <li><b>Lock screen:</b> only the kind of notification shows, never an amount, a shop or a number, whether or not Hide salary is on, because anyone can see a locked phone. The full text appears after unlocking. (R42, R43, Q1)</li>
+      <li><b>Who follows which setting:</b> the widget follows Taka Kothay's own Theme (Light, Dark or System, in Settings), so it changes the moment that does. The shade and the lock screen are Android's, so they follow the phone. With Theme on System, the default, they always match.</li>
+      <li><b>The widget updates</b> on each new entry and at midnight, and says when it last did (1:42 pm, when today's cash count added Tk 1,320 Cash, not itemised; 05, R22). So spent this cycle is Home's Tk 39,960, and about Tk 700 is left on payday.</li>
+      <li><b>Not drawn:</b> Loan due ("Rafi owes you Tk 500, due today", on 31 Dec), the backup reminder (it can't fire here; the last backup was today), and the "3 new entries" message after catch-up, which is inside the app. The quick settings tile with its label is in 05, Add cash.</li>
+      <li><b>Shop tagged</b> (21 Dec): a category button tags the shop without opening the app, so the notification turns quiet in place: no buttons, and its line says the category and that every payment to the shop gets it from now on. It shows the category tapped. (R45, flow B1 step 3; my call: updated in place, not removed)</li>
+      <li><b>Bill marked paid</b> (21 Dec): Mark paid turns the bill notification into one quiet line saying so. (R34, flow D3; my call: updated in place)</li>
+      <li><b>In the prototype</b> a tap on a notification goes where the app would open: a payment to its entry (both open Shwapno's, the one shop entry drawn; its Category row opens the full list), the fake SMS to Needs a look, running short to Home running short, the bill to Bills, the budget to Budgets, the weekly summary to Entries (flow G5 filters it to the last 7 days; that filter isn't drawn). The widget body opens Home (the running-short one, Home running short), + Cash opens quick add, locked, as the tile does (R53). Category buttons and Mark paid act in place: they open Shop tagged and Bill marked paid.</li>
+      <li><b>The quick settings row shows our Add cash tile</b> as its fourth, drawn as in 05; tapping it opens Quick add, locked. (my call)</li>
+      <li><b>Daily cost question</b> (21 Dec): with Ask me each day, a quiet notification asks "Office transport, Tk 150 today?" with Yes, Change and Not today, Android's three buttons. Yes adds the cash entry and the notification turns into one quiet line (tap it for the entry); Not today adds nothing and says so in place; Change opens the app's pad with 150 over whatever is on screen, and Save adds what was typed. A day left unanswered waits in Needs a look (not drawn on any page yet). (R64, flow B6; my calls: answered in place like Shop tagged, asked at 9 pm like Add by itself's entry, the pad drawn as 05's quick add over the home screen, the status clock set to 9:00 for these states, a tap on the question opens Plan › Daily)</li>
+      <li><b>On the lock screen</b> a tap goes straight in; Android's unlock between isn't drawn. (my call)</li>
+      <li><b>The fingerprint ring</b> unlocks to the phone's home screen, with the widgets. (my call)</li>
+    </ul>
+
+    <h3>Mockup calls</h3>
+    <ul>
+      <li><b>The widget sits on the app's card colour, not the band.</b> Its payday line is Home's, redrawn for a card: the line in ink, one tick a day, bills as small rings, and green only at today and payday. When short, the part below zero is dashed red, as on Home.</li>
+      <li><b>+ Cash is the filled green button on every size,</b> the same as the app's + Cash. Readings use the narrow width, as on Home.</li>
+      <li><b>The 4 × 1 widget puts "4 days to payday" on a second line,</b> and the tagged payment says "Groceries, bKash balance Tk 3,240", so our own words carry no middle dots. Android's header keeps its own separator.</li>
+      <li><b>What our notification says is set in Anek with Instrument's inks;</b> Android's header, the Messages notification, the clock and the lock screen keep a neutral system face and their own token block.</li>
+      <li><b>The small icon is the wireframe's ৳ stand-in</b>, tinted with our green the way Android tints an app's small icon. The app icon isn't designed yet.</li>
+      <li><b>The fake SMS warning is loud by its priority and its words,</b> not by a border (Android can't draw one) and not by red; red appears only where money runs short. Category buttons carry their colour dot.</li>
+    </ul>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+
+  // The payday line on the widget, from Home's figures: Tk 9,600 now, a step a day at your pace
+  // (Tk 1,336, or Tk 1,800 when short), Link3 Tk 1,050 on Tue and the EMI Tk 2,500 on Wed: Tk 706 left
+  function wline(s, short) {
+    const pace = short ? 1800 : 1336, START = 9600, DUE = { 2: 1050, 3: 2500 };
+    const x0 = 6, x1 = 290, yT = 8, y0 = 54.5, X = d => x0 + d * (x1 - x0) / 4, Y = v => y0 - v / START * (y0 - yT);
+    s.setAttribute('viewBox', '0 0 296 66');
+    let v = START; const P = [[0, v]], stops = [];
+    for (let d = 1; d <= 4; d++) { v -= pace; P.push([d, v]); if (DUE[d]) { stops.push([d, v]); v -= DUE[d]; P.push([d, v]); } }
+    // where it crosses zero, it turns red
+    const cut = P.findIndex(p => p[1] < 0); let above = P, below = null;
+    if (cut > 0) { const [da, va] = P[cut - 1], [db, vb] = P[cut], dz = da + (db - da) * va / (va - vb); above = [...P.slice(0, cut), [dz, 0]]; below = [[dz, 0], ...P.slice(cut)]; }
+    const path = pts => pts.map(([d, val], i) => (i ? 'L' : 'M') + X(d).toFixed(1) + ',' + Y(val).toFixed(1)).join(' ');
+    const last = above[above.length - 1][0];
+    s.append(el('path', { d: path(above) + ` L${X(last)},${y0} L${X(0)},${y0} Z`, fill: 'var(--ink)', 'fill-opacity': .04 }));
+    // the scale: its edge is Tk 0, a tick a day, long and green at today and payday
+    s.append(el('line', { x1: X(0), x2: X(4), y1: y0, y2: y0, stroke: 'var(--rule-2)' }));
+    for (let d = 0; d <= 4; d++) { const end = d === 0 || d === 4; s.append(el('line', { x1: X(d), x2: X(d), y1: y0, y2: y0 + (end ? 9 : 5), stroke: end ? 'var(--acc-text)' : 'var(--ink-3)', 'stroke-width': end ? 2 : 1 })); }
+    s.append(el('path', { d: path(above), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    stops.forEach(([d, val]) => s.append(el('circle', { cx: X(d), cy: Y(val), r: 3.5, fill: 'var(--card)', stroke: 'var(--ink)', 'stroke-width': 1.5 })));
+    if (below) {
+      s.append(el('path', { d: path(below), fill: 'none', stroke: 'var(--short)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+      s.append(el('circle', { cx: X(below[0][0]), cy: y0, r: 4, fill: 'var(--short)', stroke: 'var(--card)', 'stroke-width': 2 }));
+    } else {
+      // payday: a faint marker up to what's left, as on Home
+      s.append(el('line', { x1: X(4), x2: X(4), y1: 17, y2: y0, stroke: 'var(--rule-2)' }));
+      s.append(el('circle', { cx: X(4), cy: Y(v), r: 4.5, fill: 'var(--acc-text)', stroke: 'var(--card)', 'stroke-width': 2 }));
+      s.append(el('text', { x: X(4) + 2, y: 12, 'text-anchor': 'end' }, '≈ 700 left'));
+    }
+    s.append(el('circle', { cx: X(0), cy: Y(START), r: 4.5, fill: 'var(--acc-text)', stroke: 'var(--card)', 'stroke-width': 2 }));
+  }
+  wline(document.getElementById('wl-track'), false);
+  wline(document.getElementById('wl-short'), true);
+  // Shop tagged shows the category that was tapped; a link straight to #tagged shows Food
+  document.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) document.getElementById('tagcat').textContent = b.dataset.cat; }, true);
+  // the daily cost: Yes adds Tk 150, Change adds what was typed; its question comes in the evening
+  document.addEventListener('click', e => { const b = e.target.closest('[data-go="#dailyyes"]'); if (b) document.getElementById('dyamt').textContent = 'Tk ' + (b.id === 'dsave' ? document.getElementById('dpad').textContent : '150'); }, true);
+  MOCK.onState(s => { document.getElementById('clk').textContent = s.startsWith('daily') ? '9:00' : '1:42'; });
+</script>
+</body>
+</html>

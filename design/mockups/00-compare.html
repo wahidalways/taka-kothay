@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home styles side by side · Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 14px/20px system-ui, "Segoe UI", "Nirmala UI", sans-serif; color: #171717; background: #e9e9eb; height: 100vh; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; flex-wrap: wrap; }
+  h1 { font-size: 16px; line-height: 24px; font-weight: 500; margin-right: 8px; }
+  .grp { display: flex; gap: 4px; align-items: center; }
+  .grp span { color: #52525b; font-size: 12px; margin-right: 4px; }
+  button { font: 12px/16px system-ui, sans-serif; border: 1px solid rgba(23,23,23,.16); background: #fff; border-radius: 6px; padding: 4px 8px; cursor: pointer; color: #525252; }
+  button[aria-pressed="true"] { background: #171717; color: #fff; border-color: #171717; }
+  button:focus-visible { outline: 2px solid #006a4e; outline-offset: 2px; }
+  main { display: flex; justify-content: center; gap: 32px; padding: 4px 24px 0; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .col .t { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .col b { font-weight: 500; }
+  .col a { color: #3f3f46; font-size: 12px; }
+  .frame { overflow: hidden; border-radius: 28px; background: #d4d4d8; }
+  .frame iframe { width: 360px; height: 800px; border: 0; display: block; transform-origin: top left; }
+  .credit { position: fixed; right: 24px; bottom: 8px; font-size: 11px; color: #71717a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Home in three styles</h1>
+  <div class="grp" id="states"><span>State</span>
+    <button data-s="track" aria-pressed="true">On track</button>
+    <button data-s="short">Running short</button>
+    <button data-s="hidden">Amounts hidden</button>
+  </div>
+  <div class="grp" id="themes"><span>Theme</span>
+    <button data-t="light" aria-pressed="true">Light</button>
+    <button data-t="dark">Dark</button>
+    <button data-t="system">System</button>
+  </div>
+  <div class="grp" id="scrolls"><span>Show</span>
+    <button data-y="0" aria-pressed="true">Top</button>
+    <button data-y="760">Charts</button>
+    <button data-y="1900">Lower</button>
+  </div>
+</header>
+<main id="cols">
+  <div class="col"><div class="t"><b>A, Khata</b><a href="home-a-khata.html">Open with notes</a></div><div class="frame"><iframe title="Style A, Khata"></iframe></div></div>
+  <div class="col"><div class="t"><b>B, Instrument</b><a href="home-b-instrument.html">Open with notes</a></div><div class="frame"><iframe title="Style B, Instrument"></iframe></div></div>
+  <div class="col"><div class="t"><b>C, Taka note</b><a href="home-c-note.html">Open with notes</a></div><div class="frame"><iframe title="Style C, Taka note"></iframe></div></div>
+</main>
+<p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+<script>
+  const files = ['home-a-khata.html', 'home-b-instrument.html', 'home-c-note.html'];
+  const q = new URLSearchParams(location.search);
+  const st = { s: location.hash.slice(1) || 'track', t: q.get('theme') || 'light', y: q.get('scroll') || '0' };
+  const frames = [...document.querySelectorAll('iframe')];
+  const load = () => frames.forEach((f, i) => { f.src = `${files[i]}?shot=1&theme=${st.t}&scroll=${st.y}#${st.s}`; });
+  const press = (grp, key, val) => document.querySelectorAll(`#${grp} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === val));
+  const sync = () => { press('states', 's', st.s); press('themes', 't', st.t); press('scrolls', 'y', st.y); load(); };
+  document.getElementById('states').onclick = e => { if (e.target.dataset.s) { st.s = e.target.dataset.s; sync(); } };
+  document.getElementById('themes').onclick = e => { if (e.target.dataset.t) { st.t = e.target.dataset.t; sync(); } };
+  document.getElementById('scrolls').onclick = e => { if (e.target.dataset.y) { st.y = e.target.dataset.y; sync(); } };
+  const fit = () => {
+    const top = document.querySelector('.frame').getBoundingClientRect().top;
+    const k = Math.min(1, (innerHeight - top - 28) / 800);
+    document.querySelectorAll('.frame').forEach(fr => { fr.style.width = 360 * k + 'px'; fr.style.height = 800 * k + 'px'; fr.style.borderRadius = 28 * k + 'px'; });
+    frames.forEach(f => { f.style.transform = `scale(${k})`; });
+  };
+  addEventListener('resize', fit); fit(); sync();
+</script>
+</body>
+</html>

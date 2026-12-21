@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home, style C: Taka note</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400..500&family=Anek+Latin:wght@400..600&family=Noto+Serif+Bengali:wght@500&family=Noto+Serif+Display:wght@500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  :root { --sans: "Anek Latin", "Anek Bangla", system-ui, sans-serif; --serif: "Noto Serif Display", "Noto Serif Bengali", Georgia, serif; }
+  body { font: 15px/20px var(--sans); color: #171717; background: #e6e6e8; height: 100vh; overflow: hidden; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- page around the phone ---------- */
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 8px; }
+  .states { display: flex; gap: 4px; justify-content: center; }
+  .states button { font: 13px/16px var(--sans); border: 1px solid rgba(23,23,23,.16); background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; color: #525252; }
+  .states button[aria-pressed="true"] { background: #171717; color: #fff; border-color: #171717; }
+  .states .gap { width: 12px; }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* ---------- phone tokens: light ---------- */
+  .phone {
+    /* the note: dark in both themes */
+    --band: #0f3d30; --on-band: #f1f3ee; --on-band-2: rgba(241,243,238,.68); --band-rule: rgba(241,243,238,.16);
+    --mint: #85d6b6; --short-on-band: #ff7a6e;
+    /* graphite paper below the note */
+    --page: #efeff0; --card: #ffffff; --top: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #6b6b73;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --grid: #ececee; --axis: #c4c4c8; --ref: #52525b;
+    /* one accent, from the note */
+    --acc: #0b5d45; --on-acc: #ffffff; --acc-ink: #0b5d45; --acc-tint: #e3efe9;
+    /* category colours: validated light set, fixed per category */
+    --c-food: #4f7cc4; --c-groc: #e07b39; --c-fam: #2a9d8f; --c-bills: #d6a12a; --c-trans: #b85c8a; --c-shop: #6f8f3a; --c-other: #b4b4ba;
+    --bar: #c4c4c9; --bar-hi: #3f3f46; --in: #d4d4d8; --out: #52525b; --nov: #b4b4ba;
+    --h1: #ececee; --h2: #cfcfd4; --h3: #a1a1a8; --h4: #63636b; --h5: #27272a; --ht-lo: #3f3f46; --ht-hi: #ffffff;
+    --a1: #27272a; --a2: #63636b; --a3: #a1a1a8; --a4: #d4d4d8;
+    --lift: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.10);
+  }
+  /* ---------- dark: its own steps, not inverted ---------- */
+  .phone[data-theme="dark"] {
+    --band: #0c3328; --on-band: #f1f3ee; --on-band-2: rgba(241,243,238,.66); --band-rule: rgba(241,243,238,.14);
+    --page: #0f0f10; --card: #18181b; --top: #232326; --raised: #2a2a2e;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93;
+    --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14);
+    --grid: #26262a; --axis: #45454b; --ref: #a1a1aa;
+    --acc: #6fcba0; --on-acc: #0c3328; --acc-ink: #6fcba0; --acc-tint: rgba(111,203,160,.16);
+    --c-food: #6b93d6; --c-groc: #d07a3c; --c-fam: #3bb0a1; --c-bills: #bf9630; --c-trans: #c86f9f; --c-shop: #8aa955; --c-other: #5c5c64;
+    --bar: #4a4a52; --bar-hi: #d4d4d8; --in: #3a3a40; --out: #a1a1aa; --nov: #5c5c64;
+    --h1: #222226; --h2: #38383e; --h3: #5c5c64; --h4: #9a9aa3; --h5: #e4e4e7; --ht-lo: #a1a1aa; --ht-hi: #0f0f10;
+    --a1: #e4e4e7; --a2: #a1a1aa; --a3: #6b6b73; --a4: #3f3f46;
+    --lift: 0 0 0 1px rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.5);
+  }
+
+  .phone { width: 360px; height: 800px; background: var(--page); color: var(--ink); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 12px 32px rgba(0,0,0,.10); font: 15px/20px var(--sans); font-variant-numeric: tabular-nums; }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--on-band-2); background: var(--band); flex: none; position: relative; z-index: 6; }
+  .status svg { display: block; fill: currentColor; }
+
+  /* compact bar: the note folded to a strip once the band has scrolled away */
+  .compact { position: absolute; top: 24px; left: 0; right: 0; height: 52px; padding: 0 8px 0 20px; display: flex; align-items: center; gap: 8px; background: var(--band); color: var(--on-band); z-index: 5; transform: translateY(-110%); transition: transform .2s cubic-bezier(0.22,1,0.36,1); }
+  .phone.scrolled .compact { transform: none; }
+  .compact .c-cyc { font-weight: 500; display: flex; align-items: center; gap: 4px; }
+  .compact .c-cyc svg { width: 16px; height: 16px; color: var(--on-band-2); }
+  .compact .c-fig { margin-left: auto; font-size: 13px; color: var(--on-band-2); }
+  .compact .c-fig b { font-weight: 500; font-size: 15px; color: var(--on-band); }
+
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; position: relative; }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* ---------- layer 1: the note ---------- */
+  .band { background: var(--band); color: var(--on-band); padding-bottom: 48px; position: relative; isolation: isolate; }
+  .engr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  .appbar { height: 56px; padding: 0 8px 0 20px; display: flex; align-items: center; }
+  .appbar .sp { flex: 1; }
+  .cyc-btn { display: flex; align-items: center; gap: 4px; font-weight: 500; }
+  .cyc-btn svg { width: 16px; height: 16px; color: var(--on-band-2); }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; color: var(--on-band-2); }
+  .hero { padding: 4px 20px 0; }
+  .kb { font-size: 13px; line-height: 16px; color: var(--on-band-2); width: fit-content; }
+  .bigfig { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+  .bigfig b { font: 500 56px/60px var(--serif); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .bigfig b small { font-size: 30px; letter-spacing: 0; }
+  .bigfig > span { color: var(--on-band-2); }
+  .stat { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; line-height: 16px; color: var(--on-band-2); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(241,243,238,.34); color: var(--on-band); font-weight: 500; }
+  .pill svg { width: 16px; height: 16px; color: var(--mint); }
+  .pill.bad { box-shadow: inset 0 0 0 1px var(--short-on-band); }
+  .pill.bad svg { color: var(--short-on-band); }
+  svg.run { display: block; width: 100%; height: auto; margin-top: 16px; overflow: visible; }
+  .run text { font: 12px var(--sans); fill: var(--on-band-2); font-variant-numeric: tabular-nums; }
+  .run text.st { font-size: 11px; }
+  .run text.flag { fill: var(--on-band); font-weight: 500; }
+  .run text.flag.bad { fill: var(--short-on-band); }
+  .howl { display: inline-block; margin: 4px 20px 0; font-size: 13px; line-height: 20px; color: var(--on-band-2); text-decoration: underline; text-decoration-color: rgba(241,243,238,.32); text-underline-offset: 4px; cursor: pointer; }
+
+  /* the one orchestrated moment: the payday line is printed once */
+  .run .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 900ms linear forwards; }
+  .run .late { opacity: 0; animation: show 240ms ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes show { to { opacity: 1; } }
+  .phone.still .run .draw { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .phone.still .run .late { animation: none; opacity: 1; }
+  .phone.still .compact { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .run .draw { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+    .run .late { animation: none; opacity: 1; }
+    .compact { transition: none; }
+  }
+
+  /* ---------- layer 2: graphite paper ---------- */
+  .stack { padding: 0 16px 112px; margin-top: -28px; position: relative; display: flex; flex-direction: column; gap: 16px; }
+  .afford { height: 56px; border-radius: 14px; background: var(--top); box-shadow: var(--lift); display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; color: var(--ink-2); position: relative; }
+  .afford b { flex: 1; font-weight: 500; color: var(--ink); }
+  .afford .tk { height: 32px; width: 96px; padding: 0 12px; border-radius: 8px; background: var(--raised); display: flex; align-items: center; font-size: 14px; color: var(--ink-3); }
+  .card { background: var(--card); border-radius: 16px; padding: 20px; position: relative; }
+  .lbl { display: flex; justify-content: space-between; align-items: center; min-height: 20px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .lbl > svg { width: 16px; height: 16px; }
+  .link { font-size: 13px; line-height: 16px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 2px; }
+  .link svg { width: 16px; height: 16px; }
+  .big { font: 500 28px/32px var(--serif); font-variant-numeric: tabular-nums; margin-top: 8px; }
+  .tk2 { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 4px; }
+  .sech { padding: 16px 4px 0; }
+  .sech .t { display: flex; justify-content: space-between; align-items: baseline; }
+  .sech h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .meta { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .prog { position: relative; height: 4px; border-radius: 2px; background: var(--rule-2); margin: 12px 6px 0 0; }
+  .prog i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--ink); display: block; }
+  .prog u { position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: var(--page); }
+
+  svg.chart { display: block; width: 100%; height: auto; overflow: visible; margin-top: 16px; }
+  .chart text { font: 11px var(--sans); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .chart text.lb { fill: var(--ink-2); }
+
+  /* the sum, closed the ledger way: a rule over the total, a double rule under it */
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 12px; }
+  .sum b { font-weight: 500; color: var(--ink); text-align: right; }
+  .sum span.t { padding-top: 6px; color: var(--ink); }
+  .sum b.t { border-top: 1px solid var(--ink-2); border-bottom: 3px double var(--ink-2); padding: 5px 0 2px; margin-bottom: 4px; }
+
+  .look { height: 48px; padding: 0 12px 0 16px; border-radius: 12px; background: var(--card); display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .look .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--ink); color: var(--card); font-size: 12px; font-weight: 500; display: grid; place-items: center; }
+  .look .sp { flex: 1; }
+  .look svg { width: 16px; height: 16px; color: var(--ink-3); }
+
+  .split { display: flex; gap: 2px; height: 12px; margin-top: 16px; }
+  .split i { display: block; height: 100%; }
+  .split i:first-child { border-radius: 6px 0 0 6px; }
+  .split i:last-child { border-radius: 0 6px 6px 0; }
+  .accts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-top: 16px; }
+  .accts div { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; font-size: 13px; line-height: 16px; color: var(--ink-2); }
+  .accts .sw { margin-top: 2px; }
+  .accts b { grid-column: 2; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--ink); margin-top: 2px; }
+  .accts small { grid-column: 2; font-size: 12px; color: var(--ink-3); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+
+  .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--raised); }
+  .seg span { height: 28px; padding: 0 10px; border-radius: 6px; font-size: 13px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer; }
+  .seg span.on { background: var(--card); color: var(--acc-ink); font-weight: 500; box-shadow: 0 0 0 1px var(--rule); }
+  .key { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .key span { display: inline-flex; align-items: center; gap: 6px; }
+  .key .dash { width: 16px; border-top: 1.5px dashed var(--ref); }
+  .key .bx { width: 8px; height: 12px; border-radius: 2px 2px 0 0; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px; justify-content: space-between; margin-top: 16px; }
+  .cal .wd { font-size: 11px; line-height: 16px; color: var(--ink-3); text-align: center; }
+  .cal .d { height: 36px; border-radius: 6px; font-size: 11px; line-height: 14px; padding: 4px 5px; color: var(--ht-lo); position: relative; }
+  .cal .d.out { color: var(--ink-3); opacity: .45; }
+  .cal .d.fut { box-shadow: inset 0 0 0 1px var(--rule-2); color: var(--ink-3); }
+  .cal .d.today { box-shadow: inset 0 0 0 2px var(--ink); }
+  .cal .d.pay::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
+  .cal .h1 { background: var(--h1); } .cal .h2 { background: var(--h2); } .cal .h3 { background: var(--h3); }
+  .cal .h4 { background: var(--h4); color: var(--ht-hi); } .cal .h5 { background: var(--h5); color: var(--ht-hi); }
+  .ramp { display: flex; align-items: center; gap: 4px; }
+  .ramp i { width: 14px; height: 10px; border-radius: 2px; display: block; }
+
+  .donut { display: block; width: 168px; height: 168px; margin: 16px auto 4px; }
+  .donut .dc { font: 500 24px var(--serif); fill: var(--ink); }
+  .donut .ds { font: 12px var(--sans); fill: var(--ink-3); }
+  .lg { margin-top: 12px; }
+  .lg-h, .lg-r { display: grid; grid-template-columns: 12px 1fr 56px 64px; column-gap: 8px; align-items: center; }
+  .lg-h { height: 28px; font-size: 12px; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); }
+  .lg-h span:nth-child(n+3), .lg-r span:nth-child(n+3) { text-align: right; }
+  .lg-r { min-height: 40px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .lg-r:last-child { border-bottom: 0; }
+  .lg-r .chg { font-size: 13px; color: var(--ink-3); }
+  .lg-r .v { font-weight: 500; }
+  .lg-r small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+
+  .rk { margin-top: 12px; }
+  .rk-r { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .rk-r:last-child { border-bottom: 0; padding-bottom: 0; }
+  .rk-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+  .rk-t b { font-weight: 500; }
+  .rk-t small { font-size: 12px; color: var(--ink-3); margin-left: 6px; }
+  .rk-t .left { color: var(--ink-2); }
+  .rk-b { height: 6px; margin-top: 6px; border-radius: 0 3px 3px 0; }
+  .bd-track { position: relative; height: 8px; margin-top: 8px; border-radius: 4px; background: var(--raised); }
+  .bd-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; display: block; }
+  .bd-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+
+  .rows .r { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; min-height: 52px; border-bottom: 1px solid var(--rule); }
+  .rows .r:last-child { border-bottom: 0; }
+  .rows small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .rows .amt { font-weight: 500; text-align: right; }
+  .tagbtn { height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--rule-2); font-size: 13px; display: inline-flex; align-items: center; margin-right: 8px; }
+
+  .fab { position: absolute; right: 16px; bottom: 100px; height: 48px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--acc); color: var(--on-acc); display: flex; align-items: center; gap: 8px; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.18); z-index: 4; }
+  .tabs { height: 64px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4, 1fr); flex: none; background: var(--card); position: relative; z-index: 4; }
+  .tabs div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .tabs div span { width: 56px; height: 28px; border-radius: 14px; display: grid; place-items: center; }
+  .tabs .on { color: var(--ink); font-weight: 500; }
+  .tabs .on span { background: var(--acc-tint); color: var(--acc-ink); }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; background: var(--card); }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .5; }
+
+  /* amounts hidden */
+  [data-state="hidden"] .a { filter: blur(6px); }
+
+  /* ?shot=1: the phone alone at 0,0 */
+  body.shot { background: #000; }
+  body.shot .page { display: block; }
+  body.shot .stage { padding: 0; display: block; }
+  body.shot .states, body.shot .notes { display: none; }
+  body.shot .phone { border-radius: 0; box-shadow: none; }
+
+  /* ---------- notes ---------- */
+  .notes { overflow-y: auto; padding: 24px 40px 48px 16px; max-width: 680px; font-size: 13px; line-height: 20px; color: #3f3f46; }
+  .notes h1 { font-size: 22px; line-height: 28px; font-weight: 500; color: #171717; }
+  .notes .sub { font-size: 15px; line-height: 22px; color: #3f3f46; margin: 6px 0 4px; max-width: 60ch; }
+  .notes h3 { font-size: 14px; line-height: 20px; font-weight: 500; color: #171717; margin: 20px 0 8px; }
+  .notes .plain { background: #fff; border-radius: 12px; padding: 12px 16px; }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: #171717; font-weight: 500; white-space: nowrap; }
+  .pal { display: grid; grid-template-columns: 1fr 88px 88px; column-gap: 12px; align-items: center; }
+  .pal > span { min-height: 32px; display: flex; align-items: center; border-bottom: 1px solid rgba(23,23,23,.07); }
+  .pal .hd { min-height: 24px; font-size: 12px; color: #6b6b73; }
+  .pal code { font: 12px/16px var(--sans); color: #3f3f46; display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  .pal code i { width: 20px; height: 20px; border-radius: 5px; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .ty { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; }
+  .ty > span { min-height: 28px; display: flex; align-items: center; border-bottom: 1px solid rgba(23,23,23,.07); }
+  .ty > span:nth-child(even) { color: #6b6b73; font-size: 12px; justify-content: flex-end; }
+  .spec { background: #0f3d30; color: #f1f3ee; border-radius: 12px; padding: 14px 16px 12px; margin-top: 8px; }
+  .spec .bn1 { font: 500 40px/48px "Noto Serif Bengali", serif; }
+  .spec .bn2 { font: 400 17px/28px "Anek Bangla", sans-serif; }
+  .spec .bn3 { font: 500 22px/32px "Anek Bangla", sans-serif; }
+  .spec small { display: block; font-size: 12px; line-height: 16px; color: rgba(241,243,238,.68); margin-top: 4px; }
+  .ct { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; }
+  .ct > span { min-height: 28px; display: flex; align-items: center; border-bottom: 1px solid rgba(23,23,23,.07); }
+  .ct > span:nth-child(even) { justify-content: flex-end; font-variant-numeric: tabular-nums; color: #171717; font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: #6b6b73; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen state">
+      <button data-s="track" aria-pressed="true">On track</button>
+      <button data-s="short">Running short</button>
+      <button data-s="hidden">Amounts hidden</button>
+      <span class="gap"></span>
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-state="track" data-theme="light" id="phone">
+      <div class="status"><span>1:42</span><svg width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M0 9h2v3H0zM4 6h2v6H4zM8 3h2v9H8zM12 0h2v12h-2z"/><path d="M20 2.5h15a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 35 9.5H20A1.5 1.5 0 0 1 18.5 8V4A1.5 1.5 0 0 1 20 2.5zm0 1V8.5h11V3.5z" fill-rule="evenodd"/><path d="M37.5 4.5h1v3h-1z"/></svg></div>
+      <div class="compact">
+        <span class="c-cyc"><span>25 Nov – 23 Dec</span><svg class="i"><use href="#i-down"/></svg></span>
+        <span class="c-fig"><b class="a">Tk 1,512</b> a day</span>
+        <span class="ib"><svg class="i"><use href="#i-set"/></svg></span>
+      </div>
+
+      <div class="scroll" id="scroll">
+        <!-- layer 1: the note -->
+        <div class="band" id="band">
+          <svg class="engr" id="engr" aria-hidden="true"></svg>
+          <div class="appbar">
+            <div class="cyc-btn"><span>25 Nov – 23 Dec</span><svg class="i"><use href="#i-down"/></svg></div>
+            <div class="sp"></div>
+            <div class="ib" title="Hide amounts"><svg class="i"><use class="eye" href="#i-eye"/></svg></div>
+            <div class="ib" title="Settings"><svg class="i"><use href="#i-set"/></svg></div>
+          </div>
+          <div class="hero">
+            <p class="kb">Safe to spend today</p>
+            <p class="bigfig"><b class="a"><small>Tk</small> 1,512</b><span>a day</span></p>
+            <div class="stat" data-in="track hidden"><span class="pill"><svg class="i"><use href="#i-check"/></svg>On track</span><span>4 days to payday, Thu 24 Dec</span></div>
+            <div class="stat" data-in="short"><span class="pill bad"><svg class="i"><use href="#i-alert"/></svg>Short</span><span>At your pace, gone by Wed night</span></div>
+          </div>
+          <svg class="run" id="run" aria-label="Money from today to payday"></svg>
+          <span class="howl" id="how">How it's worked out</span>
+        </div>
+
+        <!-- layer 2: graphite paper; the field sits on top, over the note's edge -->
+        <div class="stack">
+          <div class="afford"><svg class="i"><use href="#i-calc"/></svg><b>Can I afford it?</b><span class="tk">Tk</span></div>
+          <div class="card" id="sum" hidden>
+            <div class="lbl">How it's worked out</div>
+            <div class="sum">
+              <span>Your accounts</span><b class="a">Tk 8,840</b>
+              <span>Cash wallet</span><b class="a">Tk 760</b>
+              <span>Link3 and phone EMI, due before payday</span><b class="a">−Tk 3,550</b>
+              <span class="t">Free to spend</span><b class="t a">Tk 6,050</b>
+              <span>Over 4 days</span><b class="a">Tk 1,512 a day</b>
+              <span>Your pace this cycle, bills left out</span><b class="a">Tk 1,285 a day</b>
+            </div>
+          </div>
+
+          <div class="look"><span class="n">3</span><span>2 SMS and 1 bill need a look</span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+
+          <div class="card">
+            <div class="lbl">Money now<svg class="i"><use href="#i-right"/></svg></div>
+            <p class="big a">Tk 9,600</p>
+            <p class="tk2">Nagad's balance is 9 days old</p>
+            <div class="split" aria-label="bKash 3,240, DBBL 4,450, Nagad 1,150, Cash 760">
+              <i style="flex:3240;background:var(--a1)"></i><i style="flex:4450;background:var(--a2)"></i><i style="flex:1150;background:var(--a3)"></i><i style="flex:760;background:var(--a4)"></i>
+            </div>
+            <div class="accts">
+              <div><span class="sw" style="background:var(--a1)"></span>bKash<b class="a">Tk 3,240</b><small>today</small></div>
+              <div><span class="sw" style="background:var(--a2)"></span>DBBL savings<b class="a">Tk 4,450</b><small>19 Dec</small></div>
+              <div><span class="sw" style="background:var(--a3)"></span>Nagad<b class="a">Tk 1,150</b><small>11 Dec</small></div>
+              <div><span class="sw" style="background:var(--a4)"></span>Cash wallet<b class="a">Tk 760</b><small>counted today</small></div>
+            </div>
+          </div>
+
+          <div class="sech">
+            <div class="t"><h2>This cycle</h2><span class="meta">Day 26 of 29</span></div>
+            <div class="prog"><i style="width:89.7%"></i><u></u></div>
+          </div>
+
+          <div class="card">
+            <div class="lbl">Pace<svg class="i"><use href="#i-right"/></svg></div>
+            <p class="big a">Tk 2,220 more</p>
+            <p class="tk2">than by this day in Nov</p>
+            <svg class="chart" id="pace" viewBox="0 0 296 132" aria-label="Spending added up day by day, this cycle and November"></svg>
+          </div>
+
+          <div class="card" id="eachday">
+            <div class="lbl">Each day<span class="seg"><span data-v="bars" class="on">Bars</span><span data-v="cal">Calendar</span></span></div>
+            <p class="big">7 of 26 days</p>
+            <p class="tk2">went over your pace. Bills left out</p>
+            <div class="v-bars">
+              <svg class="chart" id="days" viewBox="0 0 296 128" aria-label="Spending each day this cycle, bills left out"></svg>
+              <div class="key"><span><i class="bx" style="background:var(--bar-hi)"></i>Over your pace</span><span><i class="bx" style="background:var(--bar)"></i>Under</span><span><i class="dash"></i>Pace Tk 1,285 a day</span></div>
+            </div>
+            <div class="v-cal" hidden>
+              <div class="cal" id="cal"></div>
+              <div class="key" style="justify-content:space-between"><span class="ramp">Less <i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><i style="background:var(--h5)"></i> More</span><span>● Payday</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="lbl">Where it went<span class="link">All categories<svg class="i"><use href="#i-right"/></svg></span></div>
+            <p class="big a">Tk 38,640</p>
+            <p class="tk2">spent so far, most of it on Food</p>
+            <svg class="donut" id="donut" viewBox="0 0 168 168" aria-label="Spending by category"></svg>
+            <div class="lg" id="ledger"></div>
+          </div>
+
+          <div class="card">
+            <div class="lbl">Who got the most<span class="link">All<svg class="i"><use href="#i-right"/></svg></span></div>
+            <p class="big">5 receivers</p>
+            <p class="tk2">got half of what you spent</p>
+            <div class="rk" id="recv"></div>
+          </div>
+
+          <div class="card">
+            <div class="lbl">Budgets<span class="link">Plan<svg class="i"><use href="#i-right"/></svg></span></div>
+            <p class="big a">Tk 3,360 left</p>
+            <p class="tk2">in 3 budgets, with 4 days to go</p>
+            <div class="rk" id="budgets"></div>
+            <div class="key"><span><i style="width:2px;height:12px;background:var(--ink);display:block;border-radius:1px"></i>Today, if you'd spent evenly</span></div>
+          </div>
+
+          <div class="sech"><div class="t"><h2>Over time</h2><span class="link">Year 2026<svg class="i"><use href="#i-right"/></svg></span></div></div>
+
+          <div class="card">
+            <div class="lbl">Came in and spent<svg class="i"><use href="#i-right"/></svg></div>
+            <p class="big">6 of 6 cycles</p>
+            <p class="tk2">spent less than came in. Oct was closest</p>
+            <svg class="chart" id="inout" viewBox="0 0 296 140" aria-label="Money in and money spent, last 6 cycles"></svg>
+            <div class="key"><span><i class="sw" style="background:var(--in);width:10px;height:10px"></i>Came in</span><span><i class="sw" style="background:var(--out);width:10px;height:10px"></i>Spent</span><span>Dec is so far</span></div>
+          </div>
+
+          <div class="sech"><div class="t"><h2>Latest</h2><span class="link">All entries<svg class="i"><use href="#i-right"/></svg></span></div></div>
+
+          <div class="card" style="padding-top:4px;padding-bottom:4px">
+            <div class="rows">
+              <div class="r"><div>Shwapno<small>Today 1:30 pm, bKash, Groceries</small></div><span class="amt a">−Tk 640</span></div>
+              <div class="r"><div>Pathao<small>Today 9:10 am, bKash, Transport</small></div><span class="amt a">−Tk 185</span></div>
+              <div class="r"><div>01711•••482<small>Yesterday, bKash, not tagged</small></div><span><span class="tagbtn">Tag</span><span class="amt a">−Tk 500</span></span></div>
+              <div class="r"><div>Rickshaw<small>Yesterday, Cash, Transport</small></div><span class="amt a">−Tk 60</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fab"><svg class="i"><use href="#i-plus"/></svg>Cash</div>
+      <div class="tabs">
+        <div class="on"><span><svg class="i"><use href="#i-home"/></svg></span>Home</div>
+        <div><span><svg class="i"><use href="#i-list"/></svg></span>Entries</div>
+        <div><span><svg class="i"><use href="#i-cal"/></svg></span>Plan</div>
+        <div><span><svg class="i"><use href="#i-users"/></svg></span>People</div>
+      </div>
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Style C: Taka note</h1>
+    <p class="sub">The band is printed like money: a note-green ground with engraved line-work, the safe amount set like a note's denomination, and the payday line printed over it in a brighter ink.</p>
+
+    <h3>The one bold element, and what stays quiet</h3>
+    <div class="plain">
+      <p><b>The note.</b> A flat note-green ground, dark in both themes. Guilloché line-work is drawn in code: a woven underprint of opposed sine waves whose cells open and close across the band, at 9% ink, so it reads as texture, not ornament. A rosette was tried and cut: it read as a target. Every word on the band sits in a clear panel where the engraving stops, as on a printed note. The area under the payday line is shaded with fine horizontal lines, the way engravers shade, so the money left has the feel of print. The line, its stops and the On track tick are in the brighter printed ink.</p>
+      <p><b>Kept quiet:</b> everything below the band is graphite paper. Cards are flat, with no shadow; only the "Can I afford it?" field floats, because it sits on top of the note. Charts use greys plus the fixed category colours. The green comes back only on + Cash and on what is selected (Home tab, Bars). Red appears only when the money runs short.</p>
+      <p><b>Money is printed:</b> each key figure is set in the note's serif, and every word is set in the sans. "How it's worked out" closes its sum the ledger way, with a rule over the total and a double rule under it.</p>
+    </div>
+
+    <h3>Palette</h3>
+    <div class="plain pal">
+      <span class="hd">Role</span><span class="hd">Light</span><span class="hd">Dark</span>
+      <span>Band, the note</span><code><i style="background:#0f3d30"></i>#0f3d30</code><code><i style="background:#0c3328"></i>#0c3328</code>
+      <span>Paper ink on the band</span><code><i style="background:#f1f3ee"></i>#f1f3ee</code><code><i style="background:#f1f3ee"></i>#f1f3ee</code>
+      <span>Printed ink: payday line, stops, engraving</span><code><i style="background:#85d6b6"></i>#85d6b6</code><code><i style="background:#85d6b6"></i>#85d6b6</code>
+      <span>Short, on the band only</span><code><i style="background:#ff7a6e"></i>#ff7a6e</code><code><i style="background:#ff7a6e"></i>#ff7a6e</code>
+      <span>Accent: + Cash, selection</span><code><i style="background:#0b5d45"></i>#0b5d45</code><code><i style="background:#6fcba0"></i>#6fcba0</code>
+      <span>Page</span><code><i style="background:#efeff0"></i>#efeff0</code><code><i style="background:#0f0f10"></i>#0f0f10</code>
+      <span>Card, where charts sit</span><code><i style="background:#ffffff"></i>#ffffff</code><code><i style="background:#18181b"></i>#18181b</code>
+      <span>Field on top</span><code><i style="background:#ffffff"></i>#ffffff</code><code><i style="background:#232326"></i>#232326</code>
+      <span>Ink, primary text</span><code><i style="background:#171717"></i>#171717</code><code><i style="background:#ededee"></i>#ededee</code>
+    </div>
+
+    <h3>Type</h3>
+    <div class="plain">
+      <p><b>Noto Serif Display 500</b> for figures only, with <b>Noto Serif Bengali</b> as its Bangla partner. Its numerals are cut with real thick and thin strokes, so at 56px the safe amount reads like an engraved denomination. Figures are tabular by default.</p>
+      <p><b>Anek Latin 400 and 500</b> for every word, with <b>Anek Bangla</b> as its Bangla partner, both drawn together by Ek Type. Its narrow, steady letters fit a dense phone screen. Tabular figures are switched on with the tnum feature.</p>
+      <div class="ty" style="margin-top:8px">
+        <span>Safe amount: serif 56/60, Tk at 30</span><span>band</span>
+        <span>Card figure: serif 28/32</span><span>each card</span>
+        <span>Section heading: sans 500, 20/28</span><span>This cycle</span>
+        <span>Body and rows: sans 15/20</span><span>400 and 500</span>
+        <span>Meaning line: sans 14/20</span><span>under each figure</span>
+        <span>Label and links: sans 13/16</span><span>card labels</span>
+        <span>Meta and keys: sans 12/16</span><span>dates, legends</span>
+        <span>Chart labels: sans 11/16</span><span>axes</span>
+      </div>
+      <div class="spec">
+        <div class="bn1">৳১,৫১২</div>
+        <div class="bn2">আজ খরচ করা নিরাপদ ৳১,৫১২</div>
+        <div class="bn3">টাকা কোথায়?</div>
+        <small>Noto Serif Bengali 500 for the figure; Anek Bangla 400 and 500 for the words</small>
+      </div>
+    </div>
+
+    <h3>Accent contrast (WCAG)</h3>
+    <div class="plain ct">
+      <span>Printed ink #85d6b6 on the band #0f3d30 / dark band #0c3328 (needs 3:1)</span><span>7.10 / 8.09:1</span>
+      <span>Short #ff7a6e text on the band / dark band (needs 4.5:1)</span><span>4.77 / 5.44:1</span>
+      <span>Paper ink on the band; at 68% for secondary text</span><span>10.86 / 5.93:1</span>
+      <span>White on ink green #0b5d45 (+ Cash, light)</span><span>7.88:1</span>
+      <span>Ink green #0b5d45 as text on white / on the tab tint #e3efe9</span><span>7.88 / 6.67:1</span>
+      <span>Band ink #0c3328 on pale green #6fcba0 (+ Cash, dark)</span><span>7.06:1</span>
+      <span>Pale green #6fcba0 as text on the dark card #18181b / on its tab tint</span><span>9.05 / 6.56:1</span>
+    </div>
+    <p style="margin-top:8px">Short and the printed ink differ in lightness (L 0.36 against 0.57), and below zero the line is also dashed, so the turn to red reads without colour. Cards keep #ffffff and #18181b, the surfaces the category colours were validated on.</p>
+
+    <h3>Kept from the wireframe</h3>
+    <div class="plain"><p>The fourth-pass structure, order, copy and example data, with the drawing code restyled. URL: <b>?theme=light|dark|system</b>, <b>#track #short #hidden</b>, <b>?shot=1</b> for the phone alone, <b>?scroll=N</b>, <b>?how</b> to open the sum. The note has no portrait, emblem, issuer text, serial number, thread or watermark; the engraving is a pattern only.</p></div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmt = n => n.toLocaleString('en-IN');
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+  const $ = id => document.getElementById(id);
+  const col = (s, x, y, w, base, f, r = 2) => s.append(el('path', { d: `M${x},${base} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${base} Z`, fill: f }));
+
+  // Everyday spending per day, 25 Nov to 20 Dec (bills left out); adds up to 33,410
+  const D = [1540,1020,1680,1240,860,740,920,1060,1310,1500,1420,680,810,950,1130,1240,6380,1220,720,640,880,990,1650,1215,790,825];
+  const BILLS = { 6: 1980, 8: 1080, 10: 2000, 12: 170 }, PACE = 1285;
+  const NOV = [1160,2140,3470,4580,5380,6090,8910,9800,11990,13230,16430,17140,18070,18960,19940,21010,28170,29190,29900,30520,31360,32250,33580,34740,35540,36420,37540,38520,39410,40350,41380];
+  let run = 0; const DEC = D.map((v, i) => run += v + (BILLS[i] || 0));
+
+  // The payday line on the band: 9,600 now, 1,285 a day (1,800 when short), Link3 on Tue, EMI on Wed
+  function runBand(st) {
+    const s = $('run'); s.innerHTML = ''; s.setAttribute('viewBox', '0 0 360 160');
+    const short = st === 'short', defs = el('defs'); s.append(defs);
+    // engraver's shading: one fine line every 3px
+    const pat = el('pattern', { id: 'hatch', width: 8, height: 3, patternUnits: 'userSpaceOnUse' });
+    pat.append(el('rect', { width: 8, height: 1, fill: 'var(--mint)' })); defs.append(pat);
+    [100, 180, 260].forEach(x => s.append(el('line', { x1: x, x2: x, y1: 8, y2: 124, stroke: 'var(--on-band)', 'stroke-opacity': .28, 'stroke-dasharray': '1 3' })));
+    const pts = short ? 'M20,16 L100,36.25 L180,56.5 L180,68.3 L260,88.55 L260,116.7 L288.9,124' : 'M20,16 L100,30.45 L180,44.9 L180,56.7 L260,71.2 L260,99.3 L340,113.75';
+    s.append(el('path', { d: pts + (short ? ' L20,124 Z' : ' L340,124 L20,124 Z'), fill: 'url(#hatch)', 'fill-opacity': .42, mask: 'url(#runko)', class: 'late', style: 'animation-delay:500ms' }));
+    s.append(el('line', { x1: 0, x2: 360, y1: 124.5, y2: 124.5, stroke: 'var(--on-band)', 'stroke-opacity': .34 }));
+    s.append(el('text', { x: 20, y: 117 }, 'Tk 0'));
+    s.append(el('line', { x1: 340, x2: 340, y1: 22, y2: 128, stroke: 'var(--on-band-2)', 'stroke-dasharray': '2 3' }));
+    [['Today', 20, 'start'], ['Mon', 100], ['Tue', 180], ['Wed', 260], ['Payday', 340, 'end']].forEach(([t, x, a]) => s.append(el('text', { x, y: 150, 'text-anchor': a || 'middle' }, t)));
+    s.append(el('path', { d: pts, fill: 'none', stroke: 'var(--mint)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: 1, class: 'draw' }));
+    const stops = short ? [[180, 56.5, 'Link3 1,050', 188, 52], [260, 88.55, 'EMI 2,500', 268, 84]] : [[180, 44.9, 'Link3 1,050', 188, 40], [260, 71.2, 'EMI 2,500', 268, 67]];
+    const at = x => `animation-delay:${Math.round((x - 20) / 320 * 900)}ms`;
+    stops.forEach(([cx, cy, t, tx, ty]) => { const g = el('g', { class: 'late', style: at(cx) }); g.append(el('circle', { cx, cy, r: 4, fill: 'var(--band)', stroke: 'var(--mint)', 'stroke-width': 1.5 })); g.append(el('text', { class: 'st a', x: tx, y: ty }, t)); s.append(g); });
+    const end = el('g', { class: 'late', style: at(short ? 289 : 340) });
+    if (short) {
+      end.append(el('path', { d: 'M288.9,124 L340,136.9', fill: 'none', stroke: 'var(--short-on-band)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+      end.append(el('circle', { cx: 288.9, cy: 124, r: 4, fill: 'var(--short-on-band)', stroke: 'var(--band)', 'stroke-width': 2 }));
+      end.append(el('text', { class: 'flag bad a', x: 334, y: 14, 'text-anchor': 'end' }, 'About Tk 1,150 short on payday'));
+    } else {
+      end.append(el('circle', { cx: 340, cy: 113.75, r: 4, fill: 'var(--mint)', stroke: 'var(--band)', 'stroke-width': 2 }));
+      end.append(el('text', { class: 'flag a', x: 334, y: 14, 'text-anchor': 'end' }, 'About Tk 900 left on payday'));
+    }
+    s.append(end);
+    s.append(el('circle', { cx: 20, cy: 16, r: 4, fill: 'var(--mint)', stroke: 'var(--band)', 'stroke-width': 2 }));
+    runMask();
+  }
+  // clear panels: no shading under any label; re-measured when the fonts arrive, without redrawing the line
+  function runMask() {
+    const s = $('run'); s.querySelector('#runko')?.remove();
+    const m = el('mask', { id: 'runko', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 360, height: 160 });
+    m.append(el('rect', { width: 360, height: 160, fill: '#fff' }));
+    s.querySelectorAll('text').forEach(t => { const b = t.getBBox(); m.append(el('rect', { x: b.x - 4, y: b.y - 2, width: b.width + 8, height: b.height + 4, rx: 3, fill: '#000' })); });
+    s.querySelector('defs').append(m);
+  }
+
+  // The engraving: a woven underprint, stopped under every word
+  function engrave() {
+    const band = $('band'), s = $('engr'), W = band.offsetWidth, H = band.offsetHeight, R = band.getBoundingClientRect(), k = R.width / W;
+    if (!W) return;
+    s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.innerHTML = '';
+    const defs = el('defs'), feather = el('filter', { id: 'feather', filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
+    feather.append(el('feGaussianBlur', { stdDeviation: 3 }));
+    const m = el('mask', { id: 'ko', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }), holes = el('g', { filter: 'url(#feather)' });
+    m.append(el('rect', { width: W, height: H, fill: '#fff' }), holes);
+    band.querySelectorAll('.cyc-btn, .ib, .kb, .bigfig > *, .stat > *, .howl, #run text').forEach(e => {
+      const r = e.getBoundingClientRect(); if (!r.width) return;
+      holes.append(el('rect', { x: (r.left - R.left) / k - 6, y: (r.top - R.top) / k - 4, width: r.width / k + 12, height: r.height / k + 8, rx: 6, fill: '#000' }));
+    });
+    defs.append(feather, m); s.append(defs);
+    const g = el('g', { mask: 'url(#ko)', fill: 'none', stroke: 'var(--mint)', 'stroke-width': .6, 'stroke-opacity': .09 });
+    // underprint: two families of waves in opposite phase; the amplitude swells and narrows across the band,
+    // so the woven cells open and close like a note's background
+    const wave = (y0, s) => { let d = ''; for (let x = 0; x <= W; x += 3) { const a = s * (2.2 + 1.6 * Math.sin(x / 64 + y0 / 47)); d += (x ? 'L' : 'M') + x + ',' + (y0 + a * Math.sin(x / 22 + y0 / 40)).toFixed(2); } return d; };
+    for (let y = 2; y < H + 6; y += 6) g.append(el('path', { d: wave(y, 1) }), el('path', { d: wave(y, -1) }));
+    s.append(g);
+  }
+
+  // Pace: one axis, 0 to 45K, day 1 to 31
+  (() => {
+    const s = $('pace'), x0 = 30, x1 = 290, y0 = 104, yt = 8, ym = 45000, X = d => x0 + (d - 1) / 30 * (x1 - x0), Y = v => y0 - v / ym * (y0 - yt);
+    [20000, 40000].forEach(v => { s.append(el('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); s.append(el('text', { x: 0, y: Y(v) + 4 }, v / 1000 + 'K')); });
+    s.append(el('line', { x1: x0, x2: x1, y1: y0, y2: y0, stroke: 'var(--axis)' })); s.append(el('text', { x: 0, y: y0 + 4 }, '0'));
+    [[1, 'Day 1', 'start'], [10, '10', 'middle'], [20, '20', 'middle'], [31, '31', 'end']].forEach(([d, t, a]) => s.append(el('text', { x: X(d), y: 124, 'text-anchor': a }, t)));
+    const p = arr => arr.map((v, i) => (i ? 'L' : 'M') + X(i + 1).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
+    s.append(el('path', { d: p(NOV), fill: 'none', stroke: 'var(--nov)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    s.append(el('circle', { cx: X(31), cy: Y(NOV[30]), r: 4, fill: 'var(--nov)', stroke: 'var(--card)', 'stroke-width': 2 }));
+    s.append(el('text', { class: 'lb', x: X(31), y: Y(NOV[30]) + 18, 'text-anchor': 'end' }, 'Nov'));
+    s.append(el('path', { d: p(DEC), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    s.append(el('circle', { cx: X(26), cy: Y(DEC[25]), r: 4, fill: 'var(--ink)', stroke: 'var(--card)', 'stroke-width': 2 }));
+    s.append(el('text', { class: 'lb', x: X(26) - 8, y: Y(DEC[25]) - 6, 'text-anchor': 'end' }, 'Dec'));
+  })();
+
+  // Each day: bars against the pace, cut at 3,000
+  (() => {
+    const s = $('days'), x0 = 30, x1 = 296, top = 20, base = 100, ym = 3000, sw = (x1 - x0) / 29, bw = 6, Y = v => base - Math.min(v, ym) / ym * (base - top);
+    [1000, 2000, 3000].forEach(v => { s.append(el('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); s.append(el('text', { x: 0, y: Y(v) + 4 }, v / 1000 + 'K')); });
+    s.append(el('text', { x: 0, y: base + 4 }, '0'));
+    D.forEach((v, i) => {
+      const x = x0 + i * sw + (sw - bw) / 2;
+      col(s, x, Y(v), bw, base, v > PACE ? 'var(--bar-hi)' : 'var(--bar)');
+      if (v > ym) { s.append(el('path', { d: `M${x - 1},${top + 12} L${x + bw + 1},${top + 8}`, stroke: 'var(--card)', 'stroke-width': 2 })); s.append(el('text', { class: 'lb a', x: x + bw / 2, y: top - 6, 'text-anchor': 'middle' }, fmt(v))); }
+    });
+    s.append(el('line', { x1: x0, x2: x1, y1: base, y2: base, stroke: 'var(--axis)' }));
+    s.append(el('line', { x1: x0, x2: x1, y1: Y(PACE), y2: Y(PACE), stroke: 'var(--ref)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    const lx = i => x0 + (i + 0.5) * sw;
+    [[0, '25 Nov', 'start', x0], [6, '1 Dec'], [13, '8'], [20, '15'], [25, 'Today']].forEach(([i, t, a, fx]) => s.append(el('text', { x: fx ?? lx(i), y: 120, 'text-anchor': a || 'middle' }, t)));
+  })();
+
+  // Each day: calendar, Sunday first
+  (() => {
+    const c = $('cal');
+    'SMTWTFS'.split('').forEach(d => { const w = document.createElement('span'); w.className = 'wd'; w.textContent = d; c.append(w); });
+    const bin = v => v < 700 ? 'h1' : v < 1000 ? 'h2' : v < 1300 ? 'h3' : v < 1600 ? 'h4' : 'h5';
+    const start = new Date(2026, 10, 22); // Sun 22 Nov
+    for (let k = 0; k < 35; k++) {
+      const dt = new Date(start); dt.setDate(start.getDate() + k);
+      const i = Math.round((dt - new Date(2026, 10, 25)) / 864e5);
+      const cell = document.createElement('span'); cell.className = 'd'; cell.textContent = dt.getDate();
+      if (i < 0 || i > 29) cell.classList.add('out');
+      else if (i < 26) { cell.classList.add(bin(D[i])); if (i === 25) cell.classList.add('today'); cell.title = fmt(D[i]); }
+      else if (i < 29) cell.classList.add('fut');
+      else cell.classList.add('pay');
+      c.append(cell);
+    }
+  })();
+
+  // Where it went: donut + ledger
+  (() => {
+    const cats = [
+      ['Food', 9820, 'food', '+900'], ['Groceries', 7350, 'groc', '−420'], ['Family', 6000, 'fam', '0', 'Sent to Ammu'],
+      ['Bills', 5230, 'bills', '0'], ['Transport', 3940, 'trans', '+610'], ['Shopping', 2850, 'shop', '+1,200'], ['4 more', 3450, 'other', '', 'Health, Phone, Gifts, Other']
+    ];
+    const total = cats.reduce((a, c) => a + c[1], 0), s = $('donut'), r = 66, C = 2 * Math.PI * r;
+    let off = 0;
+    cats.forEach(([n, v, k]) => { const len = v / total * C; s.append(el('circle', { cx: 84, cy: 84, r, fill: 'none', stroke: `var(--c-${k})`, 'stroke-width': 20, 'stroke-dasharray': `${len - 2} ${C}`, 'stroke-dashoffset': -off, transform: 'rotate(-90 84 84)' })); off += len; });
+    s.append(el('text', { x: 84, y: 84, 'text-anchor': 'middle', class: 'dc' }, '25%'));
+    s.append(el('text', { x: 84, y: 102, 'text-anchor': 'middle', class: 'ds' }, 'on Food'));
+    $('ledger').innerHTML = '<div class="lg-h"><span></span><span>Category</span><span>vs Nov</span><span>Tk</span></div>' +
+      cats.map(([n, v, k, ch, sub]) => `<div class="lg-r"><span class="sw" style="background:var(--c-${k})"></span><span>${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="chg">${ch}</span><span class="v a">${fmt(v)}</span></div>`).join('');
+  })();
+
+  // Who got the most: bars in their category colour
+  (() => {
+    const R = [['Ammu', 'Family, Nagad', 6000, 'fam'], ['Shwapno', 'Groceries, 14 payments', 5180, 'groc'], ['Foodpanda', 'Food, 21 payments', 3960, 'food'], ['Pathao', 'Transport, 18 rides', 2140, 'trans'], ['DESCO', 'Bills, prepaid meter', 1980, 'bills']];
+    $('recv').innerHTML = R.map(([n, sub, v, k]) => `<div class="rk-r"><div class="rk-t"><span><b>${n}</b><small>${sub}</small></span><span class="a">Tk ${fmt(v)}</span></div><div class="rk-b" style="width:${v / 6000 * 100}%;background:var(--c-${k})"></div></div>`).join('');
+  })();
+
+  // Budgets: what's left, with a tick for even spending (day 26 of 29)
+  (() => {
+    const even = 26 / 29 * 100, B = [['Groceries', 7350, 8000, 'groc'], ['Transport', 3940, 4500, 'trans'], ['Shopping', 2850, 5000, 'shop']];
+    $('budgets').innerHTML = B.map(([n, used, of, k]) => `<div class="rk-r"><div class="rk-t"><span><b>${n}</b><small class="a">of Tk ${fmt(of)}</small></span><span class="left a">Tk ${fmt(of - used)} left</span></div><div class="bd-track"><i style="width:${used / of * 100}%;background:var(--c-${k})"></i><u style="left:${even}%"></u></div></div>`).join('');
+  })();
+
+  // In vs out: paired bars, one axis
+  (() => {
+    const s = $('inout'), x0 = 30, x1 = 296, top = 12, base = 108, ym = 50000, bw = 14, Y = v => base - v / ym * (base - top);
+    const C = [['Jul', 45000, 37500], ['Aug', 45000, 38900], ['Sep', 45000, 39800], ['Oct', 45000, 44950], ['Nov', 45000, 41380], ['Dec', 47000, 38640]], gw = (x1 - x0) / C.length;
+    [25000, 50000].forEach(v => { s.append(el('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); s.append(el('text', { x: 0, y: Y(v) + 4 }, v / 1000 + 'K')); });
+    s.append(el('text', { x: 0, y: base + 4 }, '0'));
+    C.forEach(([m, inn, out], i) => { const cx = x0 + gw * i + gw / 2; col(s, cx - bw - 1, Y(inn), bw, base, 'var(--in)', 3); col(s, cx + 1, Y(out), bw, base, 'var(--out)', 3); s.append(el('text', { x: cx, y: 126, 'text-anchor': 'middle', class: m === 'Dec' ? 'lb' : '' }, m)); });
+    s.append(el('line', { x1: x0, x2: x1, y1: base, y2: base, stroke: 'var(--axis)' }));
+  })();
+
+  // Page controls
+  const phone = $('phone'), scroll = $('scroll'), sum = $('sum'), q = new URLSearchParams(location.search);
+  if (q.get('shot') === '1') { document.body.classList.add('shot'); phone.classList.add('still'); }
+  const setState = s => {
+    phone.dataset.state = s;
+    document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    document.querySelectorAll('[data-in]').forEach(e => e.toggleAttribute('hidden', !e.dataset.in.split(' ').includes(s)));
+    document.querySelector('.eye').setAttribute('href', s === 'hidden' ? '#i-eyeoff' : '#i-eye');
+    runBand(s); engrave();
+  };
+  // System follows this computer's light or dark setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { setState(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  const each = $('eachday');
+  const setView = v => { each.querySelectorAll('.seg span').forEach(x => x.classList.toggle('on', x.dataset.v === v)); each.querySelector('.v-bars').hidden = v !== 'bars'; each.querySelector('.v-cal').hidden = v !== 'cal'; };
+  each.querySelectorAll('.seg span').forEach(x => x.onclick = () => setView(x.dataset.v));
+  $('how').onclick = () => sum.hidden = !sum.hidden;
+  scroll.addEventListener('scroll', () => phone.classList.toggle('scrolled', scroll.scrollTop > 220));
+
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = document.body.classList.contains('shot') ? 1 : Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+
+  // ?theme=dark  #short  ?shot=1  ?scroll=900  ?view=cal  ?how
+  const state = ['track', 'short', 'hidden'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'track';
+  setTheme(q.get('theme') || 'light');
+  if (q.get('view')) setView(q.get('view'));
+  if (q.has('how')) sum.hidden = false;
+  setState(state);
+  // measure again once the real fonts are in, then apply ?scroll
+  document.fonts.ready.then(() => {
+    runMask(); engrave();
+    if (q.get('scroll')) { scroll.scrollTop = +q.get('scroll'); phone.classList.toggle('scrolled', scroll.scrollTop > 220); }
+  });
+</script>
+</body>
+</html>

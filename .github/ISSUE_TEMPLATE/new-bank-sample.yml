@@ -1,0 +1,78 @@
+# The ids below are filled by the app's "Help add this" (R10) through the issue link.
+# Never rename them: older app versions keep sending the old ids.
+name: New bank SMS sample
+description: An SMS from a bank or wallet that the app doesn't read yet, or reads wrongly.
+title: "SMS sample: "
+labels: ["sms sample"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Mask the SMS before you paste it: no real phone number, account or card number, person's name or transaction ID. The masking table is in [CONTRIBUTING.md](https://github.com/wahidalways/taka-kothay/blob/main/CONTRIBUTING.md#masking).
+
+        From v1.0, "Help add this" in the app fills in this form for you, already masked. Check it before you post.
+  - type: input
+    id: bank
+    attributes:
+      label: Bank or wallet
+      placeholder: Such as City Bank or Rocket
+    validations:
+      required: true
+  - type: input
+    id: sender
+    attributes:
+      label: Sender name, as the phone shows it
+      description: The name or short code the SMS comes from.
+      placeholder: Such as DBBL or 16216
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of message
+      options:
+        - Payment
+        - Send money
+        - Received
+        - Cash out
+        - Add money
+        - Bill pay
+        - Card purchase
+        - Card bill
+        - Salary
+        - Failed
+        - One-time code
+        - Offer
+        - Something else, or not sure
+  - type: textarea
+    id: sms
+    attributes:
+      label: The SMS, masked
+      description: Keep everything else exactly as it came. Spaces, capitals, full stops and line breaks are what the rules match.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: masking
+    attributes:
+      label: Masking
+      description: Tick each one after you check the SMS above.
+      options:
+        - label: No real phone number is left.
+          required: true
+        - label: No real account or card number is left. Only the last 4 digits may stay.
+          required: true
+        - label: No real person's name is left.
+          required: true
+        - label: No real transaction ID is left.
+          required: true
+  - type: textarea
+    id: entry
+    attributes:
+      label: What the entry should be (optional)
+      description: Such as "a payment to Shwapno, Tk 640" or "my monthly DPS".
+  - type: input
+    id: version
+    attributes:
+      label: App version (optional)
+      description: If the app has this SMS, the version is in Settings › About.

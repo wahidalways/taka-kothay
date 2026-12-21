@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Taka Kothay mockups, style B Instrument</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 14px/20px system-ui, "Segoe UI", "Nirmala UI", sans-serif; color: #1d1e1e; background: #e4e7e5; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 32px; background: #e4e7e5; border-bottom: 1px solid rgba(29,30,30,.1); }
+  h1 { font-size: 18px; line-height: 24px; font-weight: 500; }
+  header p { color: #4e504f; font-size: 13px; }
+  .grp { display: flex; gap: 4px; align-items: center; margin-left: auto; }
+  .grp span { color: #4e504f; font-size: 12px; margin-right: 4px; }
+  button { font: 12px/16px system-ui, sans-serif; border: 1px solid rgba(29,30,30,.16); background: #fff; border-radius: 6px; padding: 4px 8px; cursor: pointer; color: #4e504f; }
+  button[aria-pressed="true"] { background: #1f2120; color: #f0f2f1; border-color: #1f2120; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #28694e; outline-offset: 2px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, 200px); gap: 24px 20px; justify-content: center; padding: 20px 32px 40px; }
+  .scr { display: flex; flex-direction: column; gap: 6px; }
+  .scr a.t { color: #1d1e1e; text-decoration: none; font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; }
+  .scr a.t small { font-weight: 400; color: #6a6c6b; font-size: 12px; }
+  .scr a.t:hover span { text-decoration: underline; }
+  .frame { width: 180px; height: 400px; overflow: hidden; border-radius: 14px; background: #d4d6d5; position: relative; }
+  .frame iframe { width: 360px; height: 800px; border: 0; transform: scale(.5); transform-origin: top left; pointer-events: none; }
+  .frame a { position: absolute; inset: 0; }
+  .more { grid-column: 1 / -1; display: flex; gap: 24px; justify-content: center; color: #4e504f; font-size: 13px; }
+  .more a { color: #1d1e1e; }
+  a.walk { font-size: 13px; line-height: 16px; font-weight: 500; color: #fff; background: #28694e; border-radius: 6px; padding: 6px 12px; text-decoration: none; }
+  a.walk:hover { background: #205d44; }
+  .credit { grid-column: 1 / -1; text-align: center; font-size: 12px; color: #6a6c6b; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Taka Kothay mockups</h1>
+  <p>Style B, Instrument. Click a screen to open it with its states and notes</p>
+  <a class="walk" id="walk" href="02-first-open.html?proto=1#welcome">Walk through the prototype</a>
+  <div class="grp" id="langs"><span>Language</span>
+    <button data-l="en" aria-pressed="true">English</button>
+    <button data-l="bn" lang="bn">বাংলা</button>
+  </div>
+  <div class="grp" id="themes" style="margin-left:0"><span>Theme</span>
+    <button data-t="light" aria-pressed="true">Light</button>
+    <button data-t="dark">Dark</button>
+    <button data-t="system">System</button>
+  </div>
+</header>
+<main id="grid"></main>
+<script>
+  const SCREENS = [
+    ['home-b-instrument.html', '01 Home', 'track'],
+    ['02-first-open.html', '02 First open', 'welcome'],
+    ['03-entries.html', '03 Entries', 'all'],
+    ['04-entry-detail.html', '04 Entry detail', 'shop'],
+    ['05-add-cash.html', '05 Add cash', 'spent'],
+    ['06-home-more.html', '06 Home, more', 'yes'],
+    ['07-plan.html', '07 Plan', 'bills'],
+    ['08-people.html', '08 People', 'list'],
+    ['09-settings.html', '09 Settings', 'main'],
+    ['10-widget-notifications.html', '10 Widget and notifications', 'widgets'],
+    ['11-cycle-report.html', '11 PDF and picture samples', 'p1'],
+  ];
+  const grid = document.getElementById('grid');
+  const q = new URLSearchParams(location.search);
+  let theme = q.get('theme') || 'light', lang = q.get('lang') === 'bn' ? 'bn' : 'en';
+  // the theme and language travel into every screen and the prototype
+  const qs = extra => { const p = new URLSearchParams(extra); if (theme !== 'light') p.set('theme', theme); if (lang === 'bn') p.set('lang', 'bn'); const s = p.toString(); return s ? '?' + s : ''; };
+  const draw = () => {
+    grid.innerHTML = SCREENS.map(([f, name, st]) => {
+      const t = qs();
+      return `<div class="scr"><a class="t" href="${f}${t}#${st}"><span>${name}</span><small>Open</small></a>` +
+        `<div class="frame"><iframe title="${name}" loading="lazy" tabindex="-1" src="${f}${qs({ shot: 1 })}#${st}"></iframe><a href="${f}${t}#${st}" aria-label="Open ${name}"></a></div></div>`;
+    }).join('') +
+      '<p class="more"><a href="kit.html">Parts kit</a><a href="00-compare.html">Round 1: the three Home styles</a><a href="BRIEF-2.md">Brief</a></p>' +
+      '<p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>';
+    document.querySelectorAll('#themes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === theme));
+    document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+    document.getElementById('walk').href = `02-first-open.html${qs({ proto: 1 })}#welcome`;
+    history.replaceState(null, '', qs() || location.pathname);
+  };
+  document.getElementById('themes').onclick = e => { if (e.target.dataset.t) { theme = e.target.dataset.t; draw(); } };
+  document.getElementById('langs').onclick = e => { if (e.target.dataset.l) { lang = e.target.dataset.l; draw(); } };
+  draw();
+</script>
+</body>
+</html>

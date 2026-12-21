@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>05 Add cash in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* Add cash only. The shared look is in instrument.css */
+
+  /* Home's band behind the sheet, as on Home B. No eye: Hide salary is switched in Settings */
+  .behind { min-height: 100%; background: var(--band); color: var(--on-band); }
+  .behind .ib { color: var(--on-band-2); }
+
+  /* the add sheet and quick add: both run under the gesture bar */
+  .sheet.add { padding: 8px 0 0; }
+  .sh-top { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; }
+  .sh-top .seg span { min-width: 64px; }
+  .quick h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  /* the typed amount is the reading */
+  .amount { display: flex; justify-content: center; align-items: baseline; padding: 4px 20px 0; }
+  .amount .u { font-size: 22px; line-height: 28px; color: var(--ink-3); margin-right: 8px; }
+  .amount b { font-size: 56px; line-height: 60px; }
+  .amount.in b { color: var(--acc-text); }
+  .caret { display: block; height: 44px; margin-left: 4px; align-self: center; }
+  .well .caret { height: 24px; margin-left: -6px; }
+  .wline { display: flex; justify-content: center; align-items: center; gap: 2px; min-height: 32px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .wline > svg { width: 16px; height: 16px; margin-right: 4px; }
+  .flds { padding: 12px 20px 0; display: grid; gap: 12px; }
+  .flds .meta { font-size: 13px; line-height: 20px; color: var(--ink-3); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .save { padding: 16px 20px 0; }
+
+  /* More than you have: a dialog over the sheet */
+  .scrim.hi { z-index: 10; }
+  .dlg.hi { z-index: 11; }
+  .dlg .fld { margin-top: 16px; }
+  .dlg p.effect { font-size: 13px; margin-top: 8px; }
+
+  /* Count your cash */
+  .intro { font-size: 15px; line-height: 24px; color: var(--ink-2); padding: 0 8px 4px; }
+  .cnt .sum { margin-top: 0; }
+  .cnt .sum small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .cnt .tk2 b { color: var(--ink); font-weight: 500; }
+
+  /* Android's own surfaces keep their neutral tokens and the system face, not Instrument */
+  .droid { position: absolute; inset: 0; background: var(--wall); color: var(--sys); }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 16px; padding: 88px 28px 0; }
+  .icons i { aspect-ratio: 1; border-radius: 16px; background: var(--icon); display: block; }
+  .widget { margin: 32px 20px 0; height: 120px; border-radius: 20px; background: var(--icon); }
+  .qs { position: absolute; left: 0; right: 0; top: 0; z-index: 1; background: var(--shade); border-radius: 0 0 28px 28px; padding: 40px 16px 20px; }
+  .bright { height: 40px; border-radius: 20px; background: var(--tile); margin-bottom: 16px; position: relative; overflow: hidden; }
+  .bright::before { content: ""; position: absolute; inset: 0 40% 0 0; background: var(--dock); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tiles > span { height: 64px; border-radius: 20px; background: var(--tile); display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 13px; line-height: 16px; color: var(--sys); }
+  .tiles small { display: block; font-size: 12px; color: var(--sys-2); }
+  .tiles > .ours { background: var(--n-ink); color: var(--ncard); }
+  .tiles .ours small { color: var(--other-ic); }
+
+  /* Quick add, locked: ours, so Instrument, floating over Android's home screen */
+  .quick { position: absolute; left: 8px; right: 8px; bottom: 28px; z-index: 9; background: var(--top); border-radius: 24px; padding-top: 8px; }
+  .quick .pad { padding-bottom: 12px; }
+
+  /* the unit is the currency picker (R63) */
+  .amount .cur { display: inline-flex; align-items: center; gap: 2px; }
+  .amount .cur svg { width: 16px; height: 16px; }
+  /* Pick a currency: a second sheet over the add sheet */
+  .sheet.curs { z-index: 11; padding-bottom: 0; }
+  .curs .lbl { margin-top: 12px; }
+  .curs .well.search { margin: 12px 0 4px; background: var(--raised); }
+  .curs .pick { padding: 12px 0; }
+  /* the navbar is the sheet's last child, so the last row drops its rule here */
+  .curs .pick:nth-last-child(2) { border-bottom: 0; }
+
+  /* Bangla runs longer: the chips keep their two rows, the dialog's buttons stay inside it */
+  .phone[lang="bn"] .flds .chips { gap: 6px; }
+  .phone[lang="bn"] .flds .fc { padding: 0 9px; }
+  .phone[lang="bn"] .dlg .acts .btn.tonal { padding: 0 14px; }
+  .phone[lang="bn"] .dlg .acts { flex-direction: column-reverse; align-items: flex-end; }
+  /* the TV's checked Shopping chip is 8px wider: More stays on the second row, so the sheet keeps Spent cash's height */
+  .phone[data-state="usd"] .flds .chips, .phone[data-state="usdoff"] .flds .chips { column-gap: 6px; }
+
+  .notes .blk + .blk { margin-top: 8px; }
+
+  /* round 3: Entry detail's pickers, opened over the add sheet */
+  .sheet.over2 { z-index: 11; }
+  .over2 .fld { margin-top: 16px; }
+  .over2 .lbl { margin-top: 16px; }
+  .over2 .pick { padding: 12px 0; }
+  .over2 .pick:last-of-type { border-bottom: 0; }
+  .over2 .btn.fill { margin-top: 20px; }
+  .over2 .shd { display: flex; justify-content: space-between; align-items: baseline; }
+  .over2 .shd span { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .ctiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .ctiles span { height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--rule-2); display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; font-size: 14px; }
+  .ctiles span.new { box-shadow: none; border: 1px dashed var(--ink-3); color: var(--ink-2); }
+  .ctiles span.new svg { width: 16px; height: 16px; margin-left: -4px; }
+  /* More than you have: its field types on the kit's pad, so the sheet's own pad steps aside and the dialog rises */
+  .phone[data-state="over"] .sheet.add .pad { display: none; }
+  .phone:has(.padp.float:not([hidden])) .dlg.hi { top: 30%; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+  <symbol id="i-torch" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen state" style="display:contents">
+        <button data-s="spent" aria-pressed="true">Spent cash</button>
+        <button data-s="got">Got cash</button>
+        <button data-s="over">More than you have</button>
+        <button data-s="count">Count your cash</button>
+        <button data-s="tile">Quick settings tile</button>
+        <button data-s="quick">Quick add, locked</button>
+        <button data-s="currency">Pick a currency</button>
+        <button data-s="usd">Spent in USD</button>
+        <button data-s="usdoff">No connection</button>
+        <button data-s="cat">More categories</button>
+        <button data-s="eventtag">Event tag</button>
+        <button data-s="rate">Type a rate</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light" aria-pressed="true">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" data-state="spent" data-theme="light" id="phone">
+      <div class="status on-band" data-in="spent got over currency usd usdoff"><span>1:42</span><span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span></div>
+      <div class="status" data-in="count"><span>1:42</span><span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span></div>
+      <div class="tb back" data-in="count"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Count your cash</h1></div>
+
+      <div class="scroll">
+        <!-- Home, behind the add sheet -->
+        <div class="behind" data-in="spent got over currency usd usdoff">
+          <div class="appbar"><span class="cyc-btn">25 Nov – 23 Dec<svg class="i"><use href="#i-down"/></svg></span><span class="ib" data-static><svg class="i"><use href="#i-set"/></svg></span></div>
+        </div>
+
+        <!-- Count your cash -->
+        <div class="stack cnt" data-in="count">
+          <p class="intro">Cash you spend without adding it still left your wallet. Counting now and then catches it.</p>
+          <div class="card">
+            <div class="sum">
+              <span>Last count<small>Tue 15 Dec</small></span><b class="bal">Tk 140</b>
+              <span>Cash out, bKash<small>Fri 18 Dec</small></span><b>+Tk 2,000</b>
+              <span>Cash spends you added<small>1, <span>Rickshaw</span></small></span><b>−Tk 60</b>
+              <span class="t">Should be on you</span><b class="t bal">Tk 2,080</b>
+            </div>
+          </div>
+          <div class="group">
+            <div class="card">
+              <div class="fld"><label>How much is on you now?</label><div class="well focus" data-pad><span class="ph">Tk</span><span class="rd" style="font-size:22px">760</span><i class="caret"></i></div></div>
+            </div>
+            <div class="card">
+              <p class="big rd" style="margin-top:0">Tk 1,320</p>
+              <p class="tk2"><span data-lang="en">went without being added. It counts in this cycle's spending as <b>Cash, not itemised</b>.</span><span data-lang="bn">যোগ না করেই খরচ হয়েছে। এই মাসের খরচে এটা <b>ক্যাশ, আলাদা লেখা নেই</b> হিসেবে ধরা হবে।</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot" data-in="count"><span class="btn fill wide" data-go="back">Save count</span><span class="btn text wide" data-go="#spent">Add the ones I remember first</span></div>
+      <div class="navbar" data-in="count"><i></i></div>
+
+      <!-- the add sheet: Spent cash, and under the dialog in More than you have -->
+      <div class="scrim" data-in="spent got over currency usd usdoff" data-go="back"></div>
+      <div class="sheet add" data-in="spent over currency usd usdoff">
+        <div class="handle"></div>
+        <div class="sh-top"><span class="seg"><span class="on">Spent</span><span data-go="#got" data-swap>Got</span></span><span class="ib" title="Close" data-go="back"><svg class="i"><use href="#i-x"/></svg></span></div>
+        <div class="amount"><span class="u cur" data-in="spent over currency" data-go="#currency" data-swap title="Currency">Tk<svg class="i"><use href="#i-down"/></svg></span><span class="u cur" data-in="usd usdoff" data-go="#currency" data-swap title="Currency">USD<svg class="i"><use href="#i-down"/></svg></span><b class="rd" data-in="spent currency" data-pad>60</b><b class="rd" data-in="over" data-pad>900</b><b class="rd" data-in="usd usdoff" data-pad>500</b><i class="caret"></i></div>
+        <div class="wline" data-in="spent over currency">From your Cash wallet, <span class="bal">Tk 760</span><span class="btn text sm" data-go="#count">Count</span></div>
+        <div class="wline" data-in="usd">= Tk 61,200 at Tk 122.40, today's rate</div>
+        <div class="wline" data-in="usdoff">= Tk 60,950 at Tk 121.90, the rate from Fri 18 Dec</div>
+        <div class="wline" data-in="usdoff"><svg class="i"><use href="#i-wifi-off"/></svg>No connection<span class="btn text sm" data-go="#rate">Type a rate</span></div>
+        <div class="flds">
+          <div class="well" data-in="spent currency">Rickshaw</div>
+          <div class="well" data-in="usd usdoff">TV</div>
+          <div class="well" data-in="over">Fish market</div>
+          <div class="chips" data-in="spent currency" data-one>
+            <span class="fc on"><svg class="i"><use href="#i-check"/></svg><i class="dot" style="background:var(--c-trans)" hidden></i>Transport</span>
+            <span class="fc"><i class="dot" style="background:var(--c-food)"></i>Food</span>
+            <span class="fc"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span>
+            <span class="fc"><i class="dot" style="background:var(--c-shop)"></i>Shopping</span>
+            <span class="fc"><i class="dot" style="background:var(--c-bills)"></i>Bills</span>
+            <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Other</span>
+            <span class="fc" data-go="#cat">More<svg class="i"><use href="#i-down"/></svg></span>
+          </div>
+          <div class="chips" data-in="over" data-one>
+            <span class="fc"><i class="dot" style="background:var(--c-trans)"></i>Transport</span>
+            <span class="fc"><i class="dot" style="background:var(--c-food)"></i>Food</span>
+            <span class="fc on"><svg class="i"><use href="#i-check"/></svg><i class="dot" style="background:var(--c-groc)" hidden></i>Groceries</span>
+            <span class="fc"><i class="dot" style="background:var(--c-shop)"></i>Shopping</span>
+            <span class="fc"><i class="dot" style="background:var(--c-bills)"></i>Bills</span>
+            <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Other</span>
+            <span class="fc" data-go="#cat">More<svg class="i"><use href="#i-down"/></svg></span>
+          </div>
+          <div class="chips" data-in="usd usdoff" data-one>
+            <span class="fc"><i class="dot" style="background:var(--c-trans)"></i>Transport</span>
+            <span class="fc"><i class="dot" style="background:var(--c-food)"></i>Food</span>
+            <span class="fc"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span>
+            <span class="fc on"><svg class="i"><use href="#i-check"/></svg><i class="dot" style="background:var(--c-shop)" hidden></i>Shopping</span>
+            <span class="fc"><i class="dot" style="background:var(--c-bills)"></i>Bills</span>
+            <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Other</span>
+            <span class="fc" data-go="#cat">More<svg class="i"><use href="#i-down"/></svg></span>
+          </div>
+          <div class="chips"><span class="fc" data-date><svg class="i"><use href="#i-cal"/></svg>Now</span><span class="fc" data-go="#eventtag"><svg class="i"><use href="#i-tag"/></svg>Event tag</span></div>
+        </div>
+        <div class="save"><span class="btn fill wide" data-in="spent currency" data-go="back" data-echo>Save Tk 60</span><span class="btn fill wide" data-in="over" data-go="#over" data-echo>Save Tk 900</span><span class="btn fill wide" data-in="usd" data-go="04-entry-detail#usd" data-echo>Save USD 500</span><span class="btn fill wide" data-in="usdoff" data-go="back" data-echo>Save USD 500</span></div>
+        <div class="pad" aria-hidden="true"></div>
+        <div class="navbar clear"><i></i></div>
+      </div>
+
+      <!-- Got cash: the same sheet switched to Got -->
+      <div class="sheet add" data-in="got">
+        <div class="handle"></div>
+        <div class="sh-top"><span class="seg"><span data-go="#spent" data-swap>Spent</span><span class="on">Got</span></span><span class="ib" title="Close" data-go="back"><svg class="i"><use href="#i-x"/></svg></span></div>
+        <div class="amount in"><span class="u">Tk</span><b class="rd" data-pad>3,000</b><i class="caret"></i></div>
+        <div class="wline">Into your Cash wallet, <span class="bal">Tk 760</span></div>
+        <div class="flds">
+          <div class="well">Tuition, Class 8</div>
+          <div class="meta">Counted in this cycle's money that came in. Money a person gave back for a loan is added from People instead</div>
+          <div class="chips"><span class="fc" data-date><svg class="i"><use href="#i-cal"/></svg>Now</span><span class="fc" data-go="#eventtag"><svg class="i"><use href="#i-tag"/></svg>Event tag</span></div>
+        </div>
+        <div class="save"><span class="btn fill wide" data-go="back" data-echo>Save Tk 3,000</span></div>
+        <div class="pad" aria-hidden="true"></div>
+        <div class="navbar clear"><i></i></div>
+      </div>
+
+      <!-- More than you have -->
+      <div class="scrim hi" data-in="over" data-go="#spent" data-swap></div>
+      <div class="dlg hi" data-in="over">
+        <h2>More than your cash</h2>
+        <p>Your Cash wallet has <span class="bal">Tk 760</span>, so Tk 900 would take it below zero. Maybe cash came in that wasn't added.</p>
+        <div class="fld"><label>Cash on you now, after paying this</label><div class="well focus" data-pad><span class="ph">Tk</span><span class="rd" style="font-size:22px">300</span><i class="caret"></i></div></div>
+        <p class="effect">Your Cash wallet becomes Tk 300. The Tk 440 gap is noted as cash from elsewhere, not counted as income.</p>
+        <div class="acts"><span class="btn text" data-go="back">Save anyway</span><span class="btn tonal" data-go="back">Update and save</span></div>
+      </div>
+
+      <!-- Pick a currency: recent first, then search and the rest -->
+      <div class="scrim hi" data-in="currency" data-go="#spent" data-swap></div>
+      <div class="sheet curs" data-in="currency">
+        <div class="handle"></div>
+        <h2>Pick a currency</h2>
+        <div class="lbl">Recent</div>
+        <div class="pick" data-go="#spent" data-swap><span class="rb on" role="radio" aria-checked="true"></span><span>Taka (৳)<small>Main currency</small></span></div>
+        <div class="pick" data-go="#usd" data-swap><span class="rb" role="radio" aria-checked="false"></span><span>US dollar</span></div>
+        <div class="well search"><svg class="i"><use href="#i-search"/></svg>Search currencies</div>
+        <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>Indian rupee</span></div>
+        <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>Saudi riyal</span></div>
+        <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>UAE dirham</span></div>
+        <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>Malaysian ringgit</span></div>
+        <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>British pound</span></div>
+        <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span>Euro</span></div>
+        <div class="navbar clear"><i></i></div>
+      </div>
+
+      <!-- Entry detail's pickers over the add sheet: the rest of the categories, an event tag, a typed rate -->
+      <div class="scrim hi" data-in="cat eventtag rate" data-go="back"></div>
+      <div class="sheet over2" data-in="cat">
+        <div class="handle"></div>
+        <div class="shd"><h2>Category</h2><span>Most used first</span></div>
+        <div class="ctiles">
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Mobile recharge</span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Health</span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Fees</span>
+          <span data-go="back"><i class="dot" style="background:var(--c-other)"></i>Education</span>
+          <span data-go="back"><i class="dot" style="background:var(--c-fam)"></i>Family support</span>
+          <span class="new" data-go="09-settings#catnew"><svg class="i"><use href="#i-plus"/></svg>New category</span>
+        </div>
+      </div>
+      <div class="sheet over2" data-in="eventtag">
+        <div class="handle"></div>
+        <h2>Event tag</h2>
+        <div class="fld"><label>New tag</label><div class="well"><span class="ph">Like #Wedding</span></div></div>
+        <div class="lbl">Your tags</div>
+        <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>#CoxsBazarTrip<small>Tk 18,460</small></span></div>
+        <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>#Qurbani<small>Tk 14,000</small></span></div>
+        <div class="pick"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><span>#EidShopping<small>Tk 9,800</small></span></div>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+      <div class="sheet over2" data-in="rate">
+        <div class="handle"></div>
+        <h2>Rate</h2>
+        <div class="fld"><label>Taka for 1 US dollar</label><div class="well focus"><span class="ph">Tk</span><span>121.90</span><i class="caret"></i></div></div>
+        <p class="effect">USD 500 comes to Tk 60,950</p>
+        <span class="btn fill wide" data-go="back">Save</span>
+      </div>
+
+      <!-- Android's own: home screen and quick settings -->
+      <div class="droid os" data-in="tile quick">
+        <div class="sbar"><span>1:42</span><span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span></div>
+        <div class="icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="widget" data-in="tile"></div>
+        <div class="qs" data-in="tile">
+          <div class="bright"></div>
+          <div class="tiles">
+            <span><svg class="i"><use href="#i-wifi"/></svg><span>Internet<small>Home Wi-Fi</small></span></span>
+            <span><svg class="i"><use href="#i-bt"/></svg><span>Bluetooth<small>Off</small></span></span>
+            <span><svg class="i"><use href="#i-torch"/></svg><span>Flashlight<small>Off</small></span></span>
+            <span><svg class="i"><use href="#i-moon"/></svg><span>Do not disturb<small>Off</small></span></span>
+            <span><svg class="i"><use href="#i-rot"/></svg><span>Auto-rotate<small>On</small></span></span>
+            <span class="ours" data-go="#quick"><svg class="i"><use href="#i-plus"/></svg><span>Add cash<small>Taka Kothay</small></span></span>
+          </div>
+        </div>
+        <div class="gbar"><i></i></div>
+      </div>
+
+      <!-- Quick add, locked: ours -->
+      <div class="scrim" data-in="quick" data-go="back"></div>
+      <div class="quick" data-in="quick">
+        <div class="sh-top"><h2>Add cash spent</h2><span class="ib" title="Close" data-go="back"><svg class="i"><use href="#i-x"/></svg></span></div>
+        <div class="amount"><span class="u">Tk</span><b class="rd" data-pad>60</b><i class="caret"></i></div>
+        <div class="wline"><svg class="i"><use href="#i-lock"/></svg>Taka Kothay stays locked. This can only add</div>
+        <div class="flds">
+          <div class="chips" data-one>
+            <span class="fc on"><svg class="i"><use href="#i-check"/></svg><i class="dot" style="background:var(--c-trans)" hidden></i>Transport</span>
+            <span class="fc"><i class="dot" style="background:var(--c-food)"></i>Food</span>
+            <span class="fc"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span>
+            <span class="fc"><i class="dot" style="background:var(--c-other)"></i>Other</span>
+          </div>
+        </div>
+        <div class="save"><span class="btn fill wide" data-go="back" data-echo>Save Tk 60</span></div>
+        <div class="pad" aria-hidden="true"></div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Add cash<small>05, style B Instrument</small></h1>
+    <p class="sub">Cash leaves no SMS, so it's the one thing people add by hand, and it has to be quick. The add sheet opens on its own number pad; Count your cash squares the wallet; Android's tile and quick add reach it without opening the app.</p>
+
+    <h3>Decided</h3>
+    <div class="blk">
+      <p><b>Spent cash.</b> Opens from + Cash on Home or Entries. The pad is the app's own and is open straight away, with a 000 key instead of a decimal point, because cash is rarely in paisa. Note, then categories most used first, then date (Now) and event tag. Three taps plus the amount: + Cash, a category, Save. The wallet line says where the money comes from, with a way to count it. R22, R23, flow B3.</p>
+      <p><b>Got cash.</b> The same sheet switched to Got. No category, just a note, because the starter categories are for spending; income categories would be a new requirement. It counts as money that came in. A loan paid back is recorded from People, so it stays out of In. R23, R38.</p>
+      <p><b>More than you have.</b> When a spend would take the Cash wallet below zero, the app asks how much cash is on you now and sets the wallet to that. The gap is noted as cash from elsewhere and isn't counted as income. Save anyway is allowed, and the wallet then shows below zero until the next count. Flow B3 branch.</p>
+      <p><b>Count your cash.</b> A ledger from the last count: cash outs in, cash spends out, what should be on you. Type what's really there, and the difference becomes "Cash, not itemised" in this cycle's spending. People can add the spends they remember first. Opened from the wallet line on the add sheet, and from the Cash wallet line in Home's "How it's worked out". It explains Home's Tk 760: Tk 140 at the last count, plus the Tk 2,000 cash out on Fri 18 Dec, minus the Tk 60 rickshaw is Tk 2,080, and counting Tk 760 leaves Tk 1,320 not itemised. R22. The count is saved at 1:42 pm, the time on the status bar, and every other screen is drawn after it (the owner, 21 Dec): the entry heads Entries and Home's Latest, and Spent is Tk 39,960.</p>
+      <p><b>Quick settings tile.</b> Android's swipe-down panel, with an "Add cash" tile the person adds once from the tile editor. Tapping it opens quick add over whatever is on screen. R53.</p>
+      <p><b>Quick add, locked.</b> Opens over the home screen without unlocking. It shows nothing from the app, not even the wallet, because it can only add. The last used category is already picked, so a rickshaw fare is the tile, the amount and Save (R53); in the app nothing is picked, so it's three taps (R23). The widget's Add button opens the same pad. R53, R43.</p>
+      <p><b>Another currency.</b> The Tk next to the amount is the currency picker. Pick a currency lists recent ones first (Taka, the main currency, picked; then US dollar), then a search and the rest. With USD and 500 for a TV, the line under the amount says what it comes to in taka: "= ৳61,200 at ৳122.40, today's rate". The entry keeps ৳61,200 as its amount, and that's what totals and the payday answer count. R63, flow H7.</p>
+      <p><b>No connection.</b> The last rate is used, with its date: "= ৳60,950 at ৳121.90, the rate from Fri 18 Dec", and Type a rate is offered. R63, flow H7.</p>
+      <p><b>Hide salary, 20 Dec.</b> It replaces the old Hide amounts: only the salary and the totals it's part of hide, and spending, balances and safe-to-spend stay. Nothing on these screens is salary. Hide balances (21 Dec, R65) turns the Cash wallet into dots: the wallet line, More than you have's "has Tk 760", and Count your cash's last count and Should be on you; tap one to see it for 5 seconds. Typed amounts stay as typed, and so does "becomes Tk 300", which repeats one. It's switched in Settings and with a tick on setup's Salary step, so Home's band no longer has the eye; that's why the band behind the sheet shows only the cycle and settings.</p>
+    </div>
+
+    <h3>Mockup calls</h3>
+    <div class="blk">
+      <p><b>The typed amount is the reading:</b> 56 px in the narrow width, centred, with a caret in the focus green. Got cash sets it in the green that marks money coming in.</p>
+      <p><b>The pad:</b> digits in raised wells with 12 px corners; 000 and delete stand bare at the ends of the last row, so the digits read as one block. The sheet runs to the screen's edge, under the gesture bar.</p>
+      <p><b>Category chips carry their category's dot;</b> the picked one swaps the dot for a check, as the kit's filter chips do. Now and Event tag are the same chip with an icon, on their own row.</p>
+      <p><b>Home behind the sheet</b> shows only its band's app bar, so the sheet's edge never slices the big reading.</p>
+      <p><b>The wallet line</b> loses the wireframe's middle dot: Count is a small text button after the sentence.</p>
+      <p><b>More than you have</b> keeps the wireframe's emphasis without a second filled button on screen: Update and save is tonal, Save anyway a text button.</p>
+      <p><b>Count your cash</b> closes "Should be on you" with the ledger's double rule. The field and what went missing meet in one group, and the missing Tk 1,320 is an ink reading, not red, because red only means short.</p>
+      <p><b>The TV is an example outside the sample month:</b> a ৳61,200 spend would change every figure on Home, so it isn't in any list or total in these mockups, and the Cash wallet check (More than you have) isn't shown with it.</p>
+      <p><b>In the USD states the rate line takes the wallet line's place,</b> so the sheet keeps its height; Shopping is picked for the TV. (my call) Save reads the amount as typed, Save USD 500, not the taka it comes to. (my call)</p>
+      <p><b>Switches inside the sheet</b> (Spent or Got, the currency and its picker) replace the screen in the prototype's history instead of adding one, so Save and Close always go back to where + Cash was tapped.</p>
+      <p><b>Round 3 (taps respond).</b> Amounts type on the sheet's pad and Save follows; category chips pick one; Now opens the date; More opens the rest of the categories and Event tag the tag picker, both Entry detail's sheets, over the add sheet; Type a rate opens a rate sheet. In More than you have, the sheet's pad steps aside so the dialog's field types on the kit's pad. New category stays unwired.</p>
+      <p><b>Prototype shortcut:</b> Save in Spent in USD opens the entry it makes (04 Entry detail, Paid in another currency). In the app, Save goes back to where you were, as the other Saves here do. Save with no connection goes back, because the entry page shows today's rate.</p>
+      <p><b>The currency list</b> uses the kit's choice rows; only Taka and US dollar lead anywhere in the prototype. The radio marks the currency in use, as in Settings' Main currency. (my call)</p>
+      <p><b>Android's own surfaces</b> (wallpaper, home screen, quick settings and its tiles) keep the wireframe's neutral tokens and the system face. Only the quick-add panel is Instrument. The home-screen icons and the tile's plus are stand-ins: the app icon isn't designed yet. The wireframe's call-out "Added once from the tile editor" now lives in the notes above.</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  // [data-swap] with a "#state" data-go replaces the history entry instead of adding one: for switches inside one sheet
+  // shortcut: page-only until mockup.js passes data-swap to go() itself
+  document.addEventListener('click', e => { const t = e.target.closest('[data-go][data-swap]'); if (t) { e.stopPropagation(); e.preventDefault(); MOCK.go(t.dataset.go, undefined, true); } }, true);
+  // a picker opens over the add sheet it came from; opened on its own, over the sheet named here
+  const phone = document.querySelector('.phone'), OVER = { cat: 'spent', eventtag: 'spent', rate: 'usdoff' };
+  MOCK.onState(s => {
+    if (!(s in OVER)) return;
+    const f = history.state && history.state.from, base = f && !(f in OVER) ? f : OVER[s];
+    phone.querySelectorAll('[data-in]').forEach(e => { if (e.dataset.in.split(' ').includes(base)) e.hidden = false; });
+  });
+  // the same pad in all three places
+  document.querySelectorAll('.pad').forEach(p => p.innerHTML = [...'123456789'].map(d => `<span>${d}</span>`).join('') + '<span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span>');
+</script>
+</body>
+</html>

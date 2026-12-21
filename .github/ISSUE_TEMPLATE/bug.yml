@@ -1,0 +1,57 @@
+name: Bug
+description: Something in the app doesn't work as it should.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Don't put real amounts, names, phone numbers or account numbers in the text or in screenshots. Show the problem with made-up data.
+
+        - An SMS the app read wrongly, or didn't read: use the [new bank sample form](https://github.com/wahidalways/taka-kothay/issues/new?template=new-bank-sample.yml) instead, masked.
+        - A privacy or security problem: [report it privately](https://github.com/wahidalways/taka-kothay/security/advisories/new), never here.
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: A screenshot helps, if it shows made-up data only.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, one step per line, so someone else can make it happen again.
+      placeholder: |
+        1. Open Entries
+        2.
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: App version
+      description: In the app, Settings › About.
+    validations:
+      required: true
+  - type: input
+    id: android_version
+    attributes:
+      label: Android version
+      description: In the phone's Settings, under About phone.
+      placeholder: "14"
+    validations:
+      required: true
+  - type: input
+    id: phone_brand
+    attributes:
+      label: Phone brand
+      placeholder: Such as Samsung or Xiaomi
+    validations:
+      required: true

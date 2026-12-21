@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>09 · Settings · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Same graphite ramp and scale as 01-home */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", "Nirmala UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: flex; flex-wrap: wrap; gap: 4px; width: 420px; justify-content: center; }
+  .states button { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* Phone tokens, light and dark (same ramp as 01-home and 02) */
+  .phone {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --solid: #171717; --on-solid: #ffffff; --knob-off: #ffffff;
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0b0b0c; --card: #18181b; --raised: #26262a;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93;
+    --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14);
+    --solid: #ededee; --on-solid: #0b0b0c; --knob-off: #8b8b93;
+  }
+  .phone { width: 360px; height: 800px; background: var(--bg); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); flex: none; }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .6; }
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .meta { font-size: 13px; color: var(--ink-3); }
+  .top { height: 56px; padding: 0 8px; display: flex; align-items: center; gap: 4px; flex: none; }
+  .top h1 { font-size: 17px; line-height: 24px; font-weight: 500; }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); border-radius: 8px; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 24px; scrollbar-width: none; }
+  .body::-webkit-scrollbar { display: none; }
+  h2 { font-size: 13px; font-weight: 400; color: var(--ink-3); margin: 20px 0 8px; }
+  h2:first-child { margin-top: 4px; }
+  .btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--card); font: 500 14px/20px system-ui, sans-serif; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .btn.solid { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+
+  /* grouped rows */
+  .grp { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 0 16px; }
+  .row { display: grid; grid-template-columns: 1fr auto 16px; column-gap: 8px; align-items: center; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .row:last-child { border-bottom: 0; }
+  .row small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .row .v { font-size: 14px; color: var(--ink-2); text-align: right; }
+  .row > svg { width: 16px; height: 16px; color: var(--ink-3); }
+  .row.sw-row { grid-template-columns: 1fr 44px; }
+  .row.plain { grid-template-columns: 1fr auto; }
+  .row .amt { font-weight: 500; text-align: right; }
+  .row .amt small { font-weight: 400; text-align: right; }
+  .sw { width: 44px; height: 24px; border-radius: 12px; background: var(--solid); position: relative; }
+  .sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--on-solid); }
+  .sw.off { background: var(--rule-2); }
+  .sw.off::after { right: auto; left: 3px; background: var(--knob-off); }
+  /* theme: three-way toggle, the same control as Home's Bars | Calendar */
+  .row.seg-row { grid-template-columns: 1fr auto; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--raised); }
+  .seg span { height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer; }
+  .seg span.on { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px var(--rule-2); }
+  .ok { display: inline-flex; align-items: center; gap: 4px; }
+  .ok i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); display: inline-block; }
+  .promise { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 20px; color: var(--ink-2); }
+  .promise b { color: var(--ink); font-weight: 500; display: block; font-size: 14px; margin-bottom: 4px; }
+  .note { margin-top: 12px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+  .search { height: 44px; border-radius: 10px; background: var(--raised); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .search svg { width: 18px; height: 18px; }
+
+  /* payday */
+  .opt { display: grid; grid-template-columns: 20px 1fr; column-gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .opt:last-child { border-bottom: 0; }
+  .opt small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink-3); margin-top: 0; }
+  .radio.on { border: 6px solid var(--ink); }
+  .field { margin-top: 8px; height: 40px; border: 1px solid var(--rule-2); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 14px; background: var(--card); }
+  .field svg { width: 16px; height: 16px; color: var(--ink-3); }
+  svg.line { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+  .line text { font: 11px system-ui, sans-serif; fill: var(--ink-3); }
+  .line .k { fill: var(--ink); font-weight: 500; }
+
+  /* backup */
+  .state { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 16px; }
+  .state b { font-weight: 500; font-size: 17px; line-height: 24px; display: block; }
+  .state p { font-size: 13px; line-height: 20px; color: var(--ink-2); margin-top: 4px; }
+  .state .acts { display: flex; gap: 8px; margin-top: 12px; }
+  .files { margin-top: 12px; font: 12px/18px var(--mono); color: var(--ink-3); }
+
+  /* ignored */
+  .sms { margin: 4px 0 8px; padding: 12px; border-radius: 8px; background: var(--raised); font: 12px/18px var(--mono); color: var(--ink-2); }
+  .sms .from { display: flex; justify-content: space-between; font: 12px/16px system-ui, sans-serif; color: var(--ink-3); margin-bottom: 4px; }
+  .sms i { font-style: normal; background: var(--ink); color: var(--ink); border-radius: 2px; }
+  .sms .act { margin-top: 8px; font: 500 13px/20px system-ui, sans-serif; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
+  .open { padding-bottom: 4px; }
+
+  /* about */
+  .name { text-align: center; padding: 24px 0 8px; }
+  .name b { font-size: 24px; line-height: 32px; font-weight: 500; display: block; }
+  .name span { font-size: 14px; color: var(--ink-2); }
+  .name small { display: block; font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+
+  [data-s="main"] .s-main, [data-s="accounts"] .s-accounts, [data-s="rules"] .s-rules, [data-s="payday"] .s-payday,
+  [data-s="notify"] .s-notify, [data-s="backup"] .s-backup, [data-s="ignored"] .s-ignored, [data-s="about"] .s-about { display: flex; }
+
+  /* notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .notes .subt { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <button data-s="main" aria-pressed="true">Settings</button>
+      <button data-s="accounts">Accounts</button>
+      <button data-s="rules">Receivers and rules</button>
+      <button data-s="payday">Payday and cycle</button>
+      <button data-s="notify">Notifications</button>
+      <button data-s="backup">Backup and restore</button>
+      <button data-s="ignored">Ignored SMS</button>
+      <button data-s="about">About</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="main" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- Settings -->
+      <section class="scr s-main">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Settings</h1></div>
+        <div class="body">
+          <h2>Money</h2>
+          <div class="grp">
+            <div class="row"><span>Accounts<small>4 accounts and the Cash wallet</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Categories</span><span class="v">11</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Receivers and rules<small>Who goes in which category, and names</small></span><span class="v">38</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Payday and cycle</span><span class="v">The 25th</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <h2>Safety</h2>
+          <div class="grp">
+            <div class="row"><span>Lock<small>PIN and fingerprint, after 1 minute away</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Backup and restore<small>Every night, last today 12:14 am</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Notifications</span><span class="v">7 of 8 on</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <h2>This phone</h2>
+          <div class="grp">
+            <div class="row"><span>Reading SMS in the background<small>Allowed, so new SMS arrive within seconds</small></span><span class="v ok"><i></i>OK</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row seg-row" id="themeRow"><span>Theme</span><span class="seg" role="radiogroup" aria-label="Theme"><span data-m="light" role="radio">Light</span><span data-m="dark" role="radio">Dark</span><span data-m="system" role="radio">System</span></span></div>
+            <div class="row"><span>Language</span><span class="v">English</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Ignored SMS<small>OTPs, offers and failed payments</small></span><span class="v">162</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Export entries<small>A CSV file for a spreadsheet</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="grp" style="margin-top:20px">
+            <div class="row"><span>About Taka Kothay<small>Version 1.0, free and open source</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="promise"><b>Everything stays on this phone</b>Taka Kothay has no internet permission, no account and no ads. The only copy that leaves is the locked backup in your Google account, which you turned on.</div>
+        </div>
+      </section>
+
+      <!-- Accounts -->
+      <section class="scr s-accounts">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Accounts</h1></div>
+        <div class="body">
+          <h2>Yours, counted in every total</h2>
+          <div class="grp">
+            <div class="row"><span>bKash<small>318 SMS</small></span><span class="amt">Tk 3,240<small>today</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>DBBL savings ••1234<small>96 SMS</small></span><span class="amt">Tk 4,450<small>19 Dec</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Nagad<small>82 SMS</small></span><span class="amt">Tk 1,150<small>11 Dec, 9 days ago</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>DBBL card ••5678<small>36 SMS, purchases count as spending</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Cash wallet<small>Added by hand</small></span><span class="amt">Tk 760<small>counted today</small></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <p class="note">A balance more than 7 days old is pointed out on Home, because the payday answer leans on it. Any SMS from that account brings it up to date.</p>
+          <h2>Not yours</h2>
+          <div class="grp"><div class="row plain"><span class="meta">None. An account you untick here stays out of every total, like a parent's bank SMS that comes to your phone</span><span></span></div></div>
+          <h2>No SMS</h2>
+          <div class="grp"><div class="row"><span>Add an account by hand<small>For a bank that sends no SMS. You update its balance</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div></div>
+        </div>
+      </section>
+
+      <!-- Receivers and rules -->
+      <section class="scr s-rules">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Receivers and rules</h1></div>
+        <div class="body">
+          <div class="search"><svg class="i"><use href="#i-search"/></svg>Search</div>
+          <h2>38 rules, most used first</h2>
+          <div class="grp">
+            <div class="row"><span>Foodpanda<small>128 entries</small></span><span class="v">Food</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Shwapno<small>61 entries</small></span><span class="v">Groceries</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Pathao<small>52 entries</small></span><span class="v">Transport</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>01712•••305<small>Named Ammu, 14 entries</small></span><span class="v">Family</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>DESCO<small>14 entries</small></span><span class="v">Bills</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>01711•••482<small>Named Rafi, 4 entries</small></span><span class="v">Asks each time</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <p class="note">Changing a rule asks whether earlier entries should change too. Deleting one leaves entries as they are.</p>
+          <h2>SMS Taka Kothay can read</h2>
+          <div class="grp">
+            <div class="row plain"><span>bKash, Nagad, Dutch-Bangla Bank<small>Built in, and updated with each version of the app</small></span><span></span></div>
+            <div class="row"><span>Your bank isn't here?<small>Send one SMS, with numbers hidden, so it can be added</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Payday and cycle -->
+      <section class="scr s-payday">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Payday and cycle</h1></div>
+        <div class="body">
+          <h2>Your months run</h2>
+          <div class="grp">
+            <div class="opt"><span class="radio on"></span><div>Payday to payday<small>Salary Tk 45,000 from DBBL, found from SMS</small>
+              <div class="field"><span>On the 25th</span><svg class="i"><use href="#i-down"/></svg></div>
+              <div class="field"><span>Friday or Saturday: the Thursday before</span><svg class="i"><use href="#i-down"/></svg></div></div></div>
+            <div class="opt"><span class="radio"></span><div>No fixed day<small>You set when money next comes</small></div></div>
+            <div class="opt"><span class="radio"></span><div>Calendar months<small>1st to the last day, with no payday answer</small></div></div>
+          </div>
+          <h2>Next paydays</h2>
+          <svg class="line" viewBox="0 0 320 56" aria-label="Next paydays">
+            <line x1="8" x2="312" y1="20" y2="20" stroke="var(--ink)" stroke-width="2"/>
+            <circle cx="8" cy="20" r="4" fill="var(--ink)"/>
+            <circle cx="40" cy="20" r="5" fill="var(--ink)"/><circle cx="128" cy="20" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><circle cx="214" cy="20" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><circle cx="296" cy="20" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+            <text x="8" y="8">Today</text>
+            <text class="k" x="40" y="44" text-anchor="middle">Thu 24 Dec</text>
+            <text x="128" y="44" text-anchor="middle">Mon 25 Jan</text>
+            <text x="214" y="44" text-anchor="middle">Thu 25 Feb</text>
+            <text x="296" y="44" text-anchor="middle">Thu 25 Mar</text>
+          </svg>
+          <p class="note">If salary is late, the cycle stays open until it comes, and Home says so. Paid in cash? Start the new cycle from Home.</p>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section class="scr s-notify">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Notifications</h1></div>
+        <div class="body">
+          <h2>Each one has its own switch</h2>
+          <div class="grp">
+            <div class="row sw-row"><span>Payment captured<small>With 3 category buttons for a new shop</small></span><span class="sw"></span></div>
+            <div class="row sw-row"><span>Bill due<small>As set on each bill, 2 days before by default</small></span><span class="sw"></span></div>
+            <div class="row sw-row"><span>Budget at 80% and 100%</span><span class="sw"></span></div>
+            <div class="row sw-row"><span>Loan due</span><span class="sw"></span></div>
+            <div class="row sw-row"><span>You'll run short<small>When the payday answer turns from on track</small></span><span class="sw"></span></div>
+            <div class="row sw-row"><span>Weekly summary<small>Friday morning</small></span><span class="sw off"></span></div>
+            <div class="row sw-row"><span>Fake money SMS warning<small>An ordinary number pretending to be bKash or Nagad</small></span><span class="sw"></span></div>
+            <div class="row sw-row"><span>Backup reminder<small>After 30 days with no backup</small></span><span class="sw"></span></div>
+          </div>
+          <p class="note">With Hide amounts on, notifications say "Payment captured. Tap to see" instead of the amount.</p>
+        </div>
+      </section>
+
+      <!-- Backup and restore -->
+      <section class="scr s-backup">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Backup and restore</h1></div>
+        <div class="body">
+          <div class="state">
+            <b>Backed up today, 12:14 am</b>
+            <p>Every night a locked copy goes to Documents/Taka Kothay on this phone. The last 7 are kept.</p>
+            <div class="files">TakaKothay-2026-12-20.tkb<br>TakaKothay-2026-12-19.tkb<br>and 5 older</div>
+            <div class="acts"><span class="btn solid">Back up now</span><span class="btn">Restore</span></div>
+          </div>
+          <h2>Automatic</h2>
+          <div class="grp">
+            <div class="row sw-row"><span>Every night on this phone<small>Survives uninstalling the app</small></span><span class="sw"></span></div>
+            <div class="row sw-row"><span>Locked copy in my Google account<small>Android carries the latest one, about once a day on Wi-Fi. Google can't read it</small></span><span class="sw"></span></div>
+            <div class="row sw-row"><span>Include receipt photos<small>Only in the copies on this phone</small></span><span class="sw off"></span></div>
+          </div>
+          <h2>Password</h2>
+          <div class="grp">
+            <div class="row"><span>Change backup password<small>Nobody can reset it. Without it, a backup can't be opened</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ignored SMS -->
+      <section class="scr s-ignored">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Ignored SMS</h1></div>
+        <div class="body">
+          <p class="note" style="margin-top:0">SMS from bKash, Nagad and your bank that aren't money moving. Kept 30 days so a mistake can be spotted, and never put in backups.</p>
+          <h2>Last 30 days</h2>
+          <div class="grp">
+            <div class="row"><span>Codes and OTPs</span><span class="v">98</span><svg class="i"><use href="#i-down"/></svg></div>
+            <div class="open">
+              <div class="sms"><div class="from"><span>bKash</span><span>Today, 11:02 am</span></div>Your bKash verification code is <i>••••••</i>. It expires in 2 minutes. Do not share it with anyone.</div>
+            </div>
+            <div class="row"><span>Offers</span><span class="v">41</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Balance only</span><span class="v">20</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Failed payments</span><span class="v">3</span><svg class="i"><use href="#i-down"/></svg></div>
+            <div class="open">
+              <div class="sms"><div class="from"><span>bKash</span><span>Mon 14 Dec, 7:48 pm</span></div>Payment of Tk 1,200.00 to DARAZ failed. Reason: insufficient balance.<div class="act">This is a money SMS</div></div>
+            </div>
+          </div>
+          <p class="note">Codes are blacked out here, so a glance at your phone can't give one away.</p>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="scr s-about">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <div class="name"><b>Taka Kothay</b><span lang="bn">টাকা কোথায়?</span><small>Version 1.0</small></div>
+          <div class="grp" style="margin-top:16px">
+            <div class="row"><span>Source code<small>Free and open source, GPL-3.0</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Help add a bank or report a problem<small>Opens GitHub in your browser</small></span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span>Libraries and their licences</span><span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="promise"><b>What this app doesn't do</b>No internet permission, no account, no ads, no analytics, no crash reports. It never sends an SMS.</div>
+          <p class="note">Not made by or connected to bKash, Nagad or any bank. Their names appear only so their SMS can be read.</p>
+        </div>
+      </section>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>09 · Settings</h1>
+    <p class="subt">Wireframe. Behind the gear on every tab. Quiet on purpose: grouped rows, one value each, nothing drawn except the next paydays. Pick a view above the phone; its note is outlined.</p>
+
+    <ol>
+      <li data-for="main"><b>Settings</b><p>Three groups: money, safety, this phone. Each row says its current value. Theme is a three-way toggle right on this page: Light, Dark, or System, which follows the phone's own setting and is the default. It changes at once, widget included; tap it on the phone to see. Dark uses its own chart colours, not inverted ones. The background-reading row shows whether Android lets the app read SMS while closed, and opens the phone's battery settings when it doesn't (risk 3, battery managers). The privacy promise closes the page.</p><span class="ref">App map, Q1, Q4, risks</span></li>
+      <li data-for="accounts"><b>Accounts</b><p>Yours, with each balance and its date, the Cash wallet, accounts you said aren't yours, and accounts added by hand for banks that send no SMS.</p><span class="ref">R12, R22, R24, R30</span></li>
+      <li data-for="rules"><b>Receivers and rules</b><p>Every receiver with its category or name, most used first, with search. Below, which senders the app can read, and a way to ask for another.</p><span class="ref">R5, R6, R10, R14, R16</span></li>
+      <li data-for="payday"><b>Payday and cycle</b><p>Payday to payday, no fixed day, or calendar months. The payday day and the weekend rule. The next four paydays drawn on the payday line, so the weekend rule can be checked by eye.</p><span class="ref">R26, R27, R28, R50</span></li>
+      <li data-for="notify"><b>Notifications</b><p>One switch per type, each saying when it comes.</p><span class="ref">R39, R45, R46, R58, R59, R61</span></li>
+      <li data-for="backup"><b>Backup and restore</b><p>When the last backup ran and which files exist, then the automatic parts, photos, and the password.</p><span class="ref">R48, R56, R61, R62, flow H2</span></li>
+      <li data-for="ignored"><b>Ignored SMS</b><p>Grouped by why. Each can be opened, and "This is a money SMS" moves it to Unread.</p><span class="ref">R8, flow F3</span></li>
+      <li data-for="about"><b>About</b><p>Name and version, source code and licence, where to ask for help, what the app doesn't do, and that it isn't connected to bKash, Nagad or any bank.</p><span class="ref">Brief, R47</span></li>
+    </ol>
+
+    <h3>Not drawn, because they're plain lists</h3>
+    <div class="plain">
+      <p><b>Lock:</b> PIN, fingerprint, lock after (30 seconds, 1 minute, 5 minutes), change PIN.</p>
+      <p><b>Categories:</b> the list with add, rename and delete; a deleted category's entries move to Other.</p>
+      <p><b>Language:</b> বাংলা, English, or the phone's language; changes at once.</p>
+      <p><b>Export:</b> one button that opens Android's share and save sheet with a CSV file.</p>
+    </div>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>Ignored SMS are kept 30 days, never backed up, and codes are blacked out.</b> R8 says they're listed; it doesn't say for how long. Keeping OTPs forever, or in a backup, would be a needless risk.</p>
+      <p><b>Theme is a toggle, not a row that opens a list:</b> three choices fit on one line, and people see the change straight away. "System" is the word Android uses for following the phone.</p>
+      <p><b>Older phones:</b> phone-wide dark mode only exists from Android 10, and the app supports Android 8. On Android 8 and 9 the third choice reads "Battery saver" instead of System (dark while battery saver is on), the usual fallback there; System would always mean Light on those phones.</p>
+      <p><b>Background reading status</b> sits in Settings with a fix, because OnePlus and other phones stop apps they think are idle.</p>
+      <p><b>Weekly summary is off by default.</b> It's the one notification nobody asked for at a bad moment.</p>
+      <p><b>The fake SMS warning can be switched off,</b> like every other type (R46), but it's on by default.</p>
+      <p><b>Receipt photos never go into the Google copy,</b> only the phone copies, because of Android's 25 MB limit (R62).</p>
+    </div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  document.querySelectorAll('.states button').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', '#' + b.dataset.s); });
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  show(location.hash.slice(1) || 'main');
+  // Theme toggle. System follows this computer's light or dark setting, the way the app follows the phone's.
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'system';
+  const setMode = m => {
+    mode = m;
+    phone.dataset.theme = m === 'system' ? (sysDark.matches ? 'dark' : 'light') : m;
+    document.querySelectorAll('#themeRow [data-m]').forEach(x => { x.classList.toggle('on', x.dataset.m === m); x.setAttribute('aria-checked', x.dataset.m === m); });
+  };
+  document.querySelectorAll('#themeRow [data-m]').forEach(x => x.onclick = () => setMode(x.dataset.m));
+  sysDark.addEventListener('change', () => { if (mode === 'system') setMode('system'); });
+  setMode(new URLSearchParams(location.search).get('theme') || 'system');  // ?theme=dark for screenshots
+</script>
+</body>
+</html>

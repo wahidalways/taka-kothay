@@ -1,0 +1,35 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+captures/
+*.apk
+*.aab
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Keys: only the debug key is committed (10 section 4); release keys never are (11).
+*.jks
+*.keystore
+*.p12
+!app/debug.keystore
+
+# Raw SMS and anything copied off the owner's phone never enter the repo (10 section 2.4).
+raw-sms/
+*.raw.json
+*.db
+*.db-wal
+*.db-shm
+
+# The spike stays out; 03 keeps its results.
+/spike/
+
+# Internal briefs for design agents: local paths, not product docs.
+design/mockups/BRIEF*.md
+
+# Tool caches
+.impeccable/

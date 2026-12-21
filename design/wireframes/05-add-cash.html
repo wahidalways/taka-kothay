@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>05 · Add cash · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Same graphite ramp and scale as 01-home */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: flex; flex-wrap: wrap; gap: 4px; width: 420px; justify-content: center; }
+  .states button { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); }
+  .states .tgap { width: 12px; }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* Phone tokens, light and dark (same ramp as 01-home) */
+  .phone {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a; --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --short: #dc2626; --solid: #171717; --on-solid: #ffffff; --knob-off: #ffffff; --scrim: rgba(0,0,0,.32); --was: rgba(23,23,23,.32);
+    --wall: #d9d9dc; --icon: #c4c4c8; --wwidget: #c9c9cd; --qs: #efeff1; --tile: #dcdce0; --bright-fill: #bdbdc3; --tile-ink: #3f3f46; --tile-ink-2: #71717a; --on-solid-2: #d4d4d8;
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0b0b0c; --card: #18181b; --raised: #26262a;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93; --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14);
+    --short: #f05252; --solid: #ededee; --on-solid: #0b0b0c; --knob-off: #8b8b93; --scrim: rgba(0,0,0,.6); --was: rgba(255,255,255,.32);
+    --wall: #141416; --icon: #2e2e33; --wwidget: #26262a; --qs: #1c1c1f; --tile: #2e2e33; --bright-fill: #5c5c64; --tile-ink: #d4d4d8; --tile-ink-2: #a1a1aa; --on-solid-2: #52525b;
+  }
+  .phone { width: 360px; height: 800px; background: var(--bg); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); flex: none; position: relative; z-index: 6; }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; position: relative; z-index: 6; }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .6; }
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+  .meta { font-size: 13px; color: var(--ink-3); }
+
+  /* what sits behind a sheet */
+  .behind { position: absolute; inset: 0; padding: 0 20px; }
+  .behind .bar { height: 56px; display: flex; align-items: center; font-weight: 500; }
+  .behind .blk { height: 260px; border-radius: 16px; background: var(--card); border: 1px solid var(--rule); }
+  .behind .blk2 { height: 44px; border-radius: 12px; background: var(--raised); margin-top: 12px; }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+
+  /* the add sheet */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--rule-2); margin: 8px auto 4px; }
+  .sh-top { display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 0 20px; }
+  .seg { display: grid; grid-template-columns: 72px 72px; padding: 2px; border-radius: 8px; background: var(--raised); height: 36px; }
+  .seg span { display: grid; place-items: center; border-radius: 6px; font-size: 14px; color: var(--ink-2); }
+  .seg .on { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px var(--rule); }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); border-radius: 8px; }
+  .amount { display: flex; justify-content: center; align-items: baseline; gap: 8px; padding: 16px 20px 4px; }
+  .amount span { font-size: 20px; color: var(--ink-3); }
+  .amount b { font-size: 40px; line-height: 48px; font-weight: 500; }
+  .amount b.ph { color: var(--ink-3); font-weight: 400; }
+  .amount .caret { width: 2px; height: 40px; background: var(--ink); align-self: center; }
+  .wallet { text-align: center; font-size: 13px; color: var(--ink-3); }
+  .wallet u { color: var(--ink-2); text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
+  .fields { padding: 16px 20px 0; display: grid; gap: 12px; }
+  .note { height: 44px; border-radius: 8px; border: 1px solid var(--rule-2); display: flex; align-items: center; padding: 0 12px; color: var(--ink-3); font-size: 14px; }
+  .note.typed { color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule-2); display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--ink); background: var(--card); white-space: nowrap; }
+  .chip.on { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .chip.sm { height: 32px; font-size: 13px; color: var(--ink-2); border-radius: 6px; }
+  .chip svg { width: 16px; height: 16px; }
+  .save { margin: 16px 20px 8px; height: 48px; border-radius: 10px; background: var(--solid); color: var(--on-solid); display: flex; align-items: center; justify-content: center; font-weight: 500; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px 8px 8px; background: var(--raised); }
+  .pad span { height: 52px; border-radius: 8px; background: var(--card); display: grid; place-items: center; font-size: 22px; }
+  .pad span.k2 { background: none; font-size: 17px; }
+
+  /* dialog */
+  .dlg { position: absolute; left: 24px; right: 24px; top: 140px; background: var(--card); border-radius: 20px; padding: 24px 20px 16px; z-index: 5; }
+  .dlg .t { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .dlg .say { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .lbl2 { display: block; font-size: 13px; color: var(--ink-2); margin: 16px 0 8px; }
+  .in { height: 48px; border: 2px solid var(--ink); border-radius: 8px; padding: 0 11px; display: flex; align-items: center; gap: 8px; }
+  .in span { color: var(--ink-3); }
+  .effect { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 20px; color: var(--ink-2); }
+  .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--card); font: 500 14px/20px system-ui, sans-serif; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .btn.solid { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .btn.big { height: 48px; border-radius: 10px; font-size: 15px; }
+
+  /* count your cash */
+  .top { height: 56px; padding: 0 8px; display: flex; align-items: center; flex: none; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 16px; }
+  .h1 { font-size: 24px; line-height: 32px; font-weight: 500; }
+  .lead { margin-top: 8px; font-size: 15px; line-height: 24px; color: var(--ink-2); }
+  .ledger { margin-top: 20px; }
+  .ledger div { display: grid; grid-template-columns: 1fr auto; min-height: 44px; align-items: center; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .ledger div:first-child { border-top: 1px solid var(--rule-2); }
+  .ledger small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .ledger b { font-weight: 500; text-align: right; }
+  .ledger .sum { border-top: 1px solid var(--rule-2); border-bottom: 0; }
+  .ledger .sum span { font-weight: 500; }
+  .result { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); }
+  .result p { font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .result b { font-weight: 500; color: var(--ink); }
+  .foot { padding: 12px 20px 20px; display: grid; gap: 8px; flex: none; }
+  .tlink { font-size: 14px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; text-align: center; }
+
+  /* the phone's own screens: home screen and quick settings */
+  .wall { position: absolute; inset: 0; background: var(--wall); }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 16px; padding: 64px 28px 0; }
+  .icons i { aspect-ratio: 1; border-radius: 16px; background: var(--icon); display: block; }
+  .widget { margin: 32px 20px 0; height: 120px; border-radius: 20px; background: var(--wwidget); }
+  .qs { position: absolute; left: 0; right: 0; top: 0; background: var(--qs); border-radius: 0 0 28px 28px; padding: 40px 16px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .bright { height: 40px; border-radius: 20px; background: var(--tile); margin-bottom: 16px; position: relative; overflow: hidden; }
+  .bright::before { content: ""; position: absolute; inset: 0 40% 0 0; background: var(--bright-fill); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tiles > span { height: 64px; border-radius: 20px; background: var(--tile); display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 13px; line-height: 16px; color: var(--tile-ink); }
+  .tiles span small { display: block; font-size: 12px; color: var(--tile-ink-2); }
+  .tiles > span.ours { background: var(--solid); color: var(--on-solid); }
+  .tiles span.ours small { color: var(--on-solid-2); }
+  .tiles svg { width: 20px; height: 20px; }
+  .callout { position: absolute; left: 50%; transform: translateX(-50%); top: 412px; background: #2f6fde; color: #fff; font-size: 12px; line-height: 16px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+  .quick { position: absolute; left: 8px; right: 8px; bottom: 8px; background: var(--card); border-radius: 24px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.16); }
+  .quick .hd { display: flex; justify-content: space-between; align-items: center; padding: 12px 8px 0 20px; }
+  .quick .hd b { font-weight: 500; }
+  .lockline { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+  .lockline svg { width: 14px; height: 14px; }
+
+  /* which view shows */
+  [data-s="spent"] .s-spent, [data-s="got"] .s-got, [data-s="over"] .s-spent, [data-s="count"] .s-count,
+  [data-s="tile"] .s-tile, [data-s="quick"] .s-quick { display: flex; }
+  .dlg, .scrim2 { display: none; } [data-s="over"] .dlg, [data-s="over"] .scrim2 { display: block; }
+  .scrim2 { position: absolute; inset: 0; background: var(--scrim); z-index: 4; }
+  .phone:not([data-s="over"]) .over-only, [data-s="over"] .spent-only { display: none; }
+
+  /* notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .notes .subt { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+  <symbol id="i-torch" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <button data-s="spent" aria-pressed="true">Spent cash</button>
+      <button data-s="got">Got cash</button>
+      <button data-s="over">More than you have</button>
+      <button data-s="count">Count your cash</button>
+      <button data-s="tile">Quick settings tile</button>
+      <button data-s="quick">Quick add, locked</button>
+      <span class="tgap"></span>
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="spent" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- Spent cash (also More than you have) -->
+      <section class="scr s-spent">
+        <div class="behind"><div class="bar">25 Nov – 23 Dec</div><div class="blk"></div><div class="blk2"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-top"><div class="seg"><span class="on">Spent</span><span>Got</span></div><span class="ib"><svg class="i"><use href="#i-x"/></svg></span></div>
+          <div class="amount"><span>Tk</span><b class="spent-only">60</b><b class="over-only">900</b><i class="caret"></i></div>
+          <p class="wallet">From your Cash wallet, Tk 760 · <u>Count</u></p>
+          <div class="fields">
+            <div class="note typed"><span class="spent-only">Rickshaw</span><span class="over-only">Fish market</span></div>
+            <div class="chips">
+              <span class="chip spent-only on">Transport</span><span class="chip over-only">Transport</span>
+              <span class="chip">Food</span>
+              <span class="chip spent-only">Groceries</span><span class="chip over-only on">Groceries</span>
+              <span class="chip">Shopping</span><span class="chip">Bills</span><span class="chip">Other</span><span class="chip">More<svg class="i"><use href="#i-down"/></svg></span>
+            </div>
+            <div class="chips"><span class="chip sm"><svg class="i"><use href="#i-cal"/></svg>Now</span><span class="chip sm"><svg class="i"><use href="#i-tag"/></svg>Event tag</span></div>
+          </div>
+          <div class="save"><span class="spent-only">Save Tk 60</span><span class="over-only">Save Tk 900</span></div>
+          <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+        </div>
+        <div class="scrim2"></div>
+        <div class="dlg">
+          <p class="t">More than your cash</p>
+          <p class="say">Your Cash wallet has Tk 760, so Tk 900 would take it below zero. Maybe cash came in that wasn't added.</p>
+          <span class="lbl2">Cash on you now, after paying this</span>
+          <div class="in"><span>Tk</span>300</div>
+          <p class="effect">Your Cash wallet becomes Tk 300. The Tk 440 gap is noted as cash from elsewhere, not counted as income.</p>
+          <div class="acts"><span class="btn">Save anyway</span><span class="btn solid">Update and save</span></div>
+        </div>
+      </section>
+
+      <!-- Got cash -->
+      <section class="scr s-got">
+        <div class="behind"><div class="bar">25 Nov – 23 Dec</div><div class="blk"></div><div class="blk2"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-top"><div class="seg"><span>Spent</span><span class="on">Got</span></div><span class="ib"><svg class="i"><use href="#i-x"/></svg></span></div>
+          <div class="amount"><span>Tk</span><b>3,000</b><i class="caret"></i></div>
+          <p class="wallet">Into your Cash wallet, Tk 760</p>
+          <div class="fields">
+            <div class="note typed">Tuition, Class 8</div>
+            <p class="meta" style="line-height:20px">Counted in this cycle's money that came in. Money a person gave back for a loan is added from People instead</p>
+            <div class="chips"><span class="chip sm"><svg class="i"><use href="#i-cal"/></svg>Now</span><span class="chip sm"><svg class="i"><use href="#i-tag"/></svg>Event tag</span></div>
+          </div>
+          <div class="save">Save Tk 3,000</div>
+          <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+        </div>
+      </section>
+
+      <!-- Count your cash -->
+      <section class="scr s-count">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <p class="h1">Count your cash</p>
+          <p class="lead">Cash you spend without adding it still left your wallet. Counting now and then catches it.</p>
+          <div class="ledger">
+            <div><span>Last count<small>Tue 15 Dec</small></span><b>Tk 140</b></div>
+            <div><span>Cash out, bKash<small>Fri 18 Dec</small></span><b>+Tk 2,000</b></div>
+            <div><span>Cash spends you added<small>1, Rickshaw</small></span><b>−Tk 60</b></div>
+            <div class="sum"><span>Should be on you</span><b>Tk 2,080</b></div>
+          </div>
+          <span class="lbl2">How much is on you now?</span>
+          <div class="in"><span>Tk</span>760</div>
+          <div class="result"><p><b>Tk 1,320</b> went without being added. It counts in this cycle's spending as <b>Cash, not itemised</b>.</p></div>
+        </div>
+        <div class="foot"><span class="btn solid big">Save count</span><p class="tlink">Add the ones I remember first</p></div>
+      </section>
+
+      <!-- Quick settings tile -->
+      <section class="scr s-tile">
+        <div class="wall"><div class="icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="widget"></div></div>
+        <div class="qs">
+          <div class="bright"></div>
+          <div class="tiles">
+            <span><svg class="i"><use href="#i-wifi"/></svg><span>Internet<small>Home Wi-Fi</small></span></span>
+            <span><svg class="i"><use href="#i-bt"/></svg><span>Bluetooth<small>Off</small></span></span>
+            <span><svg class="i"><use href="#i-torch"/></svg><span>Flashlight<small>Off</small></span></span>
+            <span><svg class="i"><use href="#i-moon"/></svg><span>Do not disturb<small>Off</small></span></span>
+            <span><svg class="i"><use href="#i-rot"/></svg><span>Auto-rotate<small>On</small></span></span>
+            <span class="ours"><svg class="i"><use href="#i-plus"/></svg><span>Add cash<small>Taka Kothay</small></span></span>
+          </div>
+        </div>
+        <span class="callout">Added once from the tile editor</span>
+      </section>
+
+      <!-- Quick add, locked -->
+      <section class="scr s-quick">
+        <div class="wall"><div class="icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="scrim" style="background:rgba(0,0,0,.2)"></div>
+        <div class="quick">
+          <div class="hd"><b>Add cash spent</b><span class="ib"><svg class="i"><use href="#i-x"/></svg></span></div>
+          <div class="amount" style="padding-top:8px"><span>Tk</span><b>60</b><i class="caret"></i></div>
+          <p class="lockline"><svg class="i"><use href="#i-lock"/></svg>Taka Kothay stays locked. This can only add</p>
+          <div class="fields" style="padding-top:12px">
+            <div class="chips"><span class="chip on">Transport</span><span class="chip">Food</span><span class="chip">Groceries</span><span class="chip">Other</span></div>
+          </div>
+          <div class="save">Save Tk 60</div>
+          <div class="pad" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="k2">000</span><span>0</span><span class="k2"><svg class="i"><use href="#i-del"/></svg></span></div>
+        </div>
+      </section>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>05 · Add cash</h1>
+    <p class="subt">Wireframe. Cash leaves no SMS, so it's the one thing people add by hand, and it has to be quick. Pick a view above the phone; its note is outlined. Light, Dark and System switch above the phone; System follows this computer's setting, the way the app follows the phone's.</p>
+
+    <ol>
+      <li data-for="spent"><b>Spent cash</b><p>Opens from + Cash on Home or Entries. The amount pad is the app's own, open straight away, with a 000 key for round taka amounts. Note, then categories most used first, then date (Now) and event tag. Three taps plus the amount: + Cash, a category, Save. The wallet line says where the money comes from, with a way to count it.</p><span class="ref">R22, R23, flow B3</span></li>
+      <li data-for="got"><b>Got cash</b><p>The same sheet switched to Got. No category, just a note, because the starter categories are for spending. It counts as money that came in. A loan paid back is recorded from People, so it stays out of In.</p><span class="ref">R23, R38</span></li>
+      <li data-for="over"><b>More than you have</b><p>When a spend would take the Cash wallet below zero, the app asks how much cash is on you now and sets the wallet to that.</p><span class="ref">Flow B3 branch</span></li>
+      <li data-for="count"><b>Count your cash</b><p>A ledger from the last count: cash outs in, cash spends out, what should be on you. Type what's really there, and the difference becomes "Cash, not itemised" in this cycle's spending. People can add the spends they remember first. Opened from the wallet line on the add sheet, and from the Cash wallet line in Home's "How it's worked out".</p><span class="ref">R22</span></li>
+      <li data-for="tile"><b>Quick settings tile</b><p>Android's swipe-down panel, with an "Add cash" tile the person adds once from the tile editor. Tapping it opens quick add over whatever is on screen.</p><span class="ref">R53</span></li>
+      <li data-for="quick"><b>Quick add, locked</b><p>Opens over the home screen without unlocking. It shows nothing from the app, not even the wallet, because it can only add. The last used category is already picked, so a rickshaw fare is the tile, the amount and Save. The widget's Add button opens the same pad.</p><span class="ref">R53, R43</span></li>
+    </ol>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>000 key</b> on the pad instead of a decimal point. Cash is rarely in paisa.</p>
+      <p><b>Got cash has no category,</b> just a note. If income categories are wanted (tuition, gift, sold something), that's a new requirement.</p>
+      <p><b>More than you have:</b> the gap is noted as cash from elsewhere and isn't counted as income. Save anyway is allowed, and the wallet then shows below zero until the next count.</p>
+      <p><b>Quick add picks the last used category,</b> so two taps plus the amount works (R53). In the app, nothing is picked, so it's three taps (R23).</p>
+    </div>
+
+    <h3>Example numbers</h3>
+    <div class="plain"><p>Count your cash now explains the Tk 760 that Home shows: Tk 140 at the last count, plus the Tk 2,000 cash out on Fri 18 Dec, minus the Tk 60 rickshaw is Tk 2,080. Counting Tk 760 leaves Tk 1,320 as Cash, not itemised.</p></div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  document.querySelectorAll('.states [data-s]').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  show(location.hash.slice(1) || 'spent');
+  // Light, Dark or System. System follows this computer's setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('.states [data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  document.querySelectorAll('.states [data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  setTheme(new URLSearchParams(location.search).get('theme') || 'light');  // ?theme=dark for screenshots
+</script>
+</body>
+</html>

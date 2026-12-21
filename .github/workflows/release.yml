@@ -1,0 +1,97 @@
+# The release workflow (11 section 4): a v* tag becomes a signed APK in a draft GitHub Release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Its secrets reach only v* tag runs, after the owner presses Approve (11 section 4).
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 1. Version matches the tag, the scheme and the last release
+        run: |
+          name=$(sed -nE 's/^ *versionName = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' app/build.gradle.kts)
+          code=$(sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)
+          [ "$GITHUB_REF_NAME" = "v$name" ] || { echo "Tag $GITHUB_REF_NAME isn't v$name"; exit 1; }
+          IFS=. read -r major minor patch <<< "$name"
+          [ "$minor" -lt 100 ] && [ "$patch" -lt 100 ] && [ "$code" -eq $((major * 10000 + minor * 100 + patch)) ] \
+            || { echo "versionCode $code doesn't fit $name (11 section 2)"; exit 1; }
+          last=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -1)
+          if [ -n "$last" ]; then
+            lastcode=$(git show "$last:app/build.gradle.kts" | sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p')
+            [ "$code" -gt "$lastcode" ] || { echo "versionCode $code isn't higher than $last's $lastcode"; exit 1; }
+          fi
+          for lang in en-US bn-BD; do
+            [ -s "fastlane/metadata/android/$lang/changelogs/$code.txt" ] || { echo "No $lang changelog for $code"; exit 1; }
+          done
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # No cache on releases: built from the clean tagged commit only.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      # Build tools 34 for signing: F-Droid can't copy signatures made by apksigner 35 or newer (11 section 4).
+      - name: Android SDK parts
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "build-tools;34.0.0" > /dev/null
+
+      # 2-4. The push checks, the unsigned release build, the network scan and the size limit.
+      - run: ./gradlew ciCheck --console=plain --no-build-cache
+
+      - name: 4. No Google dependency-info block
+        run: grep -q "includeInApk = false" app/build.gradle.kts
+
+      - name: 5. Sign and check the fingerprint
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          expected=$(tr -d ' :\n' < .github/release-signing-sha256.txt | tr 'A-F' 'a-f')
+          [ -n "$expected" ] || { echo "No fingerprint in .github/release-signing-sha256.txt"; exit 1; }
+          apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          ks="$RUNNER_TEMP/release.p12"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
+          out="taka-kothay-$NAME.apk"
+          "$apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out "$out" \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          rm -f "$ks"
+          actual=$("$apksigner" verify --print-certs "$out" | sed -nE 's/^Signer #1 certificate SHA-256 digest: //p')
+          [ "$actual" = "$expected" ] || { echo "Signed with $actual, expected $expected"; exit 1; }
+          echo "FINGERPRINT=$actual" >> "$GITHUB_ENV"
+
+      - name: 6. SHA256SUMS
+        run: sha256sum "taka-kothay-$NAME.apk" > SHA256SUMS
+
+      - name: 7. Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "What's new"; cat "fastlane/metadata/android/en-US/changelogs/$CODE.txt"; echo
+            echo "নতুন কী"; cat "fastlane/metadata/android/bn-BD/changelogs/$CODE.txt"; echo
+            echo "How to install: see Download in the README. Already installed? Install this over it; your data stays."
+            echo "Signing certificate SHA-256: $FINGERPRINT"
+          } > notes.txt
+          pre=""; [ "${NAME%%.*}" = "0" ] && pre="--prerelease"
+          gh release create "$GITHUB_REF_NAME" --draft $pre --title "$NAME" --notes-file notes.txt \
+            "taka-kothay-$NAME.apk" SHA256SUMS

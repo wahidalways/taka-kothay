@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>04 · Entry detail · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Same graphite ramp and scale as 01-home */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: flex; flex-wrap: wrap; gap: 4px; width: 420px; justify-content: center; }
+  .states button { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); }
+  .states .tgap { width: 12px; }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* Phone tokens, light and dark (same ramp as 01-home) */
+  .phone {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a; --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --short: #dc2626; --solid: #171717; --on-solid: #ffffff; --knob-off: #ffffff; --scrim: rgba(0,0,0,.32); --was: rgba(23,23,23,.32);
+    --paper: #ffffff;
+  }
+  .phone[data-theme="dark"] {
+    --bg: #0b0b0c; --card: #18181b; --raised: #26262a;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93; --rule: rgba(255,255,255,.07); --rule-2: rgba(255,255,255,.14);
+    --short: #f05252; --solid: #ededee; --on-solid: #0b0b0c; --knob-off: #8b8b93; --scrim: rgba(0,0,0,.6); --was: rgba(255,255,255,.32);
+    --paper: #222226;
+  }
+  .phone { width: 360px; height: 800px; background: var(--bg); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); flex: none; }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .6; }
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .top { height: 56px; padding: 0 8px; display: flex; align-items: center; flex: none; }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); border-radius: 8px; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 24px; scrollbar-width: none; }
+  .body::-webkit-scrollbar { display: none; }
+  .meta { font-size: 13px; color: var(--ink-3); }
+
+  /* the receipt: the moment of this screen */
+  .rcpt-wrap { filter: drop-shadow(0 1px 1px rgba(0,0,0,.06)) drop-shadow(0 4px 12px rgba(0,0,0,.05)); }
+  .rcpt { background: var(--paper); border-radius: 16px 16px 0 0; padding: 20px 20px 28px;
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x;
+            mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x; }
+  .rcpt .who { text-align: center; font-size: 17px; line-height: 24px; font-weight: 500; }
+  .rcpt .sub { text-align: center; font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+  .rcpt .fig { text-align: center; font-size: 32px; line-height: 40px; font-weight: 500; margin-top: 12px; }
+  .rcpt .when { text-align: center; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+  .rcpt dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--rule-2); font-size: 13px; }
+  .rcpt dt { color: var(--ink-3); }
+  .rcpt dd { text-align: right; }
+  .rcpt dd.mono { font-family: var(--mono); font-size: 12px; }
+
+  /* rows below the receipt */
+  .rows { margin-top: 20px; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 0 16px; }
+  .row { display: flex; align-items: center; gap: 8px; min-height: 48px; border-bottom: 1px solid var(--rule); }
+  .row:last-child { border-bottom: 0; }
+  .row .k { flex: 1; }
+  .row .v { color: var(--ink-2); font-size: 14px; }
+  .row .v.add { color: var(--ink-3); }
+  .row svg { width: 16px; height: 16px; color: var(--ink-3); }
+  .row small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  h2 { font-size: 13px; font-weight: 400; color: var(--ink-3); margin: 24px 0 8px; }
+  .sms { padding: 12px; border-radius: 8px; background: var(--raised); font: 12px/18px var(--mono); color: var(--ink-2); }
+  .sms .from { display: flex; justify-content: space-between; font: 12px/16px system-ui, sans-serif; color: var(--ink-3); margin-bottom: 4px; }
+  .quietbtn { margin-top: 24px; height: 44px; border-radius: 10px; border: 1px solid var(--rule-2); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 14px; color: var(--ink); }
+  .quietbtn svg { width: 18px; height: 18px; }
+  .explain { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--ink-3); text-align: center; }
+
+  /* what was this: choices for a send to a number */
+  .ask { margin-top: 20px; background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 4px 16px; }
+  .ask .hd { font-weight: 500; padding: 12px 0 4px; }
+  .opt { display: grid; grid-template-columns: 20px 1fr 16px; column-gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .opt:last-child { border-bottom: 0; }
+  .opt small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
+  .radio.on { border: 6px solid var(--ink); }
+  .opt svg { width: 16px; height: 16px; color: var(--ink-3); }
+
+  /* hidden banner */
+  .banner { display: none; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 12px 12px 16px; border-radius: 12px; background: var(--raised); font-size: 14px; }
+  .banner span { flex: 1; }
+  .banner small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  [data-s="hidden"] .banner { display: flex; }
+  [data-s="hidden"] .rcpt-wrap { opacity: .55; }
+
+  .btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--card); font: 500 14px/20px system-ui, sans-serif; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .btn.solid { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .btn.big { height: 48px; border-radius: 10px; font-size: 15px; }
+
+  /* sheets and dialog */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 4; display: none; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 20px 20px 0 0; padding: 8px 20px 20px; z-index: 5; display: none; }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--rule-2); margin: 0 auto 12px; }
+  .sheet .hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .sheet .hd b { font-size: 17px; line-height: 24px; font-weight: 500; }
+  .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .cats span { height: 44px; border-radius: 8px; border: 1px solid var(--rule-2); display: flex; align-items: center; padding: 0 12px; font-size: 14px; }
+  .cats span.on { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .cats span.new { border-style: dashed; color: var(--ink-2); }
+  .lbl2 { display: block; font-size: 13px; color: var(--ink-2); margin: 16px 0 8px; }
+  .in { height: 48px; border: 1px solid var(--rule-2); border-radius: 8px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; background: var(--card); }
+  .in.typed { border: 2px solid var(--ink); padding: 0 11px; }
+  .in .ph { color: var(--ink-3); }
+  .in svg { width: 16px; height: 16px; color: var(--ink-3); }
+  .sugg { margin-top: 4px; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .sugg div { height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: 14px; border-bottom: 1px solid var(--rule); }
+  .sugg div:last-child { border-bottom: 0; }
+  .ck { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 14px; }
+  .box { width: 20px; height: 20px; border-radius: 4px; border: 1.5px solid var(--ink-3); flex: none; }
+  .box.on { background: var(--solid); border-color: var(--solid); color: var(--on-solid); display: grid; place-items: center; }
+  .box.on svg { width: 16px; height: 16px; stroke-width: 2; }
+  .effect { margin-top: 16px; padding: 12px; border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 20px; color: var(--ink-2); }
+  .dlg { position: absolute; left: 24px; right: 24px; top: 216px; background: var(--card); border-radius: 20px; padding: 24px 20px 16px; z-index: 5; display: none; }
+  .dlg p.t { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .dlg .opt { grid-template-columns: 20px 1fr; }
+  .dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  /* which view shows */
+  [data-s="shop"] .s-shop, [data-s="category"] .s-shop, [data-s="which"] .s-shop, [data-s="hidden"] .s-shop,
+  [data-s="number"] .s-number, [data-s="loan"] .s-number, [data-s="cash"] .s-cash { display: flex; }
+  [data-s="category"] .scrim, [data-s="which"] .scrim, [data-s="loan"] .scrim,
+  [data-s="category"] .sh-cat, [data-s="loan"] .sh-loan { display: block; }
+  [data-s="which"] .dlg { display: block; }
+
+  /* notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .notes .subt { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <button data-s="shop" aria-pressed="true">Paid a shop</button>
+      <button data-s="category">Category</button>
+      <button data-s="which">Just this one?</button>
+      <button data-s="hidden">Hidden</button>
+      <button data-s="number">Sent to a number</button>
+      <button data-s="loan">It was a loan</button>
+      <button data-s="cash">Cash you added</button>
+      <span class="tgap"></span>
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="shop" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- Paid a shop (also Category, Just this one?, Hidden) -->
+      <section class="scr s-shop">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <div class="banner"><span>Hidden<small>This entry isn't in any total</small></span><span class="btn solid" style="flex:none">Show again</span></div>
+          <div class="rcpt-wrap"><div class="rcpt">
+            <p class="who">Shwapno</p>
+            <p class="sub">Groceries · bKash</p>
+            <p class="fig">−Tk 640</p>
+            <p class="when">Sun 20 Dec, 1:30 pm</p>
+            <dl>
+              <dt>Type</dt><dd>Payment</dd>
+              <dt>Fee</dt><dd>Tk 0</dd>
+              <dt>bKash balance after</dt><dd>Tk 3,240</dd>
+              <dt>Transaction ID</dt><dd class="mono">BLK8M2Q7RX</dd>
+            </dl>
+          </div></div>
+
+          <div class="rows">
+            <div class="row"><span class="k">Category</span><span class="v">Groceries</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span class="k">Event tag</span><span class="v add">Add</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span class="k">Note</span><span class="v add">Add</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span class="k">Receipt photo</span><span class="v add">Add</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="rows">
+            <div class="row"><span class="k">Shwapno this cycle<small>14 payments, Tk 5,180</small></span><span class="v">See all</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+
+          <h2>The SMS it came from</h2>
+          <div class="sms"><div class="from"><span>bKash</span><span>20 Dec, 1:30 pm</span></div>Payment Tk 640.00 to SHWAPNO-Mirpur 10 successful. Fee Tk 0.00. Balance Tk 3,240.00. TrxID BLK8M2Q7RX at 20/12/2026 13:30</div>
+
+          <div class="quietbtn"><svg class="i"><use href="#i-eyeoff"/></svg>Hide this entry</div>
+          <p class="explain">It leaves every total. Find it again under Filters, Hidden</p>
+        </div>
+      </section>
+
+      <!-- Sent to a number (also It was a loan) -->
+      <section class="scr s-number">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <div class="rcpt-wrap"><div class="rcpt">
+            <p class="who">01711•••482</p>
+            <p class="sub">Not tagged yet · bKash</p>
+            <p class="fig">−Tk 500</p>
+            <p class="when">Sat 19 Dec, 8:42 pm</p>
+            <dl>
+              <dt>Type</dt><dd>Send money</dd>
+              <dt>Fee</dt><dd>Tk 0</dd>
+              <dt>bKash balance after</dt><dd>Tk 4,065</dd>
+              <dt>Transaction ID</dt><dd class="mono">BLJ3T9W1PC</dd>
+            </dl>
+          </div></div>
+
+          <div class="ask">
+            <p class="hd">What was this?</p>
+            <div class="opt"><span class="radio"></span><span>Spending<small>Pick a category</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="opt"><span class="radio"></span><span>A loan I gave<small>Not spending; People keeps track</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="opt"><span class="radio"></span><span>Family support<small>Counted apart from your own spending</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="opt"><span class="radio"></span><span>To my own account<small>A transfer, not counted</small></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+
+          <div class="rows">
+            <div class="row"><span class="k">Name this number</span><span class="v add">Add</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span class="k">Note</span><span class="v add">Add</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+
+          <h2>The SMS it came from</h2>
+          <div class="sms"><div class="from"><span>bKash</span><span>19 Dec, 8:42 pm</span></div>Send Money Tk 500.00 to 01711••••82 successful. Ref none. Fee Tk 0.00. Balance Tk 4,065.00. TrxID BLJ3T9W1PC at 19/12/2026 20:42</div>
+          <div class="quietbtn"><svg class="i"><use href="#i-eyeoff"/></svg>Hide this entry</div>
+        </div>
+      </section>
+
+      <!-- Cash you added -->
+      <section class="scr s-cash">
+        <div class="top"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span></div>
+        <div class="body">
+          <div class="rcpt-wrap"><div class="rcpt">
+            <p class="who">Rickshaw</p>
+            <p class="sub">Transport · Cash</p>
+            <p class="fig">−Tk 60</p>
+            <p class="when">Sat 19 Dec, 6:15 pm</p>
+            <dl>
+              <dt>Type</dt><dd>Cash spend</dd>
+              <dt>Added</dt><dd>By you, no SMS</dd>
+              <dt>Paid from</dt><dd>Cash wallet</dd>
+            </dl>
+          </div></div>
+
+          <div class="rows">
+            <div class="row"><span class="k">Amount, name and date</span><span class="v">Edit</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span class="k">Category</span><span class="v">Transport</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span class="k">Event tag</span><span class="v add">Add</span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="row"><span class="k">Note</span><span class="v">Mirpur 10 to office</span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+
+          <div class="quietbtn"><svg class="i"><use href="#i-trash"/></svg>Delete</div>
+          <p class="explain">Tk 60 goes back into your Cash wallet</p>
+        </div>
+      </section>
+
+      <div class="scrim"></div>
+
+      <!-- category sheet -->
+      <div class="sheet sh-cat">
+        <div class="handle"></div>
+        <div class="hd"><b>Category</b><span class="meta">Most used first</span></div>
+        <div class="cats">
+          <span>Food</span><span class="on">Groceries</span>
+          <span>Transport</span><span>Bills</span>
+          <span>Shopping</span><span>Mobile recharge</span>
+          <span>Health</span><span>Fees</span>
+          <span>Education</span><span>Family support</span>
+          <span>Other</span><span class="new">New category</span>
+        </div>
+      </div>
+
+      <!-- just this one? -->
+      <div class="dlg">
+        <p class="t">Change to Food</p>
+        <div style="margin-top:12px">
+          <div class="opt"><span class="radio on"></span><span>Just this payment<small>Shwapno stays Groceries</small></span></div>
+          <div class="opt"><span class="radio"></span><span>Every Shwapno payment<small>From now on, and the 60 earlier ones</small></span></div>
+        </div>
+        <div class="acts"><span class="btn">Cancel</span><span class="btn solid">Change</span></div>
+      </div>
+
+      <!-- loan sheet -->
+      <div class="sheet sh-loan">
+        <div class="handle"></div>
+        <div class="hd"><b>A loan of Tk 500</b></div>
+        <span class="lbl2">Who to?</span>
+        <div class="in typed"><span>Rafi</span></div>
+        <div class="sugg"><div>Add Rafi as a new person</div></div>
+        <span class="lbl2">Due back (optional)</span>
+        <div class="in"><span>Thu 31 Dec</span><svg class="i"><use href="#i-cal"/></svg></div>
+        <div class="ck"><span class="box on"><svg class="i"><use href="#i-check"/></svg></span><span>Call 01711•••482 Rafi from now on</span></div>
+        <p class="effect">Spent goes down by Tk 500. People shows "Rafi owes you Tk 500", with a reminder on 31 Dec.</p>
+        <div style="display:grid;margin-top:16px"><span class="btn solid big">Save loan</span></div>
+      </div>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>04 · Entry detail</h1>
+    <p class="subt">Wireframe. What opens when you tap an entry. The entry is drawn as a receipt slip, the moment of this screen, with every field the SMS gave and the SMS itself below. Pick a view above the phone; its note is outlined. Light, Dark and System switch above the phone; System follows this computer's setting, the way the app follows the phone's.</p>
+
+    <ol>
+      <li data-for="shop"><b>Paid a shop</b><p>The receipt: who, category and account, the amount, when, then type, fee, the balance after and the transaction ID. Below it, the things you can change, a line about this shop in the cycle, the original SMS, and Hide. SMS entries can't be edited or deleted, only hidden, so the record always matches the SMS.</p><span class="ref">R7, R12, R20, R41, R55</span></li>
+      <li data-for="category"><b>Category</b><p>A sheet with the categories as tiles, most used first, and New category last.</p><span class="ref">R13, R15</span></li>
+      <li data-for="which"><b>Just this one?</b><p>After picking a different category for a shop that's already tagged: just this payment, or every payment from that shop, including the earlier ones.</p><span class="ref">R14, R15, flow B5</span></li>
+      <li data-for="hidden"><b>Hidden</b><p>A hidden entry opens with a banner and Show again. The receipt is faded.</p><span class="ref">R20</span></li>
+      <li data-for="number"><b>Sent to a number</b><p>Money sent to a number the app can't guess, so it asks: spending, a loan, family support or your own account. Each choice says what it does to the totals. Naming the number is offered here too.</p><span class="ref">R16, R24, R37, R40, flows E2, E4, E5</span></li>
+      <li data-for="loan"><b>It was a loan</b><p>Who to (an existing person or a new one), an optional due date, and naming the number after them. The sheet says the effect before saving.</p><span class="ref">R37, R38, R39, flow E4</span></li>
+      <li data-for="cash"><b>Cash you added</b><p>No SMS behind it, so amount, name and date can be edited, and it can be deleted. Deleting puts the money back in the Cash wallet.</p><span class="ref">R22, R23</span></li>
+    </ol>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>SMS entries are hidden, never deleted or edited:</b> the amount stays as the SMS says. A wrong amount is fixed through the balance check (R60), not by typing a new number.</p>
+      <p><b>Cash entries can be edited and deleted.</b></p>
+      <p><b>"Shwapno this cycle":</b> a line under the receipt with the count and total, opening that shop's entries.</p>
+      <p><b>Category tiles:</b> two columns, so all 11 starter categories fit without scrolling.</p>
+    </div>
+
+    <h3>Example numbers</h3>
+    <div class="plain"><p>They match Home and Entries. The Tk 500 send on Sat 19 Dec is now on bKash in all three wireframes, so Nagad's balance stays 9 days old as Home says. bKash balances chain from SMS to SMS: Tk 5,221 after Daraz on Thu, Tk 4,065 after that send, Tk 3,240 after Shwapno today.</p></div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  document.querySelectorAll('.states [data-s]').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  show(location.hash.slice(1) || 'shop');
+  // Light, Dark or System. System follows this computer's setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('.states [data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  document.querySelectorAll('.states [data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  setTheme(new URLSearchParams(location.search).get('theme') || 'light');  // ?theme=dark for screenshots
+</script>
+</body>
+</html>

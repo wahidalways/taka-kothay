@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>09 Settings in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* Settings only. The shared look is in instrument.css */
+  /* no tab bar or + Cash on these screens, so the page ends sooner */
+  #scroll > .stack { padding-bottom: 32px; }
+  /* a card that holds a list: its rows carry their own padding */
+  .lc { padding-top: 4px; padding-bottom: 4px; }
+  /* settings row: words on the left, then a value, a control or a chevron */
+  .sr { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .sr:last-child { border-bottom: 0; }
+  .sr > div { flex: 1; min-width: 0; }
+  .sr small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+  .sr > svg { width: 16px; height: 16px; color: var(--ink-3); margin-left: -4px; }
+  .sr .v { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: var(--ink-2); white-space: nowrap; }
+  .sr .amt { text-align: right; font-weight: 500; white-space: nowrap; }
+  .sr .amt small { font-weight: 400; }
+  /* plain words on the page, under a group */
+  .note { padding-top: 10px; }
+  .empty { font-size: 14px; line-height: 20px; color: var(--ink-3); }
+  /* the promise that closes Settings and About */
+  .promise { padding: 8px 4px 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+  .promise b { display: block; font-size: 15px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
+
+  /* receivers: a search field on the page */
+  .search { margin-top: 4px; }
+
+  /* payday: three ways a month can run; the chosen one opens its two fields */
+  .dd { justify-content: space-between; margin-top: 8px; padding: 10px 10px 10px 14px; }
+  .pick small + .more > .dd:first-child, .pick small + .more > .fld:first-child { margin-top: 12px; }
+  /* only the chosen way shows its fields, and Next paydays only for payday to payday */
+  .rb:not(.on) + div > .more { display: none; }
+  .more .fld { margin-top: 8px; }
+  .more .fld > label { margin-bottom: 4px; }
+  .more .fld .dd { margin-top: 0; }
+  .stack:has(#rbPay:not(.on)) .nextp { display: none; }
+  [data-pad].focus .ph { color: var(--ink); }
+  /* back up now and restore: sheets over the backup page */
+  .sheet .opt { margin-top: 8px; }
+  .sheet .fld { margin-top: 12px; }
+  .sheet p + p { margin-top: 8px; }
+  .catn { display: flex; align-items: center; gap: 12px; }
+  .cyc text { font: 11px var(--sans); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .cyc text.d { font-size: 12px; fill: var(--ink-2); }
+  .cyc text.k { font-size: 12px; fill: var(--ink); font-weight: 500; }
+
+  /* backup: the last run, its files in a well, then the two actions */
+  .bk h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .files { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 20px; color: var(--ink-2); }
+  .files span { color: var(--ink-3); }
+  .bk .two { display: flex; gap: 8px; margin-top: 16px; }
+
+  /* ignored SMS: a group opened on one of its SMS */
+  .op { border-bottom: 1px solid var(--rule); padding-bottom: 12px; }
+  .op:last-child { border-bottom: 0; }
+  .op > .sr { border-bottom: 0; }
+  /* a code is blacked out with a solid bar, never blurred */
+  .code { background: var(--ink); color: transparent; border-radius: 3px; padding: 0 3px; }
+  .sms .btn { margin-top: 10px; }
+
+  /* about: the name, set like a title */
+  .name { padding: 4px 4px 8px; }
+  .name b { display: block; font-size: 28px; line-height: 36px; font-weight: 500; }
+  .name .bn { display: block; font-size: 20px; line-height: 32px; color: var(--ink-2); }
+  .name small { display: block; font-size: 13px; line-height: 16px; color: var(--ink-3); margin-top: 4px; }
+
+  /* main currency: the name, then its code at the right edge */
+  .cur { display: flex; justify-content: space-between; gap: 12px; }
+  .cur .iso { color: var(--ink-3); font-size: 13px; }
+  /* language sheet: its choices under the title */
+  .langs { margin-top: 8px; }
+
+  /* export (R49, H5): PDF report or CSV, as the switch says; Other dates opens From and To */
+  .sheet .xk { margin-top: 16px; }
+  .phone:has(.xk > :last-child.on) .pdf, .phone:has(.xk > :first-child.on) .csv { display: none; }
+  .range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sheet .lc { margin-top: 8px; padding: 0; }
+  /* before sharing (21 Dec): the copy's own switches; on CSV, Leave out entries goes, so Hide balances closes the list */
+  .sheet .lbl.xl { margin-top: 16px; }
+  .sheet .lc.xhide { margin-top: 0; }
+  .phone:has(.xk > :last-child.on) .xhide .sr:nth-child(2) { border-bottom: 0; }
+  /* Deleted, with Undo: the category or rule has gone to Recently deleted, and its list counts one less */
+  .phone[data-state="catdel"] #cgroc, .phone[data-state="ruledel"] #rfood, .phone:is([data-state="catdel"], [data-state="ruledel"]) .was, .phone:not([data-state="catdel"], [data-state="ruledel"]) .now { display: none; }
+  /* after Restore or Delete for good the list is only drawn: the one sheet is Tea and snacks' */
+  .phone:is([data-state="restored"], [data-state="purged"]) .stack .sr[data-go="#deleteditem"] { pointer-events: none; }
+  /* leave out entries: a tick on each row, as Entries' select */
+  .pk { display: flex; align-items: center; gap: 16px; }
+  /* no tab bar here, so the bar sits low */
+  .snack { bottom: 32px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen" style="display:contents">
+        <button data-s="main">Settings</button>
+        <button data-s="accounts">Accounts</button>
+        <button data-s="balhidden" data-mask="bal">Balances hidden</button>
+        <button data-s="rules">Receivers and rules</button>
+        <button data-s="banks">Banks and wallets</button>
+        <button data-s="payday">Payday and cycle</button>
+        <button data-s="notify">Notifications</button>
+        <button data-s="backup">Backup and restore</button>
+        <button data-s="backupnow">Back up now</button>
+        <button data-s="restore">Restore</button>
+        <button data-s="deleted">Recently deleted</button>
+        <button data-s="deleteditem">A deleted item</button>
+        <button data-s="deletenow">Delete now</button>
+        <button data-s="restored">Restored</button>
+        <button data-s="purged">Deleted for good</button>
+        <button data-s="ignored">Ignored SMS</button>
+        <button data-s="about">About</button>
+        <button data-s="language">Language</button>
+        <button data-s="cats">Categories</button>
+        <button data-s="catedit">Edit a category</button>
+        <button data-s="catdel">Category deleted, with Undo</button>
+        <button data-s="catnew">New category</button>
+        <button data-s="lock">Lock</button>
+        <button data-s="bg">Background reading</button>
+        <button data-s="export">Export</button>
+        <button data-s="leaveout">Leave out entries</button>
+        <button data-s="share">Save or send</button>
+        <button data-s="account">One account</button>
+        <button data-s="accnew">Account by hand</button>
+        <button data-s="rule">One rule</button>
+        <button data-s="ruledel">Rule deleted, with Undo</button>
+        <button data-s="password">Change password</button>
+        <button data-s="igroup">One ignored group</button>
+        <button data-s="source">Source code</button>
+        <button data-s="libs">Libraries</button>
+        <button data-s="currency">Main currency</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" id="phone">
+      <div class="status"><span>1:42</span>
+        <span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span>
+      </div>
+
+      <div class="tb back" data-in="main language bg export share"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>Settings</h1></div>
+      <div class="tb back" data-in="accounts accnew balhidden"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Accounts</h1></div>
+      <div class="tb back" data-in="rules rule ruledel"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Receivers and rules</h1></div>
+      <div class="tb back" data-in="banks"><span class="ib" data-go="back"><svg class="i"><use href="#i-back"/></svg></span><h1>Banks and wallets</h1></div>
+      <div class="tb back" data-in="payday"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Payday and cycle</h1></div>
+      <div class="tb back" data-in="notify"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Notifications</h1></div>
+      <div class="tb back" data-in="backup backupnow restore"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Backup and restore</h1></div>
+      <div class="tb back" data-in="ignored"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Ignored SMS</h1></div>
+      <div class="tb back" data-in="currency"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Main currency</h1></div>
+      <div class="tb back" data-in="cats catedit catnew catdel"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Categories</h1></div>
+      <div class="tb back" data-in="lock"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Lock</h1></div>
+      <div class="tb back" data-in="account"><span class="ib" data-go="#accounts"><svg class="i"><use href="#i-back"/></svg></span><h1>bKash</h1></div>
+      <div class="tb back" data-in="password"><span class="ib" data-go="#backup"><svg class="i"><use href="#i-back"/></svg></span><h1>Change backup password</h1></div>
+      <div class="tb back" data-in="igroup"><span class="ib" data-go="#ignored"><svg class="i"><use href="#i-back"/></svg></span><h1>Failed payments</h1></div>
+      <div class="tb back" data-in="libs"><span class="ib" data-go="#about"><svg class="i"><use href="#i-back"/></svg></span><h1>Libraries and their licences</h1></div>
+      <div class="tb back" data-in="about source"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span></div>
+      <div class="tb back" data-in="leaveout"><span class="ib" title="Back"><svg class="i"><use href="#i-back"/></svg></span><h1>Leave out entries</h1></div>
+      <div class="tb back" data-in="deleted deleteditem deletenow restored purged"><span class="ib" data-go="#main"><svg class="i"><use href="#i-back"/></svg></span><h1>Recently deleted</h1></div>
+
+      <div class="scroll" id="scroll">
+        <!-- Settings -->
+        <div class="stack" data-in="main language bg export share">
+          <!-- Language first, named in both languages, so someone in the wrong one still finds it (the user, 21 Dec) -->
+          <div class="card lc">
+            <div class="sr" data-go="#language"><div>Language<small><span data-lang="en" lang="bn">ভাষা</span><span data-lang="bn" translate="no">Language</span></small></div><span class="v"><span data-lang="en">English</span><span data-lang="bn">বাংলা</span></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <div>
+            <div class="subh">Money</div>
+            <div class="card lc">
+              <div class="sr" data-go="#accounts"><div>Accounts<small>4 accounts and the Cash wallet</small></div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#cats"><div>Categories</div><span class="v">11</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#rules"><div>Receivers and rules<small>Who goes in which category, and names</small></div><span class="v">38</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#payday"><div>Payday and cycle</div><span class="v">The 25th</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#currency"><div>Main currency</div><span class="v">Taka (৳)</span><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Safety</div>
+            <div class="card lc">
+              <div class="sr" data-go="#lock"><div>Lock<small>PIN and fingerprint, after 1 minute away</small></div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr"><div>Hide salary<small>Hides your salary and the totals it's in. Tap a hidden figure to see it for 5 seconds</small></div><span class="tg" role="switch" aria-checked="false" data-pref="sal"></span></div>
+              <div class="sr"><div>Hide balances<small>Money now, your accounts and the Cash wallet show as dots, in SMS text too. Tap one to see it for 5 seconds</small></div><span class="tg" role="switch" aria-checked="false" data-pref="bal"></span></div>
+              <div class="sr" data-go="#backup"><div>Backup and restore<small>Every night, last today 12:14 am</small></div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#deleted"><div>Recently deleted</div><span class="v">3</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#notify"><div>Notifications</div><span class="v">7 of 8 on</span><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">This phone</div>
+            <div class="card lc">
+              <div class="sr" data-go="#bg"><div>Reading SMS in the background<small>Allowed, so new SMS arrive within seconds</small></div><span class="pill ok"><svg class="i"><use href="#i-check"/></svg>OK</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" id="themeRow"><div>Theme</div><span class="seg" role="radiogroup" aria-label="Theme"><span data-m="light" role="radio">Light</span><span data-m="dark" role="radio">Dark</span><span data-m="system" role="radio">System</span></span></div>
+              <div class="sr" data-go="#ignored"><div>Ignored SMS<small>OTPs, offers and failed payments</small></div><span class="v">162</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#export"><div>Export entries<small>A PDF report to print, or a CSV file</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+          <div class="card lc">
+            <div class="sr" data-go="#about"><div>About Taka Kothay<small>Version 1.0, free and open source</small></div><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <p class="promise"><b>Your money stays on this phone</b>No account and no ads. Taka Kothay goes online only for exchange rates, sending nothing about you. The only copy that leaves is the locked backup in your Google account, which you turned on.</p>
+        </div>
+
+        <!-- Accounts -->
+        <div class="stack" data-in="accounts accnew balhidden">
+          <div>
+            <div class="subh">Yours, counted in every total</div>
+            <div class="card lc">
+              <div class="sr" data-go="#account"><div>bKash<small>318 SMS</small></div><span class="amt"><span class="bal">Tk 3,240</span><small>today</small></span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#account"><div>DBBL savings ••1234<small>96 SMS</small></div><span class="amt"><span class="bal">Tk 4,450</span><small>19 Dec</small></span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#account"><div>Nagad<small>82 SMS</small></div><span class="amt"><span class="bal">Tk 1,150</span><small>11 Dec, 9 days ago</small></span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#account"><div>DBBL card ••5678<small>36 SMS, purchases count as spending</small></div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="05-add-cash#count"><div>Cash wallet<small>Cash outs and ATM withdrawals add to it</small></div><span class="amt"><span class="bal">Tk 760</span><small>counted today</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+            <p class="note">A balance more than 7 days old is pointed out on Home, because the payday answer leans on it. Any SMS from that account brings it up to date.</p>
+          </div>
+          <div>
+            <div class="subh">Not yours</div>
+            <div class="card"><p class="empty">None. An account you untick here stays out of every total, like a parent's bank SMS that comes to your phone</p></div>
+          </div>
+          <div>
+            <div class="subh">No SMS</div>
+            <div class="card lc">
+              <div class="sr" data-go="#accnew"><div>Add an account by hand<small>For a bank that sends no SMS. You update its balance</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+          <div>
+            <div class="card lc">
+              <div class="sr" data-go="#banks"><div>Banks and wallets<small>Which ones Taka Kothay can read</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Receivers and rules -->
+        <div class="stack" data-in="rules rule ruledel">
+          <div class="well search"><svg class="i"><use href="#i-search"/></svg>Search</div>
+          <div>
+            <div class="subh"><span class="was">38 rules, most used first</span><span class="now">37 rules, most used first</span></div>
+            <div class="card lc">
+              <div class="sr" id="rfood" data-go="#rule"><div>Foodpanda<small>128 entries</small></div><span class="v"><i class="dot" style="background:var(--c-food)"></i>Food</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#rule"><div>Shwapno<small>61 entries</small></div><span class="v"><i class="dot" style="background:var(--c-groc)"></i>Groceries</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#rule"><div>Pathao<small>52 entries</small></div><span class="v"><i class="dot" style="background:var(--c-trans)"></i>Transport</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#rule"><div>01712•••305<small>Named <span translate="no">Ammu</span>, 14 entries</small></div><span class="v"><i class="dot" style="background:var(--c-fam)"></i>Family</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#rule"><div>DESCO<small>14 entries</small></div><span class="v"><i class="dot" style="background:var(--c-bills)"></i>Bills</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#rule"><div>01711•••482<small>Named <span translate="no">Rafi</span>, 4 entries</small></div><span class="v">Asks each time</span><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+            <p class="note">Changing a rule asks whether earlier entries should change too. Deleting one leaves entries as they are.</p>
+          </div>
+          <div>
+            <div class="subh">SMS Taka Kothay can read</div>
+            <div class="card lc">
+              <div class="sr" data-go="#banks"><div>bKash, Nagad, Dutch-Bangla Bank<small>Built in, and updated with each version of the app</small></div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="03-entries#help"><div>Your bank isn't here?<small>Send one SMS, with numbers hidden, so it can be added</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payday and cycle -->
+        <!-- Banks and wallets (R5): reads now first, then by kind -->
+        <div class="stack" data-in="banks">
+          <div class="well search"><svg class="i"><use href="#i-search"/></svg>Search banks and wallets</div>
+          <div>
+            <div class="subh">Reads now</div>
+            <div class="card lc">
+              <div class="sr" data-static><div>bKash</div></div>
+              <div class="sr" data-static><div>Nagad</div></div>
+              <div class="sr" data-static><div>Dutch-Bangla Bank<small>Bank account and cards</small></div></div>
+            </div>
+            <p class="note">Every other one needs one real SMS first, with the numbers hidden, to learn how it writes. Each comes with an app update.</p>
+          </div>
+          <div>
+            <div class="subh">Mobile wallets</div>
+            <div class="card lc">
+              <div class="sr" data-static><div>Rocket<small>Dutch-Bangla Bank</small></div></div>
+              <div class="sr" data-static><div>Upay<small>UCB</small></div></div>
+              <div class="sr" data-static><div>mCash<small>Islami Bank</small></div></div>
+              <div class="sr" data-static><div>tap<small>Trust Bank</small></div></div>
+              <div class="sr" data-static><div>MyCash<small>Mercantile Bank</small></div></div>
+              <div class="sr" data-static><div>OK Wallet<small>ONE Bank</small></div></div>
+              <div class="sr" data-static><div>TeleCash<small>Southeast Bank</small></div></div>
+              <div class="sr" data-static><div>FirstCash<small>Sammilito Islami Bank</small></div></div>
+              <div class="sr" data-static><div>Islamic Wallet<small>Al-Arafah Bank</small></div></div>
+              <div class="sr" data-static><div>RupaliCash<small>Rupali Bank</small></div></div>
+              <div class="sr" data-static><div>Meghna Pay<small>Meghna Bank</small></div></div>
+              <div class="sr" data-static><div>LENDEN<small>Prime Bank</small></div></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">State-owned banks</div>
+            <div class="card lc">
+              <div class="sr" data-static><div>Sonali Bank</div></div>
+              <div class="sr" data-static><div>Janata Bank</div></div>
+              <div class="sr" data-static><div>Agrani Bank</div></div>
+              <div class="sr" data-static><div>Rupali Bank</div></div>
+              <div class="sr" data-static><div>BASIC Bank</div></div>
+              <div class="sr" data-static><div>BDBL<small>Bangladesh Development Bank</small></div></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Private banks</div>
+            <div class="card lc">
+              <div class="sr" data-static><div>AB Bank</div></div>
+              <div class="sr" data-static><div>Bank Asia</div></div>
+              <div class="sr" data-static><div>Bengal Commercial Bank</div></div>
+              <div class="sr" data-static><div>BRAC Bank</div></div>
+              <div class="sr" data-static><div>Citizens Bank</div></div>
+              <div class="sr" data-static><div>City Bank</div></div>
+              <div class="sr" data-static><div>Commerce Bank<small>Bangladesh Commerce Bank</small></div></div>
+              <div class="sr" data-static><div>Community Bank</div></div>
+              <div class="sr" data-static><div>Dhaka Bank</div></div>
+              <div class="sr" data-static><div>EBL<small>Eastern Bank</small></div></div>
+              <div class="sr" data-static><div>IFIC Bank</div></div>
+              <div class="sr" data-static><div>Jamuna Bank</div></div>
+              <div class="sr" data-static><div>Meghna Bank</div></div>
+              <div class="sr" data-static><div>Mercantile Bank</div></div>
+              <div class="sr" data-static><div>Midland Bank</div></div>
+              <div class="sr" data-static><div>Modhumoti Bank</div></div>
+              <div class="sr" data-static><div>MTB<small>Mutual Trust Bank</small></div></div>
+              <div class="sr" data-static><div>National Bank</div></div>
+              <div class="sr" data-static><div>NCC Bank<small>National Credit and Commerce Bank</small></div></div>
+              <div class="sr" data-static><div>NRB Bank</div></div>
+              <div class="sr" data-static><div>NRBC Bank</div></div>
+              <div class="sr" data-static><div>ONE Bank</div></div>
+              <div class="sr" data-static><div>Padma Bank</div></div>
+              <div class="sr" data-static><div>Premier Bank</div></div>
+              <div class="sr" data-static><div>Prime Bank</div></div>
+              <div class="sr" data-static><div>Pubali Bank</div></div>
+              <div class="sr" data-static><div>SBAC Bank</div></div>
+              <div class="sr" data-static><div>Shimanto Bank</div></div>
+              <div class="sr" data-static><div>Southeast Bank</div></div>
+              <div class="sr" data-static><div>Trust Bank</div></div>
+              <div class="sr" data-static><div>UCB<small>United Commercial Bank</small></div></div>
+              <div class="sr" data-static><div>Uttara Bank</div></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Islamic banks</div>
+            <div class="card lc">
+              <div class="sr" data-static><div>Islami Bank<small>Islami Bank Bangladesh</small></div></div>
+              <div class="sr" data-static><div>Al-Arafah Bank<small>Al-Arafah Islami Bank</small></div></div>
+              <div class="sr" data-static><div>Sammilito Islami Bank<small>Joined from First Security, Social Islami, Union, Global Islami and EXIM</small></div></div>
+              <div class="sr" data-static><div>Shahjalal Islami Bank</div></div>
+              <div class="sr" data-static><div>Standard Islami Bank</div></div>
+              <div class="sr" data-static><div>ICB Islamic Bank</div></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Specialised banks</div>
+            <div class="card lc">
+              <div class="sr" data-static><div>Krishi Bank<small>Bangladesh Krishi Bank</small></div></div>
+              <div class="sr" data-static><div>RAKUB<small>Rajshahi Krishi Unnayan Bank</small></div></div>
+              <div class="sr" data-static><div>Probashi Kallyan Bank</div></div>
+              <div class="sr" data-static><div>Grameen Bank</div></div>
+              <div class="sr" data-static><div>Ansar-VDP Bank</div></div>
+              <div class="sr" data-static><div>Karmasangsthan Bank</div></div>
+              <div class="sr" data-static><div>Palli Sanchay Bank</div></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Foreign banks</div>
+            <div class="card lc">
+              <div class="sr" data-static><div>Standard Chartered</div></div>
+              <div class="sr" data-static><div>HSBC</div></div>
+              <div class="sr" data-static><div>Citibank</div></div>
+              <div class="sr" data-static><div>State Bank of India</div></div>
+              <div class="sr" data-static><div>Habib Bank</div></div>
+              <div class="sr" data-static><div>National Bank of Pakistan</div></div>
+              <div class="sr" data-static><div>Woori Bank</div></div>
+              <div class="sr" data-static><div>Commercial Bank of Ceylon</div></div>
+              <div class="sr" data-static><div>Bank Alfalah</div></div>
+            </div>
+          </div>
+          <div>
+            <div class="card lc">
+              <div class="sr" data-go="03-entries#help"><div>Your bank isn't here?<small>Send one SMS, with numbers hidden, so it can be added</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+        </div>
+        <div class="stack" data-in="payday">
+          <div>
+            <div class="subh">Your months run</div>
+            <div class="card lc" role="radiogroup" aria-label="Your months run">
+              <div class="pick"><span class="rb on" role="radio" aria-checked="true" id="rbPay"></span><div>Payday to payday<small>Salary <span class="sal">Tk 45,000</span> from DBBL, found from SMS</small>
+                <div class="more"><div class="well dd sel" id="pday">On the 25th<svg class="i"><use href="#i-down"/></svg></div>
+                <div class="well dd sel" data-opts="the Thursday before|the Sunday after"><span>Friday or Saturday:<br><span class="v">the Thursday before</span></span><svg class="i"><use href="#i-down"/></svg></div>
+                <small>From your salary SMS: in September it came the Thursday before</small></div></div></div>
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><div>No fixed day<small>You set when money next comes</small>
+                <div class="more">
+                  <div class="fld"><label>Next money expected on</label><div class="well dd sel" data-date>Thu 24 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+                  <div class="fld"><label>Amount (optional)</label><div class="well dd" data-pad><span class="ph">Tk 0</span></div></div>
+                </div></div></div>
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><div>Calendar months<small>1st to the last day, with no payday answer</small></div></div>
+            </div>
+          </div>
+          <div class="nextp">
+            <div class="subh">Next paydays</div>
+            <svg class="cyc" id="paydays" role="img" aria-label="Next paydays: Thu 24 Dec, Mon 25 Jan, Thu 25 Feb, Thu 25 Mar"></svg>
+            <p class="note">If salary is late, the cycle stays open until it comes, and Home says so. Paid in cash? Start the new cycle from Home.</p>
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="stack" data-in="notify">
+          <div>
+            <div class="subh">Each one has its own switch</div>
+            <div class="card lc">
+              <div class="sr"><div>Payment captured<small>With 3 category buttons for a new shop</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>Bill due<small>As set on each bill, 2 days before by default</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>Budget at 80% and 100%</div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>Loan due</div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>You'll run short<small>When the payday answer turns from on track</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>Weekly summary<small>Friday morning</small></div><span class="tg" role="switch" aria-checked="false"></span></div>
+              <div class="sr"><div>Fake money SMS warning<small>An ordinary number pretending to be bKash or Nagad</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>Backup reminder<small>After 30 days with no backup</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+            </div>
+            <p class="note">With Hide salary on, the salary's notification leaves out the amount: "Salary arrived from DBBL".</p>
+          </div>
+        </div>
+
+        <!-- Backup and restore -->
+        <div class="stack" data-in="backup backupnow restore">
+          <div class="card bk" style="margin-top:4px">
+            <h2>Backed up today, 12:14 am</h2>
+            <p class="tk2">Every night a locked copy goes to <span translate="no">Documents/Taka Kothay</span> on this phone. The last 7 are kept.</p>
+            <p class="files">TakaKothay-2026-12-20.tkb<br>TakaKothay-2026-12-19.tkb<br><span>and 5 older</span></p>
+            <div class="two"><span class="btn fill" data-go="#backupnow">Back up now</span><span class="btn" data-go="#restore">Restore</span></div>
+          </div>
+          <div>
+            <div class="subh">Automatic</div>
+            <div class="card lc">
+              <div class="sr"><div>Every night on this phone<small>Survives uninstalling the app</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>Locked copy in my Google account<small>Android carries the latest one, about once a day on Wi-Fi. Google can't read it</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+              <div class="sr"><div>Include receipt photos<small>Only in the copies on this phone</small></div><span class="tg" role="switch" aria-checked="false"></span></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Password</div>
+            <div class="card lc">
+              <div class="sr" data-go="#password"><div>Change backup password<small>Nobody can reset it. Without it, a backup can't be opened</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ignored SMS -->
+        <div class="stack" data-in="ignored">
+          <p class="note" style="padding-top:4px">SMS from bKash, Nagad and your bank that aren't money moving. Kept 30 days so a mistake can be spotted, and never put in backups.</p>
+          <div>
+            <div class="subh" style="padding-top:4px">Last 30 days</div>
+            <div class="card lc">
+              <div class="op">
+                <div class="sr" data-go="#igroup"><div>Codes and OTPs</div><span class="v">98</span><svg class="i"><use href="#i-down"/></svg></div>
+                <div class="sms"><div class="from"><span>bKash</span><span>Today, 11:02 am</span></div>Your bKash verification code is <span class="code" aria-label="code hidden">••••••</span>. It expires in 2 minutes. Do not share it with anyone.</div>
+              </div>
+              <div class="sr" data-go="#igroup"><div>Offers</div><span class="v">41</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#igroup"><div>Balance only</div><span class="v">20</span><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="op">
+                <div class="sr" data-go="#igroup"><div>Failed payments</div><span class="v">3</span><svg class="i"><use href="#i-down"/></svg></div>
+                <div class="sms"><div class="from"><span>bKash</span><span>Mon 14 Dec, 7:48 pm</span></div>Payment of Tk 1,200.00 to DARAZ failed. Reason: insufficient balance.<br><span class="btn sm" data-go="03-entries#look">This is a money SMS</span></div>
+              </div>
+            </div>
+            <p class="note">Codes are blacked out here, so a glance at your phone can't give one away.</p>
+          </div>
+        </div>
+
+        <!-- About -->
+        <div class="stack" data-in="about source">
+          <div class="name"><b>Taka Kothay</b><span class="bn" lang="bn" data-lang="en">টাকা কোথায়?</span><small>Version 1.0</small></div>
+          <div class="card lc">
+            <div class="sr" data-go="#source"><div>Source code<small>Free and open source, <span translate="no">GPL-3.0</span></small></div><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="sr" data-go="03-entries#help"><div>Help add a bank or report a problem<small>Opens GitHub in your browser</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="sr" data-go="#libs"><div>Libraries and their licences</div><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+          <p class="promise"><b>What this app doesn't do</b>No account, no ads, no analytics, no crash reports. It goes online only for exchange rates, and it never sends an SMS.</p>
+          <p class="note" style="padding-top:0">Not made by or connected to bKash, Nagad or any bank. Their names appear only so their SMS can be read.</p>
+        </div>
+
+        <!-- Main currency -->
+        <div class="stack" data-in="currency" data-group>
+          <div class="well search"><svg class="i"><use href="#i-search"/></svg>Search currencies</div>
+          <div>
+            <div class="card lc" role="radiogroup" aria-label="Main currency">
+              <div class="pick"><span class="rb on" role="radio" aria-checked="true"></span><span class="cur">Taka (৳)<span class="iso">BDT</span></span></div>
+            </div>
+            <p class="note">Totals, the payday answer, budgets and the widget show this currency. Changing it converts everything once, at that day's rate.</p>
+          </div>
+          <div>
+            <div class="subh">Recent</div>
+            <div class="card lc">
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span class="cur">US dollar<span class="iso">USD</span></span></div>
+            </div>
+          </div>
+          <div>
+            <div class="subh">Common</div>
+            <div class="card lc">
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span class="cur">Euro<span class="iso">EUR</span></span></div>
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span class="cur">British pound<span class="iso">GBP</span></span></div>
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span class="cur">Indian rupee<span class="iso">INR</span></span></div>
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span class="cur">Saudi riyal<span class="iso">SAR</span></span></div>
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span class="cur">UAE dirham<span class="iso">AED</span></span></div>
+              <div class="pick"><span class="rb" role="radio" aria-checked="false"></span><span class="cur">Malaysian ringgit<span class="iso">MYR</span></span></div>
+            </div>
+            <p class="note">Rates are fetched online only once another currency is used, and nothing about you is sent. Last updated 20 Dec, 9:10 am.</p>
+          </div>
+        </div>
+        <!-- Categories (R13) -->
+        <div class="stack" data-in="cats catedit catnew catdel">
+          <div>
+            <div class="subh"><span class="was">11 categories</span><span class="now">10 categories</span></div>
+            <div class="card lc">
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-food)"></i>Food</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" id="cgroc" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-groc)"></i>Groceries</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-trans)"></i>Transport</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-bills)"></i>Bills</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-other)"></i>Mobile recharge</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-shop)"></i>Shopping</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-other)"></i>Health</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-other)"></i>Education</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-fam)"></i>Family support</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-go="#catedit"><div class="catn"><i class="dot" style="background:var(--c-other)"></i>Fees</div><svg class="i"><use href="#i-right"/></svg></div>
+              <div class="sr" data-static><div class="catn"><i class="dot" style="background:var(--c-other)"></i>Other</div></div>
+            </div>
+            <p class="note">A deleted category's entries move to Other.</p>
+          </div>
+          <span class="btn wide" data-go="#catnew">Add a category</span>
+        </div>
+
+        <!-- Lock (R43) -->
+        <div class="stack" data-in="lock">
+          <div class="card lc" style="margin-top:4px">
+            <div class="sr"><div>PIN lock<small>Asks for your PIN when you come back</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+            <div class="sr" data-go="02-first-open#lock"><div>Change PIN</div><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="sr"><div>Fingerprint<small>Opens Taka Kothay without the PIN</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+            <div class="sr" data-opts="30 seconds|1 minute|5 minutes"><div>Lock after you've been away</div><span class="v">1 minute</span><svg class="i"><use href="#i-down"/></svg></div>
+          </div>
+          <p class="note">Recent apps shows a plain cover, not your money. A forgotten PIN can't be reset, because there's no server. You'd clear the app and restore a backup.</p>
+        </div>
+
+        <!-- One account (R12, R24): bKash stands for every account row -->
+        <div class="stack" data-in="account">
+          <div class="card" style="margin-top:4px">
+            <div class="lbl">Balance</div>
+            <div class="big rd"><span class="bal">Tk 3,240</span></div>
+            <p class="tk2">From today's SMS</p>
+          </div>
+          <div class="card lc">
+            <div class="sr"><div>Yours<small>Counted in every total. Turn it off for an account that isn't yours, like a parent's</small></div><span class="tg on" role="switch" aria-checked="true"></span></div>
+            <div class="sr" data-go="03-entries#all"><div>Its entries<small>318 SMS</small></div><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+        </div>
+
+        <!-- Change backup password (R56) -->
+        <div class="stack" data-in="password">
+          <div class="card" style="margin-top:4px">
+            <div class="fld"><label>Current password</label><div class="well"></div></div>
+            <div class="fld" style="margin-top:12px"><label>New password</label><div class="well"></div></div>
+            <div class="well" style="margin-top:8px"><span class="ph">Type it again</span></div>
+          </div>
+          <p class="callout">Nobody can reset this password, not even us. Without it, a backup can't be opened.</p>
+        </div>
+
+        <!-- One ignored group (R8, flow F3): Failed payments stands for all four -->
+        <div class="stack" data-in="igroup">
+          <div>
+            <div class="subh" style="padding-top:4px">3 in the last 30 days, newest first</div>
+            <div class="card">
+              <div class="sms" style="margin-top:0"><div class="from"><span>bKash</span><span>Mon 14 Dec, 7:48 pm</span></div>Payment of Tk 1,200.00 to DARAZ failed. Reason: insufficient balance.<br><span class="btn sm" data-go="03-entries#look">This is a money SMS</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Libraries (Q9) -->
+        <div class="stack" data-in="libs">
+          <div class="card lc" style="margin-top:4px" data-static>
+            <div class="sr"><div><span translate="no">Kotlin</span><small translate="no">Apache License 2.0</small></div></div>
+            <div class="sr"><div><span translate="no">Jetpack Compose</span><small translate="no">Apache License 2.0</small></div></div>
+            <div class="sr"><div><span translate="no">Anek Latin, Anek Bangla</span><small translate="no">SIL Open Font License 1.1</small></div></div>
+          </div>
+          <p class="note">Every library is open source, as F-Droid asks.</p>
+        </div>
+
+        <!-- Leave out entries (R49, flow H5): the report's cycle, ticked rows stay out of this copy. Rows as in Entries -->
+        <div class="stack" data-in="leaveout">
+          <div>
+            <div class="subh" style="padding-top:4px">This cycle, 25 Nov – 23 Dec, 95 entries</div>
+            <div class="card lc"><div class="rows">
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Cash, not itemised<small>Sun 20 Dec, Cash</small></div></div><span class="amt">−Tk 1,320</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Shwapno<small>Sun 20 Dec, bKash</small></div></div><span class="amt">−Tk 640</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Pathao<small>Sun 20 Dec, bKash</small></div></div><span class="amt">−Tk 185</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>01711•••482<small>Sat 19 Dec, bKash</small></div></div><span class="amt">−Tk 500</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Rickshaw<small>Sat 19 Dec, Cash</small></div></div><span class="amt">−Tk 60</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Foodpanda<small>Sat 19 Dec, bKash</small></div></div><span class="amt">−Tk 420</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Star Kabab<small>Fri 18 Dec, DBBL card</small></div></div><span class="amt">−Tk 1,150</span></div>
+              <div class="r"><div class="pk"><span class="cb"><svg class="i"><use href="#i-check"/></svg></span><div>Grameenphone<small>Fri 18 Dec, bKash</small></div></div><span class="amt">−Tk 199</span></div>
+            </div></div>
+          </div>
+        </div>
+
+        <!-- Recently deleted (R66, flow H8): example rows, each with its days left; Restored is the list without the first -->
+        <div class="stack" data-in="deleted deleteditem deletenow restored purged">
+          <p class="note" style="padding-top:4px">Each is removed for good 60 days after it was deleted. Until then none of it counts.</p>
+          <div class="card lc">
+            <div class="sr" data-go="#deleteditem" data-in="deleted deleteditem deletenow"><div>Tea and snacks<small>Deleted Thu 10 Dec, 50 days left</small></div><span class="amt">−Tk 40<small>Cash</small></span><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="sr" data-go="#deleteditem"><div>Category: Snacks<small>Deleted Sun 6 Dec, 46 days left</small></div><svg class="i"><use href="#i-right"/></svg></div>
+            <div class="sr" data-go="#deleteditem"><div>Lunch<small>Deleted Wed 25 Nov, 35 days left</small></div><span class="amt">−Tk 120<small>Cash</small></span><svg class="i"><use href="#i-right"/></svg></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Language: a sheet over Settings; the tick follows the language the page is in -->
+      <div class="scrim" data-in="language" data-go="#main"></div>
+      <div class="sheet" data-in="language">
+        <div class="handle"></div>
+        <h2>Language</h2>
+        <p>Changes at once, with no restart</p>
+        <div class="langs" role="radiogroup" aria-label="Language">
+          <div class="pick" data-lang-set="bn" data-go="#main"><span class="rb" role="radio" data-lang="en" aria-checked="false"></span><span class="rb on" role="radio" data-lang="bn" aria-checked="true"></span><span lang="bn">বাংলা</span></div>
+          <div class="pick" data-lang-set="en" data-go="#main"><span class="rb on" role="radio" data-lang="en" aria-checked="true"></span><span class="rb" role="radio" data-lang="bn" aria-checked="false"></span><span lang="en">English</span></div>
+          <div class="pick" data-go="#main"><span class="rb" role="radio" aria-checked="false"></span><span>The phone's language<small>Follows Android's setting</small></span></div>
+        </div>
+      </div>
+
+
+      <!-- sheets and dialogs over Settings, Categories, Accounts, Receivers and About -->
+      <div class="scrim" data-in="bg export share" data-go="#main"></div>
+      <div class="sheet" data-in="bg">
+        <div class="handle"></div>
+        <h2>Reading SMS in the background</h2>
+        <p>Allowed. A new money SMS becomes an entry within seconds, even with the app closed.</p>
+        <p>Some phones stop apps they think are idle. Then entries arrive when you next open Taka Kothay, and none go missing.</p>
+        <div class="acts"><span class="btn text" data-go="#main">OK</span></div>
+      </div>
+      <!-- Export (R49, flow H5): a PDF report of one cycle or dates you choose, or every entry as a CSV -->
+      <div class="sheet" data-in="export">
+        <div class="handle"></div>
+        <h2>Export entries</h2>
+        <div class="seg full xk"><span class="on">PDF report</span><span>CSV</span></div>
+        <div class="pdf">
+          <div class="fld"><label>Cycle</label><div class="well sel" id="xcyc" data-opts="25 Nov – 23 Dec|25 Oct – 24 Nov|24 Sep – 24 Oct|25 Aug – 23 Sep|23 Jul – 24 Aug|Other dates">25 Nov – 23 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+          <div class="range" id="xrange" hidden>
+            <div class="fld"><label>From</label><div class="well sel" data-date>Wed 25 Nov<svg class="i"><use href="#i-down"/></svg></div></div>
+            <div class="fld"><label>To</label><div class="well sel" data-date>Sun 20 Dec<svg class="i"><use href="#i-down"/></svg></div></div>
+          </div>
+          <p>Totals, spending by category, bills, loans and family, then every entry. Set out to print, like a bank statement.</p>
+        </div>
+        <p class="csv">Every entry, as a CSV file for a spreadsheet.</p>
+        <!-- before sharing (R49, H5): they start as Settings' switches, which are off; Leave out is for the report only -->
+        <div class="lbl xl">For this copy only</div>
+        <div class="lc xhide">
+          <div class="sr"><div>Hide salary</div><span class="tg" role="switch" aria-checked="false" data-hide="sal"></span></div>
+          <div class="sr"><div>Hide balances<small>In the SMS text too</small></div><span class="tg" role="switch" aria-checked="false" data-hide="bal"></span></div>
+          <div class="sr pdf" data-go="#leaveout"><div>Leave out entries</div><svg class="i"><use href="#i-right"/></svg></div>
+        </div>
+        <div class="acts"><span class="btn text" data-go="#main">Cancel</span><span class="btn fill" data-go="#share">Export</span></div>
+      </div>
+      <!-- Save or send: stands in for Android's share sheet, as Back up now does for its file picker -->
+      <div class="sheet" data-in="share">
+        <div class="handle"></div>
+        <h2>Save or send</h2>
+        <p>Save it to Downloads, or send it with any app.</p>
+        <p class="files"><span class="pdf">TakaKothay-2026-11-25-to-12-23.pdf</span><span class="csv">TakaKothay-entries-2026-12-20.csv</span></p>
+        <div class="lc">
+          <div class="sr" data-go="#main"><div>Save to Downloads</div></div>
+          <div class="sr" data-go="#main"><div>Send</div></div>
+          <div class="sr pdf" data-go="11-cycle-report#p1" data-copy><div>Open the PDF</div><svg class="i"><use href="#i-right"/></svg></div>
+        </div>
+      </div>
+      <div class="scrim" data-in="catedit catnew" data-go="#cats"></div>
+      <div class="sheet" data-in="catedit">
+        <div class="handle"></div>
+        <h2>Groceries</h2>
+        <div class="fld"><label>Name</label><div class="well">Groceries</div></div>
+        <p>Deleting it moves its entries to Other. Recently deleted keeps it for 60 days.</p>
+        <div class="acts"><span class="btn text" id="catdelbtn" data-go="#catdel">Delete</span><span class="btn fill" data-go="#cats">Save</span></div>
+      </div>
+      <div class="sheet" data-in="catnew">
+        <div class="handle"></div>
+        <h2>New category</h2>
+        <div class="fld"><label>Name</label><div class="well"></div></div>
+        <div class="acts"><span class="btn text" data-go="#cats">Cancel</span><span class="btn fill" data-go="#cats">Save</span></div>
+      </div>
+      <div class="scrim" data-in="accnew" data-go="#accounts"></div>
+      <div class="sheet" data-in="accnew">
+        <div class="handle"></div>
+        <h2>Add an account by hand</h2>
+        <p>For a bank that sends no SMS. You update its balance.</p>
+        <div class="fld"><label>Name</label><div class="well"></div></div>
+        <div class="fld"><label>Balance</label><div class="well" data-pad><span class="ph">Tk 0</span></div></div>
+        <div class="acts"><span class="btn text" data-go="#accounts">Cancel</span><span class="btn fill" data-go="#accounts">Save</span></div>
+      </div>
+      <div class="scrim" data-in="rule" data-go="#rules"></div>
+      <div class="sheet" data-in="rule">
+        <div class="handle"></div>
+        <h2>Foodpanda</h2>
+        <p>128 entries</p>
+        <div class="fld"><label>Category</label><div class="well sel" data-opts="Food|Groceries|Transport|Bills|Mobile recharge|Shopping|Health|Education|Family support|Fees|Other|Asks each time">Food<svg class="i"><use href="#i-down"/></svg></div></div>
+        <p>Changing it asks whether earlier entries should change too.</p>
+        <div class="acts"><span class="btn text" id="ruledelbtn" data-go="#ruledel">Delete rule</span><span class="btn fill" data-go="#rules">Save</span></div>
+      </div>
+      <div class="scrim" data-in="source" data-go="#about"></div>
+      <div class="dlg" data-in="source" role="dialog">
+        <h2>Source code</h2>
+        <p>Opens GitHub in your browser, where the code is free to read.</p>
+        <div class="acts"><span class="btn text" data-go="#about">Cancel</span><span class="btn text" data-go="#about">Open</span></div>
+      </div>
+      <div class="foot" data-in="password"><span class="btn fill wide" data-go="#backup">Change password</span></div>
+      <div class="foot" data-in="leaveout"><p class="note" style="text-align:center;padding:0">Left out of this copy only</p><span class="btn fill wide" data-go="back">Done</span></div>
+
+      <!-- Recently deleted: one item's sheet (Tea and snacks stands for each), Delete now asks first, and Restored's bar -->
+      <div class="scrim" data-in="deleteditem deletenow" data-go="back"></div>
+      <div class="sheet" data-in="deleteditem">
+        <div class="handle"></div>
+        <h2>Tea and snacks</h2>
+        <p>−Tk 40, Cash. Deleted Thu 10 Dec, 50 days left.</p>
+        <p>Restore puts it back as it was, totals and the Cash wallet included.</p>
+        <div class="acts"><span class="btn text" data-go="#deletenow">Delete now</span><span class="btn fill" id="restore" data-go="#restored" data-replace>Restore</span></div>
+      </div>
+      <div class="dlg" data-in="deletenow" role="dialog">
+        <h2>Delete for good?</h2>
+        <p>It can't be brought back.</p>
+        <div class="acts"><span class="btn text" data-go="back">Cancel</span><span class="btn text" id="delgood" data-go="#purged">Delete for good</span></div>
+      </div>
+      <div class="snack" data-in="restored">Restored</div>
+      <div class="snack" data-in="purged">Deleted for good</div>
+      <div class="snack" data-in="catdel">Moved to Recently deleted<span class="sp"></span><span class="act" data-go="#cats" data-replace>Undo</span></div>
+      <div class="snack" data-in="ruledel">Moved to Recently deleted<span class="sp"></span><span class="act" data-go="#rules" data-replace>Undo</span></div>
+
+      <!-- Back up now (flow H2, by hand) and Restore (flow H3): sheets over Backup and restore -->
+      <div class="scrim" data-in="backupnow restore" data-go="#backup"></div>
+      <div class="sheet" data-in="backupnow">
+        <div class="handle"></div>
+        <h2>Back up now</h2>
+        <p>Locked with your backup password. Then choose where to save it: Drive, Downloads or anywhere.</p>
+        <div class="opt"><span>Include receipt photos</span><span class="sp"></span><span class="tg" role="switch" aria-checked="false"></span></div>
+        <div class="acts"><span class="btn text" data-go="#backup">Cancel</span><span class="btn fill" data-go="#backup">Choose where to save</span></div>
+      </div>
+      <div class="sheet" data-in="restore">
+        <div class="handle"></div>
+        <h2>Restore a backup</h2>
+        <p>Everything in the backup comes back. SMS that came after it are read again, and nothing is counted twice.</p>
+        <div class="fld"><label>Backup file</label><div class="well sel" id="bfile">TakaKothay-2026-12-20.tkb<svg class="i"><use href="#i-down"/></svg></div></div>
+        <div class="fld"><label>Backup password</label><div class="well"></div></div>
+        <div class="acts"><span class="btn text" data-go="#backup">Cancel</span><span class="btn fill" data-go="home-b-instrument#track">Restore</span></div>
+      </div>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>Settings<small>09, style B Instrument</small></h1>
+    <p class="sub">Behind the gear on every tab. Quiet on purpose: grouped rows, one value each, and nothing drawn except the next paydays.</p>
+
+    <h3>Decided</h3>
+    <ul>
+      <li><b>Settings:</b> three groups, money, safety and this phone, and each row says its current value. The privacy promise closes the page. (App map, Q1, Q4, risks)</li>
+      <li><b>Hide salary</b> (the user, 20 Dec) replaces Hide amounts; there's no eye button anywhere. The switch sits under Safety, off at first, and is offered once on setup's Salary step. It hides the salary and every total it's in (salary entries, "Came in" totals, the year's total in, came-in bars); spending, balances and safe to spend stay visible. Tap a hidden figure to see it for 5 seconds, like bKash's Tap for Balance (21 Dec; it was press and hold). On No fixed day (R27) it reads "Hide income" and covers the expected amount, money confirmed as arrived, and the totals they're in. Here it hides the salary on Payday and cycle, and the salary's notification drops its amount.</li>
+      <li><b>Hide balances</b> (the user, 21 Dec): a second switch right after Hide salary, off at first. On, every balance shows as dots: Money now, each account's balance, the Cash wallet, an entry's balance after, and the balance inside an SMS's text. Spending, safe to spend and the payday answer stay visible. Tap one to see it for 5 seconds. Balances hidden shows Accounts with it on. In the prototype both switches carry to every page. (R65, flow H1b)</li>
+      <li><b>Theme is a three-way toggle on this page,</b> not a row that opens a list: Light, Dark, or System, which follows the phone's own setting and is the default. Three choices fit on one line, "System" is the word Android uses, and the change shows at once, widget included. Tap it on the phone. Dark uses its own chart colours, not inverted ones.</li>
+      <li><b>Older phones:</b> phone-wide dark mode only exists from Android 10, and the app supports Android 8. On Android 8 and 9 the third choice reads "Battery saver" instead of System (dark while battery saver is on), the usual fallback there; System would always mean Light on those phones.</li>
+      <li><b>Reading SMS in the background</b> shows whether Android lets the app read SMS while closed, and opens the phone's battery settings when it doesn't, because OnePlus and other phones stop apps they think are idle (risk 3).</li>
+      <li><b>Accounts:</b> yours, with each balance and its date, the Cash wallet, accounts you said aren't yours, and accounts added by hand for banks that send no SMS. (R12, R22, R24, R30)</li>
+      <li><b>Receivers and rules:</b> every receiver with its category or name, most used first, with search. Below, which senders the app can read (it opens Banks and wallets), and a way to ask for another. (R5, R6, R10, R14, R16)</li>
+      <li><b>Banks and wallets</b> (the user, 21 Dec: more bank names, in English and Bangla): opens from Accounts and from the senders row in Receivers and rules. What the app reads now comes first; then every mobile wallet and every bank on Bangladesh Bank's list (checked 21 Dec 2026), by kind, each in its short name with the full name below where it differs. Banks that merged keep their old names in the new bank's row, so a search for EXIM still finds it. Closed banks and digital banks not yet open are left out. One note says the rest need a sample SMS (R5, R6), rather than a label on 70 rows (my call). Bangla names are in the glossary.</li>
+      <li><b>Payday and cycle:</b> payday to payday, no fixed day, or calendar months; the payday and the weekend rule (user decisions, 21 Dec: it does what the office did the last time payday fell on a Friday or Saturday, from the salary SMS, here the Thursday before in September; with no such month, the Sunday after; it can be changed here); the next four paydays drawn on the payday line, so the weekend rule can be checked by eye. (R26, R27, R28, R50)</li>
+      <li><b>Notifications:</b> one switch per type, each saying when it comes. Weekly summary is off by default: it's the one notification nobody asked for at a bad moment. The fake SMS warning can be switched off like every other type (R46), but it's on by default. (R39, R45, R46, R58, R59, R61)</li>
+      <li><b>Backup and restore:</b> when the last backup ran and which files exist, then the automatic parts, photos, and the password. Receipt photos never go into the Google copy, only the phone copies, because of Android's 25 MB limit (R62). (R48, R56, R61, R62, flow H2)</li>
+      <li><b>Deleting a category or a rule</b> (R66, my call that they go there too): Delete closes the sheet and the list shows a bar, "Moved to Recently deleted", with Undo; the list counts one less (Groceries and Foodpanda stand in). Delete for good shows the list without the item and says so.</li>
+      <li><b>Recently deleted</b> (the user, 21 Dec): a row under Safety, after Backup and restore, with how many it holds. Whatever is deleted waits there for 60 days, out of every total, each row with its days left. An item opens a sheet: Restore puts it back as it was (Restored: the list without it and a "Restored" bar), Delete now asks "Delete for good?" first, with Cancel and Delete for good, never red, which goes back to the list. Tea and snacks' sheet stands for every item; after Restore or Delete for good, the rows left don't open. (R66, flow H8)</li>
+      <li><b>Ignored SMS</b> are grouped by why; each can be opened, and "This is a money SMS" moves it to Unread. They're kept 30 days, never backed up, and codes are blacked out: R8 says they're listed but not for how long, and keeping OTPs forever, or in a backup, would be a needless risk. (R8, flow F3)</li>
+      <li><b>Language</b> (flow H6, R47) is the first row of Settings (the user couldn't find it lower down, 21 Dec), named in both languages so someone stuck in the wrong one still finds it. It opens a sheet over Settings: বাংলা, English or the phone's language, each named in itself. It changes at once, with no restart, and the Language row shows the one in use.</li>
+      <li><b>Main currency</b> (R63, flow H7 step 5) sits under Money, after Payday and cycle, showing Taka (৳), the default. Its page ticks taka, with recent currencies, then common ones for people here (Gulf, Malaysia, India, travel). Two notes say what the currency drives, that changing it converts everything once at that day's rate, and when rates go online and what they carry (Q1).</li>
+      <li><b>About:</b> name and version, source code and licence, where to ask for help, what the app doesn't do, and that it isn't connected to bKash, Nagad or any bank. (Brief, R47)</li>
+      <li><b>Export</b> (the user, 21 Dec): PDF report or CSV. The PDF covers one cycle, this one picked, or dates you choose, and holds the totals, spending by category, bills, loans and family, then every entry, set out like a bank statement. The CSV is every entry. Both go through Android's share sheet, to Downloads or sent. The report itself is drawn in 11. (R49, R42, flow H5)</li>
+      <li><b>Before sharing</b> (the user, 21 Dec): the export sheet also chooses what this copy hides: Hide salary and Hide balances, which start as the Settings switches (off here) and change this copy only, and for the PDF, Leave out entries, which opens this cycle's entries to tick; ticked ones stay out of this copy only. Done goes back. Open the PDF carries the two switches to the report, so it opens with those figures as dots. (R49, R42, R65, flow H5)</li>
+      
+    </ul>
+
+    <h3>Mockup calls</h3>
+    <ul>
+      <li><b>In the prototype,</b> each row with a screen here opens it, and each screen's back arrow returns to Settings. Every row now opens something (21 Dec): one drawn page or sheet stands for each kind of row. bKash's page stands for every account (the Cash wallet opens Add cash's Count your cash), Foodpanda's sheet for every rule, Groceries' for every category, and Failed payments for every ignored group. Change PIN opens setup's PIN step; Help add a bank opens Entries' Help add this SMS. Save or send, Back up now and Source code stand in for Android's share sheet, its file picker and the browser, which aren't drawn. Other can't be deleted, since deleted categories' entries go there (my call), and the libraries list holds only what the brief names: Kotlin, Jetpack Compose and the Anek fonts.</li>
+      <li><b>Taps (21 Dec):</b> Back up now opens a sheet that asks about photos, then stands in for Android's file picker (not drawn) and comes back (flow H2). Restore opens a sheet: the file (the 7 in Documents/Taka Kothay), its password, then Home, as on first open's Restore (flow H3). "This is a money SMS" opens Entries' Needs a look, where Unread sits (flow F3); "Your bank isn't here?" opens Entries' Help add this SMS. On Payday and cycle the picked way opens its fields: the day list, the weekend rule (the Thursday before or the Sunday after, since banks are shut on both weekend days; my call), or No fixed day's date and optional amount (R27); Next paydays shows only for payday to payday. The currencies are one pick across their three cards. The Theme switch changes the phone at once and travels to the next page.</li>
+      <li><b>Export (21 Dec):</b> PDF report or CSV is the Bars | Calendar switch, PDF picked. The cycle list names the cycles as the cycle switcher does, newest first, then Other dates, which opens From and To (they open at this cycle's start and today). One line says what the PDF holds. Export opens Save or send, which stands in for Android's share sheet as Back up now does for its file picker: Save to Downloads and Send come back to Settings, and Open the PDF opens the report (11). The file names follow the backups' pattern (my call).</li>
+      <li><b>The phone's language</b> closes the sheet and leaves the page as it is, since the mockup can't know the phone's setting (my call).</li>
+      <li><b>Currencies are listed by name with their code at the right edge,</b> and the code stays in Latin letters in Bangla too, as it does on a card SMS and in the rates (my call). A search field sits on top, since the full list is long (my call).</li>
+      <li><b>Rows sit in one card per group,</b> split by hairlines like Latest on Home, with the group's name above in the small label voice. No leading icons, so the page stays quiet.</li>
+      <li><b>Hide salary and Hide balances sit under Safety, after Lock,</b> because they all keep the app private from someone looking over your shoulder.</li>
+      <li><b>Recently deleted's rows are example data</b> (my call): Tea and snacks, −Tk 40, cash, deleted Thu 10 Dec; the category Snacks, deleted Sun 6 Dec; Lunch, −Tk 120, cash, deleted Wed 25 Nov. Days left count 60 from each day to today, Sun 20 Dec. The rickshaw deleted on Entry detail (04) isn't added here (stand-in): in the app it would head the list as "Rickshaw, Deleted Sun 20 Dec, 60 days left", and the row's count would read 4. It sits under Safety after Backup and restore, since both bring things back.</li>
+      <li><b>Before sharing (21 Dec, my calls):</b> the switches sit under a "For this copy only" label, so they don't read as the Settings ones; they show for the CSV too, since the docs say "any copy", while Leave out entries is the report's only. Leave out entries is a page, not a sheet, because a cycle has 95 entries: 8 of Entries' rows (18 to 20 Dec, with today's Cash, not itemised from the count), each with a tick as in Entries' select, none ticked, and Done in the foot under the "this copy only" line. The export row doesn't count what you ticked.</li>
+      <li><b>The theme toggle drives the whole page,</b> the same as the buttons above the phone. It uses the Bars | Calendar switch from Home. With no ?theme in the address, the page opens on System, as the app does.</li>
+      <li><b>Background reading says OK in the green pill,</b> the kit's "all is well" status.</li>
+      <li><b>Next paydays sits on the page the way "This cycle" does on Home:</b> one tick a day out to 25 Mar, this cycle's last 4 days in ink, today's long tick and the next payday's ring in green, and later paydays as ink rings. Each label gives the weekday first, so the weekend rule can be checked at a glance.</li>
+      <li><b>Category values carry their colour dot;</b> "Asks each time" has none. Balances are set at normal width, as account rows are on Home.</li>
+      <li><b>Back up now is the screen's one filled button.</b> File names use the same face as everything else, not monospace, in a well inside the card.</li>
+      <li><b>An OTP code is a solid ink bar,</b> neither dots nor blur. About sets the name left-aligned as a title, with the Bangla name under it.</li>
+    </ul>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+
+  // Next paydays on a day scale, from today (Sun 20 Dec) to the fourth payday: the 25th, moved to the Thursday before a Friday or Saturday, as this office did in September
+  (() => {
+    const s = document.getElementById('paydays'), day = (m, d) => Math.round((new Date(2026, m, d) - new Date(2026, 11, 20)) / 864e5);
+    const P = [[day(11, 24), 'Thu', '24 Dec'], [day(12, 25), 'Mon', '25 Jan'], [day(13, 25), 'Thu', '25 Feb'], [day(14, 25), 'Thu', '25 Mar']];
+    const n = P[3][0], x0 = 6, x1 = 322, X = d => x0 + d * (x1 - x0) / n, base = 32.5, firsts = [day(12, 1), day(13, 1), day(14, 1)];
+    s.setAttribute('viewBox', '0 0 328 72');
+    // a tick a day, a little longer on the 1st of each month
+    for (let d = 1; d < n; d++) s.append(el('line', { x1: X(d), x2: X(d), y1: base, y2: base - (firsts.includes(d) ? 8 : 4), stroke: 'var(--rule-2)' }));
+    // the days left in this cycle in ink, the later cycles quieter
+    s.append(el('line', { x1: X(0), x2: X(n), y1: base, y2: base, stroke: 'var(--ink-3)' }));
+    s.append(el('line', { x1: X(0), x2: X(P[0][0]), y1: base, y2: base, stroke: 'var(--ink)', 'stroke-width': 2 }));
+    // today: the long green tick, as on Home
+    s.append(el('line', { x1: X(0), x2: X(0), y1: base + 3, y2: base - 13, stroke: 'var(--acc-text)', 'stroke-width': 2 }));
+    s.append(el('text', { class: 'k', x: X(0) - 1, y: base - 19 }, 'Today'));
+    P.forEach(([d, wd, dt], i) => {
+      const next = i === 0, x = X(d), a = next ? 'start' : i === 3 ? 'end' : 'middle', tx = next ? x - 4 : i === 3 ? x + 4 : x;
+      s.append(el('circle', next ? { cx: x, cy: base, r: 4, fill: 'var(--page)', stroke: 'var(--acc-text)', 'stroke-width': 2 } : { cx: x, cy: base, r: 3.5, fill: 'var(--page)', stroke: 'var(--ink-2)', 'stroke-width': 1.5 }));
+      s.append(el('text', { x: tx, y: base + 20, 'text-anchor': a }, wd));
+      s.append(el('text', { class: next ? 'k' : 'd', x: tx, y: base + 35, 'text-anchor': a }, dt));
+    });
+  })();
+
+  // the payday's day list, 1st to 31st; the 7 phone backups for Restore
+  const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+  document.getElementById('pday').dataset.opts = Array.from({ length: 31 }, (_, i) => 'On the ' + ord(i + 1)).join('|');
+  document.getElementById('bfile').dataset.opts = Array.from({ length: 7 }, (_, i) => `TakaKothay-2026-12-${20 - i}.tkb`).join('|');
+
+  // Export: the last choice, Other dates, opens From and To. Read in the capture phase, before the menu closes
+  const xcyc = document.getElementById('xcyc'), xrange = document.getElementById('xrange');
+  document.addEventListener('click', e => { const o = e.target.closest('.menu > span'); if (o && o.parentElement._for === xcyc) xrange.hidden = !!o.nextElementSibling; }, true);
+
+  // Restore, Delete for good and a category's or rule's Delete step back to the list they were opened from,
+  // then show it changed in place, so Back leaves the list instead of reopening what was just removed
+  const land = (id, from, back, to) => document.getElementById(id).addEventListener('click', e => {
+    if (history.state?.from !== from || history.length <= back) return;
+    e.stopPropagation(); addEventListener('popstate', () => MOCK.go(to, undefined, true), { once: true }); history.go(-back);
+  });
+  land('restore', 'deleted', 1, '#restored'); land('delgood', 'deleteditem', 2, '#purged');
+  land('catdelbtn', 'cats', 1, '#catdel'); land('ruledelbtn', 'rules', 1, '#ruledel');
+
+  // Each screen opens at its top
+  const scroll = document.getElementById('scroll');
+  MOCK.onState(() => { scroll.scrollTop = 0; });
+
+  // Theme on the phone drives the whole page, like the buttons above it. System is the app's default
+  const segs = document.querySelectorAll('#themeRow [data-m]');
+  const syncSeg = () => { const m = document.querySelector('[data-t][aria-pressed="true"]')?.dataset.t; segs.forEach(x => { x.classList.toggle('on', x.dataset.m === m); x.setAttribute('aria-checked', x.dataset.m === m); }); };
+  // the pick goes into the address too, so it travels to the next page like the stage buttons' does
+  segs.forEach(x => x.addEventListener('click', () => { MOCK.setTheme(x.dataset.m); syncSeg(); const u = new URL(location.href); u.searchParams.set('theme', x.dataset.m); history.replaceState(history.state, '', u); }));
+  // registered after mockup.js wired the stage buttons, so it updates them first
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!MOCK.q.has('theme')) MOCK.setTheme('system');
+    document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', syncSeg));
+    syncSeg();
+  });
+</script>
+</body>
+</html>

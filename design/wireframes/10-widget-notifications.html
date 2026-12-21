@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10 · Widget and notifications · Taka Kothay wireframes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Same graphite ramp and scale as 01-home */
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #737373;
+    --rule: rgba(23,23,23,.08); --rule-2: rgba(23,23,23,.16);
+    --short: #dc2626;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/20px system-ui, "Segoe UI", "Nirmala UI", sans-serif; color: var(--ink); background: #eeeeef; height: 100vh; overflow: hidden; font-variant-numeric: tabular-nums; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .page { display: grid; grid-template-columns: auto 1fr; height: 100vh; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0 32px; gap: 12px; }
+  .states { display: flex; flex-wrap: wrap; gap: 4px; width: 420px; justify-content: center; }
+  .states button { font: 12px/16px system-ui, sans-serif; border: 1px solid var(--rule-2); background: var(--card); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--ink-2); }
+  .states .gap { width: 12px; }
+  .states button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .fit { flex: none; }
+  .fit .phone { transform-origin: top left; }
+
+  /* Phone tokens, light and dark. Home screen, shade and lock screen are Android's; the widget is ours */
+  .phone {
+    --wall: #d6d6da; --icon: #c2c2c7; --dock: #b8b8be; --search: #c9c9ce; --sys: #3f3f46; --sys-2: #52525b;
+    --wcard: #ffffff; --raised: #f4f4f5;
+    --ink: #171717; --ink-2: #525252; --ink-3: #71717a; --rule: rgba(23,23,23,.12); --short: #dc2626;
+    --solid: #171717; --on-solid: #ffffff;
+    --shade: #e4e4e7; --tile: #d0d0d5; --ncard: #ffffff; --other-ic: #a1a1aa;
+    --lockbg: #3f3f46; --lock-n: rgba(255,255,255,.92);
+  }
+  .phone[data-theme="dark"] {
+    --wall: #141416; --icon: #2e2e33; --dock: #38383e; --search: #26262a; --sys: #d4d4d8; --sys-2: #a1a1aa;
+    --wcard: #222226; --raised: #2e2e33;
+    --ink: #ededee; --ink-2: #a1a1aa; --ink-3: #8b8b93; --rule: rgba(255,255,255,.14); --short: #f05252;
+    --solid: #ededee; --on-solid: #0b0b0c;
+    --shade: #0e0e10; --tile: #2a2a2e; --ncard: #1f1f23; --other-ic: #52525b;
+    --lockbg: #111113; --lock-n: rgba(34,34,38,.92);
+  }
+  .phone { width: 360px; height: 800px; background: var(--wall); color: var(--ink); border: 1px solid #c8c8cc; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+  .status { height: 24px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sys); flex: none; position: relative; z-index: 3; }
+  .navbar { height: 20px; display: grid; place-items: center; flex: none; position: relative; z-index: 3; }
+  .navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--sys); opacity: .6; }
+  .scr { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; padding: 16px 16px 0; gap: 12px; }
+  .meta { font-size: 13px; color: var(--ink-3); }
+
+  /* the phone's own home screen */
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 24px; padding: 0 12px; }
+  .icons i { aspect-ratio: 1; border-radius: 16px; background: var(--icon); display: block; }
+  .dock { margin-top: auto; padding: 12px 12px 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .dock i { aspect-ratio: 1; border-radius: 16px; background: var(--dock); display: block; }
+  .search { height: 48px; border-radius: 24px; background: var(--search); margin: 0 0 8px; }
+  .lbl { font-size: 12px; color: var(--sys-2); padding: 0 4px; }
+
+  /* widgets */
+  .w { background: var(--wcard); border-radius: 24px; padding: 16px; position: relative; color: var(--ink); }
+  .w .k { font-size: 12px; color: var(--ink-3); }
+  .w .big { font-size: 28px; line-height: 32px; font-weight: 500; }
+  .w .big span { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+  .w .say { font-size: 13px; line-height: 16px; color: var(--ink-2); margin-top: 4px; }
+  .w .say b { font-weight: 500; color: var(--ink); }
+  .w .neg { color: var(--short); }
+  .w .add { position: absolute; right: 12px; top: 12px; height: 36px; padding: 0 12px 0 8px; border-radius: 12px; background: var(--solid); color: var(--on-solid); display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; }
+  .w .add svg { width: 16px; height: 16px; }
+  .w .add.sq { width: 36px; padding: 0; justify-content: center; }
+  .w .foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+  .w svg.line { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+  .line text { font: 11px system-ui, sans-serif; fill: var(--ink-3); }
+  .line .end { fill: var(--ink); font-weight: 500; }
+  .w42 { padding-bottom: 12px; }
+  .w22 { width: 156px; height: 156px; padding: 14px; }
+  .w22 .big { font-size: 24px; line-height: 28px; }
+  .w41 { height: 64px; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 32px; }
+  .w41 .add { position: static; }
+  .row2 { display: grid; grid-template-columns: 156px 1fr; gap: 16px; align-items: start; }
+  .row2 .icons { grid-template-columns: repeat(2, 1fr); padding: 0; gap: 16px; }
+  .dots { letter-spacing: 2px; }
+
+  /* notification shade */
+  .shade { position: absolute; inset: 0; background: var(--shade); }
+  .qsmini { display: flex; gap: 12px; padding: 32px 20px 12px; }
+  .qsmini i { width: 48px; height: 48px; border-radius: 16px; background: var(--tile); display: block; }
+  .qsmini i:last-child { margin-left: auto; width: 32px; background: none; }
+  .clock { padding: 0 20px 4px; font-size: 13px; color: var(--sys-2); }
+  .nlist { padding: 8px 12px; display: grid; gap: 4px; }
+  .n { background: var(--ncard); border-radius: 20px; padding: 12px 16px; }
+  .n.group-top { border-radius: 20px 20px 6px 6px; }
+  .n.group-mid { border-radius: 6px; }
+  .n.group-end { border-radius: 6px 6px 20px 20px; }
+  .n .hd { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); }
+  .n .ic { width: 20px; height: 20px; border-radius: 50%; background: var(--solid); color: var(--on-solid); display: grid; place-items: center; font-size: 12px; font-weight: 500; }
+  .n .hd .sp { flex: 1; }
+  .n .hd svg { width: 16px; height: 16px; }
+  .n .t { font-weight: 500; margin-top: 8px; font-size: 15px; }
+  .n .x { font-size: 14px; line-height: 20px; color: var(--ink-2); margin-top: 2px; }
+  .n .acts { display: flex; gap: 8px; margin-top: 12px; }
+  .n .acts span { height: 36px; padding: 0 14px; border-radius: 18px; background: var(--raised); display: grid; place-items: center; font-size: 14px; font-weight: 500; }
+  .n.other { opacity: .55; }
+  .n.other .ic { background: var(--other-ic); }
+  .n.warn .t { color: var(--ink); }
+  .n.warn { box-shadow: inset 0 0 0 2px var(--ink); }
+  .n .neg { color: var(--short); font-weight: 500; }
+
+  /* lock screen */
+  .lock { position: absolute; inset: 0; background: var(--lockbg); color: #fff; }
+  .lock .time { text-align: center; font-size: 72px; line-height: 80px; font-weight: 300; margin-top: 64px; }
+  .lock .date { text-align: center; font-size: 15px; opacity: .8; }
+  .lock .nlist { margin-top: 32px; }
+  .lock .n { background: var(--lock-n); color: var(--ink); }
+  .lock .fp { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5); }
+
+  [data-s="widgets"] .s-widgets, [data-s="wstates"] .s-wstates, [data-s="pay"] .s-pay,
+  [data-s="warn"] .s-warn, [data-s="quiet"] .s-quiet, [data-s="lock"] .s-lock { display: flex; }
+
+  /* notes */
+  .notes { overflow-y: auto; padding: 24px 32px 48px 8px; max-width: 680px; font-size: 13px; line-height: 20px; }
+  .notes h1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+  .notes .subt { color: var(--ink-2); margin: 4px 0 16px; }
+  .notes ol { list-style: none; display: grid; gap: 8px; }
+  .notes li { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid transparent; transition: border-color .15s var(--ease); }
+  .notes li.on { border-color: var(--ink); }
+  .notes li b { display: block; font-weight: 500; }
+  .notes li p { color: var(--ink-2); }
+  .notes .ref { color: var(--ink-3); font-size: 12px; }
+  .notes h3 { font-size: 13px; font-weight: 500; margin: 24px 0 8px; }
+  .notes .plain { background: var(--card); border-radius: 12px; padding: 12px; color: var(--ink-2); }
+  .notes .plain p + p { margin-top: 8px; }
+  .notes .plain b { color: var(--ink); font-weight: 500; }
+  .credit { margin-top: 24px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states" role="group" aria-label="Screen">
+      <button data-s="widgets" aria-pressed="true">Widgets</button>
+      <button data-s="wstates">Widget states</button>
+      <button data-s="pay">Payments</button>
+      <button data-s="warn">Warnings</button>
+      <button data-s="quiet">Quiet ones</button>
+      <button data-s="lock">Lock screen</button>
+      <span class="gap"></span>
+      <button data-t="light" aria-pressed="true">Light</button>
+      <button data-t="dark">Dark</button>
+      <button data-t="system">System</button>
+    </div>
+    <div class="fit">
+    <div class="phone" data-s="widgets" data-theme="light" id="phone">
+      <div class="status"><span>1:42</span><span>▴ ◢ ▮</span></div>
+
+      <!-- Widgets on the home screen -->
+      <section class="scr s-widgets">
+        <div class="w w42">
+          <span class="add"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+          <p class="k">Safe today</p>
+          <p class="big">Tk 1,512 <span>a day</span></p>
+          <p class="say">Payday <b>Thu 24 Dec</b>, in 4 days</p>
+          <svg class="line" viewBox="0 0 296 52" aria-hidden="true">
+            <line x1="0" x2="296" y1="46" y2="46" stroke="var(--rule)"/>
+            <path d="M6,8 L78,13 L150,18 L150,22 L222,27 L222,37 L290,42" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="6" cy="8" r="3.5" fill="var(--ink)"/>
+            <circle cx="150" cy="18" r="3" fill="var(--wcard)" stroke="var(--ink)" stroke-width="1.5"/>
+            <circle cx="222" cy="27" r="3" fill="var(--wcard)" stroke="var(--ink)" stroke-width="1.5"/>
+            <circle cx="290" cy="42" r="3.5" fill="var(--ink)"/>
+            <text class="end" x="290" y="22" text-anchor="end">≈ 900 left</text>
+          </svg>
+          <div class="foot"><span>Spent this cycle Tk 38,640</span><span>1:40 pm</span></div>
+        </div>
+        <span class="lbl">4 × 2</span>
+        <div class="row2">
+          <div>
+            <div class="w w22">
+              <span class="add sq"><svg class="i"><use href="#i-plus"/></svg></span>
+              <p class="k">Safe today</p>
+              <p class="big" style="margin-top:28px">Tk 1,512</p>
+              <p class="say">a day</p>
+              <p class="say" style="margin-top:12px"><b>4 days</b> to payday</p>
+            </div>
+            <span class="lbl" style="display:block;margin-top:8px">2 × 2</span>
+          </div>
+          <div class="icons"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="w w41">
+          <div style="flex:1"><b style="font-weight:500">Tk 1,512</b> <span class="meta">a day · 4 days to payday</span></div>
+          <span class="add"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+        </div>
+        <span class="lbl">4 × 1</span>
+        <div class="dock"><i></i><i></i><i></i><i></i></div>
+      </section>
+
+      <!-- Widget states -->
+      <section class="scr s-wstates">
+        <span class="lbl">Running short</span>
+        <div class="w w42">
+          <span class="add"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+          <p class="k">Safe today</p>
+          <p class="big">Tk 1,512 <span>a day</span></p>
+          <p class="say">At your pace, <b class="neg">Tk 1,150 short</b> by Wed night</p>
+          <svg class="line" viewBox="0 0 296 52" aria-hidden="true">
+            <line x1="0" x2="296" y1="46" y2="46" stroke="var(--rule)"/>
+            <path d="M6,8 L78,15 L150,22 L150,26 L222,33 L222,43 L236,46" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M236,46 L290,51" fill="none" stroke="var(--short)" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="6" cy="8" r="3.5" fill="var(--ink)"/>
+            <circle cx="236" cy="46" r="3.5" fill="var(--short)"/>
+          </svg>
+          <div class="foot"><span>Payday Thu 24 Dec</span><span>1:40 pm</span></div>
+        </div>
+        <span class="lbl">Amounts hidden</span>
+        <div class="w w42">
+          <span class="add"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+          <p class="k">Safe today</p>
+          <p class="big">Tk ••••</p>
+          <p class="say">Payday <b>Thu 24 Dec</b>, in 4 days</p>
+          <div class="foot" style="margin-top:16px"><span style="display:flex;gap:4px;align-items:center"><svg class="i" style="width:14px;height:14px"><use href="#i-eyeoff"/></svg>Amounts hidden in the app</span><span></span></div>
+        </div>
+        <span class="lbl">Salary late</span>
+        <div class="w w42">
+          <span class="add"><svg class="i"><use href="#i-plus"/></svg>Cash</span>
+          <p class="k">Payday was Thu 24 Dec</p>
+          <p class="big" style="font-size:22px;line-height:28px">Salary not arrived yet</p>
+          <p class="say">Free to spend now <b>Tk 940</b></p>
+          <div class="foot" style="margin-top:12px"><span>1 day late</span><span>9:00 am</span></div>
+        </div>
+      </section>
+
+      <!-- Payment notifications -->
+      <section class="scr s-pay" style="padding:0">
+        <div class="shade">
+          <div class="qsmini"><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="clock">Sun 20 Dec</p>
+          <div class="nlist">
+            <div class="n group-top">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · now<span class="sp"></span><svg class="i"><use href="#i-down"/></svg></div>
+              <p class="t">Tk 350 to Chillox</p>
+              <p class="x">bKash, a new shop. Which category? Tap here for all of them</p>
+              <div class="acts"><span>Food</span><span>Groceries</span><span>Shopping</span></div>
+            </div>
+            <div class="n group-end">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · 1:30 pm</div>
+              <p class="t">Tk 640 to Shwapno</p>
+              <p class="x">Groceries · bKash balance Tk 3,240</p>
+            </div>
+            <div class="n other" style="margin-top:8px">
+              <div class="hd"><span class="ic"></span>Messages · 1:30 pm</div>
+              <p class="t">bKash</p>
+              <p class="x">Payment Tk 640.00 to SHWAPNO-Mirpur 10 successful…</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Warnings -->
+      <section class="scr s-warn" style="padding:0">
+        <div class="shade">
+          <div class="qsmini"><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="clock">Sun 20 Dec</p>
+          <div class="nlist">
+            <div class="n warn">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · now</div>
+              <p class="t">Careful: this looks like a fake bKash SMS</p>
+              <p class="x">"You have received Tk 5,000" came from 01800•••000, a phone number. Real bKash SMS come from "bKash". No entry was made.</p>
+              <div class="acts"><span>Show the SMS</span></div>
+            </div>
+            <div class="n">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · 11:15 am</div>
+              <p class="t">You might run short before payday</p>
+              <p class="x">At your pace you'd run out Wed night, <span class="neg">about Tk 1,150 short</span>. Tk 1,512 a day keeps you safe.</p>
+            </div>
+            <div class="n">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · 9:00 am</div>
+              <p class="t">Link3, Tk 1,050, due Tue 22 Dec</p>
+              <p class="x">It's marked paid by itself when the SMS comes.</p>
+              <div class="acts"><span>Mark paid</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quiet ones -->
+      <section class="scr s-quiet" style="padding:0">
+        <div class="shade">
+          <div class="qsmini"><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="clock">Fri 18 Dec</p>
+          <div class="nlist">
+            <div class="n">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · 9:00 am</div>
+              <p class="t">Last week Tk 7,850</p>
+              <p class="x">Most on Food, Tk 2,140. Payday in 6 days.</p>
+            </div>
+            <div class="n">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · 8:12 pm</div>
+              <p class="t">Groceries at 80% of its budget</p>
+              <p class="x">Tk 6,400 of Tk 8,000, with 5 days to go.</p>
+            </div>
+            <div class="n">
+              <div class="hd"><span class="ic">৳</span>Taka Kothay · 9:30 pm</div>
+              <p class="t">Payment captured</p>
+              <p class="x">Amounts are hidden. Tap to see.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lock screen -->
+      <section class="scr s-lock" style="padding:0">
+        <div class="lock">
+          <p class="time">1:42</p>
+          <p class="date">Sunday, 20 December</p>
+          <div class="nlist">
+            <div class="n group-top"><div class="hd"><span class="ic">৳</span>Taka Kothay · now</div><p class="t">Careful: possible fake SMS</p></div>
+            <div class="n group-mid"><div class="hd"><span class="ic">৳</span>Taka Kothay · now</div><p class="t">Payment captured</p></div>
+            <div class="n group-end"><div class="hd"><span class="ic">৳</span>Taka Kothay · 1:30 pm</div><p class="t">Payment captured</p></div>
+          </div>
+          <span class="fp"></span>
+        </div>
+      </section>
+
+      <div class="navbar"><i></i></div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>10 · Widget and notifications</h1>
+    <p class="subt">Wireframe. Taka Kothay outside the app: on the home screen, in the notification shade and on the lock screen. Pick a view above the phone; its note is outlined. Light, Dark and System switch above the phone; System follows this computer's setting, the way the app follows the phone's. The quick settings tile is in 05 · Add cash.</p>
+
+    <ol>
+      <li data-for="widgets"><b>Widgets</b><p>Three sizes. The big one carries the payday line: safe today, payday and days left, the line with this cycle's bills as stops, and spent this cycle. The small ones keep the safe amount and the days. Every size has Add cash, which opens the quick-add pad without unlocking. Tapping anywhere else opens the app.</p><span class="ref">R44, R53</span></li>
+      <li data-for="wstates"><b>Widget states</b><p>Running short turns the end of the line red. Hide amounts hides every figure. A late salary replaces the line with the notice and what's free now.</p><span class="ref">R42, R44, R50</span></li>
+      <li data-for="pay"><b>Payments</b><p>A new shop gets the 3 likeliest categories as buttons; tapping one tags the shop from now on. Tapping the notification itself opens all categories. A shop already tagged gets a quiet one-line note with no sound. Both sit grouped under Taka Kothay.</p><span class="ref">R45, flow B1</span></li>
+      <li data-for="warn"><b>Warnings</b><p>The fake SMS warning is the only one drawn with a border and the only one that makes a sound even at night. Running short says how short and what keeps you safe. Bill due offers Mark paid.</p><span class="ref">R34, R46, R59</span></li>
+      <li data-for="quiet"><b>Quiet ones</b><p>The weekly summary when it's switched on, a budget at 80%, and a payment while amounts are hidden.</p><span class="ref">R35, R42, R58</span></li>
+      <li data-for="lock"><b>Lock screen</b><p>Only the kind of notification shows, never an amount, a shop or a number. The full text appears after unlocking.</p><span class="ref">R42, R43, Q1</span></li>
+    </ol>
+
+    <h3>Calls I made for you to check</h3>
+    <div class="plain">
+      <p><b>Three category buttons, no More button.</b> Android allows at most three buttons on a notification, so "More" is tapping the notification. Flow B1 says "3 categories plus More"; this keeps the 3 and moves More.</p>
+      <p><b>No amounts on the lock screen,</b> whether or not Hide amounts is on. Anyone can see a locked phone.</p>
+      <p><b>Fake SMS warning is the loud one;</b> the rest use a quiet channel, and a tagged payment makes no sound.</p>
+      <p><b>Who follows which setting:</b> the widget follows Taka Kothay's own Theme (Light, Dark or System, in Settings), so it changes the moment that does. The notification shade and the lock screen are Android's, so they follow the phone's setting. With Theme on System, the default, they always match.</p>
+      <p><b>The widget updates</b> on each new entry and at midnight, and says when it last did (1:40 pm).</p>
+    </div>
+
+    <h3>Not drawn</h3>
+    <div class="plain"><p>Loan due ("Rafi owes you Tk 500, due today", on 31 Dec), the backup reminder (it can't fire here; the last backup was today), and the "3 new entries" message after catch-up, which is inside the app.</p></div>
+
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const notes = document.querySelectorAll('.notes li');
+  const show = s => {
+    phone.dataset.s = s;
+    document.querySelectorAll('.states [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === s));
+    notes.forEach(n => n.classList.toggle('on', n.dataset.for === s));
+    document.querySelector(`.notes li[data-for="${s}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  document.querySelectorAll('.states [data-s]').forEach(b => b.onclick = () => { show(b.dataset.s); history.replaceState(null, '', location.search + '#' + b.dataset.s); });
+  // System follows this computer's light or dark setting, the way the app follows the phone's
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'light';
+  const setTheme = t => { mode = t; phone.dataset.theme = t === 'system' ? (sysDark.matches ? 'dark' : 'light') : t; document.querySelectorAll('.states [data-t]').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); };
+  document.querySelectorAll('.states [data-t]').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  sysDark.addEventListener('change', () => { if (mode === 'system') setTheme('system'); });
+  setTheme(new URLSearchParams(location.search).get('theme') || 'light');  // ?theme=dark for screenshots
+  const fit = document.querySelector('.fit');
+  const size = () => { const k = Math.min(1, (innerHeight - fit.getBoundingClientRect().top - 12) / 800); phone.style.transform = `scale(${k})`; fit.style.height = 800 * k + 'px'; fit.style.width = 360 * k + 'px'; };
+  addEventListener('resize', size); size();
+  show(location.hash.slice(1) || 'widgets');
+</script>
+</body>
+</html>

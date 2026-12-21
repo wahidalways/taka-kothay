@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>06 More from Home in style B, Instrument: Taka Kothay mockups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="instrument.css">
+<script src="mockup.js"></script>
+<style>
+  /* More from Home only. The shared look is in instrument.css */
+
+  /* Home's band and compact bar are in the kit; with the band compact, the line sits closer under the bar */
+  .phone[data-state="yes"] svg.run, .phone[data-state="short"] svg.run { margin-top: 8px; }
+  /* the key for the redrawn line sits on the band, under it */
+  .akey { display: flex; gap: 16px; padding: 8px 28px 0; font-size: 12px; line-height: 16px; color: var(--on-band-2); }
+  .akey span { display: inline-flex; align-items: center; gap: 6px; }
+  .akey i { width: 16px; border-top: 2px solid var(--acc-band); }
+  .akey i.was { border-top: 1.5px dashed var(--on-band-2); }
+
+  /* Can I afford it, open: the field takes the amount and answers under it */
+  .ask { border-radius: 16px; background: var(--top); padding-bottom: 16px; }
+  .ask .afford { padding-right: 0; }
+  .ask .afford b { white-space: nowrap; }
+  .ask .tk { gap: 6px; box-shadow: inset 0 0 0 2px var(--acc-text); }
+  .ask .tk .rd { font-size: 22px; line-height: 28px; color: var(--ink); }
+  .ask .afford .ib { margin-left: -8px; }
+  .caret { display: block; height: 24px; margin-left: -4px; }
+  .ask .ans { padding: 4px 16px 0; font-size: 16px; line-height: 24px; }
+  .ask .ans b { font-weight: 500; }
+  .ask .ans .neg { color: var(--short); }
+  .ask .nb { padding: 4px 16px 0; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  /* the kit's number pad, on its own panel at the foot */
+  .padp { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; }
+
+  /* Cycle switcher: a sheet of cycles, each with a small payday line */
+  .sheet.cys { padding: 8px 0 0; }
+  .cys .hd { display: flex; justify-content: space-between; align-items: baseline; padding: 0 20px 8px; }
+  .cys .hd span { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .cy { display: grid; grid-template-columns: 1fr 72px; column-gap: 16px; align-items: center; min-height: 64px; padding: 8px 20px; border-bottom: 1px solid var(--rule); }
+  .cy small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .cy small:first-of-type { margin-top: 2px; }
+  .cy small .neg { color: var(--short); }
+  .cy.on { margin: 0 12px; padding: 8px; border-radius: 12px; background: var(--raised); border-bottom: 0; }
+  .cy svg { width: 72px; height: 28px; overflow: visible; }
+  .cy.year { grid-template-columns: 1fr 16px; border-bottom: 0; }
+  .cy.year svg { width: 16px; height: 16px; color: var(--ink-3); }
+  .cys .fm { padding: 4px 20px 12px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+
+  /* pages Home opens: category, event tag, year */
+  .stack.pg { padding-bottom: 24px; }
+  .tb h1 .sw { width: 12px; height: 12px; margin-right: 12px; vertical-align: 2px; }
+  .pg .tk2 b { color: var(--ink); font-weight: 500; }
+  .cmp { display: grid; grid-template-columns: 32px 1fr 72px; gap: 8px; align-items: center; margin-top: 16px; font-size: 13px; line-height: 16px; }
+  .cmp i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--bar); }
+  .cmp b { text-align: right; font-weight: 500; }
+  .cmp .was { color: var(--ink-3); }
+  .cmp b.was { font-weight: 400; }
+  /* the ledger with times and Tk; on the category page the names carry Food's bars */
+  .lg.c3 .lg-h, .lg.c3 .lg-r { grid-template-columns: 1fr 48px 72px; }
+  .lg.c3 span:nth-child(2) { text-align: right; }
+  .lg.c3 .lg-r i { display: block; height: 4px; margin-top: 6px; border-radius: 0 2px 2px 0; background: var(--c-food); }
+  .lg.c3 small { display: inline; margin-left: 4px; }
+  .lg .lg-h span:nth-child(2), .lg .lg-h span:nth-child(3) { white-space: nowrap; }
+  /* year */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats div { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .stats b { display: block; margin-top: 4px; font-size: 22px; line-height: 28px; color: var(--ink); }
+  .ychips { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow: hidden; }
+  .fc .sw { width: 10px; height: 10px; }
+  .tagk { display: grid; grid-template-columns: 6px 28px 1fr auto; column-gap: 8px; row-gap: 4px; align-items: center; margin-top: 12px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+  .tagk i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-2); }
+  .tagk b { font-weight: 500; color: var(--ink); text-align: right; }
+  .tbl { font-size: 13px; line-height: 16px; }
+  .tbl > div { display: grid; grid-template-columns: 40px 1fr 1fr 1fr; min-height: 36px; align-items: center; border-bottom: 1px solid var(--rule); }
+  .tbl span:not(:first-child) { text-align: right; }
+  .tbl .hd { min-height: 28px; font-size: 12px; color: var(--ink-3); border-bottom-color: var(--rule-2); }
+  .tbl .now { font-weight: 500; border-bottom: 0; }
+  /* the year closed with a rule, the khata way */
+  .tbl .tot { border-bottom: 0; font-weight: 500; }
+  .tbl .tot span:not(:first-child) { border-top: 1px solid var(--ink-3); border-bottom: 3px double var(--ink-3); padding: 7px 0 4px; }
+
+  /* Bangla: the year's tag key needs room for অক্টো */
+  .phone[lang="bn"] .tagk { grid-template-columns: 6px 36px 1fr auto; }
+
+  .notes .blk + .blk { margin-top: 8px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="stage">
+    <div class="states">
+      <span role="group" aria-label="Screen state" style="display:contents">
+        <button data-s="yes" aria-pressed="true">Afford it: yes</button>
+        <button data-s="short">Afford it: short</button>
+        <button data-s="cycles">Cycle switcher</button>
+        <button data-s="category">Category page</button>
+        <button data-s="tag">Event tag page</button>
+        <button data-s="tagedit">Rename a tag</button>
+        <button data-s="year">Year</button>
+        <button data-s="salhidden" data-mask>Salary hidden</button>
+      </span>
+      <span class="gap"></span>
+      <span role="group" aria-label="Theme" style="display:contents">
+        <button data-t="light" aria-pressed="true">Light</button>
+        <button data-t="dark">Dark</button>
+        <button data-t="system">System</button>
+      </span>
+    </div>
+    <div class="fit">
+    <div class="phone" data-state="yes" data-theme="light" id="phone">
+      <div class="status on-band" data-in="yes short cycles"><span>1:42</span><span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span></div>
+      <div class="status" data-in="category tag tagedit year salhidden"><span>1:42</span><span class="sys"><svg class="i" style="stroke-width:2"><use href="#i-wifi"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><path d="M13 1v12H1z"/></svg><svg viewBox="0 0 14 14" fill="currentColor"><rect x="4" y="1" width="6" height="12" rx="1.5"/></svg></span></div>
+      <div class="tb back" data-in="category"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1><span class="sw" style="background:var(--c-food)"></span>Food</h1></div>
+      <div class="tb back" data-in="tag tagedit"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>#CoxsBazarTrip</h1></div>
+      <div class="tb back" data-in="year salhidden"><span class="ib"><svg class="i"><use href="#i-back"/></svg></span><h1>2026<span class="sub">12 cycles, each named by the month it ends in</span></h1></div>
+
+      <div class="scroll" id="scroll">
+        <!-- Home: Can I afford it, and behind the cycle switcher -->
+        <div class="band" data-in="yes short cycles">
+          <div class="compact" data-in="yes short"><span class="c-cyc" data-go="#cycles">25 Nov – 23 Dec<svg class="i"><use href="#i-down"/></svg></span><span class="c-fig">Tk <b class="rd">1,512</b> a day</span><span class="ib" title="Settings" data-go="09-settings#main"><svg class="i"><use href="#i-set"/></svg></span></div>
+          <div class="appbar" data-in="cycles"><span class="cyc-btn">25 Nov – 23 Dec<svg class="i"><use href="#i-down"/></svg></span><span class="ib" title="Settings" data-go="09-settings#main"><svg class="i"><use href="#i-set"/></svg></span></div>
+          <div class="hero" data-in="cycles">
+            <p class="kb">Safe to spend today</p>
+            <p class="readout"><span class="u">Tk</span><b class="rd">1,512</b><span class="per">a day</span></p>
+            <div class="stat"><span class="chip" data-static><svg class="i"><use href="#i-check"/></svg>On track</span>4 days to payday, Thu 24 Dec</div>
+          </div>
+          <svg class="run" id="run" role="img" data-go="07-plan#bills" aria-label="Money from today to payday, one step a day at your pace, with each bill dropping it on the day it's due"></svg>
+          <div class="akey" data-in="yes short"><span><i></i>If you spend it</span><span><i class="was"></i>As things are</span></div>
+        </div>
+        <div class="stack" data-in="yes short cycles">
+          <div class="ask" data-in="yes short">
+            <div class="afford"><svg class="i"><use href="#i-calc"/></svg><b>Can I afford it?</b><span class="tk">Tk<span class="rd" data-in="yes">500</span><span class="rd" data-in="short">3,000</span><i class="caret"></i></span><span class="ib" title="Close" data-go="home-b-instrument#track"><svg class="i"><use href="#i-x"/></svg></span></div>
+            <p class="ans" data-in="yes"><span data-lang="en">Yes. You'd still have about <b>Tk 200</b> on payday</span><span data-lang="bn">হ্যাঁ। কিনলেও বেতনের দিন প্রায় <b>৳200</b> থাকবে।</span></p>
+            <p class="ans" data-in="short"><span data-lang="en">You'd run <b class="neg">short by about Tk 2,300</b>, around Wed 23 Dec when the EMI is due</span><span data-lang="bn"><b class="neg">প্রায় ৳2,300 কম পড়বে</b>, বুধ 23 ডিসে নাগাদ, যেদিন কিস্তি দিতে হবে।</span></p>
+            <p class="nb">Nothing is saved. Home stays as it is</p>
+          </div>
+          <div class="look" data-go="03-entries#look"><span class="n">3</span><span>2 SMS and 1 bill need a look</span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+        </div>
+
+        <!-- Category page: Food -->
+        <div class="stack pg" data-in="category">
+          <div class="group">
+            <div class="card">
+              <div class="lbl">25 Nov – 23 Dec</div>
+              <p class="big rd">Tk 9,820</p>
+              <p class="tk2"><span data-lang="en"><b>Tk 900 more</b> than the cycle before</span><span data-lang="bn">আগের মাসের চেয়ে <b>৳900 বেশি</b></span></p>
+              <div class="cmp" aria-label="Food this cycle and the cycle before">
+                <span>Dec</span><i style="width:100%;background:var(--c-food)"></i><b>Tk 9,820</b>
+                <span class="was">Nov</span><i style="width:91%"></i><b class="was">Tk 8,920</b>
+              </div>
+            </div>
+            <div class="card">
+              <div class="lbl">Where</div>
+              <div class="lg c3">
+                <div class="lg-h"><span></span><span>Times</span><span>Tk</span></div>
+                <div class="lg-r"><span>Foodpanda<i style="width:100%"></i></span><span class="chg">21</span><span class="v">3,960</span></div>
+                <div class="lg-r"><span>Star Kabab<i style="width:58%"></i></span><span class="chg">2</span><span class="v">2,300</span></div>
+                <div class="lg-r"><span>Sultan's Dine<i style="width:41%"></i></span><span class="chg">2</span><span class="v">1,640</span></div>
+                <div class="lg-r"><span>Kacchi Bhai<i style="width:30%"></i></span><span class="chg">2</span><span class="v">1,180</span></div>
+                <div class="lg-r"><span>Tea and snacks<small>cash</small><i style="width:19%"></i></span><span class="chg">11</span><span class="v">740</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="sech"><div class="t"><h2>Latest</h2><span class="link" data-go="03-entries#all">All 38 Food entries<svg class="i"><use href="#i-right"/></svg></span></div></div>
+          <div class="card" style="padding-top:4px;padding-bottom:4px">
+            <div class="rows">
+              <div class="r" data-go="04-entry-detail#shop"><div>Foodpanda<small>Sat 19 Dec, 2:05 pm, bKash</small></div><span class="amt">−Tk 420</span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div>Star Kabab<small>Fri 18 Dec, 9:30 pm, DBBL card</small></div><span class="amt">−Tk 1,150</span></div>
+              <div class="r" data-go="04-entry-detail#cash"><div>Tea and snacks<small>Mon 14 Dec, 4:30 pm, Cash</small></div><span class="amt">−Tk 60</span></div>
+            </div>
+          </div>
+          <div class="look" data-go="07-plan#budgetnew"><span>No budget for Food</span><span class="sp"></span><span class="link">Set one in Plan<svg class="i"><use href="#i-right"/></svg></span></div>
+        </div>
+
+        <!-- Event tag page -->
+        <div class="stack pg" data-in="tag tagedit">
+          <div class="card">
+            <div class="lbl">9 – 12 Oct, 14 entries</div>
+            <p class="big rd">Tk 18,460</p>
+            <div class="split" aria-label="Other 6,800, Transport 5,200, Food 4,860, Shopping 1,600">
+              <i style="flex:6800;background:var(--c-other)"></i><i style="flex:5200;background:var(--c-trans)"></i><i style="flex:4860;background:var(--c-food)"></i><i style="flex:1600;background:var(--c-shop)"></i>
+            </div>
+            <div class="lg">
+              <div class="lg-h"><span></span><span>Category</span><span>Times</span><span>Tk</span></div>
+              <div class="lg-r"><span class="sw" style="background:var(--c-other)"></span><span>Other<small>The hotel</small></span><span class="chg">1</span><span class="v">6,800</span></div>
+              <div class="lg-r"><span class="sw" style="background:var(--c-trans)"></span><span>Transport</span><span class="chg">5</span><span class="v">5,200</span></div>
+              <div class="lg-r"><span class="sw" style="background:var(--c-food)"></span><span>Food</span><span class="chg">7</span><span class="v">4,860</span></div>
+              <div class="lg-r"><span class="sw" style="background:var(--c-shop)"></span><span>Shopping</span><span class="chg">1</span><span class="v">1,600</span></div>
+            </div>
+          </div>
+          <div class="sech"><div class="t"><h2>Entries</h2><span class="link" data-go="03-entries#all">All 14 entries<svg class="i"><use href="#i-right"/></svg></span></div></div>
+          <div class="card" style="padding-top:4px;padding-bottom:4px">
+            <div class="rows">
+              <div class="r" data-go="04-entry-detail#shop"><div>Hotel, 3 nights<small>Fri 9 Oct, bKash, Other</small></div><span class="amt">−Tk 6,800</span></div>
+              <div class="r" data-go="04-entry-detail#shop"><div>Green Line<small>Thu 8 Oct, DBBL card, Transport</small></div><span class="amt">−Tk 3,600</span></div>
+              <div class="r" data-go="04-entry-detail#cash"><div>Seafood dinner<small>Sat 10 Oct, Cash, Food</small></div><span class="amt">−Tk 1,450</span></div>
+            </div>
+          </div>
+          <div class="look" data-go="#tagedit"><span>Rename or remove this tag</span><span class="sp"></span><svg class="i"><use href="#i-right"/></svg></div>
+        </div>
+
+        <!-- Year, and the same view with the salary hidden -->
+        <div class="stack pg" data-in="year salhidden">
+          <div class="group">
+            <div class="card">
+              <div class="stats">
+                <div>Spent<b class="rd">Tk 4,96,890</b></div>
+                <div>Came in<b class="rd sal">Tk 5,87,000</b></div>
+                <div>Family<b class="rd">Tk 80,000</b></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="ychips">
+                <span class="fc on"><svg class="i"><use href="#i-check"/></svg>All spending</span>
+                <span class="fc"><span class="sw" style="background:var(--c-food)"></span>Food</span>
+                <span class="fc"><span class="sw" style="background:var(--c-groc)"></span>Groceries</span>
+                <span class="fc"><span class="sw" style="background:var(--c-shop)"></span>Shopping</span>
+                <span class="fc"><span class="sw" style="background:var(--c-fam)"></span>Family</span>
+              </div>
+              <svg class="chart" id="ybars" viewBox="0 0 304 140" aria-label="Spent per cycle in 2026"></svg>
+              <div class="tagk" id="tagk"></div>
+            </div>
+            <div class="card"><div class="tbl" id="ytbl"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="navbar" data-in="category tag tagedit year salhidden"><i></i></div>
+
+      <!-- Can I afford it: the app's pad comes up over Home -->
+      <div class="padp" data-in="yes short"><div class="pad" aria-hidden="true"></div><div class="navbar clear"><i></i></div></div>
+
+      <!-- Rename or remove a tag: the smallest sheet that does it (my call) -->
+      <div class="scrim" data-in="tagedit" data-go="back"></div>
+      <div class="sheet" data-in="tagedit">
+        <div class="handle"></div>
+        <h2>Rename or remove this tag</h2>
+        <div class="fld" style="margin-top:16px"><label>Name</label><div class="well">#CoxsBazarTrip</div></div>
+        <div class="acts"><span class="btn text" data-go="back">Remove tag</span><span class="btn fill" data-go="back">Save</span></div>
+      </div>
+
+      <!-- Cycle switcher -->
+      <div class="scrim" data-in="cycles" data-go="home-b-instrument#track"></div>
+      <div class="sheet cys" data-in="cycles">
+        <div class="handle"></div>
+        <div class="hd"><h2>Cycles</h2><span>Did each one last?</span></div>
+        <div class="cy on" data-go="home-b-instrument#track"><div>25 Nov – 23 Dec<small>Spent Tk 39,960</small><small>4 days to go, about Tk 700 left</small></div>
+          <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24.5" y2="24.5" stroke="var(--rule-2)"/><path d="M4,4 L54,16" stroke="var(--ink)" stroke-width="1.5" fill="none"/><path d="M54,16 L68,21" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="2 2" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink)"/><circle cx="54" cy="16" r="3" fill="var(--acc-text)"/><circle cx="68" cy="21" r="2.5" fill="var(--raised)" stroke="var(--acc-text)" stroke-width="1.5"/></svg></div>
+        <div class="cy"><div>25 Oct – 24 Nov<small>Spent Tk 41,380</small><small>Tk 1,960 left on payday</small></div>
+          <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24.5" y2="24.5" stroke="var(--rule-2)"/><path d="M4,4 L68,20" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="68" cy="20" r="2.5" fill="var(--top)" stroke="var(--ink-2)" stroke-width="1.5"/></svg></div>
+        <div class="cy"><div>24 Sep – 24 Oct<small>Spent Tk 44,950</small><small><span class="neg">ran out 2 days early</span></small></div>
+          <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24.5" y2="24.5" stroke="var(--rule-2)"/><path d="M4,4 L60,24" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><path d="M60,24 L68,24" stroke="var(--short)" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="60" cy="24" r="2.5" fill="var(--short)"/></svg></div>
+        <div class="cy"><div>25 Aug – 23 Sep<small>Spent Tk 39,800</small><small>Tk 3,120 left on payday</small></div>
+          <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24.5" y2="24.5" stroke="var(--rule-2)"/><path d="M4,4 L68,16" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="68" cy="16" r="2.5" fill="var(--top)" stroke="var(--ink-2)" stroke-width="1.5"/></svg></div>
+        <div class="cy"><div>23 Jul – 24 Aug<small>Spent Tk 38,900</small><small>Tk 2,280 left on payday</small></div>
+          <svg viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="24.5" y2="24.5" stroke="var(--rule-2)"/><path d="M4,4 L68,19" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><circle cx="4" cy="4" r="2.5" fill="var(--ink-2)"/><circle cx="68" cy="19" r="2.5" fill="var(--top)" stroke="var(--ink-2)" stroke-width="1.5"/></svg></div>
+        <div class="cy year" data-go="#year"><div>2026, the whole year<small>Every cycle by month and category</small></div><svg class="i"><use href="#i-right"/></svg></div>
+        <div class="fm" data-go="09-settings#payday">Calendar months instead of paydays: Settings, Payday and cycle</div>
+        <div class="navbar clear"><i></i></div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>More from Home<small>06, style B Instrument</small></h1>
+    <p class="sub">The screens Home opens: Can I afford it, the cycle switcher, a category, an event tag and the year. The payday line comes back in the first three.</p>
+
+    <h3>Decided</h3>
+    <div class="blk">
+      <p><b>Can I afford it: yes.</b> Type an amount and the answer comes in one sentence, with the payday line redrawn as if you'd spent it today. The dashed line is how things are now, so the difference is visible. It takes the amount off today and keeps your usual daily spending after that. Nothing is saved; Home stays as it is. R51, flow C4.</p>
+      <p><b>Can I afford it: short.</b> Tk 3,000 now: the line drops at today, then hits zero on Wednesday when the EMI is due. The sentence says how short and when. R51, R29.</p>
+      <p><b>Cycle switcher.</b> Opened from the cycle at the top of Home. Each past cycle has a small payday line, ending above zero with what was left on payday, or in red where the money ran out, so the list also answers "did it last?" for every month. What's left means what was in your accounts and cash just before the salary arrived; ran out means the day it did. The year is at the bottom. A cycle is named by the month it ends in, so 25 Nov – 23 Dec is "Dec", as Home's "vs Nov" reads. R28, R57.</p>
+      <p><b>Category page.</b> Opened from the ledger on Home. The total, the change from the cycle before in plain words, and both cycles side by side as two bars. The page wears its category's colour, as on Home: Food is blue, so this cycle's bar and the shop bars are blue, and last cycle stays grey. Then where the money went, as a ledger with how many times and how much, then the latest entries. R19, R54, R35.</p>
+      <p><b>Event tag page.</b> A trip, Eid or a wedding, across categories. The total, one bar split by category in the same colours as Home (Other is grey), the same split as a ledger, then the entries. R55, flow G2.</p>
+      <p><b>Year.</b> Spent, came in and family for the year, in lakh grouping. One bar per cycle, the current one dark. Event tags mark the months they fall in, so the spikes explain themselves; they're your own tags, not a built-in holiday list, so nothing is guessed. Chips switch the bars to one category; each chip shows its colour, and the bars take it. A table of every month underneath, adding up from the twelve cycles. R57, R47.</p>
+      <p><b>Example numbers,</b> the same as Home: Tk 9,600 today, Link3 Tk 1,050 on Tuesday, the phone EMI Tk 2,500 on Wednesday, about Tk 1,336 a day (Home's pace with today's Tk 1,320 Cash, not itemised). Tk 500 leaves about Tk 200 (Tk 206); Tk 3,000 leaves you about Tk 2,300 short (Tk 2,294). Food Tk 9,820 is Tk 900 more than Nov. Dec in the year is the cycle so far, Tk 39,960 with the count, so 2026's spent is Tk 4,96,890.</p>
+      <p><b>Hide salary, 20 Dec.</b> It replaces the old Hide amounts. Only the salary and the totals it's part of hide; here that's the year's Came in and the Came in column (state Salary hidden). Spending, balances and safe-to-spend stay. It's switched in Settings and with a tick on setup's Salary step, not on these screens, so Home's band has no eye. Tap a hidden figure to see it for 5 seconds (try it in Salary hidden).</p>
+    </div>
+
+    <h3>Mockup calls</h3>
+    <div class="blk">
+      <p><b>Can I afford it is Home itself.</b> The field takes the amount, Home scrolls so the band's payday line sits right above it, and the app's own pad comes up from the bottom, as in 05. The band's line is redrawn: the green line is "if you spend it", Home's line stays as a quiet dashed trace, and the key sits on the band under them. The readout moves to the compact bar, as when Home scrolls. The wireframe's sheet title and close button became the field's own label and an X beside the amount.</p>
+      <p><b>Red only where it runs short:</b> the line below zero, its dot where it crosses, and "short by about Tk 2,300". In the afford states the day names sit 8 px lower than on Home (4 px until the count made the drop Tk 2,294 deep), so a drop below zero clears "Payday".</p>
+      <p><b>Cycle switcher:</b> the current cycle sits in a well; its line runs in ink to today (green dot) and dashed to payday (green ring). Past cycles stay grey with a ring where payday came. The wireframe's middle dots became a second line.</p>
+      <p><b>Category page:</b> Food's blue is only in the swatch by the title, this cycle's bar and the shop bars; the chrome stays graphite. The cycle's dates are the card's label.</p>
+      <p><b>Event tag page:</b> the ledger gets column heads (Category, Times, Tk), borrowed from the category page, so 1, 5, 7 and 1 read as counts. The tag's dates are the card's label.</p>
+      <p><b>Year:</b> the bars get Home's 25K and 50K grid, so they read like its other charts, and the table's total is closed with the ledger's double rule.</p>
+      <p><b>Prototype links.</b> In Can I afford it, any number key on yes shows the short answer and delete goes back to yes, standing in for typing (my call). The X, the cycle switcher's scrim and its current cycle return to Home. On the category and tag pages each entry opens its entry (a shop payment or the cash one), and "All 38 Food entries" and "All 14 entries" open Entries unfiltered, since there's no filtered list yet (my call). In the year, the #CoxsBazarTrip line opens its tag page; the other tags have no page. The payday line opens Bills, as on Home. Behind the cycle switcher, a tap anywhere above the sheet lands on the scrim and returns to Home.</p>
+      <p><b>Added 21 Dec:</b> No budget for Food opens Plan's Add a budget, which opens on Food. Behind the cycle switcher the band's gear goes to Settings, as on Home, and the On track chip is a status, not a button. Rename or remove this tag opens the smallest sheet that does it: the name, Remove tag and Save, both going back (the docs have no rename screen).</p>
+      <p><b>Bangla.</b> Descriptions the person typed for cash and trip entries (Tea and snacks, Hotel, 3 nights, Seafood dinner) stay as typed, like shop names from SMS and tags; "The hotel" under Other is the app's own label, so it turns Bangla. The year's bars get one-letter Bangla months and a wider left margin for "৫০ হাজার" (my call).</p>
+    </div>
+    <p class="credit">Design pass guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.</p>
+  </div>
+</div>
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmt = n => n.toLocaleString('en-IN');
+  const el = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+  const $ = id => document.getElementById(id);
+  const col = (s, x, y, w, base, f, r = 2) => s.append(el('path', { d: `M${x},${base} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${base} Z`, fill: f }));
+  const SHOT = MOCK.SHOT, PACE = 1336;
+
+  // Home B's payday line on its day scale, extended for Can I afford it: the amount drops the line today,
+  // and Home's own line stays as a dashed trace. 9,600 now, 1,336 a day, Link3 on Tue, EMI on Wed: 706 left, 206 after Tk 500, -2,294 after Tk 3,000
+  function runBand(st) {
+    const s = $('run'); s.innerHTML = '';
+    const AFF = { yes: 500, short: 3000 }[st] || 0, LY = AFF ? 38 : 30;
+    s.setAttribute('viewBox', `0 0 360 ${AFF ? 184 : 176}`);
+    s.classList.toggle('anim', !SHOT);
+    const START = 9600, DUE = { 2: ['Link3', 1050], 3: ['EMI', 2500] };
+    // half-pixel x and y0 keep the 1px scale lines crisp
+    const x0 = 28.5, x1 = 332.5, yT = 16, y0 = 124.5, X = d => x0 + d * (x1 - x0) / 4, Y = v => y0 - v / START * (y0 - yT);
+    // one step a day at your pace; a bill drops the line on its day; what you ask about drops it today
+    const walk = spend => { let v = START; const P = [[0, v]], stops = []; if (spend) { v -= spend; P.push([0, v]); } for (let d = 1; d <= 4; d++) { v -= PACE; P.push([d, v]); if (DUE[d]) { stops.push([d, v]); v -= DUE[d][1]; P.push([d, v]); } } return { P, stops, v }; };
+    const { P, stops, v } = walk(AFF);
+    // where it crosses zero, it turns red
+    const cut = P.findIndex(p => p[1] < 0); let above = P, below = null;
+    if (cut > 0) { const [da, va] = P[cut - 1], [db, vb] = P[cut], dz = da + (db - da) * va / (va - vb); above = [...P.slice(0, cut), [dz, 0]]; below = [[dz, 0], ...P.slice(cut)]; }
+    const path = pts => pts.map(([d, val], i) => (i ? 'L' : 'M') + X(d).toFixed(1) + ',' + Y(val).toFixed(1)).join(' ');
+    const last = above[above.length - 1][0];
+    s.append(el('path', { d: path(above) + ` L${X(last)},${y0} L${X(0)},${y0} Z`, fill: 'var(--on-band)', 'fill-opacity': .045 }));
+    // payday marker, and a leader from each bill's drop down to the scale
+    s.append(el('line', { x1: X(4), x2: X(4), y1: 22, y2: y0, stroke: 'var(--on-band-2)', 'stroke-opacity': .5 }));
+    P.forEach(([d, val], i) => { if (d && P[i - 1][0] === d && val >= 0) s.append(el('line', { x1: X(d), x2: X(d), y1: Y(val) + 6, y2: y0, stroke: 'var(--on-band-2)', 'stroke-opacity': .55, 'stroke-dasharray': '1 3' })); });
+    // the scale: its edge is Tk 0, one tick per day, long at today and payday
+    s.append(el('line', { x1: X(0) - .5, x2: X(4) + .5, y1: y0, y2: y0, stroke: 'var(--on-band-2)', 'stroke-opacity': .6 }));
+    s.append(el('text', { class: 'zero', x: X(0) + 8, y: y0 - 6 }, 'Tk 0'));
+    ['Today', 'Mon', 'Tue', 'Wed', 'Payday'].forEach((t, d) => {
+      const end = d === 0 || d === 4, x = X(d);
+      if (end) s.append(el('line', { x1: x, x2: x, y1: y0, y2: y0 + 14, stroke: 'var(--acc-band)', 'stroke-width': 2 }));
+      else if (DUE[d]) s.append(el('path', { d: `M${x - 4},${y0 + .5} h8 l-4,6 z`, fill: 'var(--on-band)' }));
+      else s.append(el('line', { x1: x, x2: x, y1: y0, y2: y0 + 7, stroke: 'var(--on-band-2)' }));
+      s.append(el('text', { class: end ? 'end' : '', x: d === 0 ? x - 1 : d === 4 ? x + 1 : x, y: y0 + LY, 'text-anchor': d === 0 ? 'start' : d === 4 ? 'end' : 'middle' }, t));
+      // name and amount as two text nodes, so a kept name (Link3) stays whole in Bangla
+      if (DUE[d]) { const b = el('text', { class: 'bill', x, y: y0 + LY + 16, 'text-anchor': 'middle' }); b.append(DUE[d][0], ' ' + fmt(DUE[d][1])); s.append(b); }
+    });
+    // as things are: Home's own line, quiet and dashed, under the one you're asking about
+    if (AFF) s.append(el('path', { d: path(walk(0).P), fill: 'none', stroke: 'var(--on-band-2)', 'stroke-opacity': .75, 'stroke-width': 1.5, 'stroke-dasharray': '3 3', 'stroke-linejoin': 'round' }));
+    // the line you track
+    s.append(el('path', { class: 'trace', pathLength: 1, d: path(above), fill: 'none', stroke: 'var(--acc-band)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    stops.forEach(([d, val]) => { if (val >= 0) s.append(el('circle', { class: 'late', cx: X(d), cy: Y(val), r: 4, fill: 'var(--band)', stroke: 'var(--acc-band)', 'stroke-width': 2 })); });
+    if (AFF === 3000) s.append(el('text', { class: 'late', x: X(0) + 8, y: 44 }, '−3,000 today'));
+    if (below) {
+      const [dz] = below[0];
+      s.append(el('path', { class: 'late', d: path(below), fill: 'none', stroke: 'var(--short-band)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+      s.append(el('circle', { class: 'late', cx: X(dz), cy: y0, r: 4.5, fill: 'var(--short-band)', stroke: 'var(--band)', 'stroke-width': 2 }));
+      s.append(el('text', { class: 'flag bad late', x: X(4) + 1, y: 13, 'text-anchor': 'end' }, '−2,300'));
+    } else {
+      s.append(el('circle', { class: 'late', cx: X(4), cy: Y(v), r: 5, fill: 'var(--acc-band)', stroke: 'var(--band)', 'stroke-width': 2 }));
+      s.append(el('text', { class: 'flag late', x: X(4) + 1, y: 13, 'text-anchor': 'end' }, AFF ? '≈ 200 left' : 'About Tk 700 left on payday'));
+    }
+    s.append(el('circle', { cx: X(0), cy: Y(START), r: 5, fill: 'var(--acc-band)', stroke: 'var(--band)', 'stroke-width': 2 }));
+  }
+
+  // The year: twelve cycles, each named by the month it ends in. Spent, came in, family
+  const YEAR = [['Jan', 36200, 45000, 6000], ['Feb', 37800, 45000, 6000], ['Mar', 52400, 67500, 10000], ['Apr', 38100, 45000, 6000], ['May', 38400, 67500, 6000], ['Jun', 51500, 45000, 10000], ['Jul', 37500, 45000, 6000], ['Aug', 38900, 45000, 6000], ['Sep', 39800, 45000, 6000], ['Oct', 44950, 45000, 6000], ['Nov', 41380, 45000, 6000], ['Dec', 39960, 47000, 6000]];
+  const TAGS = { Mar: ['#EidShopping', 9800], Jun: ['#Qurbani', 14000], Oct: ['#CoxsBazarTrip', 18460] };
+  // the bars' month letters in Bangla, one per cycle
+  const BNM = ['জা', 'ফে', 'মা', 'এ', 'মে', 'জু', 'জু', 'আ', 'সে', 'অ', 'ন', 'ডি'];
+  const sum = k => YEAR.reduce((a, r) => a + r[k], 0);
+  console.assert(sum(1) === 496890 && sum(2) === 587000 && sum(3) === 80000, 'year totals');
+  (() => {
+    const s = $('ybars'), x0 = MOCK.LANG === 'bn' ? 50 : 30, x1 = 304, top = 16, base = 120, ym = 60000, sw = (x1 - x0) / 12, bw = 16, Y = v => base - v / ym * (base - top);
+    [25000, 50000].forEach(v => { s.append(el('line', { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); s.append(el('text', { x: 0, y: Y(v) + 4 }, v / 1000 + 'K')); });
+    s.append(el('text', { x: 0, y: base + 4 }, '0'));
+    YEAR.forEach(([m, spent], i) => {
+      const cx = x0 + sw * i + sw / 2;
+      col(s, cx - bw / 2, Y(spent), bw, base, i === 11 ? 'var(--bar-hi)' : 'var(--bar)', 3);
+      if (TAGS[m]) s.append(el('circle', { cx, cy: Y(spent) - 8, r: 3, fill: 'var(--ink-2)' }));
+      s.append(el('text', { x: cx, y: base + 16, 'text-anchor': 'middle', class: i === 11 ? 'lb' : '' }, MOCK.LANG === 'bn' ? BNM[i] : m[0]));
+    });
+    s.append(el('line', { x1: x0, x2: x1, y1: base, y2: base, stroke: 'var(--axis)' }));
+    // the one tag with a page in the mockups opens it
+    $('tagk').innerHTML = Object.entries(TAGS).map(([m, [t, v]]) => { const g = t === '#CoxsBazarTrip' ? ' data-go="#tag"' : ''; return `<i${g}></i><span${g}>${m}</span><span${g}>${t}</span><b${g}>Tk ${fmt(v)}</b>`; }).join('');
+    // came in carries the salary, so it hides with it
+    $('ytbl').innerHTML = '<div class="hd"><span></span><span>Spent</span><span>Came in</span><span>Family</span></div>' +
+      YEAR.map(([m, sp, cin, fam], i) => `<div${i === 11 ? ' class="now"' : ''}><span>${m}</span><span>${fmt(sp)}</span><span class="sal">${fmt(cin)}</span><span>${fmt(fam)}</span></div>`).join('') +
+      `<div class="tot"><span></span><span>${fmt(sum(1))}</span><span class="sal">${fmt(sum(2))}</span><span>${fmt(sum(3))}</span></div>`;
+  })();
+
+  // prototype: any number key on yes asks about more (short); delete on short goes back to yes
+  document.querySelectorAll('.pad').forEach(p => p.innerHTML = [...'123456789'].map(d => `<span data-go="#short">${d}</span>`).join('') + '<span class="k2" data-go="#short">000</span><span data-go="#short">0</span><span class="k2" data-go="#yes"><svg class="i"><use href="#i-del"/></svg></span>');
+  MOCK.onState(runBand);
+</script>
+</body>
+</html>
