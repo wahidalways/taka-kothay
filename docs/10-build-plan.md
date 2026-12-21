@@ -21,14 +21,14 @@ While the owner tries one step, Claude Code can start the next step that needs n
 
 ### 2.1 Tools on the PC
 
-07 picks AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, target 36, compile 37, min 26. AGP 9.5 needs Gradle 9.6.0 or newer, SDK Build Tools 36.0.0 and JDK 17, and supports up to API 37 (Android's release notes, checked 21 Dec). Against what's in `D:\android-build`:
+07 picks AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, target 36, compile 37.2, min 26. AGP 9.5 needs Gradle 9.6.0 or newer, SDK Build Tools 36.0.0 and JDK 17, and supports up to API 37 (Android's release notes, checked 21 Dec). Against what's in `D:\android-build`:
 
 | Part | Installed | Needed | What to do |
 | --- | --- | --- | --- |
 | JDK | 17 | 17 | Nothing |
 | Gradle | 8.10.2 | 9.6.0 or newer | Make the Gradle wrapper (a small script in the repo that fetches the right Gradle version) once with the installed Gradle (`gradle wrapper --gradle-version 9.6.0`), in the empty repo before any plugin is added, because Gradle 8.10.2 can't load AGP 9. From then on only `gradlew` is used; it downloads Gradle 9.6 into `D:\android-build\gradle-home`. 8.10.2 stays for the spike. |
 | SDK command-line tools (`sdkmanager`) | As installed for the spike | Latest | Update first, so it lists the API 37 packages |
-| SDK platforms | 35 | 36 (target) and 37 (compile) | Install both; `sdkmanager --list` gives their exact package names |
+| SDK platforms | 35 | 36 (target) and 37.2 (compile) | Installed at step 0.3. Compose 1.13 refuses to build against 37.0; `platforms;android-37.2` is the package |
 | Build tools | 34.0.0 | 36.0.0 | Install |
 | platform-tools (adb) | Current | Current | Update only when no other session is using adb, since a new adb restarts the shared adb server |
 | Emulator images and virtual phones | android-35 image, AVD `mt-spike` | The virtual phones 09 lists | Install with `sdkmanager` and `avdmanager`; a few GB each, well within the 136 GB free |
@@ -135,7 +135,7 @@ Mockups are named by page and state, as in `design/mockups/screens.js`: `03-entr
 | --- | --- | --- | --- | --- |
 | M1.1 | S | `:core` money and dates: `Long` minor units with a currency (07 section 2, R63), Asia/Dhaka days, Bangla digits, ৳, lakh grouping, Bangla month and day names, day parts (R47); Java 8 date calls only | — | JVM tests: Tk 640.00 is 64000 BDT; 100000 shows as 1,00,000 and ১,০০,০০০; using `LocalDate.ofInstant` fails the build |
 | M1.2 | M | `:sms` parser and the rule-file format (07 section 3): ktoml, the decision order, `_shared.toml`, Bangla digits to 0–9, the sample tests with the Unicode flag, the two extra checks, the phone-number mask check | — | A sample the rules can't read fails the GitHub build and names it (R6 Check, shown once on a throwaway branch). ktoml works with Kotlin 2.5.0, or the fallback in 07 section 12 is taken and written into 07 |
-| M1.3 | M | Rule files from the sample set: bKash and Nagad (R5), the owner's bank and card (owner decision 2), each with its English and Bangla name | — | Every real sample passes with every R7 field; R8's Check (an OTP is Ignored), R9's (changed wording lands in Unread) and R59's (01800000000 sends "received Tk 5,000": Fake) pass |
+| M1.3 | M | Rule files from the sample set (R5, owner decision 2): bKash, Nagad, Upay and gpay; DBBL, BRAC Bank and ONE Bank, each with its English and Bangla name | — | Every real sample passes with every R7 field; R8's Check (an OTP is Ignored), R9's (changed wording lands in Unread) and R59's (01800000000 sends "received Tk 5,000": Fake) pass |
 | M1.4 | M | `:core` money rules: what counts as Spent and In (08), fees (R17), own transfers and the 30-minute pairing (R24), cards (R25), the Cash wallet and counts (R22), deleted items out of every total (R66), calendar-month cycles (R28), categories and Other (R13), receiver rules and one-off changes (R14, R15) | — | JVM tests pass the Checks of R22 (Tk 1,800 not itemised, Tk 5,000 spent), R24 (Tk 2,000 shows once), R25 (Tk 10,000) and R66 (wallet back up by Tk 60; gone for good Thu 18 Feb 2027) |
 | M1.5 | M | Room with every M1 table in 08; the entry writer's M1 parts (07 section 4): fingerprint, duplicate check, transfer pairing, receiver rules, names for numbers (R16) | — | Tests: reading the same 6 months twice keeps the count (R11 Check); after Shwapno is tagged once, the next Shwapno SMS arrives as Groceries (R14 Check); KSP 2.3.16 works with Kotlin 2.5.0 (07 section 12) |
 | M1.6 | L | SMS in the app: the permission screen (R1) with the notification popup after it (07 decision 1), first import with a progress bar (R2), the live receiver (R3), catch-up and its position (R4), the 6-month read for a new sender (R6), the fake-SMS warning (R59). Entries show in a plain list that becomes the Entries tab in M1.9 | `02-first-open: sms, android, reading`, plain for now | On the OnePlus: 6 months import in under 20 s (R2 Check); a real payment appears within 5 s with the app swiped away (R3); after a force-stop, an SMS appears on the next open (R4); a second import adds nothing (R11). On the emulator: R59's Check, and installing through the browser shows Android 15's restricted-setting steps (07 section 12) |
@@ -189,7 +189,7 @@ M3 starts while that cycle runs.
 
 | Step | Size | What | Mockup | Done when |
 | --- | --- | --- | --- | --- |
-| M4.1 | S each | More senders (R5): Rocket, Upay and 3–5 banks from people the owner knows (02 section 16, decision 1), one pull request each. Collecting samples starts during M1 | — | Each sender's samples pass; at least 5 banks read (01, project success) |
+| M4.1 | S each | More senders (R5): Rocket and 3–5 banks from people the owner knows (02 section 16, decision 1), one pull request each. Collecting samples starts during M1 | — | Each sender's samples pass; at least 5 banks read (01, project success) |
 | M4.2 | S | Help add this SMS (R10): masking in `:sms`, the filled-in new-bank-sample issue | `03-entries: help, browser` | R10's Check, run over every sample: no phone or account digits left |
 | M4.3 | L | Export and share (R49): CSV, the PDF cycle report, one entry as PDF or picture, a bill's history, the before-sharing step, Download with Open, Entries' Download icon | `11-cycle-report` (every state); `09-settings: export, leaveout, share`; `04-entry-detail: share, download, saved`; `07-plan: billshare, billdl, billsaved` | The PDFs match the samples in `design/pdf/` in English and Bangla, with Bangla joined correctly (07 section 12); the CSV opens in a spreadsheet with Bangla intact |
 | M4.4 | M | Budgets (R35), with the 80% and 100% notifications (R46) | `07-plan: budgets, budget, budgetnew`; Home's budgets card | R35's Check (Tk 4,800 of Tk 6,000 brings the 80% notice) |
@@ -230,7 +230,7 @@ A screenshot helps. Anything showing the owner's real money, names or numbers st
 - **`settings.gradle.kts`** includes `:app`, `:core` and `:sms`.
 - **`:core`**: Kotlin's JVM plugin, no dependencies (07 section 2), compiled against Java 8's library (`-Xjdk-release=1.8`).
 - **`:sms`**: Kotlin's JVM plugin and the serialization plugin, ktoml and kotlinx.serialization, uses `:core`, the same Java 8 rule. Its tests pass Java's Unicode regex flag (07 section 3).
-- **`:app`**: AGP 9.5.3 with built-in Kotlin (no `kotlin-android`), the Compose compiler plugin, KSP and Room's plugin writing schemas into `app/schemas/`; min 26, target 36, compile 37; uses `:core` and `:sms`. Release builds shrink with R8, Android's code shrinker, in full mode and drop unused resources. Lint (Android's code checker) treats `MissingTranslation` as fatal (07 section 5). `generateLocaleConfig` is on. Two rules come from F-Droid (11 sections 2 and 7): `versionCode` and `versionName` are written as plain numbers in the build file, never worked out by code, so F-Droid's update check can read them; and Google's dependency-info block is switched off (`dependenciesInfo`, both for the APK and the bundle), because F-Droid's scanner rejects an APK that carries it.
+- **`:app`**: AGP 9.5.3 with built-in Kotlin (no `kotlin-android`), the Compose compiler plugin, KSP and Room's plugin writing schemas into `app/schemas/`; min 26, target 36, compile 37.2; uses `:core` and `:sms`. Release builds shrink with R8, Android's code shrinker, in full mode and drop unused resources. Lint (Android's code checker) treats `MissingTranslation` as fatal (07 section 5). `generateLocaleConfig` is on. Two rules come from F-Droid (11 sections 2 and 7): `versionCode` and `versionName` are written as plain numbers in the build file, never worked out by code, so F-Droid's update check can read them; and Google's dependency-info block is switched off (`dependenciesInfo`, both for the APK and the bundle), because F-Droid's scanner rejects an APK that carries it.
 - **`ciCheck`** *(my call)*: one task that runs everything GitHub runs, so the PC and GitHub never disagree. It runs the JVM and Android unit tests, lint, the debug and release builds, and the checks 07 and 08 ask for: the network scan of the release app (Q1), the 10 MB size limit (Q3), and the search for `fallbackToDestructiveMigration` (08). 09 lists what each covers and adds its own.
 
 | Command (on the PC) | What it's for |
@@ -239,7 +239,7 @@ A screenshot helps. Anything showing the owner's real money, names or numbers st
 | `gradlew ciCheck` | Everything, before every push |
 | `gradlew :app:installDebug` | The debug build onto the phone; with the emulator also running, `ANDROID_SERIAL` picks the phone |
 
-How long a build takes on this PC is measured at step 0.3 and written here then.
+How long a build takes on this PC, measured at step 0.3 (21 Dec, the empty app): `ciCheck` took 7.5 minutes the first time, mostly downloads; about 2.5 minutes after a change to the build; 13 seconds with nothing changed. The release APK was 0.77 MB.
 
 ### GitHub Actions
 
@@ -310,7 +310,7 @@ If 09 puts tests on an emulator in CI, they run as a second job, so the first an
 1. **App ID.** Android knows an app by its ID forever: it can't change after the first public build without becoming a different app. A domain costs money, so the free choice is one tied to your GitHub account.
    Decided *(owner, 21 Dec)*: `io.github.wahidalways.takakothay`, set in step 0.3.
 2. **Your own bank and card in M1?** R5 puts banks in M4, but R24 (bank → bKash transfers) and R25 (cards) are M1, and they can't be checked on real SMS without your bank's file; 02 section 16 already says "yours first".
-   Decided *(owner, 21 Dec)*: yes; add your bank and card in M1.3 and change R5's stage tag in 02.
+   Decided *(owner, 21 Dec)*: yes, and every other bank and wallet on your phone too: DBBL, BRAC Bank, ONE Bank, bKash, Nagad, Upay and gpay. R5 and M1.3 changed.
 3. **Who merges each step?**
    Decided *(owner, 21 Dec)*: you, with GitHub's Merge button, after trying the build; Claude Code never merges its own pull request.
 4. **Copying your money SMS to the PC for the sample set (0.2)?** The spike would copy only SMS from bank and wallet senders; they're masked on the PC, you read every masked file, and the raw copy is deleted.

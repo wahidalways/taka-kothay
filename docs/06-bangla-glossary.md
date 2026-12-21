@@ -177,9 +177,12 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | bKash | বিকাশ |  |
 | Nagad | নগদ |  |
 | Dutch-Bangla Bank | ডাচ্-বাংলা ব্যাংক | Bank account and cards · ব্যাংক অ্যাকাউন্ট আর কার্ড |
+| BRAC Bank | ব্র্যাক ব্যাংক | Bank account and cards · ব্যাংক অ্যাকাউন্ট আর কার্ড |
+| ONE Bank | ওয়ান ব্যাংক | Bank account and cards · ব্যাংক অ্যাকাউন্ট আর কার্ড |
+| Upay | উপায় | UCB · ইউসিবি |
+| gpay | জিপে | New wallet; the bank behind it is not checked yet · ব্যাংক এখনও দেখা হয়নি |
 | **Mobile wallets** | **মোবাইল ব্যাংকিং** | |
 | Rocket | রকেট | Dutch-Bangla Bank · ডাচ্-বাংলা ব্যাংক |
-| Upay | উপায় | UCB · ইউসিবি |
 | mCash | এমক্যাশ | Islami Bank · ইসলামী ব্যাংক |
 | tap | ট্যাপ | Trust Bank · ট্রাস্ট ব্যাংক |
 | MyCash | মাইক্যাশ | Mercantile Bank · মার্কেন্টাইল ব্যাংক |
@@ -201,7 +204,6 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | AB Bank | এবি ব্যাংক |  |
 | Bank Asia | ব্যাংক এশিয়া |  |
 | Bengal Commercial Bank | বেঙ্গল কমার্শিয়াল ব্যাংক |  |
-| BRAC Bank | ব্র্যাক ব্যাংক |  |
 | Citizens Bank | সিটিজেনস ব্যাংক |  |
 | City Bank | সিটি ব্যাংক |  |
 | Commerce Bank | কমার্স ব্যাংক | Bangladesh Commerce Bank · বাংলাদেশ কমার্স ব্যাংক |
@@ -219,7 +221,6 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | NCC Bank | এনসিসি ব্যাংক | National Credit and Commerce Bank · ন্যাশনাল ক্রেডিট অ্যান্ড কমার্স ব্যাংক |
 | NRB Bank | এনআরবি ব্যাংক |  |
 | NRBC Bank | এনআরবিসি ব্যাংক |  |
-| ONE Bank | ওয়ান ব্যাংক |  |
 | Padma Bank | পদ্মা ব্যাংক |  |
 | Premier Bank | প্রিমিয়ার ব্যাংক |  |
 | Prime Bank | প্রাইম ব্যাংক |  |

@@ -42,13 +42,37 @@ Everything is in `D:\android-build`:
 2. **Draw under the system bars properly.** With Android 15 as the target, content draws under the status bar and title bar unless the app makes room for them. (The spike's first lines were hidden behind the title bar.) Jetpack Compose handles this.
 3. **Testing without a phone works.** `adb emu sms send bKash "…"` delivers a fake SMS from any sender name. The test plan can use this to run every sample SMS through the real app with no money spent.
 
-## Part 2: OnePlus 9RT (Android 14), still to run
+## Part 2: OnePlus 9RT (Android 14), 21 Dec
 
-| Check | Answers |
-| --- | --- |
-| Install the APK by hand (from Files, as GitHub users will), then allow SMS | A5 |
-| Reads the inbox with Truecaller on the phone | A4 |
-| Time to read the real 6-month inbox | R2 target (under 20 s) |
-| New SMS after swiping the app away from recents | A6: does OnePlus's battery manager block it? |
-| New SMS a few hours after the app was last opened | A6, in real conditions |
-| Real bKash, Nagad and bank senders, and how their SMS are worded | Sample SMS set (step 3) |
+The phone as used every day: Google Messages is the default SMS app, and Truecaller 26.49.9 also holds SMS access. The spike was installed over the cable (owner's choice, 21 Dec), so the hand install from Files moves to M1.6's Android 15 emulator check, where the restricted-setting warning actually exists.
+
+| Check | Answers | Result |
+| --- | --- | --- |
+| Allow SMS for an app not from Play | A5 | ✅ Android's normal permission popup; no warning on Android 14. adb can't grant SMS on this OnePlus (`pm grant` is refused), so the owner taps Allow |
+| Reads the inbox with Truecaller on the phone | A4 | ✅ Truecaller doesn't get in the way of reading |
+| Time to read the real 6-month inbox | R2 (under 20 s) | ✅ 1,196 SMS, 780 with an amount, in 53–57 ms. That's a plain scan; the real import also parses and writes to Room, with a wide margin left |
+| Auto Backup for an app installed outside Play | 07 section 12 | ✅ backed up to the owner's Google account (`bmgr backupnow`: Success); after uninstall and reinstall the files came back ("RESTORED from backup"). The SMS permission isn't restored: the app asks again |
+| Swiping the app away from recents | A6 | ✅ the process ends, but the package isn't marked stopped, so Android can still wake it for an SMS |
+| New SMS after the swipe-away, and a few hours later | A6 in real conditions; A4 for live SMS | Waiting for a real money SMS |
+| Live and inbox sent times in the same minute; process start inside R3's 5 seconds | 07 section 12 | Waiting for a real money SMS |
+
+**Senders on this phone** (6 months, SMS with an amount; names as the phone shows them, no SMS text copied):
+
+| Sender | SMS | With an amount | What it is |
+| --- | --- | --- | --- |
+| 16216 | 212 | 136 | Dutch-Bangla Bank's short code |
+| BRAC BANK | 173 | 82 | BRAC Bank |
+| bKash | 52 | 47 | bKash |
+| ONE Bank. | 38 | 20 | ONE Bank |
+| gpay. | 14 | 4 | Not known yet |
+| upay | 5 | 5 | Upay |
+| OBL CARDS | 3 | 3 | ONE Bank cards |
+| A phone number | 39 | 10 | People; R59's fake check looks at these |
+| RobiSpecial, Super_Offer, sms, Shera Offer, ComboPack, ROBIMINUTES, MonthlyPack, Robi_bKash, WeeklyPack and 8 more | about 500 | about 460 | Mobile operator offers and packs, going by their names |
+
+### What this changes in the plan
+
+1. **Operator offers are the biggest group of SMS with an amount** (about 460 of 780). `_shared.toml` must ignore them by sender, or Needs a look fills up on day one.
+2. **The owner's bank in M1 needs a check:** R5 says Dutch-Bangla Bank, but BRAC Bank and ONE Bank also send money SMS here. Settled with the owner at step 0.2, when the senders for the sample set are picked.
+3. **No Nagad money SMS in 6 months** on this phone, so Nagad's samples have to come from someone else before M1.3.
+4. The spike couldn't read the default SMS app's name (it came back empty on Android 14). Nothing in the plan depends on it.
