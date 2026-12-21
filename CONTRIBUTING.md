@@ -10,7 +10,7 @@ The first sender files, starting with `bkash.toml`, come in stage M1. Until then
 
 1. **Collect** 3–5 SMS of each kind the sender sends: payment, send money, received, cash out, add money, bill pay, card purchase, card bill, salary, failed, one-time codes and offers.
 2. **Mask** each one with the [table below](#masking).
-3. **Make the file.** In `sms/src/main/resources/senders/`, copy `bkash.toml` to `<short-name>.toml`. The short name is the one in the Banks and wallets table of [docs/06-bangla-glossary.md](docs/06-bangla-glossary.md), in lowercase. Fill in:
+3. **Make the file.** In `sms/src/main/resources/senders/`, copy `bkash.toml` to `<short-name>.toml`. The short name is the one in the Banks and wallets table of [docs/06-bangla-glossary.md](docs/06-bangla-glossary.md), in lowercase with hyphens for spaces: `dutch-bangla-bank.toml`. Fill in:
    - the sender names exactly as the phone shows them (`addresses`). Only the bank's official names or short codes, never an ordinary mobile number: a mobile number there would let a scammer's fake SMS count as real money;
    - the Bangla name (`name_bn`), or leave it for the owner;
    - the ignore rules (`[[ignore]]`) and the entry rules (`[[entry]]`);

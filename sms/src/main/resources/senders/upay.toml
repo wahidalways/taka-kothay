@@ -1,0 +1,78 @@
+# Upay. Real wording from the owner's masked SMS (10 step 0.2, M1.3).
+
+[sender]
+name = "Upay"
+name_bn = "উপায়"
+addresses = ["upay"]
+currency = "BDT"
+fake_hints = ['Mobile recharge of Tk.', 'Cash Reward of Tk.']
+
+[[entry]]
+type = "mobile_recharge"
+direction = "out"
+match = '''Mobile recharge of Tk\.(?<amount>[\d,]+\.\d\d)\. for (?<who>.+?) is successful\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''You have received Cash Reward of Tk\.(?<amount>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
+[[sample]]
+text = 'শুক্র-শনিবারে উপায়-এ ৳৯,৯৯৯ বা তার বেশি লেনদেন করে হয়ে যান লাখপতি।'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = 'এই শুক্র-শনিতে উপায়-এ ৳৫০০০ বা এর বেশি লেনদেনে জিতুন এক্সাইটিং সব গিফট'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = 'আজ ও কাল উপায়-এ ৳৯,৯৯৯ বা তার বেশি লেনদেনে হয়ে যান লাখপতি।'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = '১ লক্ষ টাকা! উপহার পেতে আজ উপায়-এ ৳৫০০০ বা তার বেশি লেনদেন করুন।'
+expect = { result = "ignored", why = "offer" }
+
+# The real offer writes য় as one code point (U+09DF); the reader turns it into two before matching
+[[sample]]
+text = '৳২০ বা তার বেশি মোবাইল রিচার্জে পেয়ে যান ৳২৫ ক্যাশ রিওয়ার্ড'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = 'Mobile recharge of Tk.20.00. for 01800000907 is successful. Balance Tk 0.00. TrxID 31ZDH796ZD at 04/05/2026 22:33'
+expect = { result = "entry", type = "mobile_recharge", amount = "20.00", who = "01800000907", balance = "0.00", trxid = "31ZDH796ZD" }
+
+[[sample]]
+text = 'Congratulations! You have received Cash Reward of Tk.20.00. TrxID 28HUO3H53I at 04/05/2026 17:12.'
+expect = { result = "entry", type = "received", amount = "20.00", trxid = "28HUO3H53I" }
+
+[[sample]]
+text = '''
+1604 is your One-Time-Password (OTP) for upay. This OTP will be valid for 60 seconds. Please do not share your PIN or OTP with anyone.
+Hash: 7JAYWVSU1MBC'''
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'Your temporary PIN is 8174. It will be valid for 24 hours. Please log in with this PIN to set your new PIN and do not share your PIN with anyone.'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = '''
+8780 is your One-Time-Password (OTP) for upay. This OTP will be valid for 60 seconds.
+K8LRKMFXXG15
+Please do not share your PIN or OTP with anyone.'''
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = '''
+5265 is your One-Time-Password (OTP) for upay. This OTP will be valid for 60 seconds.
+ZPG9B2LSG04P
+Please do not share your PIN or OTP with anyone.'''
+expect = { result = "ignored", why = "code" }
+
+# R59: Upay wording from a phone number is a fake. No TrxID: bKash's hint would claim it first
+[[sample]]
+from = "01800000000"
+text = 'Congratulations! You have received Cash Reward of Tk.7,800.00.'
+expect = { result = "fake" }
+made_up = true

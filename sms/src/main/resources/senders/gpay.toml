@@ -1,0 +1,95 @@
+# gpay. Real wording from the owner's masked SMS (10 step 0.2, M1.3). Its notices sign off "জিপে".
+
+[sender]
+name = "gpay"
+name_bn = "জিপে"
+addresses = ["gpay."]
+currency = "BDT"
+fake_hints = ['Add money Tk', 'NPSB Fund Transfer Tk.', 'cashback of Tk.']
+
+[[entry]]
+type = "add_money"
+direction = "in"
+match = '''Add money Tk (?<amount>[\d,]+\.\d\d) from (?<who>.+?) is successful\. Fee Tk (?<fee>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+) at [\d/]+ [\d:]+[ap]m\. Balance Tk (?<balance>[\d,]+\.\d\d)'''
+
+[[entry]]
+type = "payment"
+direction = "out"
+match = '''Payment of Tk (?<amount>[\d,]+\.\d\d) to (?<who>.+?) is successful\.\s+TrxID (?<trxid>\w+) at [\d/]+ [\d:]+[ap]m\. Balance:\s*Tk\s*(?<balance>[\d,]+(?:\.\d+)?)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''You have received a cashback of Tk\. (?<amount>[\d,]+\.\d\d) for .+?\. TrxID (?<trxid>\w+) at [\d/]+ [\d:]+[ap]m\. Balance TK (?<balance>[\d,]+\.\d\d)'''
+
+# who is the target bank account as written
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''NPSB Fund Transfer Tk\. (?<amount>[\d,]+\.\d\d) to (?<who>.+?) was successful\. TrxID (?<trxid>\w+) at [\d/]+ [\d:]+[ap]m\. Balance: Tk (?<balance>[\d,]+\.\d\d)'''
+
+[[sample]]
+text = 'Dear MD., your verification code is 0143, valid for 1 minutes.I3XU9Sba7OY'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'Dear customer, your verification code is 6563, valid for 1 minutes.I3XU9Sba7OY'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'Your PIN has been reset due to security reasons. Your temporary pin: 996901  . Please log in using temporary pin and change the pin. Never share your pin with others. Contact call center for further assistance  16789'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = '''
+Dear gpay User,
+gpay services will be unavailable till 20 Dec, 09:54PM, due to urgent maintenance. Sorry for the inconvenience.
+- জিপে'''
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = '''
+Dear gpay User,
+gpay services will be unavailable on 18 Dec, 4 PM-8 PM, due to urgent maintenance. Sorry for the inconvenience.
+- জিপে'''
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = '''
+Dear gpay user,
+Services will be temporarily unavailable for maintenance on 15 Dec 26, 3AM-3:43AM.
+Sorry for the inconvenience - জিপে'''
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = '''
+Dear Customer,
+Services will be temporarily unavailable for maintenance on 07 Dec 2026, 3AM-5AM. Sorry for the inconvenience. - জিপে'''
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = 'NPSB Fund Transfer Tk. 820.00 to Dutch-Bangla Bank PLC  Bank A/C 0000000003752 was successful. TrxID ZGWYTMEU7E1D94D at 10/12/2026 7:55:57pm. Balance: Tk 0.83'
+expect = { result = "entry", type = "transfer", amount = "820.00", who = "Dutch-Bangla Bank PLC  Bank A/C 0000000003752", balance = "0.83", trxid = "ZGWYTMEU7E1D94D" }
+
+[[sample]]
+text = 'Congratulations! You have received a cashback of Tk. 820.92 for Online Payment. TrxID VBAYRIZB1Z8G7C1 at 10/12/2026 6:17:29pm. Balance TK 820.92.'
+expect = { result = "entry", type = "received", amount = "820.92", balance = "820.92", trxid = "VBAYRIZB1Z8G7C1" }
+
+[[sample]]
+text = 'Payment of Tk 5,076.00 to Cartup is successful.  TrxID VBAYRIZB1Z8G7C1 at 10/12/2026 6:17:27pm. Balance:Tk  0'
+expect = { result = "entry", type = "payment", amount = "5,076.00", who = "Cartup", balance = "0", trxid = "VBAYRIZB1Z8G7C1" }
+
+[[sample]]
+text = 'Add money Tk 5,076.00 from Card is successful. Fee Tk 0.00. TrxID BICURKEQ1N58KBF at 10/12/2026 7:29:52pm. Balance Tk 5,076.00.'
+expect = { result = "entry", type = "add_money", amount = "5,076.00", who = "Card", fee = "0.00", balance = "5,076.00", trxid = "BICURKEQ1N58KBF" }
+
+[[sample]]
+text = 'Congratulations! Your Shamadhan account has been activated successfully. Enjoy secure and easy transactions. Call 16789 for help.'
+expect = { result = "ignored", why = "no amount" }
+
+# R59: gpay wording from a phone number is a fake. No TrxID: bKash's hint would claim it first
+[[sample]]
+from = "01800000000"
+text = 'Add money Tk 7,800.00 from Card is successful. Fee Tk 0.00. Balance Tk 7,800.00.'
+expect = { result = "fake" }
+made_up = true

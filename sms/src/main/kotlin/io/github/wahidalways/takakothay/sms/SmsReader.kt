@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.sms
 import com.akuleshov7.ktoml.Toml
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.toAsciiDigits
+import java.text.Normalizer
 import java.util.regex.Matcher
 import java.util.regex.Pattern
 
@@ -26,7 +27,7 @@ sealed interface Reading {
  */
 class SmsReader(files: List<RuleFile>, flags: Int = 0) {
     private class Rule<R>(val rule: R, match: String, flags: Int) {
-        val pattern: Pattern = Pattern.compile(match, flags)
+        val pattern: Pattern = Pattern.compile(nfc(match), flags)
         val groups: List<String> = groupNames(match)
     }
 
@@ -37,7 +38,7 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
     private val amount = Pattern.compile("""(?i)(?:\bTk|\bBDT|৳)\.?\s*\d""", flags)
 
     fun read(from: String, body: String): Reading {
-        val text = body.toAsciiDigits() // Bangla digits read as 0–9 (07 section 3)
+        val text = clean(body)
         val address = from.trim()
         val k = known.firstOrNull { s -> s.sender.addresses.any { it.equals(address, ignoreCase = true) } }
             ?: return fake(address, text)
@@ -52,11 +53,11 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
 
     /** Entry rules of [sender] that match [body]; a sample matching two is a file error (07 section 3). */
     fun entryRulesMatching(sender: Sender, body: String): List<Int> =
-        known.first { it.sender == sender }.entry.withIndex().filter { it.value.pattern.matcher(body.toAsciiDigits()).find() }.map { it.index }
+        known.first { it.sender == sender }.entry.withIndex().filter { it.value.pattern.matcher(clean(body)).find() }.map { it.index }
 
     private fun fake(address: String, text: String): Reading {
         if (!PHONE.matcher(address).matches()) return Reading.NotMoney
-        val brand = known.firstOrNull { k -> k.sender.fakeHints.any { text.contains(it, ignoreCase = true) } }
+        val brand = known.firstOrNull { k -> k.sender.fakeHints.any { text.contains(nfc(it), ignoreCase = true) } }
         return brand?.let { Reading.Fake(it.sender) } ?: Reading.NotMoney
     }
 
@@ -74,6 +75,12 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
 
         // Java 8 has no Matcher.namedGroups(), so names are read from the pattern itself
         fun groupNames(match: String): List<String> = Regex("""\(\?<([a-zA-Z][a-zA-Z0-9]*)>""").findAll(match).map { it.groupValues[1] }.toList()
+
+        // য় ড় ঢ় come as one code point or two; NFC makes both the two-point form, in rules and SMS alike
+        private fun nfc(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFC)
+
+        /** Bangla digits read as 0–9 (07 section 3). */
+        private fun clean(body: String): String = nfc(body).toAsciiDigits()
 
         fun parse(toml: String): RuleFile = Toml.decodeFromString(RuleFile.serializer(), toml)
 
