@@ -1,0 +1,107 @@
+package io.github.wahidalways.takakothay.sms
+
+import io.github.wahidalways.takakothay.core.toAsciiDigits
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.DynamicTest.dynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+import java.util.regex.Pattern
+
+/** Every [[sample]] in every rule file is a test, plus the file checks of 09 section 4.1 (R6). */
+class SampleTest {
+    private val files = SmsReader.bundled()
+    private val sharedSender = Sender("Shared samples", "", listOf("SHARED-SAMPLES"))
+
+    // The JVM's regex works like Android's only with this flag (07 section 3)
+    private val reader = SmsReader(files.values + RuleFile(sender = sharedSender), Pattern.UNICODE_CHARACTER_CLASS)
+    private val senderFiles = files.filterValues { it.sender != null }
+
+    private fun fromOf(file: RuleFile, s: Sample) = s.from ?: (file.sender ?: sharedSender).addresses.first()
+    private fun RuleFile.read(s: Sample) = reader.read(fromOf(this, s), s.text)
+    private fun label(name: String, i: Int, s: Sample) = "$name #${i + 1} ${s.text.trim().lineSequence().first().take(50)}"
+
+    @TestFactory
+    fun samples(): List<DynamicTest> = files.flatMap { (name, file) ->
+        file.sample.mapIndexed { i, s ->
+            dynamicTest(label(name, i, s)) {
+                val r = file.read(s)
+                assertEquals(s.expect.asMap(), describe(r))
+                if (r is Reading.Fake) assertEquals(file.sender, r.brand)
+                if (r is Reading.Entry) listOf("amount", "fee", "balance").forEach { r.money(it) } // each reads as exact money
+            }
+        }
+    }
+
+    private fun describe(r: Reading): Map<String, String> = when (r) {
+        is Reading.Entry -> mapOf("result" to "entry", "type" to r.type.tomlName) + r.fields
+        is Reading.Ignored -> mapOf("result" to "ignored", "why" to r.why) + r.fields
+        is Reading.Unread -> mapOf("result" to "unread")
+        is Reading.Fake -> mapOf("result" to "fake")
+        Reading.NotMoney -> mapOf("result" to "not_money")
+    }
+
+    @Test
+    fun `every entry rule has a real sample`() = assertNone(senderFiles.flatMap { (name, file) ->
+        val used = file.sample.filterNot { it.madeUp }.mapNotNull { (file.read(it) as? Reading.Entry)?.rule }.toSet()
+        file.entry.indices.filterNot { it in used }.map { "$name: entry rule ${it + 1} (${file.entry[it].type.tomlName}) has no real sample" }
+    })
+
+    @Test
+    fun `no sample matches two entry rules`() = assertNone(senderFiles.flatMap { (name, file) ->
+        file.sample.mapIndexedNotNull { i, s ->
+            reader.entryRulesMatching(file.sender!!, s.text).takeIf { it.size > 1 }?.let { "${label(name, i, s)} matches entry rules ${it.map { r -> r + 1 }}" }
+        }
+    })
+
+    @Test
+    fun `phone numbers are masked`() {
+        // 10 section 2.3: 01, the operator digit, 00000, then 3 digits
+        val phone = Regex("""(?<![0-9])(?:\+?88)?01[0-9]{9}(?![0-9])""")
+        val masked = Regex("""(?:\+?88)?01[0-9]0{5}[0-9]{3}""")
+        assertNone(files.flatMap { (name, file) ->
+            file.sample.flatMapIndexed { i, s ->
+                phone.findAll("${s.text} ${s.from.orEmpty()}".toAsciiDigits()).map { it.value }.filterNot { masked.matches(it) }
+                    .map { "${label(name, i, s)}: $it is not masked" }.toList()
+            }
+        })
+    }
+
+    @Test
+    fun `rules work on Android and on R59`() = assertNone(files.flatMap { (name, file) ->
+        val addresses = file.sender?.addresses.orEmpty().filter { SmsReader.PHONE.matcher(it).matches() }
+            .map { "$name: address $it is an ordinary phone number, which turns off the fake check (R59)" }
+        val patterns = file.ignore.map { it.match } + file.entry.map { it.match }
+        val braces = patterns.filter { hasLoneBrace(it) }.map { "$name: an unescaped } in '$it' breaks on Android" }
+        val groups = patterns.flatMap { SmsReader.groupNames(it) }.filterNot { it in SmsReader.FIELDS }
+            .map { "$name: unknown field '$it'; fields are ${SmsReader.FIELDS}" }
+        val amounts = file.entry.filterNot { "amount" in SmsReader.groupNames(it.match) }.map { "$name: an entry rule has no (?<amount>…)" }
+        addresses + braces + groups + amounts
+    })
+
+    @Test
+    fun `the checks catch what they should`() {
+        assertTrue(hasLoneBrace("""Tk \d+ }"""))
+        assertTrue(!hasLoneBrace("""\d{2,3}\}"""))
+        assertEquals(listOf("amount", "who"), SmsReader.groupNames("""(?<amount>\d+) to (?<who>.+)"""))
+        assertTrue(SmsReader.PHONE.matcher("+8801700000482").matches() && !SmsReader.PHONE.matcher("16216").matches())
+    }
+
+    private fun assertNone(problems: List<String>) = assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+
+    /** Android's regex refuses a } that closes no {; the JVM's accepts it (07 section 3). */
+    private fun hasLoneBrace(p: String): Boolean {
+        var open = false
+        var i = 0
+        while (i < p.length) {
+            when (p[i]) {
+                '\\' -> i++
+                '{' -> open = true
+                '}' -> if (open) open = false else return true
+            }
+            i++
+        }
+        return false
+    }
+}

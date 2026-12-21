@@ -103,6 +103,22 @@ sms/src/main/resources/senders/
 sms/src/test/kotlin/SampleTest.kt    turns every [[sample]] into a test
 ```
 
+The build lists the files in `senders/index.txt` for the app, because an app can't list a folder inside itself; a new sender is still only a new file *(my call)*.
+
+```text
+What a file holds        Written as
+[sender]                 name, name_bn, addresses, currency, fake_hints
+[[ignore]]               why, match; may capture balance (R12)
+[[entry]]                type, direction (in or out), match
+  type                   R7's types: payment, send_money, cash_out, cash_in, received, bill_pay,
+                         mobile_recharge, card_purchase, card_bill_payment, atm_withdrawal, add_money, transfer
+  fields a match captures  amount (required), who, fee, balance, trxid, account
+[[sample]]               text, expect, and two optional keys:
+  from                   a phone number, to show a fake (R59); otherwise the sender's first address
+  made_up = true         wording that isn't from a real SMS (09 section 4.1)
+  expect.result          entry, ignored, unread, fake or not_money
+```
+
 **How the parser decides**, in this order:
 
 1. The sender is in a file's `addresses` → steps 2–4. Otherwise → step 5.
@@ -365,7 +381,7 @@ Sources: [AGP releases](https://developer.android.com/build/releases/gradle-plug
 | Starting the app's process for an SMS fits well inside R3's 5 seconds | Spike part 2 |
 | On Android 15 and newer, an APK opened from the browser's downloads gets "Restricted setting" for SMS, and F-Droid and Obtainium installs don't. adb installs skip the restriction, so they can't show it | Android 15 emulator, installing through its own browser and Files app (M1) |
 | The sample tests also pass on Android's regex engine | First release check |
-| KSP 2.3.16 and ktoml 0.7.1 (built with Kotlin 2.2) work with Kotlin 2.5.0; if not, Kotlin 2.4.21, or tomlj | First build |
+| KSP 2.3.16 and ktoml 0.7.1 (built with Kotlin 2.2) work with Kotlin 2.5.0; if not, Kotlin 2.4.21, or tomlj. ktoml works: it read every rule file in M1.2 (21 Dec) | First build |
 | Frankfurter's exact response, and which of its sources give BDT | Building the rates client (M3) |
 
 ## 13. Decisions

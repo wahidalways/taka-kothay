@@ -15,6 +15,20 @@ tasks.named<KotlinCompile>("compileKotlin") {
 }
 tasks.named<JavaCompile>("compileJava") { options.release = 8 }
 
+// The app can't list a folder inside its own files, so the build writes senders/index.txt:
+// a new sender stays one new file and no code (R6).
+val senderIndex = tasks.register("senderIndex") {
+    val folder = layout.projectDirectory.dir("src/main/resources/senders")
+    val out = layout.buildDirectory.dir("generated/senderIndex")
+    inputs.dir(folder)
+    outputs.dir(out)
+    doLast {
+        val names = folder.asFile.list { _, n -> n.endsWith(".toml") }!!.sorted()
+        out.get().file("senders/index.txt").asFile.apply { parentFile.mkdirs(); writeText(names.joinToString("\n")) }
+    }
+}
+sourceSets.main { resources.srcDir(senderIndex) }
+
 dependencies {
     implementation(project(":core"))
     implementation(libs.ktoml.core)

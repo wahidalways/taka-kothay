@@ -1,0 +1,74 @@
+# Traps every sender shares (07 section 3): codes, offers, reminders and limits that mention an amount.
+# These run before any sender's own rules, for every known sender.
+# The tests read this file's samples as if a known sender with no rules of its own had sent them.
+
+[[ignore]]
+why = "code"
+match = '(?i)\bOTP\b|one[- ]time[- ]password|verification code|temporary pin|ওটিপি'
+
+[[ignore]]
+why = "offer"
+match = '(?i)\boffers?\b|\bcoupon\b|কুপন|লাখপতি|জিতুন|উপহার|পেয়ে যান'
+
+[[ignore]]
+why = "reminder"
+match = '(?i)\breminder\b|\bdue (?:on|date)\b|\bwill be debited\b'
+
+[[ignore]]
+why = "limit"
+match = '(?i)\bcredit limit\b|\bavailable limit\b'
+
+[[sample]]
+text = 'Use OTP: 883001 to proceed with bKash-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = '''
+Your OTP for Card 000000*6876 at bKash is 711120 for BDT 560.00.
+This password will expire in 23:42:59.
+Yours Sincerely,
+ONE Bank PLC.'''
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'Do NOT share your OTP or PIN with anyone. Your bKash OTP for PAYMENT of Tk.5,794.00 to Software Shop Limited-AG RM4673 is 441592. Expires in 2 min.'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'Your PIN has been reset due to security reasons. Your temporary pin: 996901  . Please log in using temporary pin and change the pin. Never share your pin with others. Contact call center for further assistance  16789'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = '<#>আপনার নগদ অ্যাকাউন্ট ভেরিফিকেশন ওটিপি হল 4841।  অনুগ্রহ করে ৩ মিনিটের মধ্যে কোডটি ব্যবহার করুন।  UID: Mrduv9GcV6C'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'বিকাশ-এ ৳৮,০০০ অ্যাড মানি-তে ৳৫০ পেমেন্ট কুপন, ২বার! My Offers-এ দেখুন'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = 'শুক্র-শনিবারে উপায়-এ ৳৯,৯৯৯ বা তার বেশি লেনদেন করে হয়ে যান লাখপতি।'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = '৳২০ বা তার বেশি মোবাইল রিচার্জে পেয়ে যান ৳২৫ ক্যাশ রিওয়ার্ড'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = 'Reminder: your card bill of BDT 7,800.00 is due on 23-12-2026.'
+expect = { result = "ignored", why = "reminder" }
+made_up = true
+
+[[sample]]
+text = 'Your credit limit is BDT 2,00,000.00. Thank you for banking with us.'
+expect = { result = "ignored", why = "limit" }
+made_up = true
+
+# No rule and no amount: Ignored. No rule but an amount: Unread (R9).
+[[sample]]
+text = 'Dear Valued Cardholder, wish you a very Happy Birthday. Thank you for banking with us. ONE Bank Cards'
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = 'Cash In Tk 810.00 from 01800000411 successful. Fee Tk 0.00. Balance Tk 462.48. TrxID YNU9DS00I9 at 02/06/2026 15:04. Download App: https://bKa.sh/8app'
+expect = { result = "unread" }

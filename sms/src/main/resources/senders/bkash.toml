@@ -1,0 +1,69 @@
+# bKash. Real wording from the owner's masked SMS (10 step 0.2); M1.3 adds bKash's other kinds.
+
+[sender]
+name = "bKash"
+name_bn = "বিকাশ"
+addresses = ["bKash"]
+currency = "BDT"
+fake_hints = ['You have received Tk', 'Cash In Tk', 'TrxID']
+
+# A reserve is followed by "is successful" with the same TrxID, or by "has been released"
+[[ignore]]
+why = "reserved"
+match = 'is being reserved for'
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''You have received Tk (?<amount>[\d,]+\.\d\d) from (?<who>.+?)\.(?: Ref .+?\.)? Fee Tk (?<fee>[\d,]+\.\d\d)\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
+[[entry]]
+type = "payment"
+direction = "out"
+match = '''Payment of Tk (?<amount>[\d,]+\.\d\d) to (?<who>.+?) is successful\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
+[[sample]]
+text = 'You have received Tk 9,060.88 from 01800000306. Fee Tk 0.00. Balance Tk 9,601.88. TrxID LKP50PIFRH at 08/12/2026 14:36'
+expect = { result = "entry", type = "received", amount = "9,060.88", who = "01800000306", fee = "0.00", balance = "9,601.88", trxid = "LKP50PIFRH" }
+
+[[sample]]
+text = 'You have received Tk 27.00 from 01900000718. Ref note. Fee Tk 0.00. Balance Tk 27.00. TrxID GZ3465S0D9 at 07/07/2026 22:32'
+expect = { result = "entry", type = "received", amount = "27.00", who = "01900000718", fee = "0.00", balance = "27.00", trxid = "GZ3465S0D9" }
+
+[[sample]]
+text = 'You have received Tk 84.00 from CARTUP LIMITED-DM672. Fee Tk 0.00. Balance Tk 84.00. TrxID AV70B1PW2T at 17/01/2026 21:21. Refund from Cartup'
+expect = { result = "entry", type = "received", amount = "84.00", who = "CARTUP LIMITED-DM672", fee = "0.00", balance = "84.00", trxid = "AV70B1PW2T" }
+
+[[sample]]
+text = 'Payment of Tk 3,901.00 to Cartup Limited-RM61299 is successful. Balance Tk 6.00. TrxID PDU17NHE3Q at 02/11/2026 14:15'
+expect = { result = "entry", type = "payment", amount = "3,901.00", who = "Cartup Limited-RM61299", balance = "6.00", trxid = "PDU17NHE3Q" }
+
+[[sample]]
+text = 'Payment of Tk 900.00 to ROBI AXIATA LIMITED-RM9564 is successful. Balance Tk 0.00. TrxID JEU2CLRMW6 at 21/10/2026 03:06'
+expect = { result = "entry", type = "payment", amount = "900.00", who = "ROBI AXIATA LIMITED-RM9564", balance = "0.00", trxid = "JEU2CLRMW6" }
+
+[[sample]]
+text = 'Payment of Tk 900.00 is being reserved for ROBI AXIATA LIMITED-RM9564. Balance Tk 0.00. TrxID JEU2CLRMW6 at 21/10/2026 03:06'
+expect = { result = "ignored", why = "reserved" }
+
+[[sample]]
+text = 'Your bKash verification code is 454360. The code will expire in 2 minutes. Please do NOT share your OTP or PIN with others.'
+expect = { result = "ignored", why = "code" }
+
+# No rule yet (M1.3), so it waits in Unread (R9)
+[[sample]]
+text = 'You have received deposit from iBanking of Tk 49.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 96.00. TrxID QNI032VB8B at 20/11/2026 03:40'
+expect = { result = "unread" }
+
+# R59: bKash wording from a phone number is a fake; a friend asking for money is not
+[[sample]]
+from = "01800000000"
+text = 'You have received Tk 7,800.00 from 01700000123. Fee Tk 0.00. Balance Tk 2,260.00. TrxID BKX4ZQ81PL at 03/12/2026 02:44'
+expect = { result = "fake" }
+made_up = true
+
+[[sample]]
+from = "01700000482"
+text = 'Bhai, send me Tk 810 on bKash'
+expect = { result = "not_money" }
+made_up = true
