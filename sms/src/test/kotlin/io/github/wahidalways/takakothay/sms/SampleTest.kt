@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.fail
 import java.util.regex.Pattern
 
 /** Every [[sample]] in every rule file is a test, plus the file checks of 09 section 4.1 (R6). */
@@ -32,6 +33,29 @@ class SampleTest {
                 if (r is Reading.Entry) listOf("amount", "fee", "balance").forEach { r.money(it) } // each reads as exact money
             }
         }
+    }
+
+    /** R9 Check: when a sender changes a word, the SMS lands in Unread instead of vanishing or misreading. */
+    @TestFactory
+    fun `changed wording lands in Unread`(): List<DynamicTest> = senderFiles.flatMap { (name, file) ->
+        file.entry.indices.mapNotNull { ri ->
+            val s = file.sample.firstOrNull { !it.madeUp && (file.read(it) as? Reading.Entry)?.rule == ri } ?: return@mapNotNull null
+            dynamicTest("$name entry rule ${ri + 1} (${file.entry[ri].type.tomlName}) with a word changed") {
+                val changed = changeAWord(file.entry[ri].match, s.text) ?: fail("rule ${ri + 1} has no fixed word of 3 or more letters to change")
+                assertEquals(mapOf("result" to "unread"), describe(reader.read(fromOf(file, s), changed)), changed)
+            }
+        }
+    }
+
+    /** The sample with the first fixed word of the rule (outside every captured field) changed. */
+    private fun changeAWord(match: String, text: String): String? {
+        val ascii = text.toAsciiDigits()
+        val m = Pattern.compile(match, Pattern.UNICODE_CHARACTER_CLASS).matcher(ascii)
+        if (!m.find()) return null
+        val captured = SmsReader.groupNames(match).filter { m.start(it) >= 0 }.map { m.start(it) until m.end(it) }
+        val word = Regex("""\p{L}{3,}""").findAll(ascii, m.start()).map { it.range }
+            .firstOrNull { w -> w.last < m.end() && captured.none { w.first in it } } ?: return null
+        return ascii.substring(0, word.first) + "Xq" + ascii.substring(word.first + 1)
     }
 
     private fun describe(r: Reading): Map<String, String> = when (r) {

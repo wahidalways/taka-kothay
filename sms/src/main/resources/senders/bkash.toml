@@ -1,16 +1,20 @@
-# bKash. Real wording from the owner's masked SMS (10 step 0.2); M1.3 adds bKash's other kinds.
+# bKash. Real wording from the owner's masked SMS (10 step 0.2, M1.3).
 
 [sender]
 name = "bKash"
 name_bn = "বিকাশ"
 addresses = ["bKash"]
 currency = "BDT"
-fake_hints = ['You have received Tk', 'Cash In Tk', 'TrxID']
+fake_hints = ['You have received Tk', 'Cash In Tk', 'Cashback Tk']
 
 # A reserve is followed by "is successful" with the same TrxID, or by "has been released"
 [[ignore]]
 why = "reserved"
 match = 'is being reserved for'
+
+[[ignore]]
+why = "released"
+match = 'The reserved amount Tk [\d,]+\.\d\d for .+ has been released'
 
 [[entry]]
 type = "received"
@@ -22,38 +26,331 @@ type = "payment"
 direction = "out"
 match = '''Payment of Tk (?<amount>[\d,]+\.\d\d) to (?<who>.+?) is successful\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
 
+# From iBanking or a card
+[[entry]]
+type = "add_money"
+direction = "in"
+match = '''You have received deposit (?:from iBanking )?of Tk (?<amount>[\d,]+\.\d\d) from (?<who>.+?)\. Fee Tk (?<fee>[\d,]+\.\d\d)\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''You have received Cashback Tk (?<amount>[\d,]+\.\d\d)\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
+# Total is the amount credited, incentive included
+[[entry]]
+type = "received"
+direction = "in"
+match = '''You have received remittance\.\s+Total: Tk (?<amount>[\d,]+\.\d\d)\s+(?:Govt\. incentive: Tk [\d,]+\.\d\d\s+)?TrxID (?<trxid>\w+)'''
+
+[[entry]]
+type = "cash_in"
+direction = "in"
+match = '''Cash In Tk (?<amount>[\d,]+\.\d\d) from (?<who>.+?) successful\. Fee Tk (?<fee>[\d,]+\.\d\d)\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
+# One line per field; the A/C and MMYYYY lines are the biller's, not the owner's
+[[entry]]
+type = "bill_pay"
+direction = "out"
+match = '''Bill successfully paid\.\s+Biller: (?<who>.+?) *\r?\n(?:.*\r?\n)*?Amount: Tk (?<amount>[\d,]+\.\d\d)\s+Fee: Tk (?<fee>[\d,]+\.\d\d)\s+TrxID: (?<trxid>\w+)'''
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''bKash to Bank of Tk (?<amount>[\d,]+\.\d\d) for (?<who>.+?) is successful\. Fee Tk (?<fee>[\d,]+\.\d\d)\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+
 [[sample]]
 text = 'You have received Tk 9,060.88 from 01800000306. Fee Tk 0.00. Balance Tk 9,601.88. TrxID LKP50PIFRH at 08/12/2026 14:36'
 expect = { result = "entry", type = "received", amount = "9,060.88", who = "01800000306", fee = "0.00", balance = "9,601.88", trxid = "LKP50PIFRH" }
 
 [[sample]]
-text = 'You have received Tk 27.00 from 01900000718. Ref note. Fee Tk 0.00. Balance Tk 27.00. TrxID GZ3465S0D9 at 07/07/2026 22:32'
-expect = { result = "entry", type = "received", amount = "27.00", who = "01900000718", fee = "0.00", balance = "27.00", trxid = "GZ3465S0D9" }
+text = 'You have received Tk 7,300.00 from 01700000184. Fee Tk 0.00. Balance Tk 7,300.00. TrxID SFN33EKNVT at 02/11/2026 14:52'
+expect = { result = "entry", type = "received", amount = "7,300.00", who = "01700000184", fee = "0.00", balance = "7,300.00", trxid = "SFN33EKNVT" }
 
 [[sample]]
-text = 'You have received Tk 84.00 from CARTUP LIMITED-DM672. Fee Tk 0.00. Balance Tk 84.00. TrxID AV70B1PW2T at 17/01/2026 21:21. Refund from Cartup'
-expect = { result = "entry", type = "received", amount = "84.00", who = "CARTUP LIMITED-DM672", fee = "0.00", balance = "84.00", trxid = "AV70B1PW2T" }
+text = 'You have received Tk 670.00 from 01800000888. Fee Tk 0.00. Balance Tk 670.00. TrxID LQX8ZFP24I at 13/09/2026 16:19'
+expect = { result = "entry", type = "received", amount = "670.00", who = "01800000888", fee = "0.00", balance = "670.00", trxid = "LQX8ZFP24I" }
+
+[[sample]]
+text = 'You have received deposit from iBanking of Tk 49.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 96.00. TrxID QNI032VB8B at 20/11/2026 03:40'
+expect = { result = "entry", type = "add_money", amount = "49.00", who = "BRAC Bank Internet Banking", fee = "0.00", balance = "96.00", trxid = "QNI032VB8B" }
+
+[[sample]]
+text = 'You have received deposit from iBanking of Tk 670.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 560.00. TrxID LTW048JQRF at 20/11/2026 06:52'
+expect = { result = "entry", type = "add_money", amount = "670.00", who = "BRAC Bank Internet Banking", fee = "0.00", balance = "560.00", trxid = "LTW048JQRF" }
+
+[[sample]]
+text = 'You have received deposit from iBanking of Tk 3,196.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 7,300.00. TrxID DHK89HE0GL at 02/11/2026 23:39'
+expect = { result = "entry", type = "add_money", amount = "3,196.00", who = "BRAC Bank Internet Banking", fee = "0.00", balance = "7,300.00", trxid = "DHK89HE0GL" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 670.00. Balance Tk 760.00. TrxID URX88ZLCPY at 02/11/2026 14:15'
+expect = { result = "entry", type = "received", amount = "670.00", balance = "760.00", trxid = "URX88ZLCPY" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 670.00. Balance Tk 941.74. TrxID HYK48X8U6Z at 07/05/2026 22:29'
+expect = { result = "entry", type = "received", amount = "670.00", balance = "941.74", trxid = "HYK48X8U6Z" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 25.20. Balance Tk 941.74. TrxID OM087M10DV at 17/05/2026 15:12'
+expect = { result = "entry", type = "received", amount = "25.20", balance = "941.74", trxid = "OM087M10DV" }
+
+[[sample]]
+text = 'Your bKash verification code is 454360. The code will expire in 2 minutes. Please do NOT share your OTP or PIN with others.'
+expect = { result = "ignored", why = "code" }
 
 [[sample]]
 text = 'Payment of Tk 3,901.00 to Cartup Limited-RM61299 is successful. Balance Tk 6.00. TrxID PDU17NHE3Q at 02/11/2026 14:15'
 expect = { result = "entry", type = "payment", amount = "3,901.00", who = "Cartup Limited-RM61299", balance = "6.00", trxid = "PDU17NHE3Q" }
 
 [[sample]]
+text = 'Payment of Tk 338.00 to Cartup Limited-RM61299 is successful. Balance Tk 0.00. TrxID CK97BJTD9Q at 18/05/2026 15:40'
+expect = { result = "entry", type = "payment", amount = "338.00", who = "Cartup Limited-RM61299", balance = "0.00", trxid = "CK97BJTD9Q" }
+
+[[sample]]
+text = 'Payment of Tk 3,041.00 to Cartup Limited-RM61299 is successful. Balance Tk 7,381.00. TrxID YIS45KDRCT at 06/04/2026 20:43'
+expect = { result = "entry", type = "payment", amount = "3,041.00", who = "Cartup Limited-RM61299", balance = "7,381.00", trxid = "YIS45KDRCT" }
+
+[[sample]]
+text = 'You have received Tk 7,100.00 from 01800000302. Fee Tk 0.00. Balance Tk 7,100.00. TrxID NIO3LMSLD2 at 18/09/2026 22:59'
+expect = { result = "entry", type = "received", amount = "7,100.00", who = "01800000302", fee = "0.00", balance = "7,100.00", trxid = "NIO3LMSLD2" }
+
+[[sample]]
+text = 'You have received Tk 330.00 from 01600000515. Fee Tk 0.00. Balance Tk 330.00. TrxID PWG9ALEE30 at 19/09/2026 23:30'
+expect = { result = "entry", type = "received", amount = "330.00", who = "01600000515", fee = "0.00", balance = "330.00", trxid = "PWG9ALEE30" }
+
+[[sample]]
+text = 'You have received Tk 70,000.00 from 01700000115. Fee Tk 0.00. Balance Tk 57,728.00. TrxID PU08OJ03W4 at 23/03/2026 14:37'
+expect = { result = "entry", type = "received", amount = "70,000.00", who = "01700000115", fee = "0.00", balance = "57,728.00", trxid = "PU08OJ03W4" }
+
+[[sample]]
+text = 'You have received deposit from iBanking of Tk 180.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 180.00. TrxID SPU4WPM6Y6 at 10/07/2026 15:04'
+expect = { result = "entry", type = "add_money", amount = "180.00", who = "BRAC Bank Internet Banking", fee = "0.00", balance = "180.00", trxid = "SPU4WPM6Y6" }
+
+[[sample]]
+text = 'You have received deposit from iBanking of Tk 880.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 880.00. TrxID COI5USUVB2 at 23/07/2026 23:26'
+expect = { result = "entry", type = "add_money", amount = "880.00", who = "BRAC Bank Internet Banking", fee = "0.00", balance = "880.00", trxid = "COI5USUVB2" }
+
+[[sample]]
+text = 'You have received deposit from iBanking of Tk 7,100.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 5,689.00. TrxID SLM9NFLK27 at 01/07/2026 11:55'
+expect = { result = "entry", type = "add_money", amount = "7,100.00", who = "BRAC Bank Internet Banking", fee = "0.00", balance = "5,689.00", trxid = "SLM9NFLK27" }
+
+[[sample]]
+text = 'You have received deposit of Tk 670.00 from VISA Card. Fee Tk 0.00. Balance Tk 703.00. TrxID GW10CLSZ3F at 17/01/2026 15:56'
+expect = { result = "entry", type = "add_money", amount = "670.00", who = "VISA Card", fee = "0.00", balance = "703.00", trxid = "GW10CLSZ3F" }
+
+[[sample]]
+text = 'You have received deposit of Tk 61.00 from VISA Card. Fee Tk 0.00. Balance Tk 692.00. TrxID LN12ZXGZ0G at 17/01/2026 15:54'
+expect = { result = "entry", type = "add_money", amount = "61.00", who = "VISA Card", fee = "0.00", balance = "692.00", trxid = "LN12ZXGZ0G" }
+
+[[sample]]
+text = 'You have received deposit of Tk 779.00 from VISA Card. Fee Tk 0.00. Balance Tk 779.00. TrxID TUV9I2L4KB at 03/12/2025 15:22'
+expect = { result = "entry", type = "add_money", amount = "779.00", who = "VISA Card", fee = "0.00", balance = "779.00", trxid = "TUV9I2L4KB" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 72.00. Balance Tk 3,283.00. TrxID KFT52JNP5N at 20/11/2026 16:36. Thank you for availing bKash Reward Points.'
+expect = { result = "entry", type = "received", amount = "72.00", balance = "3,283.00", trxid = "KFT52JNP5N" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 72.00. Balance Tk 72.00. TrxID RGR4OXM6CZ at 13/07/2026 20:38. Thank you for availing bKash Reward Points.'
+expect = { result = "entry", type = "received", amount = "72.00", balance = "72.00", trxid = "RGR4OXM6CZ" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 67.00. Balance Tk 495.74. TrxID QYY90F01QP at 07/05/2026 22:29. Thank you for availing bKash Reward Points.'
+expect = { result = "entry", type = "received", amount = "67.00", balance = "495.74", trxid = "QYY90F01QP" }
+
+[[sample]]
 text = 'Payment of Tk 900.00 to ROBI AXIATA LIMITED-RM9564 is successful. Balance Tk 0.00. TrxID JEU2CLRMW6 at 21/10/2026 03:06'
 expect = { result = "entry", type = "payment", amount = "900.00", who = "ROBI AXIATA LIMITED-RM9564", balance = "0.00", trxid = "JEU2CLRMW6" }
+
+[[sample]]
+text = 'Payment of Tk 124.00 to ROBI AXIATA LIMITED-RM9564 is successful. Balance Tk 0.00. TrxID ZZ534NISP8 at 16/07/2026 16:25'
+expect = { result = "entry", type = "payment", amount = "124.00", who = "ROBI AXIATA LIMITED-RM9564", balance = "0.00", trxid = "ZZ534NISP8" }
+
+[[sample]]
+text = 'Payment of Tk 20.00 to ROBI AXIATA LIMITED-RM9564 is successful. Balance Tk 177.35. TrxID VL23P045N8 at 20/02/2026 14:32'
+expect = { result = "entry", type = "payment", amount = "20.00", who = "ROBI AXIATA LIMITED-RM9564", balance = "177.35", trxid = "VL23P045N8" }
 
 [[sample]]
 text = 'Payment of Tk 900.00 is being reserved for ROBI AXIATA LIMITED-RM9564. Balance Tk 0.00. TrxID JEU2CLRMW6 at 21/10/2026 03:06'
 expect = { result = "ignored", why = "reserved" }
 
 [[sample]]
-text = 'Your bKash verification code is 454360. The code will expire in 2 minutes. Please do NOT share your OTP or PIN with others.'
+text = 'Payment of Tk 183.00 to Cartup Limited-RM61299 is successful. Balance Tk 285.58. TrxID UF795P2UB5 at 17/05/2026 15:12'
+expect = { result = "entry", type = "payment", amount = "183.00", who = "Cartup Limited-RM61299", balance = "285.58", trxid = "UF795P2UB5" }
+
+[[sample]]
+text = 'Payment of Tk 66.00 to Cartup Limited-RM61299 is successful. Balance Tk 4,510.00. TrxID OZ3129Y0N4 at 05/04/2026 19:10'
+expect = { result = "entry", type = "payment", amount = "66.00", who = "Cartup Limited-RM61299", balance = "4,510.00", trxid = "OZ3129Y0N4" }
+
+[[sample]]
+text = 'Payment of Tk 360.00 to Cartup Limited-RM61299 is successful. Balance Tk 0.00. TrxID INA6F4VS29 at 10/12/2025 19:18'
+expect = { result = "entry", type = "payment", amount = "360.00", who = "Cartup Limited-RM61299", balance = "0.00", trxid = "INA6F4VS29" }
+
+[[sample]]
+text = 'You have received Tk 28.00 from 01900000760. Ref note. Fee Tk 0.00. Balance Tk 28.00. TrxID ISO18DJ48T at 08/09/2026 19:10'
+expect = { result = "entry", type = "received", amount = "28.00", who = "01900000760", fee = "0.00", balance = "28.00", trxid = "ISO18DJ48T" }
+
+[[sample]]
+text = 'You have received Tk 10.00 from 01700000115. Ref note. Fee Tk 0.00. Balance Tk 10.00. TrxID EDJ9DEBRJQ at 03/07/2026 14:50'
+expect = { result = "entry", type = "received", amount = "10.00", who = "01700000115", fee = "0.00", balance = "10.00", trxid = "EDJ9DEBRJQ" }
+
+[[sample]]
+text = 'Payment of Tk 27.00 to Intercloud Limited-RM4491 is successful. Balance Tk 0.00. TrxID HSP61CVF7D at 27/09/2026 16:23'
+expect = { result = "entry", type = "payment", amount = "27.00", who = "Intercloud Limited-RM4491", balance = "0.00", trxid = "HSP61CVF7D" }
+
+[[sample]]
+text = 'Payment of Tk 20.00 to Intercloud Limited-RM4491 is successful. Balance Tk 83.58. TrxID NG19EFG7AY at 17/05/2026 10:26'
+expect = { result = "entry", type = "payment", amount = "20.00", who = "Intercloud Limited-RM4491", balance = "83.58", trxid = "NG19EFG7AY" }
+
+[[sample]]
+text = 'Payment of Tk 803.00 is being reserved for Shohoj Limited-1-RM46212. Balance Tk 7.00. TrxID LC86QHPBRT at 23/03/2026 02:26'
+expect = { result = "ignored", why = "reserved" }
+
+[[sample]]
+text = 'Your Account Binding with FOODPANDA BANGLADESH LIMITED has been cancelled. For queries, please call 16247.'
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = 'Your Account Binding request for FOODPANDA BANGLADESH LIMITED is successful. You have authorized FOODPANDA BANGLADESH LIMITED to debit your account for future purchases. For queries, please call 16247.'
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = 'Do NOT share your OTP or PIN with anyone. Your bKash OTP to enable AUTO DEBIT in App or Website of Foodpanda Bangladesh Limited is 828860. Expires in 90 seconds.'
 expect = { result = "ignored", why = "code" }
 
-# No rule yet (M1.3), so it waits in Unread (R9)
 [[sample]]
-text = 'You have received deposit from iBanking of Tk 49.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 96.00. TrxID QNI032VB8B at 20/11/2026 03:40'
-expect = { result = "unread" }
+text = 'Payment of Tk 5,794.00 to SAMPLE COLLEGE is successful. Balance Tk 0.00. TrxID ENT6ARM6WM at 21/10/2026 11:26'
+expect = { result = "entry", type = "payment", amount = "5,794.00", who = "SAMPLE COLLEGE", balance = "0.00", trxid = "ENT6ARM6WM" }
+
+[[sample]]
+text = 'Do NOT share your OTP or PIN with anyone. Your bKash OTP for PAYMENT of Tk.5,794.00 to Software Shop Limited-AG RM4673 is 441592. Expires in 2 min.'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'বিকাশ-এ ৳৮,০০০ অ্যাড মানি-তে ৳৫০ পেমেন্ট কুপন, ২বার! My Offers-এ দেখুন'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = '<#> NEVER share your Verification Code and PIN with anyone. bKash never asks for these. Verification Code: 391355. Expiry: 30 seconds. 997VERJ202T8A12'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'Do NOT share your OTP or PIN with anyone. Your bKash OTP for PAYMENT of Tk.27.00 to Brilliant Connect is 772696. Expires in 2 min.'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = 'বিকাশ-এ ৳৮,০০০ অ্যাড মানি-তে ৳১০০ পেমেন্ট কুপন! বিস্তারিতঃ My Offers-এ'
+expect = { result = "ignored", why = "offer" }
+
+[[sample]]
+text = 'Payment of Tk 7,534.00 to Grameenphone Ltd-MYGP-RM44473 is successful. Balance Tk 0.00. TrxID ZTT9V1LJ0E at 25/09/2026 16:56'
+expect = { result = "entry", type = "payment", amount = "7,534.00", who = "Grameenphone Ltd-MYGP-RM44473", balance = "0.00", trxid = "ZTT9V1LJ0E" }
+
+[[sample]]
+text = 'Do NOT share your OTP or PIN with anyone. Your bKash OTP for PAYMENT of Tk.7,534.00 to MyGP is 715025. Expires in 2 min.'
+expect = { result = "ignored", why = "code" }
+
+[[sample]]
+text = '''
+Bill successfully paid.
+Biller: DPDCpostpaid 
+MMYYYY/Contact: N/A
+A/C: 00009240 
+Amount: Tk 7,990.00 
+Fee: Tk 0.00 
+TrxID: LAA2YYKQQI at 11/08/2026 22:53'''
+expect = { result = "entry", type = "bill_pay", amount = "7,990.00", who = "DPDCpostpaid", fee = "0.00", trxid = "LAA2YYKQQI" }
+
+[[sample]]
+text = 'Payment of Tk 3,330.00 to Sonali Bank Limited-RM4513 is successful. Balance Tk 0.00. TrxID UDM0BCP7B0 at 13/07/2026 20:38'
+expect = { result = "entry", type = "payment", amount = "3,330.00", who = "Sonali Bank Limited-RM4513", balance = "0.00", trxid = "UDM0BCP7B0" }
+
+[[sample]]
+text = 'Payment of Tk 639.00 to Daraz Bangladesh Limited-1-RM32828 is successful. Balance Tk 296.00. TrxID GVB4UIJH23 at 06/07/2026 08:25'
+expect = { result = "entry", type = "payment", amount = "639.00", who = "Daraz Bangladesh Limited-1-RM32828", balance = "296.00", trxid = "GVB4UIJH23" }
+
+[[sample]]
+text = 'You have received Tk 27.00 from 01900000718. Ref note. Fee Tk 0.00. Balance Tk 27.00. TrxID GZ3465S0D9 at 07/07/2026 22:32'
+expect = { result = "entry", type = "received", amount = "27.00", who = "01900000718", fee = "0.00", balance = "27.00", trxid = "GZ3465S0D9" }
+
+[[sample]]
+text = 'Cash In Tk 810.00 from 01800000411 successful. Fee Tk 0.00. Balance Tk 462.48. TrxID YNU9DS00I9 at 02/06/2026 15:04. Download App: https://bKa.sh/8app'
+expect = { result = "entry", type = "cash_in", amount = "810.00", who = "01800000411", fee = "0.00", balance = "462.48", trxid = "YNU9DS00I9" }
+
+[[sample]]
+text = '''
+You have received remittance.
+Total: Tk 4,464.00
+Govt. incentive: Tk 468.00
+TrxID NKW31TAO77 at 05/05/2026 22:25.
+
+Remittance Cash Out charge only 7 Tk/thousand from ATM
+Details: https://bka.sh/ATMCO'''
+expect = { result = "entry", type = "received", amount = "4,464.00", trxid = "NKW31TAO77" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 90.00. Balance Tk 531.74. TrxID CBJ48L3CD9 at 07/05/2026 22:29. Cashback for bKash transaction!'
+expect = { result = "entry", type = "received", amount = "90.00", balance = "531.74", trxid = "CBJ48L3CD9" }
+
+[[sample]]
+text = 'Payment of Tk 562.00 to Daraz Bangladesh Limited-1-RM32828 is successful. Balance Tk 61.58. TrxID CQ88MAT8BI at 13/05/2026 16:22'
+expect = { result = "entry", type = "payment", amount = "562.00", who = "Daraz Bangladesh Limited-1-RM32828", balance = "61.58", trxid = "CQ88MAT8BI" }
+
+[[sample]]
+text = 'Payment of Tk 10.00 to MINISTRY OF LAND-LD TAX-RM48466 is successful. Balance Tk 5,191.99. TrxID JDX6SCS01Z at 20/04/2026 21:45'
+expect = { result = "entry", type = "payment", amount = "10.00", who = "MINISTRY OF LAND-LD TAX-RM48466", balance = "5,191.99", trxid = "JDX6SCS01Z" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 2.00. Balance Tk 8,302.99. TrxID TCG0S94A4M at 28/04/2026 07:32. Cashback on Mobile Recharge!'
+expect = { result = "entry", type = "received", amount = "2.00", balance = "8,302.99", trxid = "TCG0S94A4M" }
+
+[[sample]]
+text = 'The reserved amount Tk 803.00 for Shohoj Limited-1-RM46212 request has been released. Current Balance Tk 803.00. TrxID JH73HG4LZU at 23/03/2026 06:56. For queries, call 16247.'
+expect = { result = "ignored", why = "released" }
+
+[[sample]]
+text = 'bKash to Bank of Tk 55,500.00 for VISA Debit Card is successful. Fee Tk 282.88. Balance Tk 977.88. TrxID NU11EJDLO7 at 09/03/2026 18:42'
+expect = { result = "entry", type = "transfer", amount = "55,500.00", who = "VISA Debit Card", fee = "282.88", balance = "977.88", trxid = "NU11EJDLO7" }
+
+[[sample]]
+text = '''
+You have received remittance.
+Total: Tk 4,464.00
+Govt. incentive: Tk 468.00
+TrxID OO15A4KGSZ at 09/03/2026 15:57.
+
+Remittance Cash Out charge only 7 Tk/thousand from ATM
+Details: https://bka.sh/ATMCO'''
+expect = { result = "entry", type = "received", amount = "4,464.00", trxid = "OO15A4KGSZ" }
+
+[[sample]]
+text = 'Payment of Tk 803.00 to Shohoj Limited-1-RM46212 is successful. Balance Tk 7.00. TrxID LC86QHPBRT at 23/03/2026 02:26'
+expect = { result = "entry", type = "payment", amount = "803.00", who = "Shohoj Limited-1-RM46212", balance = "7.00", trxid = "LC86QHPBRT" }
+
+[[sample]]
+text = 'Congratulations! You have received Cashback Tk 5.00. Balance Tk 5.00. TrxID XYA5JQ7HZ7 at 15/02/2026 13:29'
+expect = { result = "entry", type = "received", amount = "5.00", balance = "5.00", trxid = "XYA5JQ7HZ7" }
+
+[[sample]]
+text = 'You have received Tk 84.00 from CARTUP LIMITED-DM672. Fee Tk 0.00. Balance Tk 84.00. TrxID AV70B1PW2T at 17/01/2026 21:21. Refund from Cartup'
+expect = { result = "entry", type = "received", amount = "84.00", who = "CARTUP LIMITED-DM672", fee = "0.00", balance = "84.00", trxid = "AV70B1PW2T" }
+
+[[sample]]
+text = 'Payment of Tk 20.00 to Intercloud Limited-RM4491 is successful. Balance Tk 10.00. TrxID LD33SB4241 at 17/01/2026 14:16'
+expect = { result = "entry", type = "payment", amount = "20.00", who = "Intercloud Limited-RM4491", balance = "10.00", trxid = "LD33SB4241" }
+
+[[sample]]
+text = 'Payment of Tk 168.00 to ROBI AXIATA LIMITED-RM9564 is successful. Balance Tk 86.00. TrxID MX42CC3MUE at 17/01/2026 15:56'
+expect = { result = "entry", type = "payment", amount = "168.00", who = "ROBI AXIATA LIMITED-RM9564", balance = "86.00", trxid = "MX42CC3MUE" }
+
+[[sample]]
+text = 'Payment of Tk 168.00 is being reserved for ROBI AXIATA LIMITED-RM9564. Balance Tk 86.00. TrxID MX42CC3MUE at 17/01/2026 15:56'
+expect = { result = "ignored", why = "reserved" }
+
+[[sample]]
+text = 'You have received deposit of Tk 740.00 from VISA Card. Fee Tk 0.00. Balance Tk 667.00. TrxID HBP9JEGM13 at 10/12/2025 19:12'
+expect = { result = "entry", type = "add_money", amount = "740.00", who = "VISA Card", fee = "0.00", balance = "667.00", trxid = "HBP9JEGM13" }
 
 # R59: bKash wording from a phone number is a fake; a friend asking for money is not
 [[sample]]

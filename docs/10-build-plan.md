@@ -84,7 +84,7 @@ A new bank or wallet is one file and no code (R6). No Android tools are needed: 
 
 1. Collect 3–5 SMS of each kind the sender sends: payment, send money, received, cash out, add money, bill pay, card purchase, card bill, salary, failed, one-time codes and offers.
 2. Mask each one with the table below.
-3. Copy `bkash.toml` to `<short-name>.toml`, using the short name from the glossary's Banks and wallets table, in lowercase. Fill in the sender names exactly as the phone shows them, the Bangla name (or leave it for the owner), the ignore rules, the entry rules, and a `[[sample]]` with its `expect` line for every SMS.
+3. Copy `bkash.toml` to `<short-name>.toml`, using the short name from the glossary's Banks and wallets table, in lowercase with hyphens for spaces (`dutch-bangla-bank.toml`). Fill in the sender names exactly as the phone shows them, the Bangla name (or leave it for the owner), the ignore rules, the entry rules, and a `[[sample]]` with its `expect` line for every SMS.
 4. Open a pull request. The template asks you to confirm that every number and name is masked and that the samples are real wording, not made up.
 5. GitHub runs the sample tests. A failure names the file and the sample (R6). Two more checks run: every entry rule has a sample, and no sample matches two entry rules (07 section 3).
 6. The owner reads the masked samples in the pull request before merging (risk 16). The sender reaches users in the next app update, which reads that sender's last 6 months (R6).
@@ -312,7 +312,7 @@ If 09 puts tests on an emulator in CI, they run as a second job, so the first an
 2. **Your own bank and card in M1?** R5 puts banks in M4, but R24 (bank → bKash transfers) and R25 (cards) are M1, and they can't be checked on real SMS without your bank's file; 02 section 16 already says "yours first".
    Decided *(owner, 21 Dec)*: yes, and every other bank and wallet on your phone too: DBBL, BRAC Bank, ONE Bank, bKash, Nagad, Upay and gpay. R5 and M1.3 changed.
 3. **Who merges each step?**
-   Decided *(owner, 21 Dec)*: you, with GitHub's Merge button, after trying the build; Claude Code never merges its own pull request.
+   Decided *(owner, 21 Dec)*: Claude Code merges each step's pull request once its check passes, then goes on with the next step (changed the same day from "you, with GitHub's Merge button"). A failing check is never merged.
 4. **Copying your money SMS to the PC for the sample set (0.2)?** The spike would copy only SMS from bank and wallet senders; they're masked on the PC, you read every masked file, and the raw copy is deleted.
    Decided *(owner, 21 Dec)*: yes; it's quicker and more complete than typing samples by hand.
 5. **Losing test data before M1 ends?** Until M1's exit, a database change may clear hand-added entries and tags in the test build; SMS entries come back with the next import.

@@ -1,0 +1,355 @@
+# BRAC Bank. Real wording from the owner's masked SMS (M1.3); comments name the wording group.
+
+[sender]
+name = "BRAC Bank"
+name_bn = "ব্র্যাক ব্যাংক"
+addresses = ["BRAC BANK"]
+currency = "BDT"
+fake_hints = ['from your BBL A/C', 'BRAC Bank A/C#', 'credited to A/C#']
+
+# 2, 5, 11: to a bKash wallet or an account
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''Tk (?<amount>[\d,]+(?:\.\d+)?) has been transferred from your BBL A/C: \d*\*+(?<account>\d+) to (?<who>.+?)\. Available balance is Tk\.?\s?(?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 12
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''Tk (?<amount>[\d,]+(?:\.\d+)?) \(incl\. charges\) has been debited from your BBL A/C: \d*\*+(?<account>\d+) to (?<who>.+?) for NPSB transfer\. Available balance: Tk\. (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 15
+[[entry]]
+type = "bill_pay"
+direction = "out"
+match = '''BDT (?<amount>[\d,]+(?:\.\d+)?) has been paid from your BBL A/C: \d*\*+(?<account>\d+) for (?<who>.+?) bill +\d+\. Available balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 18
+[[entry]]
+type = "mobile_recharge"
+direction = "out"
+match = '''BDT (?<amount>[\d,]+(?:\.\d+)?) has been paid from your BBL A/C: \d*\*+(?<account>\d+) to mobile no\. (?<who>\d+)\. Available balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 3
+[[entry]]
+type = "received"
+direction = "in"
+match = '''Your BRAC Bank A/C#\d*\*+(?<account>\d+) has been credited by TK (?<amount>[\d,]+(?:\.\d+)?) by EFT from other bank\. A/C balance is TK (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 13
+[[entry]]
+type = "received"
+direction = "in"
+match = '''TK (?<amount>[\d,]+(?:\.\d+)?) has been credited to your A/C# \d*\*+(?<account>\d+) on [\d-]+\. Your A/C balance is TK (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 19, 32
+[[entry]]
+type = "received"
+direction = "in"
+match = '''TK (?<amount>[\d,]+(?:\.\d+)?) credited to A/C#\d*\*+(?<account>\d+) on [\d-]+ @[\d:]+ [AP]M from OTHER BANK\. Balance TK (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 24
+[[entry]]
+type = "card_purchase"
+direction = "out"
+match = '''BDT (?<amount>[\d,]+(?:\.\d+)?) transacted at (?<who>.+?) on [\w-]+ [\d:]+ [AP]M using Debit Card: [\dX-]*-(?<account>\d+)\. Available balance: BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 33, 35
+[[entry]]
+type = "card_purchase"
+direction = "out"
+match = '''TK (?<amount>[\d,]+(?:\.\d+)?) transacted at (?<who>.+?) on [\d-]+ @[\d:]+ [AP]M using card#\*+(?<account>\d+)\. Balance TK (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# 1
+[[sample]]
+text = 'Use OTP: 883001 to proceed with bKash-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 2
+[[sample]]
+text = 'Tk 2,600.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01800000302. Available balance is Tk 666,332.56. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "2,600.00", account = "0001", who = "BKASH wallet: 01800000302", balance = "666,332.56" }
+
+[[sample]]
+text = 'Tk 7,100.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01800000302. Available balance is Tk 335,378.56. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "7,100.00", account = "0001", who = "BKASH wallet: 01800000302", balance = "335,378.56" }
+
+[[sample]]
+text = 'Tk 750.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01700000115. Available balance is Tk 450,839.56. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "750.00", account = "0001", who = "BKASH wallet: 01700000115", balance = "450,839.56" }
+
+# 3
+[[sample]]
+text = 'Your BRAC Bank A/C#00000**0001 has been credited by TK 441.00 by EFT from other bank. A/C balance is TK 5,59,463.56. Query:16221.'
+expect = { result = "entry", type = "received", amount = "441.00", account = "0001", balance = "5,59,463.56" }
+
+[[sample]]
+text = 'Your BRAC Bank A/C#00000**0001 has been credited by TK 27,000.00 by EFT from other bank. A/C balance is TK 2,49,476.56. Query:16221.'
+expect = { result = "entry", type = "received", amount = "27,000.00", account = "0001", balance = "2,49,476.56" }
+
+[[sample]]
+text = 'Your BRAC Bank A/C#00000**0001 has been credited by TK 97,000.00 by EFT from other bank. A/C balance is TK 5,39,847.56. Query:16221.'
+expect = { result = "entry", type = "received", amount = "97,000.00", account = "0001", balance = "5,39,847.56" }
+
+# 4
+[[sample]]
+text = 'Use OTP: 118101 to proceed with BEFTN Payment-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 5
+[[sample]]
+text = 'Tk 2,600.00 has been transferred from your BBL A/C: 0**0001 to A/C: 0**3752. Available balance is Tk.634,843.56. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "2,600.00", account = "0001", who = "A/C: 0**3752", balance = "634,843.56" }
+
+[[sample]]
+text = 'Tk 810.00 has been transferred from your BBL A/C: 0**0001 to A/C: 0**3752. Available balance is Tk.541,129.56. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "810.00", account = "0001", who = "A/C: 0**3752", balance = "541,129.56" }
+
+[[sample]]
+text = 'Tk 6,256.00 has been transferred from your BBL A/C: 0**0001 to A/C: 0**3752. Available balance is Tk.319,735.27. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "6,256.00", account = "0001", who = "A/C: 0**3752", balance = "319,735.27" }
+
+# 6
+[[sample]]
+text = 'Use OTP: 119550 to proceed with Beneficiary Maintenance. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 7
+[[sample]]
+text = 'Wallet No: 01700000298 has been added as a beneficiary to your BRAC Bank Astha account. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "ignored", why = "no amount" }
+
+# 8
+[[sample]]
+text = 'A/C: 0**0001 has been added as a beneficiary to your BRAC Bank Astha account. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "ignored", why = "no amount" }
+
+# 9
+[[sample]]
+text = 'Use OTP: 296694 to proceed with NPSB Payment-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 10
+[[sample]]
+text = 'Use OTP: 840303 to proceed with Biller Maintenance. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 11
+[[sample]]
+text = 'Tk 97,000.00 has been transferred from your BBL A/C: 0**0001 to A/C: 0**0001. Available balance is Tk526,581.56. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "97,000.00", account = "0001", who = "A/C: 0**0001", balance = "526,581.56" }
+
+[[sample]]
+text = 'Tk 1,300.00 has been transferred from your BBL A/C: 0**0001 to A/C: 0**0001. Available balance is Tk52,170.29. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "1,300.00", account = "0001", who = "A/C: 0**0001", balance = "52,170.29" }
+
+[[sample]]
+text = 'Tk 620.00 has been transferred from your BBL A/C: 0**0001 to A/C: 0**0001. Available balance is Tk72,121.79. Queries: call 16221.'
+expect = { result = "entry", type = "transfer", amount = "620.00", account = "0001", who = "A/C: 0**0001", balance = "72,121.79" }
+
+# 12
+[[sample]]
+text = 'Tk 7,600.00 (incl. charges) has been debited from your BBL A/C: 0**0001 to A/C: 0**3752 for NPSB transfer. Available balance: Tk. 375,597.71. Helpline:16221'
+expect = { result = "entry", type = "transfer", amount = "7,600.00", account = "0001", who = "A/C: 0**3752", balance = "375,597.71" }
+
+[[sample]]
+text = 'Tk 9,200.00 (incl. charges) has been debited from your BBL A/C: 0**0001 to A/C: 0**2552 for NPSB transfer. Available balance: Tk. 46,310.71. Helpline:16221'
+expect = { result = "entry", type = "transfer", amount = "9,200.00", account = "0001", who = "A/C: 0**2552", balance = "46,310.71" }
+
+[[sample]]
+text = 'Tk 7,800.00 (incl. charges) has been debited from your BBL A/C: 0**0001 to A/C: 0**3752 for NPSB transfer. Available balance: Tk. 73,448.71. Helpline:16221'
+expect = { result = "entry", type = "transfer", amount = "7,800.00", account = "0001", who = "A/C: 0**3752", balance = "73,448.71" }
+
+# 13
+[[sample]]
+text = 'TK 7,100.00 has been credited to your A/C# 00000**0001 on 16-10-26. Your A/C balance is TK 7,34,000.71. For Enquiry call: 16221'
+expect = { result = "entry", type = "received", amount = "7,100.00", account = "0001", balance = "7,34,000.71" }
+
+[[sample]]
+text = 'TK 93,000.00 has been credited to your A/C# 00000**0001 on 12-05-26. Your A/C balance is TK 12,217.00. For Enquiry call: 16221'
+expect = { result = "entry", type = "received", amount = "93,000.00", account = "0001", balance = "12,217.00" }
+
+[[sample]]
+text = 'TK 31,100.00 has been credited to your A/C# 00000**0001 on 02-05-26. Your A/C balance is TK 61,900.00. For Enquiry call: 16221'
+expect = { result = "entry", type = "received", amount = "31,100.00", account = "0001", balance = "61,900.00" }
+
+# 14
+[[sample]]
+text = 'Use OTP: 301341 to proceed with Within Bank Transfer-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 15
+[[sample]]
+text = 'BDT 8,393.00 has been paid from your BBL A/C: 0**0001 for DPDC bill  000000004116. Available balance is BDT 975,300.27. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "entry", type = "bill_pay", amount = "8,393.00", account = "0001", who = "DPDC", balance = "975,300.27" }
+
+[[sample]]
+text = 'BDT 8,843.00 has been paid from your BBL A/C: 0**0001 for DPDC bill  000000002324. Available balance is BDT 69,521.71. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "entry", type = "bill_pay", amount = "8,843.00", account = "0001", who = "DPDC", balance = "69,521.71" }
+
+[[sample]]
+text = 'BDT 9,957.00 has been paid from your BBL A/C: 0**0001 for DPDC bill  000000004415. Available balance is BDT 71,933.71. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "entry", type = "bill_pay", amount = "9,957.00", account = "0001", who = "DPDC", balance = "71,933.71" }
+
+# 16
+[[sample]]
+text = 'Use OTP: 424810 to proceed with DPDC-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 17
+[[sample]]
+text = 'Use OTP: 714600 to proceed with Mobile Topup Recharge -Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 18
+[[sample]]
+text = 'BDT 27.00 has been paid from your BBL A/C: 0**0001 to mobile no. 01900000468. Available balance is BDT 39,125.71. Queries: call 16221.'
+expect = { result = "entry", type = "mobile_recharge", amount = "27.00", account = "0001", who = "01900000468", balance = "39,125.71" }
+
+[[sample]]
+text = 'BDT 27.00 has been paid from your BBL A/C: 0**0001 to mobile no. 01800000991. Available balance is BDT 71,821.79. Queries: call 16221.'
+expect = { result = "entry", type = "mobile_recharge", amount = "27.00", account = "0001", who = "01800000991", balance = "71,821.79" }
+
+# 19
+[[sample]]
+text = 'TK 2,700.00 credited to A/C#00000**0001 on 21-09-26 @02:31 AM from OTHER BANK. Balance TK 60,286.71. BRAC Bank.'
+expect = { result = "entry", type = "received", amount = "2,700.00", account = "0001", balance = "60,286.71" }
+
+[[sample]]
+text = 'TK 10.00 credited to A/C#00000**0001 on 10-05-26 @10:21 AM from OTHER BANK. Balance TK 59,540.00. BRAC Bank.'
+expect = { result = "entry", type = "received", amount = "10.00", account = "0001", balance = "59,540.00" }
+
+# 20
+[[sample]]
+text = 'Robi : 01800000907 has been added as a beneficiary to your BRAC Bank account. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "ignored", why = "no amount" }
+
+# 21
+[[sample]]
+text = 'Use OTP: 217338 to proceed with Within Bank Transfer -One off. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 22
+[[sample]]
+text = 'প্রিয় গ্রাহক, সিস্টেম আপগ্রেড শেষে ব্র্যাক ব্যাংক কার্ডের সকল লোকাল ও ইন্টারন্যাশনাল লেনদেন পুনরায় চালু হয়েছে। ধন্যবাদ।'
+expect = { result = "ignored", why = "no amount" }
+
+# 23
+[[sample]]
+text = 'প্রিয় গ্রাহক, সিস্টেম আপগ্রেডের কারণে ১৮ ডিসেম্বর রাত ১২টা থেকে সন্ধ্যা ৭টা পর্যন্ত ব্র্যাক ব্যাংক কার্ডের সকল লোকাল ও ইন্টারন্যাশনাল লেনদেন বন্ধ থাকবে। শুধু স্থানীয় ATM-এ ডেবিট কার্ড দিয়ে টাকা উত্তোলন করা যাবে। সাময়িক অসুবিধার জন্য আমরা দুঃখিত।'
+expect = { result = "ignored", why = "no amount" }
+
+# 24
+[[sample]]
+text = 'BDT 670.00 transacted at MXJH55NOXVM on 15-Nov-2026 01:24:48 PM using Debit Card: 0000-00XX-XXXX-9691. Available balance: BDT 366,380.27 .Queries: 16221.'
+expect = { result = "entry", type = "card_purchase", amount = "670.00", who = "MXJH55NOXVM", account = "9691", balance = "366,380.27" }
+
+# 25
+[[sample]]
+text = 'Banglalink : 01900000468 has been added as a beneficiary to your BRAC Bank account. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "ignored", why = "no amount" }
+
+# 26
+[[sample]]
+text = 'Your BRAC Bank Astha password has been changed. Queries: call 16221 (local), 0000001710 (overseas).'
+expect = { result = "ignored", why = "no amount" }
+
+# 27
+[[sample]]
+text = 'Use OTP: 165786 to proceed with Force Change Password. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 28
+[[sample]]
+text = 'A new device MT2111 has been registered with your account. If you cannot identify the device, please call 16221 for assistance. -Astha'
+expect = { result = "ignored", why = "no amount" }
+
+# 29
+[[sample]]
+text = 'Use OTP: 451650 to proceed with log in to Astha on your new device. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 30
+[[sample]]
+text = 'Use OTP: 949981 to proceed with Forgot User ID. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 31
+[[sample]]
+text = 'DPDC : 00009240 has been added as a beneficiary to your BRAC Bank account. Queries: call 16221 (local), 0000003277 (overseas).'
+expect = { result = "ignored", why = "no amount" }
+
+# 32
+[[sample]]
+text = 'TK 1,576.00 credited to A/C#00000**0001 on 26-07-26 @01:01 PM from OTHER BANK. Balance TK 46,058.66. BRAC Bank.'
+expect = { result = "entry", type = "received", amount = "1,576.00", account = "0001", balance = "46,058.66" }
+
+# 33
+[[sample]]
+text = 'TK 9,096.00 transacted at CARTUP.COM 00 BD on 28-07-26 @10:13 PM using card#***9691. Balance TK 91,486.29. BRAC Bank.'
+expect = { result = "entry", type = "card_purchase", amount = "9,096.00", who = "CARTUP.COM 00 BD", account = "9691", balance = "91,486.29" }
+
+# 34
+[[sample]]
+text = 'Do not share the OTP with anyone. Use OTP: 846559 for transaction of BDT 9096.00 at cartupcom using Card#**9691. OTP validity is 3 minutes.'
+expect = { result = "ignored", why = "code" }
+
+# 35
+[[sample]]
+text = 'TK 124.00 transacted at ROBI.COM.BD 00 BD on 12-06-26 @11:55 PM using card#***9691. Balance TK 90,886.79. BRAC Bank.'
+expect = { result = "entry", type = "card_purchase", amount = "124.00", who = "ROBI.COM.BD 00 BD", account = "9691", balance = "90,886.79" }
+
+# 36
+[[sample]]
+text = 'Do not share the OTP with anyone. Use OTP: 355185 for transaction of BDT 124.00 at robicombd using Card#**9691. OTP validity is 3 minutes.'
+expect = { result = "ignored", why = "code" }
+
+# 37
+[[sample]]
+text = '''
+Your request for Generate New  PIN of Card 0000-00XX-XXXX-9691 has been executed successfully. 
+For queries: call 16221 (Local); +000000001710 (Overseas).'''
+expect = { result = "ignored", why = "no amount" }
+
+# 38
+[[sample]]
+text = 'Use OTP: 735559 to proceed with Generate New PIN. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 39
+[[sample]]
+text = 'Dear customer, Your Debit Card will be delivered to mailing address by 3 working days. For query, use Ref# #020012#. for details Call 16221.'
+expect = { result = "ignored", why = "no amount" }
+
+# 40
+[[sample]]
+text = 'Use OTP: 202271 to proceed with Authorization Maagement. This OTP will be valid for 3 minutes. Please do not share it with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# 41
+[[sample]]
+text = 'Congratulations! You have successfully registered to BRAC Bank Astha. Queries: call 16221 (local), 0000001710 (overseas).'
+expect = { result = "ignored", why = "no amount" }
+
+# 42
+[[sample]]
+text = 'Welcome to BRAC Bank! Your account number 0000000000001 is active. Withdrawal of funds allowed only after verification of provided information. Enquiry 16221'
+expect = { result = "ignored", why = "no amount" }
+
+# 43
+[[sample]]
+text = "Dear MD. RAFIQULISLAM SOHEL, Your BRAC Bank account application tracking number: DKF-749155-599336. We'll provide your account number shortly."
+expect = { result = "ignored", why = "no amount" }
+
+# 44
+[[sample]]
+text = 'For BRAC Bank account opening, use OTP: 443161. Valid for 6 minutes. Do not share this with anyone.'
+expect = { result = "ignored", why = "code" }
+
+# R59: BRAC Bank wording from a phone number is a fake
+[[sample]]
+from = "01800000000"
+text = 'Tk 58,000.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01700000123. Available balance is Tk 4,148.56. Queries: call 16221.'
+expect = { result = "fake" }
+made_up = true

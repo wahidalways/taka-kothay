@@ -1,0 +1,88 @@
+# Nagad. Real wording from the owner's masked SMS (10 step 0.2, M1.3).
+
+[sender]
+name = "Nagad"
+name_bn = "নগদ"
+addresses = ["NAGAD", "GPNagad"]
+currency = "BDT"
+fake_hints = ['Money Received.', 'Sender: 01']
+
+# Money sent to an unregistered number: never received, and reversed to the sender after 3 days
+[[ignore]]
+why = "pending"
+match = 'sent you Tk [\d,]+\.\d\d\.\s+To avail balance, Self-register'
+
+[[ignore]]
+why = "reversal"
+match = 'Send Money is reversed to'
+
+# One line per field; Ref is the sender's note
+[[entry]]
+type = "received"
+direction = "in"
+match = '''Money Received\.\s+Amount: Tk (?<amount>[\d,]+\.\d\d)\s+Sender: (?<who>\S+)\s+(?:Ref: .*\s+)?TxnID: (?<trxid>\w+)\s+Balance: Tk (?<balance>[\d,]+\.\d\d)'''
+
+[[sample]]
+text = '''
+Money Received.
+Amount: Tk 3190.00
+Sender: 01600000425
+Ref: note
+TxnID: 787KET7G
+Balance: Tk 3190.39
+24/10/2023 19:21'''
+expect = { result = "entry", type = "received", amount = "3190.00", who = "01600000425", balance = "3190.39", trxid = "787KET7G" }
+
+[[sample]]
+text = '''
+Money Received.
+Amount: Tk 170.00
+Sender: 01800000158
+Ref: note
+TxnID: 96GXHM9G
+Balance: Tk 344.11
+27/03/2023 02:05'''
+expect = { result = "entry", type = "received", amount = "170.00", who = "01800000158", balance = "344.11", trxid = "96GXHM9G" }
+
+[[sample]]
+text = '''
+Nagad user 01800000400 sent you Tk 170.00.
+To avail balance, Self-register at onelink.to/nagadapp or at Uddokta point within 3 days.
+Details 16167'''
+expect = { result = "ignored", why = "pending" }
+
+[[sample]]
+text = '''
+Money Received.
+Amount: Tk 170.00
+Sender: 01900000347
+Ref: N/A
+TxnID: 951OHA6W
+Balance: Tk 301.39
+02/08/2023 04:52'''
+expect = { result = "entry", type = "received", amount = "170.00", who = "01900000347", balance = "301.39", trxid = "951OHA6W" }
+
+[[sample]]
+text = 'Welcome to Nagad family. If the NID stored at mobile operator is not your own, please download app & perform KYC resubmission or visit nearest uddokta point.'
+expect = { result = "ignored", why = "no amount" }
+
+[[sample]]
+text = "As Nagad A/C wasn't registered within time frame, Send Money is reversed to 01600000751.\nAmount: Tk 170.00\nTxnID: 93BQU62F"
+expect = { result = "ignored", why = "reversal" }
+
+[[sample]]
+from = "GPNagad"
+text = '<#>আপনার নগদ অ্যাকাউন্ট ভেরিফিকেশন ওটিপি হল 4841।  অনুগ্রহ করে ৩ মিনিটের মধ্যে কোডটি ব্যবহার করুন।  UID: Mrduv9GcV6C'
+expect = { result = "ignored", why = "code" }
+
+# R59: Nagad wording from a phone number is a fake
+[[sample]]
+from = "01800000000"
+text = '''
+Money Received.
+Amount: Tk 7800.00
+Sender: 01700000123
+Ref: N/A
+Balance: Tk 7800.39'''
+expect = { result = "fake" }
+made_up = true

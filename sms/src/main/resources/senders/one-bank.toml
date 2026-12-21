@@ -1,0 +1,299 @@
+# ONE Bank. Real wording from the owner's masked SMS (M1.3): account and debit-card alerts come from "ONE Bank.",
+# card OTPs from "OBL CARDS".
+
+[sender]
+name = "ONE Bank"
+name_bn = "ওয়ান ব্যাংক"
+addresses = ["ONE Bank.", "OBL CARDS"]
+currency = "BDT"
+fake_hints = ['ONE Bank PLC: Card', 'OBL Mobile App', 'Helpline 16269']
+
+[[ignore]]
+why = "notice"
+match = 'Your Fixed Deposit A/C .+? has been opened'
+
+[[ignore]]
+why = "balance"
+match = '''Closing balance of your A/C \S*?(?<account>\d+) as on \S+ is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# Money sent out through the app; the SMS doesn't say where, so it reads as a transfer
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''Your A/C \S*?(?<account>\d+) has been debited by BDT (?<amount>[\d,]+(?:\.\d+)?) through OBL Mobile App\. Your Txn Ref is (?<trxid>\w+)'''
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''Your account \S*?(?<account>\d+) has been debited with BDT (?<amount>[\d,]+(?:\.\d+)?) for (?<who>Booking of TD)\.Your acc balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# A charge sent as its own SMS (fees, excise duty), with or without the balance after
+[[entry]]
+type = "payment"
+direction = "out"
+match = '''Your A/C \S*?(?<account>\d+) has been debited by BDT (?<amount>[\d,]+(?:\.\d+)?) for (?<who>.+?)\.\s?(?:Your acc balance is BDT (?<balance>[\d,]+(?:\.\d+)?)|Thank you)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''Your account \S*?(?<account>\d+) has been credited with BDT (?<amount>[\d,]+(?:\.\d+)?) as (?<who>.+?)\. A/C balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''Your Account \S*?(?<account>\d+) has been credited by BDT (?<amount>[\d,]+(?:\.\d+)?) through BEFTN on \S+ \. A/C balance: BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+
+# Debit card. "at bKash AddMoney" is the card loading bKash; R7 reads "Purchased ... at" as a card purchase
+[[entry]]
+type = "card_purchase"
+direction = "out"
+match = '''ONE Bank PLC: Card \S*?(?<account>\d+),CLIENT ID:\d+\.Purchased BDT(?<amount>[\d,]+(?:\.\d+)?) on .+? at (?<who>.+?)\. Balance BDT(?<balance>[\d,]+(?:\.\d+)?)'''
+
+# ONE Bank. 1
+[[sample]]
+text = '677753 is Your One Time Password (OTP) for OBPLC Smart Banking. This OTP will expire in 3 minutes.'
+expect = { result = "ignored", why = "code" }
+
+# ONE Bank. 2
+[[sample]]
+text = 'Your A/C 000000***7913 has been debited by BDT 160.00 through OBL Mobile App. Your Txn Ref is 223GCWX409442074 .Thank you.OBL Helpline 16269'
+expect = { result = "entry", type = "transfer", amount = "160.00", account = "7913", trxid = "223GCWX409442074" }
+
+[[sample]]
+text = 'Your A/C 000000***7913 has been debited by BDT 34610.00 through OBL Mobile App. Your Txn Ref is 279OWER594262838 .Thank you.OBL Helpline 16269'
+expect = { result = "entry", type = "transfer", amount = "34610.00", account = "7913", trxid = "279OWER594262838" }
+
+[[sample]]
+text = 'Your A/C 000000***7913 has been debited by BDT 15200.00 through OBL Mobile App. Your Txn Ref is 135VMPH024041453 .Thank you.OBL Helpline 16269'
+expect = { result = "entry", type = "transfer", amount = "15200.00", account = "7913", trxid = "135VMPH024041453" }
+
+# ONE Bank. 3
+[[sample]]
+text = 'Your account 0000****7913 has been credited with BDT 7395.57 as FD Interest Payment. A/C balance is BDT 97960.85.Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "received", amount = "7395.57", who = "FD Interest Payment", balance = "97960.85", account = "7913" }
+
+[[sample]]
+text = 'Your account 0000****7913 has been credited with BDT 7395.57 as FD Interest Payment. A/C balance is BDT 71633.20.Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "received", amount = "7395.57", who = "FD Interest Payment", balance = "71633.20", account = "7913" }
+
+[[sample]]
+text = 'Your account 0000****7913 has been credited with BDT 7395.57 as FD Interest Payment. A/C balance is BDT 39626.11.Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "received", amount = "7395.57", who = "FD Interest Payment", balance = "39626.11", account = "7913" }
+
+# ONE Bank. 4
+[[sample]]
+text = 'Your Fixed Deposit A/C #  0000****7793 for Tk 790000 has been opened. You can collect the advice copy from issuing branch. OBPLC Helpline 16269'
+expect = { result = "ignored", why = "notice" }
+
+# ONE Bank. 5
+[[sample]]
+text = 'Your account 0000****7913 has been debited with BDT 790000 for Booking of TD.Your acc balance is BDT 6104522.60.Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "transfer", amount = "790000", who = "Booking of TD", balance = "6104522.60", account = "7913" }
+
+[[sample]]
+text = 'Your account 0000****7913 has been debited with BDT 790000 for Booking of TD.Your acc balance is BDT 931823.60.Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "transfer", amount = "790000", who = "Booking of TD", balance = "931823.60", account = "7913" }
+
+[[sample]]
+text = 'Your account 0000****7913 has been debited with BDT 790000 for Booking of TD.Your acc balance is BDT 641702.60.Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "transfer", amount = "790000", who = "Booking of TD", balance = "641702.60", account = "7913" }
+
+# ONE Bank. 6
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT816.00 on 08-02-26 7:43:18pm at bKash_AddMoney. Balance BDT5326370.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "816.00", who = "bKash_AddMoney", balance = "5326370.60", account = "6876" }
+
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT229.00 on 15-02-26 9:29:03pm at bKash_AddMoney. Balance BDT2157517.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "229.00", who = "bKash_AddMoney", balance = "2157517.60", account = "6876" }
+
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT901.00 on 20-02-26 9:01:45pm at bKash_AddMoney. Balance BDT7860817.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "901.00", who = "bKash_AddMoney", balance = "7860817.60", account = "6876" }
+
+# ONE Bank. 7
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT560.00 on 23-07-26 11:20:19pm at bKash AddMoney. Balance BDT641.20.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "560.00", who = "bKash AddMoney", balance = "641.20", account = "6876" }
+
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT27.00 on 08-06-26 06:33:23pm at bKash AddMoney. Balance BDT7010.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "27.00", who = "bKash AddMoney", balance = "7010.60", account = "6876" }
+
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT27.00 on 05-06-26 03:22:20pm at bKash AddMoney. Balance BDT2901.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "27.00", who = "bKash AddMoney", balance = "2901.60", account = "6876" }
+
+# ONE Bank. 8
+[[sample]]
+text = 'Your Account 0000****7913 has been credited by BDT 56000 through BEFTN on 22/03/2026 . A/C balance: BDT 3370318.60.Helpline 16269'
+expect = { result = "entry", type = "received", amount = "56000", balance = "3370318.60", account = "7913" }
+
+[[sample]]
+text = 'Your Account 0000****7913 has been credited by BDT 4600000 through BEFTN on 14/01/2026 . A/C balance: BDT 7759824.60.Helpline 16269'
+expect = { result = "entry", type = "received", amount = "4600000", balance = "7759824.60", account = "7913" }
+
+[[sample]]
+text = 'Your Account 0000****7913 has been credited by BDT 33790 through BEFTN on 14/01/2026 . A/C balance: BDT 6134728.60.Helpline 16269'
+expect = { result = "entry", type = "received", amount = "33790", balance = "6134728.60", account = "7913" }
+
+# ONE Bank. 9
+[[sample]]
+text = 'প্রিয় গ্রাহক, সিস্টেম এর উন্নয়ন কার্যক্রমের জন্য ১৩ নভেম্বর ২০২৬ রাত ১২:০০টা থেকে রাত ২:০০টা পর্যন্ত Contact Center সেবা বিঘ্নিত হতে পারে। সাময়িক অসুবিধার জন্য আমরা আন্তরিকভাবে দুঃখিত। প্রয়োজনে ১৬২৬৯'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 10
+[[sample]]
+text = 'Your A/C 0000****7913 has been debited by BDT 680 for Cards Renewal Fee. Your acc balance is BDT 38950.85.Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "payment", amount = "680", who = "Cards Renewal Fee", balance = "38950.85", account = "7913" }
+
+# ONE Bank. 11
+[[sample]]
+text = 'Your ONE App System APP ID OBL3886402 has been registered successfully in MT2111'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 12 (devices deactivated, no amount) is left out: it names the customer in full
+
+# ONE Bank. 13
+[[sample]]
+text = 'প্রিয় গ্রাহক,প্রযুক্তিগত রক্ষনাবেক্ষনের জন্য ২৯ সেপ্টেম্বর,২০২৬ রাত ১১ টা থেকে ৩০ সেপ্টেম্বর,২০২৬ রাত ১১ টা পর্যন্ত এনপিএসবি এবং কিউ-ক্যাশ নেটওয়ার্কে সকল ধরণের লেনদেন পরিষেবা বন্ধ থাকবে।প্রয়োজনে ১৬২৬৯।'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 14
+[[sample]]
+text = '''
+প্রিয় ওয়ান ব্যাংক গ্রাহক,
+প্রযুক্তিগত রক্ষনাবেক্ষনের জন্য আগামী ০২-০৯-২০২৬, বুধবার রাত ১২:০১ ঘটিকা হতে সকাল   ০৬:০০ ঘটিকা পর্যন্ত সকল ধরণের কার্ডের লেনদেন  ও এটিএম পরিষেবা বন্ধ থাকবে। প্রয়োজনে  ১৬২৬৯।'''
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 15
+[[sample]]
+text = 'Dear Valued Cardholder, wish you a very Happy Birthday. Thank you for banking with us. ONE Bank Cards'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 16
+[[sample]]
+text = 'Dear OBPLC Customer, Closing balance of your A/C 0000****7913 as on 06/Jun/2026 is BDT 1874.11. Please call 16269 for any query. ONE BANK PLC.'
+expect = { result = "ignored", why = "balance", balance = "1874.11", account = "7913" }
+
+# ONE Bank. 17
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT810.00 on 06-07-26 2:30:45am at bKash AddMoney. Balance BDT925.20.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "810.00", who = "bKash AddMoney", balance = "925.20", account = "6876" }
+
+# ONE Bank. 18
+[[sample]]
+text = 'Your A/C 0000****7913 has been debited by BDT 166.88 for Account Maintenance Fee(Incl.Vat). Thank you.Helpline 16269'
+expect = { result = "entry", type = "payment", amount = "166.88", who = "Account Maintenance Fee(Incl.Vat)", account = "7913" }
+
+# ONE Bank. 19
+[[sample]]
+text = 'প্রিয় গ্রাহক, প্রযুক্তিগত রক্ষণাবেক্ষণের জন্য আগামী শুক্রবার ১৯-০৬-২০২৬, রাত ১২ঃ০১ টা হতে সকাল ০৪:০০ টা পর্যন্ত  এজেন্ট ব্যাংকিং , ইন্টারনেট ব্যাংকিং এবং ওয়ান এ্যাপ পরিষেবা বন্ধ থাকবে। প্রয়োজনে ১৬২৬৯।'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 20
+[[sample]]
+text = 'প্রিয় গ্রাহক, BRTA ETC জরিমানা পরিশোধের নামে ভুয়া ট্রাফিক ফাইন বা সরকারি জরিমানার SMS-এ থাকা লিংকে প্রবেশ করবেন না এবং কার্ড নম্বর,OTP, PIN, CVV বা Expiry কারও সঙ্গে শেয়ার করবেন না। প্রয়োজনে ১৬২৬৯।'
+expect = { result = "ignored", why = "code" }
+
+# ONE Bank. 21
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT670.00 on 20-05-26 09:28:43am at bKash_AddMoney. Balance BDT6090.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "670.00", who = "bKash_AddMoney", balance = "6090.60", account = "6876" }
+
+# ONE Bank. 22
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT560.00 on 18-04-26 03:58:00pm at robi.com.bd. Balance BDT2726.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "560.00", who = "robi.com.bd", balance = "2726.60", account = "6876" }
+
+# ONE Bank. 23
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT20.00 on 08-04-26 7:48:30am at Brilliant. Balance BDT1471.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "20.00", who = "Brilliant", balance = "1471.60", account = "6876" }
+
+# ONE Bank. 24
+[[sample]]
+text = '''
+Dear Client, 
+
+Due to scheduled technical maintenance, all ATM ,Cards (Debit, Credit, Prepaid), Internet Banking, and ONE APP Services will be temporarily unavailable from 5:46 AM to 11:39 AM on Friday, April 03, 2026. 
+
+We sincerely apologize for any inconvenience this may cause. Helpline 16269.'''
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 25
+[[sample]]
+text = 'Due to system maintenance, NPSB services including ATM, POS, Bangla QR and ONE App will remain unavailable from 09:54 PM to 8:19 PM on 28 March. Helpline 16269'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 26
+[[sample]]
+text = 'Please update the ONE App from App Store/Play Store to ensure uninterrupted service and enhanced security. Kindly ignore the SMS if app is updated. Dial 16269'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 27
+[[sample]]
+text = 'Dear Client, as per the regulatory directive, IBFT transaction through NPSB will remain suspended from 01:09 AM on 9 Feb to 02:37 PM on 12 Feb. Helpline 16269'
+expect = { result = "ignored", why = "no amount" }
+
+# ONE Bank. 28
+[[sample]]
+text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT20.00 on 17-02-26 01:01:02pm at Brilliant. Balance BDT1995403.60.Helpline16269'
+expect = { result = "entry", type = "card_purchase", amount = "20.00", who = "Brilliant", balance = "1995403.60", account = "6876" }
+
+# ONE Bank. 29
+[[sample]]
+text = 'Dear OBPLC Customer, Closing balance of your A/C 0000****7913 as on 03/Dec/2025 is BDT 720802.60. Please call 16269 for any query. ONE BANK PLC.'
+expect = { result = "ignored", why = "balance", balance = "720802.60", account = "7913" }
+
+# ONE Bank. 30
+[[sample]]
+text = 'Your A/C 0000****7913 has been debited by BDT 810 for GOVT. EXCISE DUTY.Your acc balance is BDT 152271.32.Thank you.Helpline 16269'
+expect = { result = "entry", type = "payment", amount = "810", who = "GOVT. EXCISE DUTY", balance = "152271.32", account = "7913" }
+
+# ONE Bank. 31
+[[sample]]
+text = 'Your A/C 0000****7913 has been debited by BDT 737 for SMS Alert Fee(Incl.Vat). Thank you.OBPLC Helpline 16269'
+expect = { result = "entry", type = "payment", amount = "737", who = "SMS Alert Fee(Incl.Vat)", account = "7913" }
+
+# ONE Bank. 32
+[[sample]]
+text = 'Your A/C 0000****7913 has been debited by BDT 420 for Account Maintenance Fee(Incl.Vat).Your acc balance is BDT 398760.32.Thank you.Helpline 16269'
+expect = { result = "entry", type = "payment", amount = "420", who = "Account Maintenance Fee(Incl.Vat)", balance = "398760.32", account = "7913" }
+
+# OBL CARDS 1
+[[sample]]
+from = "OBL CARDS"
+text = '''
+Your OTP for Card 000000*6876 at bKash is 711120 for BDT 560.00.
+This password will expire in 23:42:59.
+Yours Sincerely,
+ONE Bank PLC.'''
+expect = { result = "ignored", why = "code" }
+
+# OBL CARDS 2
+[[sample]]
+from = "OBL CARDS"
+text = '''
+Your OTP for Card 000000*6876 at Brilliant is 169596 for BDT 20.00.
+This password will expire in 09:47:18.
+Yours Sincerely,
+ONE Bank PLC.'''
+expect = { result = "ignored", why = "code" }
+
+# OBL CARDS 3
+[[sample]]
+from = "OBL CARDS"
+text = '''
+Your OTP for Card 000000*6876 at robicombd is 967487 for BDT 560.00.
+This password will expire in 19:19:34.
+Yours Sincerely,
+ONE Bank PLC.'''
+expect = { result = "ignored", why = "code" }
+
+# R59: ONE Bank wording from a phone number is a fake
+[[sample]]
+from = "01800000000"
+text = 'Your Account 0000****7913 has been credited by BDT 33000 through BEFTN on 06/12/2026 . A/C balance: BDT 66180.11.Helpline 16269'
+expect = { result = "fake" }
+made_up = true
