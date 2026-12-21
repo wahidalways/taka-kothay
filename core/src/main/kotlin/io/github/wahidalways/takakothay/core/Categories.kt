@@ -1,0 +1,46 @@
+package io.github.wahidalways.takakothay.core
+
+import java.time.Instant
+
+/** A category (08 `category`). The 11 starter ones carry a [builtInKey], so the rules find Fees, Family support and Other. */
+data class Category(val id: Long, val builtInKey: String? = null, val name: String? = null, val deletedAt: Instant? = null) {
+    /** Fees, Family support and Other can't be deleted (08 decision 6, R13). */
+    val canDelete: Boolean get() = builtInKey !in KEPT
+
+    companion object {
+        /** R13's starter set, in order. */
+        val STARTER = listOf("food", "groceries", "transport", "bills", "recharge", "shopping", "health", "education", "family", "fees", "other")
+        private val KEPT = setOf("fees", "family", "other")
+    }
+}
+
+/** The app's categories by id, with the built-in ones found by key. */
+class Categories(list: List<Category>) {
+    val byId: Map<Long, Category> = list.associateBy { it.id }
+    private fun key(k: String) = byId.values.first { it.builtInKey == k }.id
+    val other: Long = key("other")
+    val fees: Long = key("fees")
+    val family: Long = key("family")
+
+    /** While a category waits in Recently deleted, its entries keep their categoryId and count as Other (R13, R66). */
+    fun countedAs(categoryId: Long?): Long? = categoryId?.let { if (byId[it]?.deletedAt != null) other else it }
+}
+
+/** One rule per receiver: the category its new entries get (08 `receiver_rule`, R14). */
+data class ReceiverRule(val receiverId: Long, val categoryId: Long, val deletedAt: Instant? = null)
+
+/** A new entry's category: its receiver's rule, unless the rule is in Recently deleted; then it arrives untagged (08). */
+fun List<ReceiverRule>.categoryFor(receiverId: Long?): Long? =
+    firstOrNull { it.receiverId == receiverId && it.deletedAt == null }?.categoryId
+
+/** Tag once (R14): makes the receiver's rule, or changes it, or brings it back from Recently deleted with the new category. */
+fun List<ReceiverRule>.tag(receiverId: Long, categoryId: Long): List<ReceiverRule> =
+    if (any { it.receiverId == receiverId }) map { if (it.receiverId == receiverId) it.copy(categoryId = categoryId, deletedAt = null) else it }
+    else this + ReceiverRule(receiverId, categoryId)
+
+/** "Also tag the N earlier ones?" (R14): the receiver's entries not set one-off (R15) and not already in the category. */
+fun List<Entry>.earlierToTag(receiverId: Long, categoryId: Long): List<Entry> =
+    filter { it.receiverId == receiverId && it.deletedAt == null && !it.categoryOneOff && it.categoryId != categoryId }
+
+/** A one-off change (R15): this entry only; the rule stays. */
+fun Entry.oneOff(categoryId: Long): Entry = copy(categoryId = categoryId, categoryOneOff = true)
