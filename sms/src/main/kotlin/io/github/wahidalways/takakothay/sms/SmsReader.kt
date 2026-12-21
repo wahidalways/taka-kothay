@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.sms
 import com.akuleshov7.ktoml.Toml
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.toAsciiDigits
+import java.security.MessageDigest
 import java.text.Normalizer
 import java.util.regex.Matcher
 import java.util.regex.Pattern
@@ -75,6 +76,25 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
 
         // Java 8 has no Matcher.namedGroups(), so names are read from the pattern itself
         fun groupNames(match: String): List<String> = Regex("""\(\?<([a-zA-Z][a-zA-Z0-9]*)>""").findAll(match).map { it.groupValues[1] }.toList()
+
+        /** An SMS's identity (R11; 08 `sms_message.fingerprint`): its sender, the minute it was sent and its text, hashed. */
+        fun fingerprint(from: String, sentAt: Long, body: String): String =
+            MessageDigest.getInstance("SHA-256").digest("${from.trim()}\n${sentAt / 60_000}\n$body".toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+
+        private val LOCAL_NUMBER = Regex("""^(?:\+?88)?(01\d{9})$""")
+
+        /**
+         * What a receiver is filed under (08 `receiver.key`): a phone number in its 11-digit form, anything else in
+         * capitals with single spaces. shortcut: a shop's branches stay apart ("SHWAPNO-MIRPUR 10"); a per-sender
+         * clean-up when the samples show which part is the branch.
+         */
+        fun receiverKey(who: String): String {
+            val w = who.trim().replace(Regex("""\s+"""), " ")
+            return LOCAL_NUMBER.find(w.replace(Regex("""[\s-]"""), ""))?.groupValues?.get(1) ?: w.uppercase()
+        }
+
+        fun isNumber(key: String): Boolean = LOCAL_NUMBER.matches(key)
 
         // য় ড় ঢ় come as one code point or two; NFC makes both the two-point form, in rules and SMS alike
         private fun nfc(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFC)

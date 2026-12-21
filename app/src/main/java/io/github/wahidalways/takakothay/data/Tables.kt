@@ -1,0 +1,161 @@
+package io.github.wahidalways.takakothay.data
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import androidx.room.TypeConverter
+import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Direction
+import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.defaultCountAs
+
+// The M1 tables of docs/08-data-model.md, column for column. Moments are epoch milliseconds (…At), days are text (…On),
+// money is whole poisha (…Minor) with its currency, kinds are words. Links are plain ids, not database foreign keys:
+// a transfer's two entries point at each other, and soft deletes never remove the row they point at (my call).
+
+@Entity(tableName = "account", indices = [Index(value = ["senderId", "kind", "numberTail", "subId"], unique = true)])
+data class AccountRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** wallet, bank, card or cash */
+    val kind: String,
+    /** The rule file's name without .toml; empty for the Cash wallet. */
+    val senderId: String,
+    val numberTail: String = "",
+    val subId: String = "",
+    val name: String = "",
+    val currency: String,
+    val isOwn: Boolean = true,
+    val latestBalanceMinor: Long? = null,
+    val latestBalanceAt: Long? = null,
+    val noSalaryQuestion: Boolean = false,
+)
+
+@Entity(tableName = "sms_message", indices = [Index(value = ["fingerprint"], unique = true), Index(value = ["status", "statusAt"])])
+data class SmsRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fingerprint: String,
+    val sender: String,
+    /** Empty for a fake. */
+    val senderId: String,
+    val sentAt: Long,
+    val receivedAt: Long,
+    /** Android's subscription number for the SIM; empty when the phone doesn't say. */
+    val subId: Int? = null,
+    val body: String,
+    /** entry, unread, ignored or fake */
+    val status: String,
+    val reason: String = "",
+    val statusAt: Long,
+    val readByVersion: String,
+)
+
+@Entity(
+    tableName = "entry",
+    indices = [
+        Index("occurredAt"), Index(value = ["accountId", "occurredAt"]),
+        Index(value = ["accountId", "trxId", "direction"], unique = true), Index(value = ["smsId"], unique = true),
+        Index(value = ["receiverId", "occurredAt"]), Index(value = ["categoryId", "occurredAt"]),
+        Index("loanId"), Index("counterAccountId"), Index("pairEntryId"), Index("deletedAt"),
+    ],
+)
+data class EntryRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val accountId: Long,
+    val counterAccountId: Long? = null,
+    val direction: Direction,
+    val type: EntryKind,
+    val countAs: CountAs = type.defaultCountAs(),
+    val amountMinor: Long,
+    val currency: String,
+    val paidMinor: Long? = null,
+    val paidCurrency: String? = null,
+    val rate: String? = null,
+    val rateOn: String? = null,
+    val rateSource: String? = null,
+    val feeMinor: Long? = null,
+    val balanceAfterMinor: Long? = null,
+    val occurredAt: Long,
+    val receiverId: Long? = null,
+    val name: String = "",
+    val categoryId: Long? = null,
+    val categoryOneOff: Boolean = false,
+    val note: String = "",
+    val photoFile: String = "",
+    val trxId: String? = null,
+    val smsId: Long? = null,
+    /** sms, hand, quick add, daily cost or count */
+    val source: String,
+    val isSalary: Boolean = false,
+    /** empty, flagged, confirmed or fixed (R60) */
+    val amountCheck: String = "",
+    val pairEntryId: Long? = null,
+    val loanId: Long? = null,
+    val noRepaymentQuestion: Boolean = false,
+    val hiddenAt: Long? = null,
+    val deletedAt: Long? = null,
+)
+
+@Entity(tableName = "receiver", indices = [Index(value = ["key"], unique = true), Index("personId")])
+data class ReceiverRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** shop or number */
+    val kind: String,
+    val key: String,
+    val name: String = "",
+    val personId: Long? = null,
+    val noBillSuggestion: Boolean = false,
+)
+
+@Entity(tableName = "receiver_rule", indices = [Index(value = ["receiverId"], unique = true)])
+data class ReceiverRuleRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val receiverId: Long,
+    val categoryId: Long,
+    val deletedAt: Long? = null,
+)
+
+@Entity(tableName = "category")
+data class CategoryRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val builtInKey: String? = null,
+    val name: String = "",
+    /** A chart colour by name, so light and dark each use their own shade. */
+    val colour: String,
+    val deletedAt: Long? = null,
+)
+
+@Entity(tableName = "cycle", indices = [Index(value = ["startOn"], unique = true)])
+data class CycleRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val startOn: String,
+    val endOn: String? = null,
+    /** salary, hand or calendar */
+    val startedBy: String,
+)
+
+@Entity(tableName = "cash_count")
+data class CashCountRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val countedAt: Long,
+    val countedMinor: Long,
+    val expectedMinor: Long,
+    val currency: String,
+    val entryId: Long? = null,
+)
+
+@Entity(tableName = "person")
+data class PersonRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val isFamily: Boolean = false,
+)
+
+/** Kinds are stored as lowercase words (08), never as enum positions. */
+class Words {
+    @TypeConverter fun fromDirection(d: Direction): String = d.name.lowercase()
+    @TypeConverter fun toDirection(s: String): Direction = Direction.valueOf(s.uppercase())
+    @TypeConverter fun fromKind(k: EntryKind): String = k.word
+    @TypeConverter fun toKind(s: String): EntryKind = EntryKind.of(s)
+    @TypeConverter fun fromCountAs(c: CountAs): String = c.name.lowercase()
+    @TypeConverter fun toCountAs(s: String): CountAs = CountAs.valueOf(s.uppercase())
+}
