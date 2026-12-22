@@ -21,14 +21,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +48,8 @@ import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
+import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.EntryParts
 import io.github.wahidalways.takakothay.data.MadeEntry
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.sms.SmsReader
@@ -57,29 +58,31 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.serialization.Serializable
 
-/** "Make an entry" for one Unread SMS (flow F1). */
+/** "Make an entry" for one Unread SMS (flow F1), or with [entryId] Edit on the entry made from it. */
 @Serializable
-data class MakePlace(val smsId: Long) : NavKey
+data class MakePlace(val smsId: Long, val entryId: Long? = null) : NavKey
 
-/** A form filled with what the SMS gave: its amount, account and date. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A form filled with what the SMS gave: its amount, account and date. For Edit, with what the entry says. */
 @Composable
-fun MakeEntryScreen(data: EntriesData, smsId: Long, senders: Map<String, Sender>, onBack: () -> Unit, onSave: (MadeEntry) -> Unit) = Column(Modifier.fillMaxSize()) {
-    TopBar(stringResource(R.string.make_entry), onBack)
-    val sms = data.unread.firstOrNull { it.id == smsId } ?: return@Column // saved, or read by now
+fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Sender>, db: AppDb, onBack: () -> Unit, onSave: (MadeEntry) -> Unit) = Column(Modifier.fillMaxSize()) {
+    TopBar(stringResource(if (place.entryId == null) R.string.make_entry else R.string.edit), onBack)
+    val parts = if (place.entryId == null) null
+    else produceState<EntryParts?>(null, place) { value = db.dao().entryParts(place.entryId).firstOrNull { it.entry.id == place.entryId } }.value ?: return@Column
+    val was = parts?.entry
+    val sms = parts?.sms ?: data.unread.firstOrNull { it.id == place.smsId } ?: return@Column // saved, or read by now
     val texts = rememberTexts(data.accounts, senders, data.categories)
     val today = Instant.now().dhakaDate()
-    val sent = Instant.ofEpochMilli(sms.sentAt)
+    val sent = Instant.ofEpochMilli(was?.occurredAt ?: sms.sentAt)
     val theirs = data.accounts.filter { it.senderId == sms.senderId }
 
-    var counts by rememberSaveable { mutableStateOf(CountAs.SPENT) }
-    var minor by rememberSaveable { mutableStateOf(SmsReader.firstAmount(sms.body)?.minor ?: 0L) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf<Long?>(null) }
+    var counts by rememberSaveable { mutableStateOf(was?.countAs ?: CountAs.SPENT) }
+    var minor by rememberSaveable { mutableStateOf(was?.amountMinor ?: SmsReader.firstAmount(sms.body)?.minor ?: 0L) }
+    var name by rememberSaveable { mutableStateOf(was?.name.orEmpty()) }
+    var category by rememberSaveable { mutableStateOf(was?.categoryId) }
     // The account the SMS names, or its SIM's, or the sender's only one; NEW makes the sender's first
     var account by rememberSaveable {
         mutableStateOf(
-            if (theirs.isEmpty()) NEW
+            was?.accountId ?: if (theirs.isEmpty()) NEW
             else theirs.filter { it.isOwn }.let { own ->
                 own.firstOrNull { it.numberTail.isNotEmpty() && it.numberTail in sms.body } ?: own.firstOrNull { it.subId.isNotEmpty() && it.subId == sms.subId?.toString() } ?: own.singleOrNull()
             }?.id,
@@ -97,12 +100,7 @@ fun MakeEntryScreen(data: EntriesData, smsId: Long, senders: Map<String, Sender>
         }
         Panel {
             Segments(listOf(CountAs.SPENT to stringResource(R.string.spent), CountAs.IN to stringResource(R.string.came_in), CountAs.TRANSFER to stringResource(R.string.transfer)), counts, full = true) { counts = it }
-            Field(R.string.amount) {
-                Well(Modifier.clickable(role = Role.Button) { pad = true }) {
-                    Text(stringResource(R.string.cash_unit), color = colours.ink3)
-                    Text(amountText(minor), style = Reading, fontSize = 22.sp, lineHeight = 28.sp, color = if (minor == 0L) colours.ink3 else colours.ink)
-                }
-            }
+            Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
             Field(R.string.name) { Well { Typing(name, stringResource(if (counts == CountAs.IN) R.string.name_in else R.string.name_out), { name = it }) } }
             if (counts == CountAs.SPENT) Field(R.string.category) {
                 Choice(category?.let(texts::category), R.string.pick_category, data.categories.filter { it.deletedAt == null }.map { it.id to texts.category(it) }) { category = it }
@@ -127,43 +125,57 @@ fun MakeEntryScreen(data: EntriesData, smsId: Long, senders: Map<String, Sender>
             missing = if (minor == 0L) R.string.amount_missing else if (to == null) R.string.account_missing else null
             if (minor > 0 && to != null) {
                 // The SMS's own time; on another day, the same time of that day
-                val at = if (day == sent.dhakaDate()) sent else day.atTime(sent.dhakaTime()).atZone(DHAKA).toInstant()
-                onSave(MadeEntry(counts, minor, name, category, to.takeIf { it != NEW }, at.toEpochMilli()))
+                onSave(MadeEntry(counts, minor, name, category, to.takeIf { it != NEW }, sent.on(day).toEpochMilli()))
             }
         }
     }
 
-    if (pad) ModalBottomSheet({ pad = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colours.top, scrimColor = colours.scrim) {
-        // The first key replaces the SMS's amount; after that they add up as on a calculator
-        var typed by rememberSaveable { mutableStateOf<String?>(null) }
-        fun type(text: String) {
-            typed = text
-            minor = (text.toLongOrNull() ?: 0) * 100
-        }
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Text(stringResource(R.string.cash_unit), color = colours.ink3, fontSize = 20.sp)
-                Text(amountText(minor), Modifier.weight(1f), style = Reading, maxLines = 1)
-                QuietButton(stringResource(R.string.done)) { pad = false }
-            }
-            NumberPad({ if (typed.orEmpty().length + it.length <= 8) type((typed.orEmpty() + it).trimStart('0')) }, { type((typed ?: (minor / 100).toString()).dropLast(1)) })
-        }
-    }
-    if (dates) {
-        val state = rememberDatePickerState(day.utc(), selectableDates = UpToToday(today))
-        DatePickerDialog(
-            onDismissRequest = { dates = false },
-            confirmButton = { QuietButton(stringResource(R.string.done)) { dates = false; state.selectedDateMillis?.let { day = it.utcDate() } } },
-            dismissButton = { QuietButton(stringResource(R.string.cancel)) { dates = false } },
-        ) { DatePicker(state, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) }
-    }
+    if (pad) PadSheet(minor, { minor = it ?: 0L }) { pad = false }
+    if (dates) DayDialog(day, today, { dates = false }) { day = it }
 }
 
 private const val NEW = -1L
 
+/** An amount in a well, grey while nothing's typed. */
+@Composable
+internal fun AmountWell(minor: Long?, modifier: Modifier = Modifier) = Well(modifier) {
+    Text(stringResource(R.string.cash_unit), color = colours.ink3)
+    Text(amountText(minor ?: 0L), style = Reading, fontSize = 22.sp, lineHeight = 28.sp, color = if (minor == null) colours.ink3 else colours.ink)
+}
+
+/** The app's pad for one amount. The first key replaces what was there; deleted to nothing gives null, and Done takes the 0 it then shows. */
+@Composable
+internal fun PadSheet(minor: Long?, onType: (Long?) -> Unit, onClose: () -> Unit) {
+    var first by rememberSaveable { mutableStateOf(true) }
+    Sheet(onClose, foot = {
+        NumberPad({ onType(typeOn(minor ?: 0L, it, first)); first = false }, { onType(typeOn(minor ?: 0L, null).takeIf { it > 0 }); first = false })
+    }) { answer ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.cash_unit), color = colours.ink3, fontSize = 20.sp)
+            Text(amountText(minor ?: 0L), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = Reading, maxLines = 1)
+            QuietButton(stringResource(R.string.done)) { onType(minor ?: 0L); answer(onClose) }
+        }
+    }
+}
+
+/** This time of day on [day]; on its own day, this very moment. Never later than now. shortcut: no time picker, add one if someone misses it. */
+internal fun Instant.on(day: LocalDate): Instant = if (day == dhakaDate()) this else minOf(day.atTime(dhakaTime()).atZone(DHAKA).toInstant(), Instant.now())
+
+/** A day up to today. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DayDialog(day: LocalDate, today: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val state = rememberDatePickerState(day.utc(), selectableDates = UpToToday(today))
+    DatePickerDialog(
+        onDismissRequest = onClose,
+        confirmButton = { QuietButton(stringResource(R.string.done)) { onClose(); state.selectedDateMillis?.let { onPick(it.utcDate()) } } },
+        dismissButton = { QuietButton(stringResource(R.string.cancel), onClick = onClose) },
+    ) { DatePicker(state, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) }
+}
+
 /** 2,000 or 1,234.50, without the currency. */
 @Composable
-private fun amountText(minor: Long): String = Money(minor).text(lang, exact = minor % 100 != 0L).removePrefix("Tk ").removePrefix("৳")
+internal fun amountText(minor: Long): String = Money(minor).text(lang, exact = minor % 100 != 0L).removePrefix("Tk ").removePrefix("৳")
 
 /** `.fld` */
 @Composable

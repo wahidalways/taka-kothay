@@ -68,13 +68,14 @@ import io.github.wahidalways.takakothay.data.EntryParts
 import io.github.wahidalways.takakothay.data.earlierToTag
 import io.github.wahidalways.takakothay.data.nameNumber
 import io.github.wahidalways.takakothay.data.pick
+import io.github.wahidalways.takakothay.data.setDeleted
+import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.setTransfer
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.YearMonth
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -82,18 +83,20 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT }
 
 /**
- * design/mockups/04-entry-detail.html. Later steps add the rest of what's drawn: Edit (M1.11), Event tag, Note, Receipt
- * photo and "A loan I gave" (M3), Share and Download (M4).
+ * design/mockups/04-entry-detail.html. Later steps add the rest of what's drawn: Event tag, Note, Receipt photo and
+ * "A loan I gave" (M3), Share and Download (M4).
  */
 @Composable
 fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
     TopBar("", nav.back)
     val scroll = rememberScrollState()
-    // Read together, or joining a pair would show its other half until the list catches up
-    val (sides, lines) = produceState<Pair<List<EntryParts>, List<EntryLine>>?>(null, place, data) { value = db.dao().entryParts(place.id) to data.lines }.value ?: return@Column
+    // Read together, or joining a pair would show its other half until the list catches up. With when cash was last counted
+    val (sides, lines, counted) = produceState<Triple<List<EntryParts>, List<EntryLine>, Long>?>(null, place, data) {
+        value = Triple(db.dao().entryParts(place.id), data.lines, db.dao().cashCounts().firstOrNull()?.countedAt ?: 0)
+    }.value ?: return@Column
     // Deleted here, or gone for good since
     LaunchedEffect(sides.isEmpty()) { if (sides.isEmpty()) nav.gone(place) }
     // The list's own line, so both say the same. A pair's is its debit, whichever side was opened
@@ -103,7 +106,6 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val rule = main.rule?.takeIf { it.deletedAt == null }
     val texts = rememberTexts(data.accounts, senders, data.categories)
     val today = Instant.now().dhakaDate()
-    val dao = db.dao()
     val page = rememberCoroutineScope()
 
     val spent = hasCategory(e.countAs, e.type)
@@ -111,10 +113,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
     // While a question is open, a new SMS can make this half of a pair
-    LaunchedEffect(spent) { if (!spent && ask != Ask.NAME) ask = null }
-    // A question's box is gone before a double tap's second tap, which would land on the page under it
-    var closing by remember { mutableStateOf(false) }
-    LaunchedEffect(ask) { closing = true; delay(300); closing = false }
+    LaunchedEffect(spent) { if (!spent && ask != Ask.NAME && ask != Ask.EDIT) ask = null }
+    val closing by justChanged(ask)
     fun pick(category: Long) {
         ask = null
         if (category == e.categoryId) return
@@ -127,13 +127,20 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     }
 
     Column(Modifier.weight(1f).settled(Unit) { closing }.verticalScroll(scroll).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 32.dp), Arrangement.spacedBy(12.dp)) {
-        if (!shown) HiddenBanner { scope.launch { dao.setHidden(setOf(e.id), null) } }
+        if (!shown) HiddenBanner { scope.launch { db.setHidden(setOf(e.id), null) } }
         Slip(remember(e, sides, texts, today) { texts.slip(e, sides.map { it.entry }, today) }, faded = !shown)
 
         val asking = shown && spent && e.categoryId == null && (e.type == EntryKind.SEND_MONEY || e.type == EntryKind.TRANSFER)
         val number = receiver != null && texts.byWho(e) && NUMBER.containsMatchIn(receiver.key)
         @Composable
         fun rows(asking: Boolean) = buildList<@Composable () -> Unit> {
+            // A pair comes apart first, or its two sides would differ
+            if (shown && main.entry.source == "hand" && !e.paired) add {
+                TapRow(R.string.amount_name_date, stringResource(R.string.edit)) {
+                    val smsId = main.entry.smsId
+                    if (smsId == null) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id))
+                }
+            }
             if (spent && !asking) add { TapRow(R.string.category, e.categoryId?.let(texts::category), e.categoryId?.let(texts::colour)) { ask = Ask.CATEGORY } }
             if (number) add { TapRow(R.string.name_number, e.who.takeIf { receiver?.personId != null }) { ask = Ask.NAME } }
             if (!asking && canSwitch(e)) add {
@@ -170,14 +177,20 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         val deleted = stringResource(R.string.deleted)
         when {
             !shown -> {}
-            e.type.fromCount -> Text(stringResource(R.string.count_why), Modifier.fillMaxWidth(), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+            e.type.fromCount -> {
+                SecondButton(stringResource(R.string.count_title), Modifier.fillMaxWidth()) { nav.open(CountPlace) }
+                Text(stringResource(R.string.count_why), Modifier.fillMaxWidth(), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+            }
             sms.isNotEmpty() -> Foot(R.drawable.ic_hide, R.string.hide_entry, stringResource(R.string.hide_why)) {
-                scope.launch { dao.setHidden(setOf(e.id), System.currentTimeMillis()) }
+                scope.launch { db.setHidden(setOf(e.id), System.currentTimeMillis()) }
                 page.launch { scroll.animateScrollTo(0) } // where Show again now is
             }
-            else -> Foot(R.drawable.ic_trash, R.string.delete, stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, Money(e.amountMinor, e.currency).exact(lang))) {
-                nav.undoable(deleted, { dao.setDeleted(e.id, System.currentTimeMillis()) }) { dao.setDeleted(e.id, null) }
-            }
+            else -> Foot(
+                R.drawable.ic_trash, R.string.delete,
+                // Dated at or before a count, it was in what you counted
+                if (e.occurredAt <= counted) stringResource(R.string.delete_same)
+                else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, Money(e.amountMinor, e.currency).exact(lang)),
+            ) { nav.undoable(deleted, { db.setDeleted(e.id, System.currentTimeMillis()) }) { db.setDeleted(e.id, null) } }
         }
     }
 
@@ -205,6 +218,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             ask = null
             scope.launch { db.nameNumber(receiver.id, name) }
         }
+        Ask.EDIT -> CashSheet(data, texts, db, scope, main.entry) { ask = null }
         null -> {}
     }
 }
@@ -236,7 +250,7 @@ private fun HiddenBanner(onShow: () -> Unit) = Row(
 
 /** `.card.list` in a `.group`: rows with a line between them. */
 @Composable
-private fun Rows(rows: List<@Composable () -> Unit>) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(colours.card).padding(vertical = 4.dp)) {
+private fun Rows(rows: List<@Composable () -> Unit>) = GroupCard(padding = PaddingValues(vertical = 4.dp)) {
     rows.forEachIndexed { i, row ->
         if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
         row()
@@ -290,7 +304,7 @@ private fun OwnSwitch(on: Boolean, alone: Boolean, onChange: (Boolean) -> Unit) 
 
 /** `.ask`: money sent to someone counts as spent until you say what it was (08). */
 @Composable
-private fun WhatWasThis(onSpending: () -> Unit, onFamily: () -> Unit, onOwn: () -> Unit) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(colours.card).padding(horizontal = 16.dp, vertical = 4.dp)) {
+private fun WhatWasThis(onSpending: () -> Unit, onFamily: () -> Unit, onOwn: () -> Unit) = GroupCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
     Text(stringResource(R.string.what_was_this), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     val answers = listOf(
         Triple(R.string.spending, R.string.pick_category, onSpending), Triple(R.string.cat_family, R.string.family_small, onFamily), Triple(R.string.to_own, R.string.to_own_small, onOwn),

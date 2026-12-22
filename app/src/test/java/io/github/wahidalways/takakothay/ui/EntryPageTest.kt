@@ -104,6 +104,15 @@ class EntryPageTest {
         assertEquals("Cash, from your count", texts.slip(line(count), listOf(count), today).under)
     }
 
+    @Test fun `the pad's first key replaces an amount, and an SMS's poisha stay until a key`() {
+        assertEquals(100L, typeOn(9_750, "1", first = true))
+        assertEquals(900L, typeOn(9_750, null))
+        assertEquals(0L, typeOn(0, "000"))
+        assertEquals(6_000L, typeOn(600, "0"))
+        assertEquals(600_000L, typeOn(600, "000"))
+        assertEquals("no ninth digit", 9_999_999_900L, typeOn(9_999_999_900L, "1"))
+    }
+
     @Test fun `a page is in the stack once, and leaves it once`() {
         val stack = mutableListOf<NavKey>(EntriesPlace)
         stack.open(EntryPlace(5))

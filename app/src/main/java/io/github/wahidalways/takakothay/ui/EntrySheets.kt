@@ -22,10 +22,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SheetValue
@@ -42,12 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -60,15 +65,44 @@ import kotlinx.coroutines.launch
 
 // The sheets and questions of an entry's page (design/mockups/04-entry-detail: cat, which, name).
 
-/** [content] gets a way to answer: the sheet slides away first and then acts, so a double tap's second tap can't land on the page. */
+/**
+ * [content] gets a way to answer: the sheet slides away first and then acts, so a double tap's second tap can't land on
+ * the page. [foot] stays put under it, for Save and the pad, until there's too little room. [held] while something's
+ * typed: only Back and Close shut it then, not a brush of the thumb. [leave] slides it away for good. It takes no taps
+ * just after it opens, or after a [window] over it opens or closes.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.(answer: (() -> Unit) -> Unit) -> Unit) {
+internal fun Sheet(
+    onClose: () -> Unit, held: Boolean = false, leave: Boolean = false, window: Boolean = false, foot: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.(answer: (() -> Unit) -> Unit) -> Unit,
+) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(onClose, sheetState = state, containerColor = colours.top, scrimColor = colours.scrim) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-            content { act -> if (state.targetValue != SheetValue.Hidden) scope.launch { state.hide() }.invokeOnCompletion { act() } }
+    val scroll = rememberScrollState()
+    val fresh by justChanged(window)
+    // Also when the phone turned halfway: the new sheet would cut the slide short and stand there again
+    LaunchedEffect(leave) { if (leave) try { state.hide() } finally { onClose() } }
+    val tight = foot != null && tightForPad()
+    ModalBottomSheet(
+        onClose, sheetState = state, sheetGesturesEnabled = !held, containerColor = colours.top, scrimColor = colours.scrim,
+        // A tap on the handle shuts a sheet too, so a held one's is only drawn
+        dragHandle = if (held) null else ({ BottomSheetDefaults.DragHandle() }),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true, shouldDismissOnClickOutside = !held && !fresh),
+    ) {
+        Column(Modifier.settled(Unit) { fresh }) {
+            if (held) BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics {})
+            Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = if (foot == null) 24.dp else 8.dp)) {
+                    content { act -> if (state.targetValue != SheetValue.Hidden) scope.launch { state.hide() }.invokeOnCompletion { act() } }
+                }
+                if (tight) foot?.invoke(this)
+            }
+            if (!tight && foot != null) {
+                val rule = colours.rule
+                // A line over it while a row or more is hidden under it, as on a small phone
+                Column(Modifier.drawBehind { if (scroll.maxValue - scroll.value > 24.dp.toPx()) drawLine(rule, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }) { foot() }
+            }
         }
     }
 }

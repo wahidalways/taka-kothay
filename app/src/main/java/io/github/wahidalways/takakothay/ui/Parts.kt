@@ -2,9 +2,12 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -66,8 +70,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
@@ -85,19 +89,17 @@ fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = fals
 
 /** `.fig`: one amount as the page's big reading, to the poisha when it has any. A long one shrinks to stay on its line. */
 @Composable
-fun MoneyFigure(money: Money, modifier: Modifier = Modifier, plus: Boolean = false) {
+fun MoneyFigure(money: Money, modifier: Modifier = Modifier, plus: Boolean = false, colour: Color = if (plus) colours.accText else colours.ink) {
     val text = (if (plus) "+" else "") + money.exact(lang)
     val at = text.indexOfFirst(Char::isDigit)
-    // As high as digits need: the font keeps twice that free for Bangla's vowel signs
-    val tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both, LineHeightStyle.Mode.Tight)
     Row(modifier.clearAndSetSemantics { contentDescription = text }) {
         Text(
             text.take(at).trim(), Modifier.alignByBaseline().padding(end = 6.dp), colours.ink2,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal, lineHeightStyle = tight),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal, lineHeightStyle = Tight),
         )
         Text(
-            text.drop(at), Modifier.alignByBaseline(), if (plus) colours.accText else colours.ink, autoSize = TextAutoSize.StepBased(22.sp, 52.sp),
-            style = Reading.copy(lineHeight = 52.sp, lineHeightStyle = tight), maxLines = 1,
+            text.drop(at), Modifier.alignByBaseline(), colour, autoSize = TextAutoSize.StepBased(22.sp, 52.sp),
+            style = Reading.copy(lineHeight = 52.sp, lineHeightStyle = Tight), maxLines = 1,
         )
     }
 }
@@ -127,6 +129,11 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, @DrawableRes backIcon: I
 fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colours.card).padding(padding), content = content)
 
+/** One card of a `.group`, whose column rounds the outer corners. It clips nothing itself: Android 8 can't draw one rounded clip inside another. */
+@Composable
+fun GroupCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().background(colours.card, RoundedCornerShape(4.dp)).padding(padding), content = content)
+
 /** Stands in for a page whose step hasn't come yet. */
 @Composable
 fun Later() = Text(stringResource(R.string.page_later), Modifier.padding(horizontal = 20.dp), colours.ink2)
@@ -134,17 +141,17 @@ fun Later() = Text(stringResource(R.string.page_later), Modifier.padding(horizon
 /** `.btn.fill` */
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) { Text(text) }
+    Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) { Text(text, textAlign = TextAlign.Center) }
 
 /** `.btn.tonal`: an answer that weighs as much as the one on the next card. */
 @Composable
 fun TonalButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(colours.accCtr, colours.onAccCtr)) { Text(text) }
+    Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(colours.accCtr, colours.onAccCtr)) { Text(text, textAlign = TextAlign.Center) }
 
 /** `.btn.text` */
 @Composable
 fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    TextButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) { Text(text, color = colours.accText) }
+    TextButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) { Text(text, color = colours.accText, textAlign = TextAlign.Center) }
 
 /** `.seg`: a few choices on one line, or with [full] across the width. The drawn switch is 32 high, the part you can tap 48 (Q8). */
 @Composable
@@ -185,7 +192,7 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
 /** `.btn`: the outlined second choice. */
 @Composable
 fun SecondButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.rule2)) { Text(text, color = colours.ink) }
+    OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.rule2)) { Text(text, color = colours.ink, textAlign = TextAlign.Center) }
 
 /** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. */
 @Composable
@@ -216,22 +223,53 @@ fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit) {
     }
 }
 
+/** An amount after one more [key] on the pad, or null for delete: up to 8 digits. The [first] key replaces what was there. shortcut: whole taka, a point key if someone misses poisha. */
+fun typeOn(minor: Long, key: String?, first: Boolean = false): Long {
+    val taka = minor / 100
+    return 100 * when {
+        key == null -> taka / 10
+        first -> key.toLong()
+        else -> "$taka$key".toLong().takeIf { it < 100_000_000 } ?: taka
+    }
+}
+
+/** `.fab`: + Cash. It moves up while the Undo bar shows. */
+@Composable
+fun CashButton(nav: Nav, modifier: Modifier = Modifier, onTap: () -> Unit) {
+    val label = stringResource(R.string.add_cash)
+    Button(
+        onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).heightIn(min = 56.dp).semantics { contentDescription = label },
+        shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
+    ) {
+        Glyph(R.drawable.ic_plus, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)
+        Text(stringResource(R.string.cash), fontWeight = FontWeight.Medium)
+    }
+}
+
 /** `.fc`: a filter chip, 32 high with 48 to tap (Q8). [dot] is a category's colour. */
 @Composable
-fun Chip(text: String, on: Boolean, @DrawableRes after: Int? = null, dot: Color? = null, ticks: Boolean = false, onClick: () -> Unit) = Box(
-    (if (ticks) Modifier.toggleable(on, role = Role.Checkbox) { onClick() } else Modifier.clickable(role = Role.Button, onClick = onClick)).heightIn(min = 48.dp),
-    Alignment.Center,
+fun Chip(
+    text: String, on: Boolean, @DrawableRes after: Int? = null, dot: Color? = null, ticks: Boolean = false,
+    @DrawableRes before: Int? = null, beforeLabel: String? = null, onClick: () -> Unit,
 ) {
+    // A tap shows on the drawn chip, not on all you can tap
+    val taps = remember { MutableInteractionSource() }
     val tint = if (on) colours.onAccCtr else colours.ink2
-    Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(colours.accCtr) else Modifier.border(1.dp, colours.rule2, RoundedCornerShape(8.dp)))
-            .heightIn(min = 32.dp).padding(horizontal = 12.dp),
-        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+    Box(
+        (if (ticks) Modifier.toggleable(on, taps, null, role = Role.Checkbox) { onClick() } else Modifier.clickable(taps, null, role = Role.Button, onClick = onClick)).heightIn(min = 48.dp),
+        Alignment.Center,
     ) {
-        if (ticks && on) Glyph(R.drawable.ic_check, null, Modifier.size(16.dp), tint)
-        if (dot != null) Dot(dot)
-        Text(text, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Medium else null)
-        if (after != null) Glyph(after, null, Modifier.size(16.dp), tint)
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).indication(taps, LocalIndication.current).then(if (on) Modifier.background(colours.accCtr) else Modifier.border(1.dp, colours.rule2, RoundedCornerShape(8.dp)))
+                .heightIn(min = 32.dp).padding(horizontal = 12.dp),
+            Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+        ) {
+            if (before != null) Glyph(before, beforeLabel, Modifier.size(16.dp), tint)
+            if (ticks && on) Glyph(R.drawable.ic_check, null, Modifier.size(16.dp), tint)
+            if (dot != null) Dot(dot)
+            Text(text, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Medium else null)
+            if (after != null) Glyph(after, null, Modifier.size(16.dp), tint)
+        }
     }
 }
 

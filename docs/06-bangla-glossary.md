@@ -46,6 +46,9 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | cash | ক্যাশ | |
 | Cash wallet | হাতের ক্যাশ | The app's account for cash |
 | Cash, not itemised | ক্যাশ, আলাদা লেখা নেই | Cash spent without an entry |
+| cash from elsewhere | অন্য কোথাও থেকে আসা ক্যাশ | More cash than there should be |
+| got (cash) | এসেছে | The other side of খরচ when you add cash |
+| count (your cash) | গুনুন | |
 | account | অ্যাকাউন্ট | |
 | card | কার্ড | |
 | send money | সেন্ড মানি | bKash's word |

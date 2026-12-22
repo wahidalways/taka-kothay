@@ -90,7 +90,11 @@ Steps:
 2. Category chips, most used first. Optional: note, date (defaults to now), event tag.
 3. **Save.** The Cash wallet goes down by that amount.
 
-Branch: if the Cash wallet would go below zero: "Your cash looks lower than what you've logged. Update how much cash you have?" *(my call)*.
+Branch, more than your cash: when a new spend, dated after the last count, would take the wallet from zero or more to below zero, the app asks what's on you now. **Update and save** sets the wallet to it (Tk 760, a spend of Tk 900, Tk 300 now: the Tk 440 gap is noted as cash from elsewhere). **Save anyway** leaves it below zero, and it isn't asked again until the wallet is back at zero or more *(my call)*.
+
+Save returns you to where + Cash was tapped.
+
+**Count**, beside what the Cash wallet has, opens Count your cash (R22): what came and went since the last count, what should be on you, and what is. The difference becomes Cash, not itemised, or cash from elsewhere when there's more.
 
 ### B4. Tagging a receiver
 
@@ -102,12 +106,13 @@ Branch: if the Cash wallet would go below zero: "Your cash looks lower than what
 
 Entry detail shows every field plus the original SMS (R20). From there:
 
+- **Amount, name and date:** Edit, for an entry you added (the add sheet) or made from an SMS (its form).
 - **Change category:** asks "Just this one, or all from Shwapno?" (R15, R14).
 - **Mark as a transfer** (E2), **a loan** (E4) or **family** (E5).
 - **Add a note or photo** (R41), or **add an event tag** (G2).
 - **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide, or Category, which changes only those and no rule *(my call)*. No swipe to hide (21 Dec). Hiding one side of a paired transfer hides the other side too, so the totals stay right *(my call)*.
 - **Hide and Delete** sit at the very end of the page as quiet grey text (21 Dec); Share and Download are icons at the top right.
-- **Delete** (entries you added; SMS entries are only hidden, and a count's entry changes only by counting again, *my call*): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
+- **Delete** (entries you added; SMS entries are only hidden, and a count's entry is neither, with **Count your cash** on its page, *my call*): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
 - **Finding hidden entries:** each cycle's list ends with "2 hidden entries"; tap it for the hidden list, open one, Show again. In that list you can also tick several and show them again together *(my call)*. Filter › Hidden also lists them (21 Dec).
 
 ### B6. Daily costs (R64)
@@ -338,7 +343,7 @@ From one entry or one bill (21 Dec):
 
 **Home:** Home · Can I afford it? sheet · Category page · Tag page · Year view
 
-**Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and Download at the top right) · Share or Download sheet (PDF or picture, what this copy hides) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · Unread SMS · Help add this preview
+**Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and Download at the top right) · Share or Download sheet (PDF or picture, what this copy hides) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · More than your cash · Count your cash · Unread SMS · Help add this preview
 
 **Plan:** Bills and installments list · One bill (payment history, Share, Download) · Bill edit · Daily costs list · Daily cost edit · Days off (government holidays, own days off) · Budgets · Goals list · Goal edit
 

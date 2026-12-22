@@ -45,7 +45,7 @@ Rows marked *(my call)* are proposals; the rest follow the shared contract with 
 | Cycles | Stored as rows with a start and an end *(my call)* | Worked out from the payday setting each time: a late salary (R50) or a changed payday would move every past cycle. |
 | An entry's category | Copied onto the entry when it's made, with a one-off flag *(my call)* | Looked up through the receiver's rule each time: a rule change would rewrite history, but R14 asks first. |
 | A deleted category | Its entries keep their category and count as Other while it waits in Recently deleted *(my call)* | Moving them to Other: Restore would need a record of which ones moved. |
-| Cash wallet | The sum of its entries; a cash count adds one entry for the difference *(my call)* | "Last count plus everything since": deleting a cash entry from before the count wouldn't put its Tk 60 back, which R66's Check needs. |
+| Cash wallet | The sum of its entries; a cash count adds one entry for the difference, and cash from before that count that you add, change, hide or delete later goes into the difference *(my calls)* | "Last count plus everything since": the same figure, but Spent wouldn't have what went missing (R22). |
 | Loans | Every movement of a loan is an entry linked to it *(my call)* | A separate loan ledger: two places to add up, and SMS entries become loans anyway (flow E4). |
 | SMS identity | A fingerprint of the sender, the text and the minute it was sent *(my call)* | Android's own message number: it changes on a new phone, so a restore would treat every SMS as new. |
 | SMS kept | Known senders only, plus fake-looking ones (R59) *(my call)* | Every SMS: personal messages would sit in the app for no reason. |
@@ -423,7 +423,7 @@ Serves R18, R28, R35, R50, R54, R57.
 | `currency` | | BDT |
 | `entryId` | The entry for the difference: cash not itemised when there's less, cash from elsewhere when there's more; empty when they match | Cash, not itemised, Tk 1,320 |
 
-Setup's "Cash on you now" (flow A1 step 6) and "More than you have" (Add cash mockup) are counts too. The wallet's first row is always 0 counted and 0 expected: it marks when the wallet started, also when setup's cash is skipped *(my call)*. A count's entry changes only by counting again, so it can't be hidden or deleted *(my call)*.
+Setup's "Cash on you now" (flow A1 step 6) and "More than you have" (Add cash mockup) are counts too. The wallet's first row is always 0 counted and 0 expected: it marks when the wallet started, also when setup's cash is skipped *(my call)*. A count's entry can't be hidden or deleted *(my call)*. It changes when cash dated at or before that count is added, edited, hidden, shown again, deleted or restored, when a cash out's SMS is read after it, or when an account turns out not to be yours: that goes into the count's difference, so the wallet keeps what you counted *(my call, M1.11)*. A second count within 10 minutes corrects the first instead of adding one: Tk 76 typed for Tk 760 and counted again leaves Tk 1,320 not itemised, not Tk 2,004 *(my call, M1.11)*. More than you have never corrects a count.
 
 Serves R22.
 
@@ -506,7 +506,7 @@ For one cycle, over entries on your own accounts that aren't hidden or deleted:
 
 Hidden and deleted entries count for nothing anywhere: not in totals, the Cash wallet or the pace, and not as a bill payment, a loan movement or a goal saving *(my call for the last three: R20 and R66 speak of totals)*. An account's balance is the one exception: it comes from the SMS text, which is still true, and so do the SMS entries it adds up when an account's SMS carry no balance (A3): a hidden one still moved the money.
 
-**Pairing your own transfers (R24).** Only an Add Money and a debit of the same amount from another of your own accounts, within 30 minutes, pair by themselves (R24); any other move is marked by hand (flow E2), so an unrelated payment and receipt of the same amount are never joined. Marking one also joins the money another of your banks received or sent, if the amount matches within 30 minutes and it has no category or mark of its own (never from an Add Money's own page), and a pair you take apart stays apart until you mark it again *(my calls, M1.10)*. On Sat 19 Dec, DBBL savings sent Tk 2,000 at 11:19 am and bKash got Add Money Tk 2,000 at 11:20 am. Both accounts are yours, the amounts match and they're a minute apart, inside 30 minutes, so both entries count as transfer and point at each other through `pairEntryId`. Entries shows them once, and Spent doesn't change (R24 Check). When two debits fit, the closest in time pairs, and each pairs once; the Cash wallet never pairs, since Add Money comes from a bank or card; Entries shows a pair as its debit, "DBBL to bKash Tk 2,000" *(my calls, M1.4)*.
+**Pairing your own transfers (R24).** Only an Add Money and a debit of the same amount from another of your own accounts, within 30 minutes, pair by themselves (R24); any other move is marked by hand (flow E2), so an unrelated payment and receipt of the same amount are never joined. Marking one also joins the money another of your banks received or sent, if the amount matches within 30 minutes and it has no category or mark of its own (never from an Add Money's own page), and a pair you take apart stays apart until you mark it again *(my calls, M1.10)*. An edited amount or date can find its other half, an edited name can't; half of a pair can't be edited until Between my own accounts is switched off *(my calls, M1.11)*. On Sat 19 Dec, DBBL savings sent Tk 2,000 at 11:19 am and bKash got Add Money Tk 2,000 at 11:20 am. Both accounts are yours, the amounts match and they're a minute apart, inside 30 minutes, so both entries count as transfer and point at each other through `pairEntryId`. Entries shows them once, and Spent doesn't change (R24 Check). When two debits fit, the closest in time pairs, and each pairs once; the Cash wallet never pairs, since Add Money comes from a bank or card; Entries shows a pair as its debit, "DBBL to bKash Tk 2,000" *(my calls, M1.4)*.
 
 **The Checks:**
 
@@ -520,6 +520,8 @@ Hidden and deleted entries count for nothing anywhere: not in totals, the Cash w
 The wallet's balance = its own entries (in minus out) + the entries whose `counterAccountId` is the Cash wallet (a cash out adds, a cash in takes away), while they count as a transfer. Only cash outs after the wallet started, from accounts that are yours, go into it. Otherwise six months of old cash outs from the import would become one big "Cash, not itemised" at setup *(my call)*. A count stores what you counted, and one entry for the difference.
 
 From the Add cash mockup: the last count was Tk 140. The cash out on Fri 18 Dec adds Tk 2,000 and the rickshaw on Sat 19 Dec takes Tk 60, so Tk 2,080 should be on you. You count Tk 760 on Sun 20 Dec. `cash_count` keeps 76000 counted and 208000 expected, and an entry "Cash, not itemised" of Tk 1,320 (2,080 − 760) counts as spent in this cycle. The wallet is now Tk 760, as Home shows. Home and Entries include it (redrawn 21 Dec, owner decision): Entries shows 95 entries, Tk 39,960 out and Tk 2,145 today, Home's Spent is Tk 39,960 with a Cash, not itemised line (R22), and the pace is Tk 1,336 a day (Tk 34,730 ÷ 26), leaving about Tk 700 on payday.
+
+Saturday's forgotten Tk 60, added after Sunday's count, makes Tk 1,260 not itemised instead of Tk 1,320. The wallet stays Tk 760 and this example's cash spending stays Tk 1,380 (60 + 60 + 1,260). Left alone, the wallet would say Tk 700 and the Tk 60 would count as spent twice for good. Deleting or hiding one works the same way round: without Saturday's rickshaw, Tk 1,380 isn't itemised and Tk 760 is still on you. Cash dated before the wallet started counts in Spent or In but never moves the wallet *(my call, M1.11)*.
 
 R22's Check, with a step it doesn't have, a count: a Tk 5,000 withdrawal puts Tk 5,000 in the wallet and nothing in Spent. Tk 3,200 of cash spends leave Tk 1,800 in the wallet and Tk 3,200 in their categories. You count Tk 0, so Tk 1,800 becomes Cash, not itemised. Spent is Tk 5,000 (3,200 + 1,800), not Tk 8,200, because the withdrawal itself never counted. Until you count, the Tk 1,800 stays in the wallet. As written, R22's Check shows Tk 1,800 as Cash, not itemised without a count; this model meets it only after one, so the Check needs the owner's yes (owner decision 3).
 
@@ -615,10 +617,11 @@ R66's Check, with the rickshaw (Tk 60 cash, Sat 19 Dec, 6:15 pm):
 
 | Day | What changes | Cash wallet |
 | --- | --- | --- |
-| Sun 20 Dec, Delete | `deletedAt` is set. The entry leaves every list and total; Recently deleted shows 60 days left | Tk 760 to Tk 820 |
-| Sun 3 Jan, Restore | `deletedAt` is cleared. Its `occurredAt` never changed, so it's back in 25 Nov – 23 Dec | Tk 820 to Tk 760 |
-| Thu 18 Feb 2027, if left alone | The daily job removes the row for good: Sun 20 Dec + 60 days | stays Tk 820 |
+| Sun 20 Dec, Delete | `deletedAt` is set. The entry leaves every list and total; Recently deleted shows 60 days left | Tk 60 back in it |
+| Sun 3 Jan, Restore | `deletedAt` is cleared. Its `occurredAt` never changed, so it's back in 25 Nov – 23 Dec | Tk 60 lower again |
+| Thu 18 Feb 2027, if left alone | The daily job removes the row for good: Sun 20 Dec + 60 days | the Tk 60 stays |
 
+- That's with no cash count since the rickshaw. After Sunday's count of Tk 760 the wallet stays Tk 760 all the while, and that count's Cash, not itemised goes from Tk 1,320 to Tk 1,380, and back on Restore, so Spent is right each time *(my call, M1.11)*.
 - Days left = 60 − the days since it was deleted, counted in Dhaka dates: on Sun 3 Jan, 60 − 14 = 46. The Settings mockup agrees: Tea and snacks, deleted Thu 10 Dec, has 50 days left on Sun 20 Dec.
 - What can be deleted: entries without an SMS, categories and receiver rules (R66). SMS entries can only be hidden (R20).
 - Removing an entry for good takes with it what only describes it: its tags, and the bill payment or goal saving it was. A daily-cost day keeps its answer and loses the link.
