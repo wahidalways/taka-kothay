@@ -134,6 +134,8 @@
     <string name="fee">fee %1$s</string>
     <string name="add_money_from">Add money from %1$s</string>
     <string name="transfer">Transfer</string>
+    <string name="kind_transfer">Bank transfer</string>
+    <string name="tag">Tag</string>
     <string name="to_cash">To cash</string>
     <string name="nothing_matches">No entries match</string>
     <string name="kind_payment">Payment</string>
@@ -146,16 +148,16 @@
     <string name="kind_card_bill">Card bill payment</string>
     <string name="kind_atm">ATM withdrawal</string>
     <string name="kind_add_money">Add money</string>
-    <string name="kind_cash_spend">Cash spent</string>
+    <string name="kind_cash_spend">Cash spend</string>
     <string name="kind_cash_got">Cash received</string>
     <string name="select_entry">Select</string>
     <string name="select_stop">Stop selecting</string>
-    <string name="selected">%1$s selected</string>
+    <string name="n_selected">%1$s selected</string>
     <string name="hide">Hide</string>
     <string name="hidden_done">Hidden from every total</string>
     <string name="undo">Undo</string>
     <string name="hidden_entries">Hidden entries</string>
-    <string name="hidden_help">Not in any total. Tap the ones you want to show again</string>
+    <string name="hidden_help">Not in any total. Open one to show it again</string>
     <string name="hidden">Hidden</string>
     <string name="show_again">Show again</string>
     <string name="hidden_none">No hidden entries</string>
@@ -206,4 +208,65 @@
     <string name="cat_family">Family support</string>
     <string name="cat_fees">Fees</string>
     <string name="cat_other">Other</string>
+
+    <!-- One entry (04-entry-detail) -->
+    <string name="entry_hidden">This entry isn\'t in any total</string>
+    <string name="not_tagged_yet">Not tagged yet</string>
+    <string name="type">Type</string>
+    <string name="fee_label">Fee</string>
+    <string name="balance_after">%1$s balance after</string>
+    <string name="trx_id">Transaction ID</string>
+    <string name="added">Added</string>
+    <string name="added_by_you">By you, no SMS</string>
+    <string name="paid_from">Paid from</string>
+    <string name="fee_counts">The %1$s fee counts as spending, under Fees</string>
+    <string name="add">Add</string>
+    <string name="change">Change</string>
+    <string name="delete">Delete</string>
+    <string name="deleted">Moved to Recently deleted</string>
+    <string name="see_all">See all</string>
+    <string name="sms_source">The SMS it came from</string>
+    <string name="sms_source_2">The 2 SMS it came from</string>
+    <string name="hide_entry">Hide this entry</string>
+    <string name="hide_why">From an SMS, so it can be hidden, not deleted. Hidden, it leaves every total; find it again at the end of its cycle in Entries, or under Filter, Hidden</string>
+    <string name="delete_back">%1$s goes back into your Cash wallet. Recently deleted keeps it for 60 days</string>
+    <string name="what_was_this">What was this?</string>
+    <string name="spending">Spending</string>
+    <string name="family_small">Counted apart from your own spending</string>
+    <string name="to_own">To my own account</string>
+    <string name="to_own_small">A transfer, not counted</string>
+    <string name="between_own">Between my own accounts</string>
+    <string name="between_own_small">Left out of Spent and In</string>
+    <string name="between_own_alone">Left out of Spent and In. If your other account sent an SMS too, turn this on there as well</string>
+    <string name="name_number">Name this number</string>
+    <string name="name_missing">Type the name first</string>
+    <string name="most_used">Most used first</string>
+    <string name="change_to">Change to %1$s</string>
+    <string name="just_this">Just this payment</string>
+    <string name="rest_stay">%1$s stays %2$s</string>
+    <string name="every_one">Every %1$s payment</string>
+    <string name="from_now_on">From now on</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="added_from_sms">By you</string>
+    <string name="delete_out">%1$s comes out of your Cash wallet. Recently deleted keeps it for 60 days</string>
+    <string name="count_why">From your cash count, so it can\'t be hidden or deleted. Count again to change it</string>
+    <string name="who_this_cycle">%1$s this cycle</string>
+    <string name="who_in_month">%1$s in %2$s</string>
+    <plurals name="payments">
+        <item quantity="one">%1$s payment, %2$s</item>
+        <item quantity="other">%1$s payments, %2$s</item>
+    </plurals>
+    <plurals name="from_now_and">
+        <item quantity="one">From now on, and the %1$s earlier one</item>
+        <item quantity="other">From now on, and the %1$s earlier ones</item>
+    </plurals>
+    <plurals name="tag_earlier">
+        <item quantity="one">Also tag the %1$s earlier one from %2$s?</item>
+        <item quantity="other">Also tag the %1$s earlier ones from %2$s?</item>
+    </plurals>
+    <plurals name="now_in">
+        <item quantity="one">%1$s entry is now %2$s</item>
+        <item quantity="other">%1$s entries are now %2$s</item>
+    </plurals>
 </resources>

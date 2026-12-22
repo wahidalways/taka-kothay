@@ -6,8 +6,10 @@ import androidx.room.Database
 import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Relation
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.TypeConverters
 import androidx.room.Update
 import androidx.room.Upsert
@@ -51,6 +53,14 @@ abstract class AppDb : RoomDatabase() {
 
 data class SmsCount(val senderId: String, val status: String, val n: Int)
 
+/** One entry with what its page shows (R20): the SMS it came from, who it went to, and that receiver's rule (R14). */
+data class EntryParts(
+    @Embedded val entry: EntryRow,
+    @Relation(parentColumn = "smsId", entityColumn = "id") val sms: SmsRow?,
+    @Relation(parentColumn = "receiverId", entityColumn = "id") val receiver: ReceiverRow?,
+    @Relation(parentColumn = "receiverId", entityColumn = "receiverId") val rule: ReceiverRuleRow?,
+)
+
 /** One row of the Entries list. A pair (R24) is one row, its debit, with both fees and the account the money reached. */
 data class EntryLine(
     val id: Long,
@@ -62,15 +72,20 @@ data class EntryLine(
     val feeMinor: Long,
     val occurredAt: Long,
     val accountId: Long,
+    /** The Cash wallet of a cash out, or a pair's other account. Empty once the entry no longer counts as a transfer. */
     val otherAccountId: Long?,
-    val paired: Boolean,
+    /** What a pair's other side is. */
+    val otherType: EntryKind?,
     val who: String?,
     /** What the receiver is filed under: a number's 11 digits, or the shop's name in capitals. */
     val receiverKey: String?,
+    /** Empty unless it counts as spent; the entry itself remembers it, for when a transfer is spending after all. */
     val categoryId: Long?,
     val note: String,
     val hiddenAt: Long?,
-)
+) {
+    val paired: Boolean get() = otherType != null
+}
 
 /** An account with what setup's accounts step shows: how many SMS made entries, and the newest balance one gave. */
 data class AccountLine(@Embedded val account: AccountRow, val sms: Int, val balanceMinor: Long?, val balanceAt: Long?)
@@ -107,8 +122,9 @@ interface MoneyDao {
      */
     @Query(
         """SELECT e.id, e.direction, e.type, e.countAs, e.amountMinor, e.currency, COALESCE(e.feeMinor, 0) + COALESCE(o.feeMinor, 0) AS feeMinor,
-           e.occurredAt, e.accountId, COALESCE(e.counterAccountId, o.accountId) AS otherAccountId, e.pairEntryId IS NOT NULL AS paired,
-           COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey, e.categoryId, e.note, e.hiddenAt
+           e.occurredAt, e.accountId, CASE WHEN e.countAs = 'transfer' THEN COALESCE(e.counterAccountId, o.accountId) END AS otherAccountId, o.type AS otherType,
+           COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
+           CASE WHEN e.countAs = 'spent' THEN e.categoryId END AS categoryId, e.note, e.hiddenAt
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            WHERE a.isOwn = 1 AND e.deletedAt IS NULL AND NOT (e.pairEntryId IS NOT NULL AND e.direction = 'in')
@@ -116,8 +132,26 @@ interface MoneyDao {
     )
     fun entryLines(): Flow<List<EntryLine>>
 
-    /** Hides entries (R20), or shows them again with [at] empty. A pair is one row in the list, so both sides go together. */
-    @Query("UPDATE entry SET hiddenAt = :at WHERE id IN (:ids) OR pairEntryId IN (:ids)")
+    /** An entry with its SMS, and the other side when it's a pair. Empty once it's deleted. */
+    @Transaction
+    @Query("SELECT * FROM entry WHERE (id = :id OR pairEntryId = :id) AND deletedAt IS NULL ORDER BY occurredAt, id")
+    suspend fun entryParts(id: Long): List<EntryParts>
+
+    @Query("SELECT * FROM entry WHERE id IN (:ids)")
+    suspend fun entriesWith(ids: Set<Long>): List<EntryRow>
+
+    @Query("UPDATE entry SET categoryId = :categoryId, categoryOneOff = :oneOff WHERE id = :id")
+    suspend fun setCategory(id: Long, categoryId: Long?, oneOff: Boolean)
+
+    /** Moves an entry you added to Recently deleted (R66), or back with [at] empty. One from an SMS or a cash count stays (R20, 08). */
+    @Query("UPDATE entry SET deletedAt = :at WHERE id = :id AND smsId IS NULL AND source != 'count'")
+    suspend fun setDeleted(id: Long, at: Long?): Int
+
+    /**
+     * Hides entries (R20), or shows them again with [at] empty. A pair is one row in the list, so both sides go together.
+     * A count's entry can't be hidden: the wallet would no longer hold what you counted (08).
+     */
+    @Query("UPDATE entry SET hiddenAt = :at WHERE (id IN (:ids) OR pairEntryId IN (:ids)) AND (source != 'count' OR :at IS NULL)")
     suspend fun setHidden(ids: Set<Long>, at: Long?)
 
     /** The SMS that need a look (R9), newest first. */

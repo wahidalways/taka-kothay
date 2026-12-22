@@ -11,7 +11,7 @@ fake_hints = ['from your BBL A/C', 'BRAC Bank A/C#', 'credited to A/C#']
 [[entry]]
 type = "transfer"
 direction = "out"
-match = '''Tk (?<amount>[\d,]+(?:\.\d+)?) has been transferred from your BBL A/C: \d*\*+(?<account>\d+) to (?<who>.+?)\. Available balance is Tk\.?\s?(?<balance>[\d,]+(?:\.\d+)?)'''
+match = '''Tk (?<amount>[\d,]+(?:\.\d+)?) has been transferred from your BBL A/C: \d*\*+(?<account>\d+) to (?:BKASH wallet: )?(?<who>.+?)\. Available balance is Tk\.?\s?(?<balance>[\d,]+(?:\.\d+)?)'''
 
 # 12
 [[entry]]
@@ -69,15 +69,15 @@ expect = { result = "ignored", why = "code" }
 # 2
 [[sample]]
 text = 'Tk 2,600.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01800000302. Available balance is Tk 666,332.56. Queries: call 16221.'
-expect = { result = "entry", type = "transfer", amount = "2,600.00", account = "0001", who = "BKASH wallet: 01800000302", balance = "666,332.56" }
+expect = { result = "entry", type = "transfer", amount = "2,600.00", account = "0001", who = "01800000302", balance = "666,332.56" }
 
 [[sample]]
 text = 'Tk 7,100.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01800000302. Available balance is Tk 335,378.56. Queries: call 16221.'
-expect = { result = "entry", type = "transfer", amount = "7,100.00", account = "0001", who = "BKASH wallet: 01800000302", balance = "335,378.56" }
+expect = { result = "entry", type = "transfer", amount = "7,100.00", account = "0001", who = "01800000302", balance = "335,378.56" }
 
 [[sample]]
 text = 'Tk 750.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01700000115. Available balance is Tk 450,839.56. Queries: call 16221.'
-expect = { result = "entry", type = "transfer", amount = "750.00", account = "0001", who = "BKASH wallet: 01700000115", balance = "450,839.56" }
+expect = { result = "entry", type = "transfer", amount = "750.00", account = "0001", who = "01700000115", balance = "450,839.56" }
 
 # 3
 [[sample]]

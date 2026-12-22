@@ -33,6 +33,12 @@ fun EntryKind.defaultCountAs(): CountAs = when (this) {
     EntryKind.CASH_FROM_ELSEWHERE -> CountAs.NONE
 }
 
+/** Only what counts as spent has a category, and "Cash, not itemised" keeps its own line instead (R13, R22). */
+fun hasCategory(countAs: CountAs, kind: EntryKind): Boolean = countAs == CountAs.SPENT && kind != EntryKind.CASH_NOT_ITEMISED
+
+/** What a cash count adds. It changes only by counting again, or the wallet would stop matching what you counted (08). */
+val EntryKind.fromCount: Boolean get() = this == EntryKind.CASH_NOT_ITEMISED || this == EntryKind.CASH_FROM_ELSEWHERE
+
 /** One money movement, as the money rules see it (08 `entry`; the database row adds the rest in M1.5). */
 data class Entry(
     val id: Long,
@@ -57,7 +63,7 @@ data class Entry(
     val live: Boolean get() = hiddenAt == null && deletedAt == null
 
     /** Only entries you added can be deleted; SMS entries are hidden instead, so they always match their SMS (R20). */
-    val canDelete: Boolean get() = !fromSms
+    val canDelete: Boolean get() = !fromSms && !kind.fromCount
 }
 
 /** R24: an Add Money and a debit of the same amount from another own account pair when this close. */
@@ -66,22 +72,53 @@ val PAIR_WITHIN: Duration = Duration.ofMinutes(30)
 /**
  * Pairs own transfers by themselves (R24): only an Add Money and a debit of the same amount from another of your own
  * accounts, within 30 minutes. Both then count as transfer and point at each other. The closest debit wins, and the
- * Cash wallet never pairs, since Add Money comes from a bank or card *(my call)*.
+ * Cash wallet never pairs, since Add Money comes from a bank or card *(my call)*. One of the two must be in [changed],
+ * so a pair you took apart isn't joined again by the next SMS.
  */
-fun pairOwnTransfers(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<Entry> {
+fun pairOwnTransfers(entries: List<Entry>, own: Set<Long>, cashWallet: Long, changed: Set<Long> = entries.map { it.id }.toSet()): List<Entry> {
     val byId = entries.associateBy { it.id }.toMutableMap()
     fun open(e: Entry) = e.live && e.pairEntryId == null && e.accountId in own && e.countAs != CountAs.LOAN
-    for (add in entries.filter { it.kind == EntryKind.ADD_MONEY && it.direction == Direction.IN }.sortedBy { it.occurredAt }) {
+    for (add in entries.filter { it.kind == EntryKind.ADD_MONEY && it.countAs == CountAs.TRANSFER }.sortedBy { it.occurredAt }) {
         if (!open(byId.getValue(add.id))) continue
         val debit = byId.values
-            .filter { open(it) && it.direction == Direction.OUT && it.accountId != add.accountId && it.accountId != cashWallet && it.amount == add.amount }
-            .map { it to Duration.between(it.occurredAt, add.occurredAt).abs() }
-            .filter { it.second <= PAIR_WITHIN }
-            .minWithOrNull(compareBy<Pair<Entry, Duration>> { it.second }.thenBy { it.first.id })?.first ?: continue
+            .filter { open(it) && it.canLoad() && it.accountId != add.accountId && it.accountId != cashWallet && it.amount == add.amount && (add.id in changed || it.id in changed) }
+            .nearest(add) ?: continue
         byId[add.id] = add.copy(countAs = CountAs.TRANSFER, pairEntryId = debit.id)
         byId[debit.id] = debit.copy(countAs = CountAs.TRANSFER, pairEntryId = add.id)
     }
     return entries.map { byId.getValue(it.id) }
+}
+
+/** A debit an Add Money can come from. Cash out, ATM and card bills already say where the money went. */
+private fun Entry.canLoad() = direction == Direction.OUT && kind.defaultCountAs() == CountAs.SPENT
+
+private fun List<Entry>.nearest(to: Entry): Entry? {
+    fun apart(e: Entry) = Duration.between(e.occurredAt, to.occurredAt).abs()
+    return filter { apart(it) <= PAIR_WITHIN }.minWithOrNull(compareBy(::apart).thenBy { it.id })
+}
+
+/**
+ * Marks [e] as moved between your own accounts by hand, or takes the mark off (R24, flow E2). Returns the entries that
+ * change: [e], and the other side when there is one among [others]. Taken apart, each side counts as its kind does.
+ *
+ * Marked, it looks for its other side the way pairing does, and also joins a bank transfer with what another of your
+ * banks received. Never one that already has a category or a mark of its own, and never from an Add Money's own page,
+ * so "this top-up was mine, that debit wasn't" can be said *(my calls)*.
+ */
+fun ownTransfer(e: Entry, on: Boolean, others: List<Entry>, own: Set<Long>, cashWallet: Long): List<Entry> {
+    if (!on) {
+        val other = others.firstOrNull { it.id == e.pairEntryId } ?: return listOf(e.copy(countAs = if (e.direction == Direction.OUT) CountAs.SPENT else CountAs.IN, pairEntryId = null))
+        return listOf(e, other).map { it.copy(countAs = it.kind.defaultCountAs(), pairEntryId = null) }
+    }
+    fun fits(o: Entry): Boolean {
+        val (out, into) = if (e.direction == Direction.OUT) e to o else o to e
+        return o.direction != e.direction && o.amount == e.amount && o.accountId != e.accountId && o.accountId in own && o.accountId != cashWallet &&
+            o.pairEntryId == null && o.deletedAt == null && o.hiddenAt == e.hiddenAt && o.countAs == o.kind.defaultCountAs() &&
+            (o.direction == Direction.IN || o.categoryId == null) &&
+            (into.kind == EntryKind.ADD_MONEY && out.canLoad() || into.kind == EntryKind.RECEIVED && (out.kind == EntryKind.TRANSFER || out.kind == EntryKind.SEND_MONEY))
+    }
+    val other = if (e.kind == EntryKind.ADD_MONEY) null else others.filter(::fits).nearest(e)
+    return listOfNotNull(e.copy(countAs = CountAs.TRANSFER, pairEntryId = other?.id), other?.copy(countAs = CountAs.TRANSFER, pairEntryId = e.id))
 }
 
 /** The Entries list shows a pair once, as its debit: "DBBL to bKash Tk 2,000" (R24). */

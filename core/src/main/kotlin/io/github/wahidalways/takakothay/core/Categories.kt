@@ -38,9 +38,9 @@ fun List<ReceiverRule>.tag(receiverId: Long, categoryId: Long): List<ReceiverRul
     if (any { it.receiverId == receiverId }) map { if (it.receiverId == receiverId) it.copy(categoryId = categoryId, deletedAt = null) else it }
     else this + ReceiverRule(receiverId, categoryId)
 
-/** "Also tag the N earlier ones?" (R14): the receiver's entries not set one-off (R15) and not already in the category. */
+/** "Also tag the N earlier ones?" (R14): the receiver's entries that can have a category, not set one-off (R15) and not already in this one. */
 fun List<Entry>.earlierToTag(receiverId: Long, categoryId: Long): List<Entry> =
-    filter { it.receiverId == receiverId && it.deletedAt == null && !it.categoryOneOff && it.categoryId != categoryId }
+    filter { it.receiverId == receiverId && it.live && hasCategory(it.countAs, it.kind) && !it.categoryOneOff && it.categoryId != categoryId }
 
 /** A one-off change (R15): this entry only; the rule stays. */
 fun Entry.oneOff(categoryId: Long): Entry = copy(categoryId = categoryId, categoryOneOff = true)

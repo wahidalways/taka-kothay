@@ -63,7 +63,8 @@ android {
         includeInBundle = false
     }
 
-    // Room's tests run on the PC with Robolectric as Android 8.0, the oldest phone (Q7); 8.0 runs on JDK 17.
+    // Room's tests, and those that read the app's words, run on the PC with Robolectric as Android 8.0, the oldest phone (Q7); 8.0 runs on JDK 17.
+    testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all { it.jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED", "--add-opens=java.base/java.util=ALL-UNNAMED") }
 
     lint {

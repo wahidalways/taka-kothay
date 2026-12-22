@@ -25,7 +25,7 @@ match = '''Your A/C \S*?(?<account>\d+) has been debited by BDT (?<amount>[\d,]+
 [[entry]]
 type = "transfer"
 direction = "out"
-match = '''Your account \S*?(?<account>\d+) has been debited with BDT (?<amount>[\d,]+(?:\.\d+)?) for (?<who>Booking of TD)\.Your acc balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+match = '''Your account \S*?(?<account>\d+) has been debited with BDT (?<amount>[\d,]+(?:\.\d+)?) for (?<what>Booking of TD)\.Your acc balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
 
 # A charge sent as its own SMS (fees, excise duty), with or without the balance after
 [[entry]]
@@ -36,7 +36,7 @@ match = '''Your A/C \S*?(?<account>\d+) has been debited by BDT (?<amount>[\d,]+
 [[entry]]
 type = "received"
 direction = "in"
-match = '''Your account \S*?(?<account>\d+) has been credited with BDT (?<amount>[\d,]+(?:\.\d+)?) as (?<who>.+?)\. A/C balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+match = '''Your account \S*?(?<account>\d+) has been credited with BDT (?<amount>[\d,]+(?:\.\d+)?) as (?<what>.+?)\. A/C balance is BDT (?<balance>[\d,]+(?:\.\d+)?)'''
 
 [[entry]]
 type = "received"
@@ -70,15 +70,15 @@ expect = { result = "entry", type = "transfer", amount = "15200.00", account = "
 # ONE Bank. 3
 [[sample]]
 text = 'Your account 0000****7913 has been credited with BDT 7395.57 as FD Interest Payment. A/C balance is BDT 97960.85.Thank you.OBPLC Helpline 16269'
-expect = { result = "entry", type = "received", amount = "7395.57", who = "FD Interest Payment", balance = "97960.85", account = "7913" }
+expect = { result = "entry", type = "received", amount = "7395.57", what = "FD Interest Payment", balance = "97960.85", account = "7913" }
 
 [[sample]]
 text = 'Your account 0000****7913 has been credited with BDT 7395.57 as FD Interest Payment. A/C balance is BDT 71633.20.Thank you.OBPLC Helpline 16269'
-expect = { result = "entry", type = "received", amount = "7395.57", who = "FD Interest Payment", balance = "71633.20", account = "7913" }
+expect = { result = "entry", type = "received", amount = "7395.57", what = "FD Interest Payment", balance = "71633.20", account = "7913" }
 
 [[sample]]
 text = 'Your account 0000****7913 has been credited with BDT 7395.57 as FD Interest Payment. A/C balance is BDT 39626.11.Thank you.OBPLC Helpline 16269'
-expect = { result = "entry", type = "received", amount = "7395.57", who = "FD Interest Payment", balance = "39626.11", account = "7913" }
+expect = { result = "entry", type = "received", amount = "7395.57", what = "FD Interest Payment", balance = "39626.11", account = "7913" }
 
 # ONE Bank. 4
 [[sample]]
@@ -88,15 +88,15 @@ expect = { result = "ignored", why = "notice" }
 # ONE Bank. 5
 [[sample]]
 text = 'Your account 0000****7913 has been debited with BDT 790000 for Booking of TD.Your acc balance is BDT 6104522.60.Thank you.OBPLC Helpline 16269'
-expect = { result = "entry", type = "transfer", amount = "790000", who = "Booking of TD", balance = "6104522.60", account = "7913" }
+expect = { result = "entry", type = "transfer", amount = "790000", what = "Booking of TD", balance = "6104522.60", account = "7913" }
 
 [[sample]]
 text = 'Your account 0000****7913 has been debited with BDT 790000 for Booking of TD.Your acc balance is BDT 931823.60.Thank you.OBPLC Helpline 16269'
-expect = { result = "entry", type = "transfer", amount = "790000", who = "Booking of TD", balance = "931823.60", account = "7913" }
+expect = { result = "entry", type = "transfer", amount = "790000", what = "Booking of TD", balance = "931823.60", account = "7913" }
 
 [[sample]]
 text = 'Your account 0000****7913 has been debited with BDT 790000 for Booking of TD.Your acc balance is BDT 641702.60.Thank you.OBPLC Helpline 16269'
-expect = { result = "entry", type = "transfer", amount = "790000", who = "Booking of TD", balance = "641702.60", account = "7913" }
+expect = { result = "entry", type = "transfer", amount = "790000", what = "Booking of TD", balance = "641702.60", account = "7913" }
 
 # ONE Bank. 6
 [[sample]]

@@ -58,7 +58,9 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | sender (of an SMS) | প্রেরক | |
 | money SMS | লেনদেনের এসএমএস | |
 | fee | চার্জ | bKash's word |
-| between your own accounts | নিজের অ্যাকাউন্টে | |
+| to my own account | নিজের অ্যাকাউন্টে | |
+| between your own accounts | নিজের দুই অ্যাকাউন্টের মধ্যে | The switch on an entry; নিজের অ্যাকাউন্টে alone would be true of every salary |
+| bank transfer | ব্যাংক ট্রান্সফার | A bank SMS that names nobody |
 | salary | বেতন | |
 | payday | বেতনের দিন | On the small day scale under the payday line: বেতন |
 | irregular income | অনিয়মিত আয় | |

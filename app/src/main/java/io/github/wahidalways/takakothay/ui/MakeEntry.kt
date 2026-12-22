@@ -93,7 +93,7 @@ fun MakeEntryScreen(data: EntriesData, smsId: Long, senders: Map<String, Sender>
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
         Panel {
             Text(stringResource(R.string.from_sms), Modifier.padding(bottom = 8.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
-            SmsBubble(texts.sender(sms.senderId), smsAt(sms), sms.body)
+            SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
         }
         Panel {
             Segments(listOf(CountAs.SPENT to stringResource(R.string.spent), CountAs.IN to stringResource(R.string.came_in), CountAs.TRANSFER to stringResource(R.string.transfer)), counts, full = true) { counts = it }
@@ -167,7 +167,7 @@ private fun amountText(minor: Long): String = Money(minor).text(lang, exact = mi
 
 /** `.fld` */
 @Composable
-private fun Field(@StringRes label: Int, content: @Composable () -> Unit) = Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(6.dp)) {
+internal fun Field(@StringRes label: Int, content: @Composable () -> Unit) = Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(6.dp)) {
     Text(stringResource(label), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
     content()
 }

@@ -95,8 +95,8 @@ Branch: if the Cash wallet would go below zero: "Your cash looks lower than what
 ### B4. Tagging a receiver
 
 1. Tap an untagged entry, then pick a category.
-2. If there are earlier entries from the same receiver: "Also tag the 12 earlier ones from Shwapno?" Yes or No (R14).
-3. For a phone number: "Give this number a name?" ("01711… → Ammu", R16).
+2. If there are earlier entries from the same receiver: "Also tag the 12 earlier ones from Shwapno?" Yes or No (R14). After a No, giving another untagged one the same category asks again *(my call)*.
+3. For a phone number, the page has the row "Name this number" ("01711… → Ammu", R16). Nothing pops up to ask for it *(my call, 22 Dec)*.
 
 ### B5. Fixing an entry
 
@@ -105,9 +105,9 @@ Entry detail shows every field plus the original SMS (R20). From there:
 - **Change category:** asks "Just this one, or all from Shwapno?" (R15, R14).
 - **Mark as a transfer** (E2), **a loan** (E4) or **family** (E5).
 - **Add a note or photo** (R41), or **add an event tag** (G2).
-- **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide. No swipe to hide (21 Dec). Hiding one side of a paired transfer hides the other side too, so the totals stay right *(my call)*.
+- **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide, or Category, which changes only those and no rule *(my call)*. No swipe to hide (21 Dec). Hiding one side of a paired transfer hides the other side too, so the totals stay right *(my call)*.
 - **Hide and Delete** sit at the very end of the page as quiet grey text (21 Dec); Share and Download are icons at the top right.
-- **Delete** (entries you added; SMS entries are only hidden): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
+- **Delete** (entries you added; SMS entries are only hidden, and a count's entry changes only by counting again, *my call*): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
 - **Finding hidden entries:** each cycle's list ends with "2 hidden entries"; tap it for the hidden list, open one, Show again. In that list you can also tick several and show them again together *(my call)*. Filter › Hidden also lists them (21 Dec).
 
 ### B6. Daily costs (R64)
@@ -194,7 +194,7 @@ Branches:
 ### E2. Moving money between your own accounts
 
 1. A bank debit and a bKash "Add Money" of the same amount within 30 minutes are paired and shown once, as a **Transfer** (R24).
-2. If only one side is seen (for example, a bank that sends no SMS), the entry can be marked "Transfer to my own account" by hand.
+2. If only one side is seen (for example, a bank that sends no SMS), the entry can be marked by hand with the switch "Between my own accounts" on its page. If both accounts sent an SMS, marking one joins the other when the amounts match within 30 minutes and the money out has no category yet; otherwise mark both *(my call)*.
 
 ### E3. Paying a credit card bill
 

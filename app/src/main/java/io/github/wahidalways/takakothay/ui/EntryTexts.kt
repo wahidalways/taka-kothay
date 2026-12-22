@@ -11,7 +11,10 @@ import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
+import io.github.wahidalways.takakothay.core.fromCount
+import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
@@ -19,6 +22,7 @@ import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.LocalDate
@@ -58,33 +62,83 @@ class EntryTexts(
     fun colour(id: Long): String? = categoryById[id]?.colour
 
     fun title(e: EntryLine): String = when {
-        e.paired -> res.getString(R.string.add_money_from, accountShort(e.accountId))
-        e.type in NAMED_BY_KIND -> res.getString(kind(e.type))
-        else -> e.who ?: res.getString(kind(e.type))
+        e.otherType == EntryKind.ADD_MONEY -> res.getString(R.string.add_money_from, accountShort(e.accountId))
+        e.paired -> res.getString(R.string.transfer)
+        else -> e.who?.takeIf { byWho(e) } ?: kind(e)
     }
+
+    /** Whether [e] goes by who it was with. The others go by what happened, whoever the agent or the machine was. */
+    fun byWho(e: EntryLine) = !e.paired && e.type !in NAMED_BY_KIND
+
+    /** What happened. Money a wallet moves isn't a bank transfer. */
+    private fun kind(e: EntryLine): String = res.getString(if (e.type == EntryKind.TRANSFER && accountById[e.accountId]?.kind == "bank") R.string.kind_transfer else kind(e.type))
+
+    /** "3 entries are now Food" */
+    fun tagged(n: Int, category: Long): String = res.getQuantityString(R.plurals.now_in, n, n.toLong().lakh(lang), category(category))
 
     /** "1:30 pm, bKash", with the day in front when [today] is given, and the fee. The category follows as its own part. */
     fun detail(e: EntryLine, today: LocalDate? = null): String {
         val time = Instant.ofEpochMilli(e.occurredAt).dhakaTime().text(lang)
-        val at = if (today == null) time else if (e.day == today) res.getString(R.string.today_at, time) else "${e.day.shortText(lang)}, $time"
-        val other = e.otherAccountId?.let { if (accountById[it]?.kind == "cash") res.getString(R.string.cash_wallet) else accountShort(it) }
-        val own = accountShort(e.accountId)
         return listOfNotNull(
-            at,
-            if (other == null) own else if (e.direction == Direction.OUT) res.getString(R.string.account_to, own, other) else res.getString(R.string.account_to, other, own),
+            if (today == null) time else if (e.day == today) res.getString(R.string.today_at, time) else at(e.occurredAt, today),
+            accounts(e),
             e.feeMinor.takeIf { it > 0 }?.let { res.getString(R.string.fee, Money(it, e.currency).text(lang)) },
             res.getString(R.string.own_money).takeIf { e.paired },
-            res.getString(R.string.from_count).takeIf { e.type == EntryKind.CASH_NOT_ITEMISED || e.type == EntryKind.CASH_FROM_ELSEWHERE },
-            res.getString(R.string.not_tagged).takeIf { e.countAs == CountAs.SPENT && e.categoryId == null && e.type != EntryKind.CASH_NOT_ITEMISED },
+            res.getString(R.string.from_count).takeIf { e.type.fromCount },
+            res.getString(R.string.not_tagged).takeIf { hasCategory(e.countAs, e.type) && e.categoryId == null },
         ).joinToString(", ")
     }
 
+    /** bKash, or DBBL to bKash when the money stayed with you. */
+    private fun accounts(e: EntryLine): String {
+        val own = accountShort(e.accountId)
+        val other = e.otherAccountId?.let { if (accountById[it]?.kind == "cash") res.getString(R.string.cash_wallet) else accountShort(it) } ?: return own
+        return if (e.direction == Direction.OUT) res.getString(R.string.account_to, own, other) else res.getString(R.string.account_to, other, own)
+    }
+
+    /**
+     * What [e]'s slip says: every part of R7 its SMS gave (R20). [sides] is its entry, or both of a pair, whose fees are
+     * already added up in [e].
+     */
+    fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate): SlipText {
+        val spent = e.countAs == CountAs.SPENT
+        fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang)
+        return SlipText(
+            title = title(e),
+            under = listOfNotNull(
+                if (hasCategory(e.countAs, e.type)) e.categoryId?.let(::category) ?: res.getString(R.string.not_tagged_yet) else null,
+                accounts(e),
+                res.getString(R.string.from_count).takeIf { e.type.fromCount },
+            ).joinToString(", "),
+            dot = e.categoryId?.let(::colour),
+            money = Money(if (spent) -e.amountMinor else e.amountMinor, e.currency),
+            plus = e.countAs == CountAs.IN,
+            note = if (spent || e.feeMinor == 0L || e.hiddenAt != null) null else res.getString(R.string.fee_counts, money(e.feeMinor)),
+            at = at(e.occurredAt, today),
+            rows = buildList {
+                add(res.getString(R.string.type) to if (e.otherType == EntryKind.ADD_MONEY) res.getString(R.string.kind_add_money) else kind(e))
+                if (sides.any { it.feeMinor != null }) add(res.getString(R.string.fee_label) to money(e.feeMinor))
+                // The account the money reached comes first
+                sides.sortedBy { it.direction }.forEach { s -> s.balanceAfterMinor?.let { add(res.getString(R.string.balance_after, accountShort(s.accountId)) to money(it, s.currency)) } }
+                sides.mapNotNull { it.trxId }.let { if (it.isNotEmpty()) add(res.getString(R.string.trx_id) to it.joinToString(", ")) }
+                // The title already names everyone else
+                if (e.type in NAMED_BY_KIND && !e.paired && e.receiverKey != null) add(res.getString(if (e.direction == Direction.OUT) R.string.name_out else R.string.name_in) to e.who.orEmpty())
+                if (sides.any { it.source == "hand" }) add(res.getString(R.string.added) to res.getString(if (sides.any { it.smsId != null }) R.string.added_from_sms else R.string.added_by_you))
+                if (e.type == EntryKind.CASH_SPEND) add(res.getString(R.string.paid_from) to res.getString(R.string.cash_wallet))
+            },
+        )
+    }
+
+    /** Sun 20 Dec, 1:30 pm, with the year once it's another one. */
+    fun at(millis: Long, today: LocalDate = Instant.now().dhakaDate()): String =
+        Instant.ofEpochMilli(millis).let { it.dhakaDate().shortText(lang) + year(it.dhakaDate().year, today) + ", " + it.dhakaTime().text(lang) }
+
     /** December, or December 2025 once it's another year. */
-    fun month(m: YearMonth, today: LocalDate): String =
-        m.month.text(lang, long = true) + if (m.year == today.year) "" else " " + m.year.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }
+    fun month(m: YearMonth, today: LocalDate): String = m.month.text(lang, long = true) + year(m.year, today)
+
+    private fun year(year: Int, today: LocalDate) = if (year == today.year) "" else " " + year.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }
 
     private companion object {
-        /** These say what happened, not who the agent or machine was. */
         val NAMED_BY_KIND = setOf(
             EntryKind.CASH_OUT, EntryKind.ATM_WITHDRAWAL, EntryKind.CASH_IN, EntryKind.ADD_MONEY, EntryKind.CARD_BILL_PAYMENT,
             EntryKind.CASH_NOT_ITEMISED, EntryKind.CASH_FROM_ELSEWHERE,

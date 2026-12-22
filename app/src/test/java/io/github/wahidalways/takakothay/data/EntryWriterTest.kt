@@ -4,6 +4,7 @@ import io.github.wahidalways.takakothay.core.Categories
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Cycle
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.cashBalance
@@ -82,6 +83,13 @@ class EntryWriterTest {
         // Outside 10 minutes it's a new debit
         assertEquals(Written.ENTRY, w.write(Sms("16216", dbbl("2,000.00", "2,450.00", sat19).body.replace("04:15:20", "04:32:00"), sat19 + 20 * minute)))
         assertEquals(3, dao.entryCount())
+    }
+
+    @Test fun `R11 a charge of the same amount as its transfer isn't a duplicate of it`() = runBlocking {
+        val w = writer()
+        assertEquals(Written.ENTRY, w.write(dbbl("10.00", "4,440.00", sat19, "NPSB Acc to Acc Txn")))
+        assertEquals(Written.ENTRY, w.write(dbbl("10.00", "4,440.00", sat19, "Fund Transfer")))
+        assertEquals(listOf(EntryKind.TRANSFER, EntryKind.PAYMENT), dao.entriesBetween(0, Long.MAX_VALUE).sortedBy { it.id }.map { it.type })
     }
 
     @Test fun `an amount that can't be a number goes to Unread and the import goes on`() = runBlocking {
@@ -259,6 +267,184 @@ class EntryWriterTest {
         assertEquals(Written.SEEN_BEFORE, w.write(Sms("bKash", body, sat19)))
     }
 
+    private val addMoney = { taka: String, at: Long -> Sms("bKash", "You have received deposit from iBanking of Tk $taka from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 2,710.00. TrxID QNI032VB8C at 19/12/2026 16:05", at) }
+    private suspend fun rows() = dao.entriesBetween(0, Long.MAX_VALUE).sortedBy { it.occurredAt }
+
+    @Test fun `R24 a pair you take apart stays apart until you say so, and its page follows it`() = runBlocking {
+        val w = writer()
+        w.write(addMoney("2,000.00", sat19 + 5 * minute))
+        val top = rows().single()
+        assertEquals(1, dao.entryParts(top.id).size)
+        w.write(dbbl("2,000.00", "4,450.00", sat19))
+        val pair = rows()
+        // Opened from either side, the page shows both, the earlier SMS first, and the list has one line
+        for (e in pair) assertEquals(pair.map { it.id to it.smsId }, dao.entryParts(e.id).map { it.entry.id to it.sms?.id })
+        assertEquals(EntryKind.ADD_MONEY, dao.entryLines().first().single().otherType)
+        assertEquals(0, spent())
+
+        db.setTransfer(pair[0].id, false)
+        assertEquals(200_000, spent())
+        assertEquals(1, dao.entryParts(top.id).size)
+        // The next SMS and setup's "Which of these are yours?" leave it apart
+        w.write(shwapno("BLK8M2Q7RX", sat19 + 6 * minute))
+        db.setOwn(dao.ownAccountIds().toSet())
+        assertEquals(264_000, spent())
+        db.setTransfer(pair[0].id, true)
+        assertEquals(pair, rows().take(2))
+        assertEquals(64_000, spent())
+    }
+
+    @Test fun `R14 the first category picked for a shop tags the next ones, and the earlier ones when asked`() = runBlocking {
+        val w = writer()
+        val (groceries, food) = dao.builtInCategory("groceries")!! to dao.builtInCategory("food")!!
+        for (i in 0..3) w.write(shwapno("BLK8M2Q7R$i", sat19 + i * day))
+        val e = rows()
+        val shop = e[0].receiverId!!
+        db.pick(e[3].id, groceries)
+        assertEquals(listOf(null, null, null, groceries), rows().map { it.categoryId })
+        assertEquals(e.take(3).map { it.id }, db.earlierToTag(shop, groceries).map { it.id })
+        // No, and later the same on one of them: only that one, and the others can still be asked about
+        db.pick(e[2].id, groceries)
+        assertEquals(listOf(null, null, groceries, groceries), rows().map { it.categoryId })
+        assertEquals(e.take(2).map { it.id }, db.earlierToTag(shop, groceries).map { it.id })
+        db.tag(shop, groceries, alsoEarlier = true)
+        w.write(shwapno("BLK8M2Q7R4", sat19 + 4 * day))
+        assertEquals(List(5) { groceries to false }, rows().map { it.categoryId to it.categoryOneOff })
+
+        // Just this one (R15), then every one: the one-off keeps its own category
+        db.pick(e[0].id, food)
+        assertEquals(food to true, dao.entry(e[0].id)!!.let { it.categoryId to it.categoryOneOff })
+        assertEquals(groceries, dao.rule(shop)!!.categoryId)
+        val bills = dao.builtInCategory("bills")!!
+        db.pick(e[1].id, bills, every = true)
+        assertEquals(listOf(food, bills, bills, bills, bills), rows().map { it.categoryId })
+        assertEquals(bills, dao.rule(shop)!!.categoryId)
+        // Back to what the shop's others are, and it follows them again
+        db.pick(e[0].id, bills)
+        assertEquals(bills to false, dao.entry(e[0].id)!!.let { it.categoryId to it.categoryOneOff })
+    }
+
+    @Test fun `R14 a bank's own words name nobody, so a category stays on that one entry`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("2,000.00", "4,450.00", sat19))
+        w.write(dbbl("700.00", "3,750.00", sat19 + day))
+        val (first, second) = rows()
+        assertNull(first.receiverId)
+        assertNull("its codes for how it went aren't a name either", dao.entryLines().first().last().who)
+        val bills = dao.builtInCategory("bills")!!
+        db.pick(first.id, bills)
+        w.write(dbbl("900.00", "2,850.00", sat19 + 2 * day))
+        assertEquals(listOf(bills, null, null), rows().map { it.categoryId })
+
+        // Once it's between your own accounts it has no category to show, and it remembers it for when it's spending again
+        db.setTransfer(first.id, true)
+        assertNull(dao.entryLines().first().last().categoryId)
+        db.pick(first.id, dao.builtInCategory("food")!!) // a sheet that was still open
+        db.setTransfer(first.id, false)
+        assertEquals(bills, dao.entryLines().first().last().categoryId)
+        assertNull(second.categoryId)
+
+        // What it says about a salary is worth keeping, though it's still nobody
+        w.write(Sms("16216", "Dear Sir, your A/C ***3752 credited (SALARY FOR NOV 2026 ACME) by Tk38,000.00 on 19-12-2026 04:15:20 PM C/B Tk41,250.00. NexusPay https://bit.ly/nexuspay", sat19 + 3 * day))
+        assertEquals("SALARY FOR NOV 2026 ACME" to null, dao.entryLines().first().first().let { it.who to it.receiverKey })
+    }
+
+    @Test fun `R14 the bank's charge on a transfer is tagged once, and the transfers aren't`() = runBlocking {
+        val w = writer()
+        val fees = dao.builtInCategory("fees")!!
+        w.write(dbbl("10.00", "4,440.00", sat19, "Fund Transfer"))
+        db.pick(rows().single().id, fees)
+        w.write(dbbl("26,000.00", "1,450.00", sat19 + day, "NPSB Acc to Acc Txn"))
+        w.write(dbbl("10.00", "1,440.00", sat19 + day + 1, "Fund Transfer"))
+        assertEquals(listOf(EntryKind.PAYMENT to fees, EntryKind.TRANSFER to null, EntryKind.PAYMENT to fees), rows().map { it.type to it.categoryId })
+    }
+
+    @Test fun `R24 two banks' SMS become one transfer when you mark either one, and come apart the same`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("5,000.00", "4,450.00", sat19))
+        w.write(Sms("BRAC BANK", "TK 5,000.00 has been credited to your A/C# 00000**0001 on 19-12-26. Your A/C balance is TK 1,04,300.50. For Enquiry call: 16221", sat19 + minute))
+        suspend fun list() = dao.entryLines().first().let { l -> Triple(l.size, l.sums().out.minor, l.sums().inflow.minor) }
+        val apart = rows()
+        assertEquals(Triple(2, 500_000L, 500_000L), list())
+        for (e in apart) {
+            db.setTransfer(e.id, true)
+            assertEquals(Triple(1, 0L, 0L), list())
+            db.setTransfer(e.id, false)
+            assertEquals(apart, rows())
+        }
+    }
+
+    @Test fun `R15 several at once change no rule, and Undo gives the same rows back`() = runBlocking {
+        val w = writer()
+        val (groceries, food) = dao.builtInCategory("groceries")!! to dao.builtInCategory("food")!!
+        w.write(shwapno("BLK8M2Q7R0", sat19))
+        db.pick(rows().single().id, groceries)
+        w.write(dbbl("700.00", "3,750.00", sat19 + day))
+        w.write(dbbl("900.00", "2,850.00", sat19 + 2 * day))
+        val (shop, bank, own) = rows()
+        db.setTransfer(own.id, true)
+        val before = rows()
+
+        val changed = db.categorise(before.map { it.id }.toSet(), food)
+        assertEquals("a transfer has no category", before.take(2), changed)
+        assertEquals(listOf(food to true, food to false, null to false), rows().map { it.categoryId to it.categoryOneOff })
+        assertEquals(groceries, dao.rule(shop.receiverId!!)!!.categoryId)
+        assertNull(bank.receiverId)
+        db.uncategorise(changed, food)
+        assertEquals(before, rows())
+
+        // One you've picked again since stays as you picked it
+        db.categorise(before.map { it.id }.toSet(), food)
+        db.pick(bank.id, groceries)
+        db.uncategorise(changed, food)
+        assertEquals(listOf(groceries to false, groceries to false, null to false), rows().map { it.categoryId to it.categoryOneOff })
+    }
+
+    @Test fun `R20 a count's entry can't be hidden, or the wallet would no longer hold what you counted`() = runBlocking {
+        db.countCash(50_000, sat19)
+        db.countCash(30_000, sat19 + day)
+        val count = rows().single { it.type == EntryKind.CASH_NOT_ITEMISED }
+        dao.setHidden(setOf(count.id), sat19 + day)
+        assertEquals(20_000L to 30_000L, spent() to cashBalance(rows().map { it.toCore() }, dao.cashWalletId()!!).minor)
+        // One hidden before this rule can still come back
+        dao.updateEntries(listOf(count.copy(hiddenAt = sat19)))
+        dao.setHidden(setOf(count.id), null)
+        assertEquals(count, dao.entry(count.id))
+    }
+
+    @Test fun `R66 a cash entry you added can be deleted and brought back, and nothing else can`() = runBlocking {
+        val w = writer()
+        val at = sat19 + day
+        db.countCash(82_000, sat19)
+        val wallet = dao.cashWalletId()!!
+        suspend fun cash() = cashBalance(rows().map { it.toCore() }, wallet).minor
+        val rickshaw = dao.insertEntry(EntryRow(accountId = wallet, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 6_000, currency = Money.BDT, occurredAt = at, name = "Rickshaw", source = "hand"))
+        assertEquals(76_000L to 6_000L, cash() to spent())
+        assertEquals(1, dao.setDeleted(rickshaw, at))
+        assertEquals(82_000L to 0L, cash() to spent())
+        assertTrue(dao.entryLines().first().none { it.id == rickshaw })
+        assertTrue(dao.entryParts(rickshaw).isEmpty())
+        assertEquals(1, dao.setDeleted(rickshaw, null))
+        assertEquals(76_000L to 6_000L, cash() to spent())
+
+        // An SMS's entry, one made from an Unread SMS, and what a count added
+        w.write(shwapno("BLK8M2Q7RX", at))
+        w.write(Sms("bKash", "Dear Customer, SI executed for BDT 2,000.00 from A/C 1171 to DPS on 16-DEC-26.", at))
+        w.make(dao.unreadSms().first().single().id, MadeEntry(CountAs.SPENT, 200_000, "DPS", null, null, at))
+        val kept = rows().filter { it.id != rickshaw }
+        assertEquals(listOf("count", "hand", "sms"), kept.map { it.source }.sorted())
+        for (e in kept) assertEquals(e.source, 0, dao.setDeleted(e.id, at))
+        assertEquals(kept, rows().filter { it.id != rickshaw })
+    }
+
+    @Test fun `R16 a number named once keeps its name on another bank's transfer to it`() = runBlocking {
+        val w = writer()
+        w.write(Sms("bKash", "You have received Tk 500.00 from 01711000482. Fee Tk 0.00. Balance Tk 5,240.00. TrxID BKX4ZQ81PA at 21/12/2026 10:05", sat19))
+        w.write(Sms("BRAC BANK", "Tk 2,000.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01711000482. Available balance is Tk 64,200.50. Queries: call 16221.", sat19 + day))
+        db.nameNumber(rows()[0].receiverId!!, "Rafi")
+        assertEquals(listOf("Rafi", "Rafi"), dao.entryLines().first().map { it.who })
+    }
+
     private suspend fun spent(): Long {
         val categories = Categories(Category.STARTER.mapIndexed { i, key -> Category(i + 1L, key) })
         return totals(dao.entriesBetween(0, Long.MAX_VALUE).map { it.toCore() }, Cycle(LocalDate.of(2026, 1, 1), null), dao.ownAccountIds().toSet(), categories).spent.minor
@@ -267,9 +453,9 @@ class EntryWriterTest {
     private fun shwapno(trx: String, at: Long) =
         Sms("bKash", "Payment of Tk 640.00 to SHWAPNO-Mirpur 10 is successful. Balance Tk 3,240.00. TrxID $trx at 20/12/2026 13:30", at)
 
-    private fun dbbl(taka: String, balance: String, at: Long) = Sms(
+    private fun dbbl(taka: String, balance: String, at: Long, what: String = "Fund Transfer Debit") = Sms(
         "16216",
-        "Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk$taka on 19-12-2026 04:15:20 PM C/B Tk$balance. NexusPay https://bit.ly/nexuspay",
+        "Dear Sir, your A/C ***3752 debited ($what) by Tk$taka on 19-12-2026 04:15:20 PM C/B Tk$balance. NexusPay https://bit.ly/nexuspay",
         at,
     )
 }

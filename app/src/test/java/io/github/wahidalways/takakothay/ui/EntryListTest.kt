@@ -21,7 +21,7 @@ class EntryListTest {
     private fun line(on: String, taka: Long, who: String? = "Shwapno", kind: EntryKind = EntryKind.PAYMENT, fee: Long = 0, key: String? = who?.uppercase(), note: String = "", hidden: Boolean = false) =
         EntryLine(
             ++next, if (kind == EntryKind.RECEIVED) Direction.IN else Direction.OUT, kind, kind.defaultCountAs(), taka * 100, Money.BDT, fee * 100,
-            LocalDate.parse(on).atTime(13, 30).atZone(DHAKA).toInstant().toEpochMilli(), 1, null, false, who, key, null, note, if (hidden) 1L else null,
+            LocalDate.parse(on).atTime(13, 30).atZone(DHAKA).toInstant().toEpochMilli(), 1, null, null, who, key, null, note, if (hidden) 1L else null,
         )
 
     @Test fun `R20 each cycle ends with how many are hidden and they're in no total`() {

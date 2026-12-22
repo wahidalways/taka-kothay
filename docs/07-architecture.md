@@ -112,7 +112,9 @@ What a file holds        Written as
 [[entry]]                type, direction (in or out), match
   type                   R7's types: payment, send_money, cash_out, cash_in, received, bill_pay,
                          mobile_recharge, card_purchase, card_bill_payment, atm_withdrawal, add_money, transfer
-  fields a match captures  amount (required), who, fee, balance, trxid, account
+  fields a match captures  amount (required), who, what, fee, balance, trxid, account
+                         who is a person, shop or number that a category can follow; what is the sender's own words
+                         when it names nobody but says more than the type does ("SALARY FOR NOV 2026")
 [[sample]]               text, expect, and two optional keys:
   from                   a phone number, to show a fake (R59); otherwise the sender's first address
   made_up = true         wording that isn't from a real SMS (09 section 4.1)

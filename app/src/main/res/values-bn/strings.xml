@@ -108,6 +108,8 @@
     <string name="fee">চার্জ %1$s</string>
     <string name="add_money_from">%1$s থেকে অ্যাড মানি</string>
     <string name="transfer">ট্রান্সফার</string>
+    <string name="kind_transfer">ব্যাংক ট্রান্সফার</string>
+    <string name="tag">ট্যাগ</string>
     <string name="to_cash">ক্যাশে</string>
     <string name="nothing_matches">এমন কোনো লেনদেন নেই</string>
     <string name="kind_payment">পেমেন্ট</string>
@@ -120,16 +122,16 @@
     <string name="kind_card_bill">কার্ডের বিল</string>
     <string name="kind_atm">এটিএম থেকে তোলা</string>
     <string name="kind_add_money">অ্যাড মানি</string>
-    <string name="kind_cash_spend">ক্যাশে খরচ</string>
+    <string name="kind_cash_spend">ক্যাশ খরচ</string>
     <string name="kind_cash_got">ক্যাশ পেয়েছেন</string>
     <string name="select_entry">বেছে নিন</string>
     <string name="select_stop">বাছাই বন্ধ করুন</string>
-    <string name="selected">%1$sটি বেছে নিয়েছেন</string>
+    <string name="n_selected">%1$sটি বেছে নিয়েছেন</string>
     <string name="hide">লুকান</string>
     <string name="hidden_done">সব হিসাব থেকে লুকানো হলো</string>
     <string name="undo">ফিরিয়ে নিন</string>
     <string name="hidden_entries">লুকানো লেনদেন</string>
-    <string name="hidden_help">কোনো হিসাবে নেই। যেগুলো আবার দেখাতে চান, সেগুলো চাপুন।</string>
+    <string name="hidden_help">কোনো হিসাবে নেই। খুলে আবার দেখাতে পারেন।</string>
     <string name="hidden">লুকানো</string>
     <string name="show_again">আবার দেখান</string>
     <string name="hidden_none">কোনো লুকানো লেনদেন নেই</string>
@@ -176,6 +178,49 @@
     <string name="cat_family">পরিবারে পাঠানো</string>
     <string name="cat_fees">চার্জ</string>
     <string name="cat_other">অন্যান্য</string>
+    <string name="entry_hidden">এই লেনদেন কোনো হিসাবে নেই</string>
+    <string name="not_tagged_yet">এখনো ক্যাটাগরি নেই</string>
+    <string name="type">ধরন</string>
+    <string name="fee_label">চার্জ</string>
+    <string name="balance_after">এরপর %1$s ব্যালেন্স</string>
+    <string name="trx_id">ট্রানজেকশন আইডি</string>
+    <string name="added">যোগ করেছেন</string>
+    <string name="added_by_you">আপনি নিজে, এসএমএস নেই</string>
+    <string name="paid_from">কোথা থেকে দিয়েছেন</string>
+    <string name="fee_counts">%1$s চার্জ খরচে ধরা হবে, চার্জ ক্যাটাগরিতে</string>
+    <string name="add">যোগ করুন</string>
+    <string name="change">বদলান</string>
+    <string name="delete">মুছে ফেলুন</string>
+    <string name="deleted">\"সম্প্রতি মুছে ফেলা\"-তে সরানো হলো</string>
+    <string name="see_all">সব দেখুন</string>
+    <string name="sms_source">এই এসএমএস থেকে এসেছে</string>
+    <string name="sms_source_2">এই ২টি এসএমএস থেকে এসেছে</string>
+    <string name="hide_entry">লেনদেনটি লুকান</string>
+    <string name="hide_why">এসএমএস থেকে আসা, তাই লুকানো যায়, মোছা যায় না। লুকালে সব হিসাব থেকে বাদ যাবে; \"লেনদেন\"-এ মাসের শেষে, বা ফিল্টারে \"লুকানো\" বেছে আবার পাবেন।</string>
+    <string name="delete_back">%1$s হাতের ক্যাশে ফিরে যাবে। \"সম্প্রতি মুছে ফেলা\"-তে লেনদেনটি ৬০ দিন থাকবে।</string>
+    <string name="what_was_this">এটা কী ছিল?</string>
+    <string name="spending">খরচ</string>
+    <string name="family_small">আপনার নিজের খরচ থেকে আলাদা গোনা হবে</string>
+    <string name="to_own">নিজের অ্যাকাউন্টে</string>
+    <string name="to_own_small">ট্রান্সফার, হিসাবে ধরা হবে না</string>
+    <string name="between_own">নিজের দুই অ্যাকাউন্টের মধ্যে</string>
+    <string name="between_own_small">খরচ বা আয়ে ধরা হবে না</string>
+    <string name="between_own_alone">খরচ বা আয়ে ধরা হবে না। অন্য অ্যাকাউন্টেরও এসএমএস এলে সেটিতেও এটি চালু করুন।</string>
+    <string name="name_number">নম্বরটির নাম দিন</string>
+    <string name="name_missing">আগে নাম লিখুন</string>
+    <string name="most_used">বেশি ব্যবহৃতগুলো আগে</string>
+    <string name="change_to">ক্যাটাগরি \"%1$s\" করে দেবেন?</string>
+    <string name="just_this">শুধু এই পেমেন্টটি</string>
+    <string name="rest_stay">%1$s-এর বাকিগুলো \"%2$s\"-ই থাকবে</string>
+    <string name="every_one">%1$s-এর সব পেমেন্ট</string>
+    <string name="from_now_on">এখন থেকে</string>
+    <string name="yes">হ্যাঁ</string>
+    <string name="no">না</string>
+    <string name="added_from_sms">আপনি নিজে</string>
+    <string name="delete_out">%1$s হাতের ক্যাশ থেকে বাদ যাবে। \"সম্প্রতি মুছে ফেলা\"-তে লেনদেনটি ৬০ দিন থাকবে।</string>
+    <string name="count_why">হাতের ক্যাশ গোনা থেকে এসেছে, তাই লুকানো বা মোছা যায় না। আবার গুনলে বদলাবে।</string>
+    <string name="who_this_cycle">%1$s, এই মাসে</string>
+    <string name="who_in_month">%1$s, %2$s</string>
     <plurals name="entries">
         <item quantity="one">%1$sটি লেনদেন</item>
         <item quantity="other">%1$sটি লেনদেন</item>
@@ -191,5 +236,21 @@
     <plurals name="show_entries">
         <item quantity="one">%1$sটি লেনদেন দেখুন</item>
         <item quantity="other">%1$sটি লেনদেন দেখুন</item>
+    </plurals>
+    <plurals name="payments">
+        <item quantity="one">%1$sটি পেমেন্ট, %2$s</item>
+        <item quantity="other">%1$sটি পেমেন্ট, %2$s</item>
+    </plurals>
+    <plurals name="from_now_and">
+        <item quantity="one">এখন থেকে, আর আগের %1$sটিও</item>
+        <item quantity="other">এখন থেকে, আর আগের %1$sটিও</item>
+    </plurals>
+    <plurals name="tag_earlier">
+        <item quantity="one">%2$s-এর আগের %1$sটিতেও একই ক্যাটাগরি দেবেন?</item>
+        <item quantity="other">%2$s-এর আগের %1$sটিতেও একই ক্যাটাগরি দেবেন?</item>
+    </plurals>
+    <plurals name="now_in">
+        <item quantity="one">%1$sটি লেনদেনের ক্যাটাগরি এখন \"%2$s\"</item>
+        <item quantity="other">%1$sটি লেনদেনের ক্যাটাগরি এখন \"%2$s\"</item>
     </plurals>
 </resources>

@@ -50,6 +50,7 @@ import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.EntriesScreen
+import io.github.wahidalways.takakothay.ui.EntryScreen
 import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
@@ -58,6 +59,7 @@ import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.Reading
+import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsScreen
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.isDark
@@ -172,9 +174,12 @@ class MainActivity : AppCompatActivity() {
         val dao = c.db.dao()
         val data = remember(c) { combine(dao.entryLines(), dao.accounts(), dao.categories(), dao.unreadSms(), ::EntriesData) }.collectAsState(null).value
         Frame(
+            c.undo,
             home = { banner(); Later() },
-            entries = { nav -> if (data != null) EntriesScreen(data, c.senders, c.db, c.scope, nav.settings, nav.open, nav.cover, banner) },
-            hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav.back) },
+            entries = { nav -> if (data != null) EntriesScreen(data, c.senders, c.db, nav, banner) },
+            entry = { place, nav -> if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
+            search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
+            hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
             make = { place, nav ->
                 if (data != null) MakeEntryScreen(data, place.smsId, c.senders, nav.back) { made ->
                     c.scope.launch { c.writer.make(place.smsId, made) }
