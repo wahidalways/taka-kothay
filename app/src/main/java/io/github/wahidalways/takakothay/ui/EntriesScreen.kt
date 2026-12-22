@@ -50,9 +50,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +74,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
@@ -129,15 +130,17 @@ data class HiddenPlace(
 data class SearchPlace(val query: String = "", val id: Long = 0) : NavKey
 
 @Composable
-fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, banner: @Composable () -> Unit) {
+fun EntriesScreen(
+    data: EntriesData, view: EntriesView, onView: (EntriesView) -> Unit, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
+    banner: (@Composable () -> Unit)?,
+) {
+    val (looking, filter) = view
     val texts = rememberTexts(data.accounts, senders, data.categories)
     val today = Instant.now().dhakaDate()
-    var looking by rememberSaveable { mutableStateOf(false) }
-    var filter by rememberSaveable { mutableStateOf(Filter()) }
     var picked by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
     var sheet by rememberSaveable { mutableStateOf(false) }
-    val list = rememberLazyListState()
-    val screen = rememberCoroutineScope()
+    // Another filter starts at the top, wherever it was picked
+    val list = key(filter.toString()) { rememberLazyListState() }
     // Of the ones picked, those still in the list: a new SMS can make one of them half of a pair
     val ticked = data.lines.filter { it.id in picked }
     val selecting = ticked.isNotEmpty()
@@ -151,7 +154,7 @@ fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sc
         Box(Modifier.weight(1f)) {
             Column {
                 // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
-                banner()
+                if (banner != null) Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { banner() }
                 Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
                     Well(Modifier.clickable(role = Role.Button) { picked = emptySet(); nav.open(SearchPlace()) }, colours.top) {
                         Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
@@ -160,7 +163,7 @@ fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sc
                     Segments(
                         listOf(false to stringResource(R.string.all), true to stringResource(R.string.needs_look)), looking, full = true, well = colours.card,
                         count = { if (it) data.unread.size else 0 },
-                    ) { picked = emptySet(); looking = it }
+                    ) { picked = emptySet(); onView(view.copy(looking = it)) }
                 }
                 val dismissed = stringResource(R.string.dismissed)
                 if (looking) LookList(data.unread, texts, onMake = { nav.open(MakePlace(it.id)) }) { sms ->
@@ -193,10 +196,7 @@ fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sc
     }
     if (sheet) FilterSheet(filter, data, texts, today, onClose = { sheet = false }) { chosen, hidden ->
         sheet = false
-        if (hidden) nav.open(HiddenPlace(chosen)) else {
-            filter = chosen
-            screen.launch { list.scrollToItem(0) }
-        }
+        if (hidden) nav.open(HiddenPlace(chosen)) else onView(view.copy(filter = chosen))
     }
 }
 
@@ -297,7 +297,7 @@ private fun EntryList(
 }
 
 @Composable
-private fun entries(n: Int) = pluralStringResource(R.plurals.entries, n, n.toLong().lakh(lang))
+internal fun entries(n: Int) = pluralStringResource(R.plurals.entries, n, n.toLong().lakh(lang))
 
 /** `.dayh` */
 @Composable
@@ -323,7 +323,7 @@ private fun CycleLine(day: String, what: String) = Column(Modifier.fillMaxWidth(
 
 /** One row of a card whose rows are separate list items, so a long list stays quick. */
 @Composable
-private fun CardRow(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
+internal fun CardRow(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
     val (top, bottom) = (if (first) 16.dp else 0.dp) to (if (last) 16.dp else 0.dp)
     Column(Modifier.clip(RoundedCornerShape(top, top, bottom, bottom)).background(colours.card).padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 4.dp else 0.dp)) {
         if (!first) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
@@ -333,7 +333,7 @@ private fun CardRow(first: Boolean, last: Boolean, content: @Composable () -> Un
 
 /** [picked] is null while nothing is being selected. [mark] is what was searched for, and [today] puts the day in the small line. */
 @Composable
-private fun EntryRow(
+internal fun EntryRow(
     e: EntryLine, texts: EntryTexts, picked: Boolean? = null, today: LocalDate? = null, mark: String = "", onHold: (() -> Unit)? = null, onTap: () -> Unit,
 ) {
     // A count's entry changes only by counting again (08), so there's nothing to do to it from here
@@ -363,9 +363,7 @@ private fun EntryRow(
             }
         }
         // `.tagbtn`: the row itself opens the page that asks. Large text needs its room (Q8), and the small line says it too
-        if (picked == null && e.hiddenAt == null && hasCategory(e.countAs, e.type) && e.categoryId == null && LocalDensity.current.fontScale <= 1.4f) Box(
-            Modifier.clearAndSetSemantics {}.border(1.dp, colours.rule2, RoundedCornerShape(8.dp)).heightIn(min = 28.dp).padding(horizontal = 10.dp), Alignment.Center,
-        ) { Text(stringResource(R.string.tag), style = MaterialTheme.typography.labelMedium) }
+        if (picked == null && e.hiddenAt == null && hasCategory(e.countAs, e.type) && e.categoryId == null && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
             val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN
             val money = Money(if (e.countAs == CountAs.SPENT) -e.amountMinor else e.amountMinor, e.currency)
@@ -382,6 +380,21 @@ private fun EntryRow(
             if (label != null) Text(stringResource(label), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+/** `.tagbtn`, only drawn: the row it's in takes the tap. */
+@Composable
+internal fun TagMark() = Box(
+    Modifier.clearAndSetSemantics {}.border(1.dp, colours.rule2, RoundedCornerShape(8.dp)).heightIn(min = 28.dp).padding(horizontal = 10.dp), Alignment.Center,
+) { Text(stringResource(R.string.tag), style = MaterialTheme.typography.labelMedium) }
+
+/** The last row of a list that opens in place. */
+@Composable
+internal fun MoreRow(text: String, inset: Dp = 16.dp, onTap: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = inset), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+) {
+    Text(text, color = colours.ink2, style = MaterialTheme.typography.labelMedium)
+    Glyph(R.drawable.ic_down, null, Modifier.size(16.dp))
 }
 
 // ---------- Hidden entries ----------
@@ -478,16 +491,7 @@ private fun SearchResults(lines: List<EntryLine>, query: String, texts: EntryTex
             itemsIndexed(shown, key = { _, e -> e.id }) { i, e -> CardRow(i == 0, i == on.lastIndex) { EntryRow(e, texts, today = today, mark = query.trim()) { onOpen(e.id) } } }
             if (shown.size < on.size) item("more $name") {
                 CardRow(shown.isEmpty(), true) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable(role = Role.Button) { opened = opened + name }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
-                        Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            if (shown.isEmpty()) stringResource(R.string.show) else stringResource(R.string.more, (on.size - shown.size).toLong().lakh(lang)),
-                            color = colours.ink2, style = MaterialTheme.typography.labelMedium,
-                        )
-                        Glyph(R.drawable.ic_down, null, Modifier.size(16.dp))
-                    }
+                    MoreRow(if (shown.isEmpty()) stringResource(R.string.show) else stringResource(R.string.more, (on.size - shown.size).toLong().lakh(lang))) { opened = opened + name }
                 }
             }
         }

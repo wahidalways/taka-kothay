@@ -288,4 +288,31 @@
     <string name="add_remembered">মনে পড়া খরচগুলো আগে যোগ করুন</string>
     <string name="amount_name_date">টাকা, নাম আর তারিখ</string>
     <string name="edit">বদলান</string>
+
+    <string name="cycles">মাসগুলো</string>
+    <string name="spent_so_far">এ পর্যন্ত খরচ</string>
+    <string name="cycle_sums">খরচ %1$s, আয় %2$s</string>
+    <string name="came_in_sum">আয় %1$s</string>
+    <string name="day_of">%2$s দিনের %1$s দিন গেছে</string>
+    <plurals name="sms_look">
+        <item quantity="one">%1$sটি এসএমএস দেখে নিন</item>
+        <item quantity="other">%1$sটি এসএমএস দেখে নিন</item>
+    </plurals>
+    <plurals name="tag_biggest">
+        <item quantity="one">যে %1$sটি প্রাপক সবচেয়ে বেশি পেয়েছে, তাদের ট্যাগ করুন</item>
+        <item quantity="other">যে %1$sটি প্রাপক সবচেয়ে বেশি পেয়েছে, তাদের ট্যাগ করুন</item>
+    </plurals>
+    <string name="tag_biggest_body">একবার ক্যাটাগরি বেছে দিন, পরের পেমেন্টগুলোও সেখানে যাবে</string>
+    <string name="tag_done">%2$sটির মধ্যে %1$sটি হয়ে গেছে</string>
+    <string name="where_went">টাকা কোথায় গেল</string>
+    <string name="percent">%1$s%%</string>
+    <string name="on_category">%1$s</string>
+    <string name="who_most">কে সবচেয়ে বেশি পেয়েছে</string>
+    <plurals name="got_share">
+        <item quantity="one">%1$sটি প্রাপক আপনার খরচের %2$s%% পেয়েছে</item>
+        <item quantity="other">%1$sটি প্রাপক আপনার খরচের %2$s%% পেয়েছে</item>
+    </plurals>
+    <string name="latest">সাম্প্রতিক</string>
+    <string name="all_entries">সব লেনদেন</string>
+    <string name="who_where">কোথায়</string>
 </resources>

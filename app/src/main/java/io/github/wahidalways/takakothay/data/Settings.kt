@@ -41,6 +41,11 @@ class Settings(context: Context) {
     /** The setup steps after the import (accounts, cash) were done or skipped (flow A1) (my call). */
     suspend fun setupDone(): Boolean = prefs()[SETUP_DONE] ?: false
 
+    /** Home's first-time card, until its X (flow A1 step 10). */
+    val tagCard: Flow<Boolean> = store.data.map { !(it[TAG_CARD_CLOSED] ?: false) }.distinctUntilChanged()
+
+    suspend fun closeTagCard() = store.edit { it[TAG_CARD_CLOSED] = true }
+
     suspend fun setSetupDone() = store.edit { it[SETUP_DONE] = true }
 
     suspend fun setSmsAsked() = store.edit { it[SMS_ASKED] = true }
@@ -61,6 +66,7 @@ class Settings(context: Context) {
         val FIRST_IMPORT_DONE = booleanPreferencesKey("firstImportDone")
         val SMS_ASKED = booleanPreferencesKey("smsAsked")
         val SETUP_DONE = booleanPreferencesKey("setupDone")
+        val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
         val SENDERS_READ = stringSetPreferencesKey("sendersRead")
     }
 }

@@ -304,4 +304,32 @@
     <string name="add_remembered">Add the ones I remember first</string>
     <string name="amount_name_date">Amount, name and date</string>
     <string name="edit">Edit</string>
+
+    <!-- Home and a category's page (home-b-instrument; 06-home-more: cycles, category) -->
+    <string name="cycles">Cycles</string>
+    <string name="spent_so_far">Spent so far</string>
+    <string name="cycle_sums">Spent %1$s, came in %2$s</string>
+    <string name="came_in_sum">Came in %1$s</string>
+    <string name="day_of">Day %1$s of %2$s</string>
+    <plurals name="sms_look">
+        <item quantity="one">%1$s SMS needs a look</item>
+        <item quantity="other">%1$s SMS need a look</item>
+    </plurals>
+    <plurals name="tag_biggest">
+        <item quantity="one">Tag your biggest receiver</item>
+        <item quantity="other">Tag your %1$s biggest receivers</item>
+    </plurals>
+    <string name="tag_biggest_body">Pick a category once, and their next payments get it too</string>
+    <string name="tag_done">%1$s of %2$s done</string>
+    <string name="where_went">Where it went</string>
+    <string name="percent">%1$s%%</string>
+    <string name="on_category">on %1$s</string>
+    <string name="who_most">Who got the most</string>
+    <plurals name="got_share">
+        <item quantity="one">%1$s receiver got %2$s%% of what you spent</item>
+        <item quantity="other">%1$s receivers got %2$s%% of what you spent</item>
+    </plurals>
+    <string name="latest">Latest</string>
+    <string name="all_entries">All entries</string>
+    <string name="who_where">Where</string>
 </resources>

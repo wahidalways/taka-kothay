@@ -45,6 +45,13 @@ data class Filter(
     }
 }
 
+/** What the Entries tab shows: what needs a look, or the list under [filter]. */
+data class EntriesView(val looking: Boolean = false, val filter: Filter = Filter()) : Serializable {
+    private companion object {
+        const val serialVersionUID = 1L
+    }
+}
+
 val EntryLine.day: LocalDate get() = Instant.ofEpochMilli(occurredAt).dhakaDate()
 val EntryLine.month: YearMonth get() = YearMonth.from(day)
 

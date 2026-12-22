@@ -50,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -90,11 +91,12 @@ internal fun fade() = ContentTransform(fadeIn(tween(200)), fadeOut(tween(200)))
 
 /**
  * What a page can ask of the frame: open another page, go back, leave because what it showed is [gone], go to the tab's
- * first page, [cover] the tabs with its own bar, or do something [undoable]: what to say once it's done, doing it, and undoing it.
+ * first page, show [entries] on their tab, [cover] the tabs with its own bar, or do something [undoable]: what to say once it's done, doing it, and undoing it.
  * [bar] is how high the Undo bar stands, 0 without one.
  */
 class Nav(
-    val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val cover: (Boolean) -> Unit, val bar: () -> Int,
+    val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val entries: (EntriesView) -> Unit,
+    val cover: (Boolean) -> Unit, val bar: () -> Int,
     val undoable: (done: String, act: suspend () -> Unit, back: suspend () -> Unit) -> Unit,
 )
 
@@ -148,7 +150,8 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Frame(
-    undo: UndoBar, home: @Composable (Nav) -> Unit, entries: @Composable (Nav) -> Unit, entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
+    undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
+    entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
     hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, settings: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
@@ -156,10 +159,17 @@ fun Frame(
     val stack = stacks.getValue(tab)
     val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = Tab.HOME }
 
+    // Kept here, so Home can open the tab on a part of it
+    var view by rememberSaveable { mutableStateOf(EntriesView()) }
+    val showEntries = { v: EntriesView ->
+        view = v
+        stacks.getValue(Tab.ENTRIES).toTop()
+        tab = Tab.ENTRIES
+    }
     var covered by remember { mutableStateOf(false) }
     var barHeight by remember { mutableIntStateOf(0) }
     val undoText = stringResource(R.string.undo)
-    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, { covered = it }, { barHeight }) { done, act, undone -> undo.run(done, undoText, act, undone) }
+    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { barHeight }) { done, act, undone -> undo.run(done, undoText, act, undone) }
 
     @Composable
     fun page(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {
@@ -167,8 +177,9 @@ fun Frame(
         content()
     }
     val places = entryProvider<NavKey> {
-        entry<HomePlace> { page(Tab.HOME) { home(nav) } }
-        entry<EntriesPlace> { entries(nav) }
+        entry<HomePlace> { home(nav) }
+        entry<CategoryPlace> { category(it, nav) }
+        entry<EntriesPlace> { entries(view, { view = it }, nav) }
         entry<EntryPlace> { entry(it, nav) }
         entry<SearchPlace> { search(it, nav) }
         entry<HiddenPlace> { hidden(it, nav) }
@@ -206,7 +217,7 @@ fun Frame(
 }
 
 @Composable
-fun SettingsButton(nav: Nav) = IconButton({ nav.open(SettingsPlace) }) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp)) }
+fun SettingsButton(nav: Nav, tint: Color = colours.ink2) = IconButton({ nav.open(SettingsPlace) }) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp), tint) }
 
 /** `.tabs` */
 @Composable
