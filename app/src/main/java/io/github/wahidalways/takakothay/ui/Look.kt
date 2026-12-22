@@ -34,13 +34,16 @@ import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.data.Theme
 
-/** The phone tokens of design/mockups/instrument.css, by the same names. The band's and the charts' come with Home (M1.12). */
+/** The phone tokens of design/mockups/instrument.css, by the same names. A chart's own colours join with the chart. */
 @Immutable
 data class Colours(
     val page: Color, val card: Color, val raised: Color, val top: Color, val nav: Color,
     val ink: Color, val ink2: Color, val ink3: Color, val rule: Color, val rule2: Color,
     val acc: Color, val onAcc: Color, val accText: Color, val accCtr: Color, val onAccCtr: Color,
     val scrim: Color,
+    val axis: Color, val barHi: Color,
+    /** Accounts are grey steps, because colour means category. */
+    val accounts: List<Color>,
 )
 
 private val Light = Colours(
@@ -48,6 +51,7 @@ private val Light = Colours(
     ink = Color(0xFF1D1E1E), ink2 = Color(0xFF4E504F), ink3 = Color(0xFF6A6C6B), rule = Color(0x141D1E1E), rule2 = Color(0x291D1E1E),
     acc = Color(0xFF28694E), onAcc = Color.White, accText = Color(0xFF205D44), accCtr = Color(0xFFCBE8D9), onAccCtr = Color(0xFF184A36),
     scrim = Color(0x52000000),
+    axis = Color(0xFFC6C8C7), barHi = Color(0xFF414342), accounts = listOf(Color(0xFF313332), Color(0xFF626463), Color(0xFF979998), Color(0xFFCCCECD)),
 )
 
 private val Dark = Colours(
@@ -55,7 +59,16 @@ private val Dark = Colours(
     ink = Color(0xFFE8EAE9), ink2 = Color(0xFFB9BBBA), ink3 = Color(0xFF9A9C9B), rule = Color(0x14E8EAE9), rule2 = Color(0x29E8EAE9),
     acc = Color(0xFF3F795F), onAcc = Color.White, accText = Color(0xFF91C9AE), accCtr = Color(0xFF254134), onAccCtr = Color(0xFFBBE2CE),
     scrim = Color(0x99000000),
+    axis = Color(0xFF414342), barHi = Color(0xFFCFD1D0), accounts = listOf(Color(0xFFDCDFDD), Color(0xFFA3A5A4), Color(0xFF707271), Color(0xFF464847)),
 )
+
+/** The band is the same graphite in both themes. */
+object Band {
+    val back = Color(0xFF1F2120)
+    val ink = Color(0xFFF0F2F1)
+    val ink2 = Color(0xFFAFB2B0)
+    val acc = Color(0xFF66A185)
+}
 
 private val LocalColours = staticCompositionLocalOf { Light }
 
@@ -70,7 +83,12 @@ private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) 
     // tnum: every digit is the same width, so amounts line up
     TextStyle(fontFamily = Anek, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, fontFeatureSettings = "tnum")
 
+/** `.rd`: big readings in the narrow width of the same family. */
+val Reading = TextStyle(fontFamily = FontFamily(Font(R.font.anek_narrow, FontWeight.Medium)), fontWeight = FontWeight.Medium, fontSize = 40.sp, lineHeight = 48.sp, fontFeatureSettings = "tnum")
+
 private val Type = Typography(
+    displaySmall = style(48, 64, FontWeight.Medium),
+    headlineLarge = style(28, 36, FontWeight.Medium),
     headlineSmall = style(22, 28, FontWeight.Medium),
     titleLarge = style(20, 28, FontWeight.Medium),
     bodyLarge = style(15, 20),

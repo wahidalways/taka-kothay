@@ -52,7 +52,6 @@
     <string name="try_again">Try again</string>
     <string name="none_title">No money SMS yet</string>
     <string name="none_body">New ones are picked up as they arrive, and you can add entries by hand.</string>
-    <string name="go_on">Continue</string>
 
     <!-- Flow A2 step 1 -->
     <string name="sms_off_banner">Taka Kothay can\'t see your SMS. Entries you add by hand still work.</string>
@@ -62,4 +61,37 @@
     <string name="channel_fake">Fake SMS warnings</string>
     <string name="fake_title">Careful: this looks like a fake %1$s SMS</string>
     <string name="fake_body">\"%1$s\" came from %2$s, a phone number. Real %3$s SMS come from \"%4$s\". No entry was made.</string>
+
+    <!-- Setup (02-first-open: welcome, found, accounts, cash) -->
+    <string name="name_bangla" translatable="false">টাকা কোথায়?</string>
+    <string name="name_english" translatable="false">Taka Kothay</string>
+    <string name="ask_went">Where did my money go?</string>
+    <string name="ask_went_other">টাকা কোথায় গেল?</string>
+    <string name="ask_last">Will it last to payday?</string>
+    <string name="ask_last_other">বেতন পর্যন্ত চলবে তো?</string>
+    <string name="payday">Payday</string>
+    <string name="today">Today</string>
+    <string name="today_small">today</string>
+    <string name="welcome_reads">Reads your bKash, Nagad and bank SMS</string>
+    <string name="welcome_stays">No account. Nothing about you leaves your phone</string>
+    <string name="go_on_english" translatable="false">Continue in English</string>
+    <string name="go_on_bangla" translatable="false">বাংলায় চালিয়ে যান</string>
+    <string name="setup_step">%1$s of %2$s</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="found_from">From %1$s to today, read here on your phone</string>
+    <string name="month_bars">Money SMS each month: %1$s</string>
+    <string name="accounts_title">Which of these are yours?</string>
+    <string name="accounts_body">Untick any that isn\'t, like a parent\'s bank SMS that comes to your phone. Unticked ones stay out of every total.</string>
+    <string name="account_sms">%1$s SMS</string>
+    <string name="account_sim">%1$s (%2$s)</string>
+    <string name="accounts_sum">In your accounts</string>
+    <string name="cash_title">Cash on you now</string>
+    <string name="cash_body">Count your wallet. A rough number is fine, and you can change it any time.</string>
+    <string name="cash_help">Cash you spend comes out of this. What you don\'t log shows as Cash, not itemised</string>
+    <string name="cash_unit">Tk</string>
+    <string name="pad_delete">Delete</string>
+    <string name="cash">Cash</string>
+    <string name="cash_elsewhere">Cash from elsewhere</string>
+    <string name="cash_not_itemised">Cash, not itemised</string>
 </resources>

@@ -24,7 +24,7 @@ There's no eye button in the top bars: **Hide salary** and **Hide balances** are
 
 Starts when: the app is opened for the first time.
 
-1. **Welcome.** The name and the two questions it answers. Two buttons: বাংলা / English, with the phone's language picked by default (R47). A small "Restore from a backup" link leads to H3.
+1. **Welcome.** The name and the two questions it answers. Two buttons: বাংলা / English, with the phone's language picked by default (R47). A small "Restore from a backup" link leads to H3. The link comes with backups (M2.2), and the steps are counted "1 of 4" until payday, the lock and backups join *(my call)*.
 2. **Your SMS stay on your phone.** It explains that the app reads only money SMS (bKash, Nagad, banks, cards), never sends an SMS, and goes online only for exchange rates, sending nothing about you. It also warns that Android's own popup will say "send and view SMS", and that the app only reads (spike finding). Button: **Allow SMS access**.
 3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 13 and newer, the notification popup follows on the same screen, because the fake-SMS warning (R59) needs it *(owner decision, 21 Dec; 07 decision 1)*. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9).
 4. **Reading your SMS.** A progress bar while the last 6 months are read (R2), then a result: "Found 214 money SMS: bKash 120, Nagad 40, DBBL 54. 3 couldn't be read; they're in Unread."

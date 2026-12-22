@@ -38,6 +38,11 @@ class Settings(context: Context) {
     /** The rule files whose 6 months were read, so an update's new sender gets its own 6 months (R6) (my call). */
     suspend fun sendersRead(): Set<String> = prefs()[SENDERS_READ] ?: emptySet()
 
+    /** The setup steps after the import (accounts, cash) were done or skipped (flow A1) (my call). */
+    suspend fun setupDone(): Boolean = prefs()[SETUP_DONE] ?: false
+
+    suspend fun setSetupDone() = store.edit { it[SETUP_DONE] = true }
+
     suspend fun setSmsAsked() = store.edit { it[SMS_ASKED] = true }
 
     suspend fun caughtUpTo(at: Long) = store.edit { it[CAUGHT_UP_TO] = maxOf(it[CAUGHT_UP_TO] ?: 0, at) }
@@ -55,6 +60,7 @@ class Settings(context: Context) {
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val FIRST_IMPORT_DONE = booleanPreferencesKey("firstImportDone")
         val SMS_ASKED = booleanPreferencesKey("smsAsked")
+        val SETUP_DONE = booleanPreferencesKey("setupDone")
         val SENDERS_READ = stringSetPreferencesKey("sendersRead")
     }
 }

@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.data
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Room
@@ -60,6 +61,12 @@ data class EntryLine(
     val who: String?,
 )
 
+/** An account with what setup's accounts step shows: how many SMS made entries, and the newest balance one gave. */
+data class AccountLine(@Embedded val account: AccountRow, val sms: Int, val balanceMinor: Long?, val balanceAt: Long?)
+
+/** When a SIM's first and last SMS for an account were sent. */
+data class SimSpan(val subId: Int, val first: Long, val last: Long)
+
 @Dao
 interface MoneyDao {
     @Query("SELECT id FROM sms_message WHERE fingerprint = :fingerprint")
@@ -79,6 +86,10 @@ interface MoneyDao {
     @Query("SELECT senderId, status, COUNT(*) AS n FROM sms_message WHERE status IN ('entry', 'unread') GROUP BY senderId, status")
     suspend fun moneySmsCounts(): List<SmsCount>
 
+    /** When each money SMS was sent, for the bars a month. */
+    @Query("SELECT sentAt FROM sms_message WHERE status IN ('entry', 'unread')")
+    suspend fun moneySmsTimes(): List<Long>
+
     /** The plain list (M1.6, until the Entries tab): newest first, hidden and deleted ones out, a pair shown once as its debit (R24). */
     @Query(
         """SELECT e.id, e.direction, e.type, e.amountMinor, e.currency, e.occurredAt, a.senderId,
@@ -90,17 +101,48 @@ interface MoneyDao {
     )
     fun entryLines(): Flow<List<EntryLine>>
 
-    @Query("SELECT id FROM account WHERE senderId = :senderId AND kind = :kind AND numberTail = :numberTail AND subId = :subId")
-    suspend fun accountId(senderId: String, kind: String, numberTail: String, subId: String): Long?
+    @Query("SELECT * FROM account WHERE id = :id")
+    suspend fun account(id: Long): AccountRow?
 
     @Insert
     suspend fun insertAccount(row: AccountRow): Long
+
+    @Query("SELECT * FROM account WHERE senderId = :senderId AND kind = :kind AND numberTail = :numberTail ORDER BY id")
+    suspend fun accountsLike(senderId: String, kind: String, numberTail: String): List<AccountRow>
+
+    @Update
+    suspend fun updateAccount(row: AccountRow)
+
+    @Query("SELECT s.subId AS subId, MIN(s.sentAt) AS `first`, MAX(s.sentAt) AS `last` FROM entry e JOIN sms_message s ON s.id = e.smsId WHERE e.accountId = :accountId AND s.subId IS NOT NULL GROUP BY s.subId ORDER BY `first`")
+    suspend fun simSpans(accountId: Long): List<SimSpan>
+
+    @Query("UPDATE entry SET accountId = :to WHERE accountId = :from AND smsId IN (SELECT id FROM sms_message WHERE subId = :subId)")
+    suspend fun moveSim(from: Long, to: Long, subId: Int)
+
+    /** Setup's "Which of these are yours?", the busiest first. The balance is the newest entry's until M2.1 keeps it (R12). */
+    @Query(
+        """SELECT a.*, (SELECT COUNT(*) FROM entry e WHERE e.accountId = a.id AND e.smsId IS NOT NULL) AS sms, b.balanceAfterMinor AS balanceMinor, b.occurredAt AS balanceAt
+           FROM account a LEFT JOIN entry b ON b.id =
+             (SELECT id FROM entry WHERE accountId = a.id AND balanceAfterMinor IS NOT NULL ORDER BY occurredAt DESC, id DESC LIMIT 1)
+           WHERE a.kind != 'cash' ORDER BY sms DESC, a.id""",
+    )
+    suspend fun accountLines(): List<AccountLine>
+
+    @Query("UPDATE account SET isOwn = (id IN (:ids)) WHERE kind != 'cash'")
+    suspend fun setOwnAccounts(ids: Set<Long>)
 
     @Query("SELECT id FROM account WHERE isOwn = 1")
     suspend fun ownAccountIds(): List<Long>
 
     @Query("SELECT id FROM account WHERE kind = 'cash'")
     suspend fun cashWalletId(): Long?
+
+    /** When the Cash wallet started: older cash outs were spent before anyone counted. */
+    @Query("SELECT MIN(countedAt) FROM cash_count")
+    suspend fun cashStartedAt(): Long?
+
+    @Insert
+    suspend fun insertCashCount(row: CashCountRow): Long
 
     @Query("SELECT id FROM entry WHERE accountId = :accountId AND trxId = :trxId AND direction = :direction")
     suspend fun entryByTrx(accountId: Long, trxId: String, direction: Direction): Long?

@@ -7,7 +7,10 @@ import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.PAIR_WITHIN
 import io.github.wahidalways.takakothay.core.ReceiverRule
+import io.github.wahidalways.takakothay.core.cashBalance
+import io.github.wahidalways.takakothay.core.cashCount
 import io.github.wahidalways.takakothay.core.categoryFor
+import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.core.earlierToTag
 import io.github.wahidalways.takakothay.core.pairOwnTransfers
 import io.github.wahidalways.takakothay.sms.Reading
@@ -68,11 +71,16 @@ class EntryWriter(
         val senderId = senderIds.getValue(r.sender)
         val account = r.fields["account"]
         // shortcut: an SMS that names an account number is a bank's, one that doesn't is a wallet's; cards (R25) get
-        // their own kind when M2's balances need it. The SIM split (08 `account.subId`) comes with the accounts step, M1.8.
+        // their own kind when M2's balances need it.
         val kind = if (account == null) "wallet" else "bank"
         val tail = account?.filter(Char::isDigit)?.takeLast(4).orEmpty()
-        val accountId = dao.accountId(senderId, kind, tail, "")
-            ?: dao.insertAccount(AccountRow(kind = kind, senderId = senderId, numberTail = tail, currency = r.sender.currency))
+        val same = dao.accountsLike(senderId, kind, tail)
+        val known = same.firstOrNull { it.subId == sms.subId?.toString().orEmpty() }
+            ?: same.firstOrNull { it.subId.isEmpty() || sms.subId == null }
+        val accountId = known?.id ?: dao.insertAccount(
+            // A brand already split by SIM (below) gets one more account for one more SIM
+            AccountRow(kind = kind, senderId = senderId, numberTail = tail, subId = if (same.isEmpty()) "" else sms.subId.toString(), currency = r.sender.currency),
+        )
         val direction = Direction.valueOf(r.direction.name)
         val amount = r.amount.minor
         val balance = r.money("balance")?.minor
@@ -84,18 +92,41 @@ class EntryWriter(
             .any { it.balanceAfterMinor == null || balance == null || it.balanceAfterMinor == balance }
         if (duplicate) return Written.DUPLICATE.also { save(sms, fingerprint, senderId, "ignored", DUPLICATE) }
 
+        val type = EntryKind.valueOf(r.type.name)
         val receiverId = r.fields["who"]?.let { receiver(it) }
         val rule = receiverId?.let { dao.rule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
         dao.insertEntry(
             EntryRow(
-                accountId = accountId, direction = direction, type = EntryKind.valueOf(r.type.name),
+                accountId = accountId, counterAccountId = cashWallet(type, accountId, sms.sentAt), direction = direction, type = type,
                 amountMinor = amount, currency = r.sender.currency, feeMinor = r.money("fee")?.minor, balanceAfterMinor = balance,
                 occurredAt = sms.sentAt, receiverId = receiverId, categoryId = listOfNotNull(rule).categoryFor(receiverId),
                 trxId = trxId, smsId = save(sms, fingerprint, senderId, "entry"), source = "sms",
             ),
         )
+        if (tail.isEmpty() && sms.subId != null) splitBySim(accountId)
         pairNear(sms.sentAt)
         return Written.ENTRY
+    }
+
+    /** Cash you take out goes into the Cash wallet and cash in comes out of it (R22), once the wallet has started. */
+    private suspend fun cashWallet(type: EntryKind, accountId: Long, at: Long): Long? {
+        if (type != EntryKind.CASH_OUT && type != EntryKind.ATM_WITHDRAWAL && type != EntryKind.CASH_IN) return null
+        val started = dao.cashStartedAt() ?: return null
+        return if (at >= started && accountId in dao.ownAccountIds()) dao.cashWalletId() else null
+    }
+
+    /**
+     * Two SIMs with the same wallet brand become two accounts (07 decision 2). The SIMs' SMS must overlap in time: a
+     * replaced SIM gets a new number from Android too, but its SMS only start after the old one's end. An account
+     * number is the same account on any SIM, so only wallets split.
+     */
+    private suspend fun splitBySim(accountId: Long) {
+        val account = dao.account(accountId) ?: return
+        if (account.subId.isNotEmpty()) return
+        val sims = dao.simSpans(accountId)
+        if (sims.zipWithNext().none { (a, b) -> b.first < a.last }) return
+        dao.updateAccount(account.copy(subId = sims.first().subId.toString()))
+        sims.drop(1).forEach { dao.moveSim(accountId, dao.insertAccount(account.copy(id = 0, subId = it.subId.toString())), it.subId) }
     }
 
     /** Pairs own transfers around a new entry (R24). Earlier writes already paired everything else. */
@@ -161,4 +192,43 @@ suspend fun AppDb.nameNumber(receiverId: Long, name: String): Long = withTransac
     val receiver = dao.receiver(receiverId) ?: error("no receiver $receiverId")
     receiver.personId?.also { dao.renamePerson(it, name) }
         ?: dao.insertPerson(PersonRow(name = name)).also { dao.updateReceiver(receiver.copy(personId = it)) }
+}
+
+/**
+ * Setup's "Which of these are yours?" (R24, flow A1 step 5): [ids] are yours, every other account stays out of the
+ * totals. A pair with an account that isn't yours comes apart, since that money did leave or reach you.
+ */
+suspend fun AppDb.setOwn(ids: Set<Long>) = withTransaction {
+    val dao = dao()
+    dao.setOwnAccounts(ids)
+    val own = dao.ownAccountIds().toSet()
+    val rows = dao.entriesBetween(Long.MIN_VALUE, Long.MAX_VALUE)
+    val account = rows.associate { it.id to it.accountId }
+    val apart = rows.map { e ->
+        if (e.pairEntryId == null || (e.accountId in own && account[e.pairEntryId] in own)) e
+        else e.copy(pairEntryId = null, countAs = e.type.defaultCountAs())
+    }
+    val paired = pairOwnTransfers(apart.map { it.toCore() }, own, dao.cashWalletId() ?: -1)
+    val after = apart.zip(paired) { row, e -> row.copy(countAs = e.countAs, pairEntryId = e.pairEntryId) }
+    dao.updateEntries(after.filterIndexed { i, e -> e != rows[i] })
+}
+
+/** The Cash wallet (R22), made at [at] with nothing in it if there's none yet: six months of cash outs were spent before. */
+suspend fun AppDb.startCashWallet(at: Long): Long = withTransaction {
+    val dao = dao()
+    dao.cashWalletId() ?: dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
+        .also { dao.insertCashCount(CashCountRow(countedAt = at, countedMinor = 0, expectedMinor = 0, currency = Money.BDT)) }
+}
+
+/** "Cash on you now", in setup and later (R22): the wallet becomes [countedMinor], with one entry for the difference. */
+suspend fun AppDb.countCash(countedMinor: Long, at: Long) = withTransaction {
+    val dao = dao()
+    val wallet = startCashWallet(at)
+    val counted = Money(countedMinor)
+    val expected = cashBalance(dao.entriesBetween(Long.MIN_VALUE, Long.MAX_VALUE).map { it.toCore() }, wallet)
+    val entryId = cashCount(counted, expected)?.let { (kind, amount) ->
+        val direction = if (kind == EntryKind.CASH_NOT_ITEMISED) Direction.OUT else Direction.IN
+        dao.insertEntry(EntryRow(accountId = wallet, direction = direction, type = kind, amountMinor = amount.minor, currency = amount.currency, occurredAt = at, source = "count"))
+    }
+    dao.insertCashCount(CashCountRow(countedAt = at, countedMinor = countedMinor, expectedMinor = expected.minor, currency = Money.BDT, entryId = entryId))
 }

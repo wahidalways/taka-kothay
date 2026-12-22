@@ -54,10 +54,12 @@ fun Month.text(lang: Lang, long: Boolean = false): String =
     if (lang == Lang.BN) (if (long) MONTHS_BN else MONTHS_BN_SHORT)[ordinal]
     else MONTHS_EN[ordinal].let { if (long) it else it.take(3) }
 
+/** 20 Dec; ২০ ডিসে. */
+fun LocalDate.dayMonth(lang: Lang): String = "${dayOfMonth.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }} ${month.text(lang)}"
+
 /** Sun 20 Dec, as the mockups write it; রবি, ২০ ডিসে, as the glossary does. */
 fun LocalDate.shortText(lang: Lang): String =
-    if (lang == Lang.BN) "${dayOfWeek.text(lang)}, ${dayOfMonth.toString().toBanglaDigits()} ${month.text(lang)}"
-    else "${dayOfWeek.text(lang)} $dayOfMonth ${month.text(lang)}"
+    "${dayOfWeek.text(lang)}${if (lang == Lang.BN) "," else ""} ${dayMonth(lang)}"
 
 /** Sunday, 20 December; রবিবার, ২০ ডিসেম্বর. */
 fun LocalDate.longText(lang: Lang): String {

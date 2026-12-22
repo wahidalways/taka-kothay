@@ -46,7 +46,6 @@
     <string name="try_again">আবার চেষ্টা করুন</string>
     <string name="none_title">এখনো কোনো লেনদেনের এসএমএস নেই</string>
     <string name="none_body">নতুন এসএমএস এলেই পড়ে নেওয়া হবে, আর আপনি নিজেও লেনদেন যোগ করতে পারেন।</string>
-    <string name="go_on">চালিয়ে যান</string>
 
     <string name="sms_off_banner">টাকা কোথায় আপনার এসএমএস দেখতে পাচ্ছে না। নিজে যোগ করা লেনদেন ঠিকই কাজ করবে।</string>
     <string name="no_entries">এখনো কোনো লেনদেন নেই</string>
@@ -54,4 +53,32 @@
     <string name="channel_fake">ভুয়া এসএমএসের সতর্কতা</string>
     <string name="fake_title">সাবধান: %1$s নামে ভুয়া এসএমএস মনে হচ্ছে</string>
     <string name="fake_body">\"%1$s\" এসেছে %2$s থেকে, এটা একটা ফোন নম্বর। আসল %3$s এসএমএস আসে \"%4$s\" নামে। কোনো লেনদেন যোগ হয়নি।</string>
+
+    <string name="ask_went">টাকা কোথায় গেল?</string>
+    <string name="ask_went_other">Where did my money go?</string>
+    <string name="ask_last">বেতন পর্যন্ত চলবে তো?</string>
+    <string name="ask_last_other">Will it last to payday?</string>
+    <string name="payday">বেতনের দিন</string>
+    <string name="today">আজ</string>
+    <string name="today_small">আজ</string>
+    <string name="welcome_reads">বিকাশ, নগদ আর ব্যাংকের এসএমএস পড়ে</string>
+    <string name="welcome_stays">সাইন আপ লাগে না। আপনার কোনো তথ্য ফোনের বাইরে যায় না।</string>
+    <string name="setup_step">ধাপ %1$s/%2$s</string>
+    <string name="next">পরবর্তী</string>
+    <string name="skip">বাদ দিন</string>
+    <string name="found_from">%1$s থেকে আজ পর্যন্ত, এই ফোনেই পড়া হয়েছে</string>
+    <string name="month_bars">প্রতি মাসে লেনদেনের এসএমএস: %1$s</string>
+    <string name="accounts_title">এর মধ্যে কোনগুলো আপনার?</string>
+    <string name="accounts_body">যেটা আপনার নয়, তার টিক তুলে দিন, যেমন আপনার ফোনে আসা মা-বাবার ব্যাংকের এসএমএস। টিক তোলা অ্যাকাউন্ট কোনো হিসাবেই ধরা হয় না।</string>
+    <string name="account_sms">%1$sটি এসএমএস</string>
+    <string name="account_sim">%1$s (%2$s)</string>
+    <string name="accounts_sum">আপনার অ্যাকাউন্টে আছে</string>
+    <string name="cash_title">এখন হাতে কত ক্যাশ আছে?</string>
+    <string name="cash_body">মানিব্যাগের টাকা গুনে দেখুন। মোটামুটি হলেও চলবে, পরে যেকোনো সময় বদলাতে পারবেন।</string>
+    <string name="cash_help">ক্যাশে যা খরচ করবেন, এখান থেকে কাটা যাবে। যা লিখে রাখবেন না, তা \"ক্যাশ, আলাদা লেখা নেই\" হিসেবে দেখাবে</string>
+    <string name="cash_unit">৳</string>
+    <string name="pad_delete">মুছে ফেলুন</string>
+    <string name="cash">ক্যাশ</string>
+    <string name="cash_elsewhere">অন্য কোথাও থেকে আসা ক্যাশ</string>
+    <string name="cash_not_itemised">ক্যাশ, আলাদা লেখা নেই</string>
 </resources>

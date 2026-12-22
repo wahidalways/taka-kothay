@@ -1,7 +1,10 @@
 package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -22,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,8 +46,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.toBanglaDigits
 
 // The parts of design/mockups/kit.html that screens share. A part joins when a screen first needs it.
 
@@ -107,6 +115,40 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Uni
                         label, style = MaterialTheme.typography.labelMedium,
                         color = if (on) colours.onAccCtr else colours.ink2, fontWeight = if (on) FontWeight.Medium else null,
                     )
+                }
+            }
+        }
+    }
+}
+
+/** `.btn`: the outlined second choice. */
+@Composable
+fun SecondButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.rule2)) { Text(text, color = colours.ink) }
+
+/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. */
+@Composable
+fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit) {
+    val lang = lang
+    Column(
+        Modifier.fillMaxWidth().background(colours.top, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
+        Arrangement.spacedBy(8.dp),
+    ) {
+        listOf("123", "456", "789", " 0<").forEach { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                row.forEach { key ->
+                    val bare = key == ' ' || key == '<'
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (bare) Color.Transparent else colours.raised)
+                            .clickable(role = Role.Button) { if (key == '<') onDelete() else onType(if (key == ' ') "000" else key.toString()) }.heightIn(min = 52.dp),
+                        Alignment.Center,
+                    ) {
+                        if (key == '<') Glyph(R.drawable.ic_delete, stringResource(R.string.pad_delete), Modifier.size(24.dp))
+                        else Text(
+                            (if (bare) "000" else key.toString()).let { if (lang == Lang.BN) it.toBanglaDigits() else it },
+                            color = if (bare) colours.ink2 else colours.ink, fontSize = if (bare) 17.sp else 24.sp, lineHeight = 28.sp,
+                        )
+                    }
                 }
             }
         }
