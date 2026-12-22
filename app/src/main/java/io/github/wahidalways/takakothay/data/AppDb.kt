@@ -180,6 +180,12 @@ interface MoneyDao {
     @Query("SELECT * FROM account WHERE senderId = :senderId AND kind = :kind AND numberTail = :numberTail ORDER BY id")
     suspend fun accountsLike(senderId: String, kind: String, numberTail: String): List<AccountRow>
 
+    @Query("SELECT id FROM account WHERE senderId = :senderId AND kind = 'bank'")
+    suspend fun bankAccounts(senderId: String): List<Long>
+
+    @Query("DELETE FROM account WHERE id = :id AND NOT EXISTS (SELECT 1 FROM entry WHERE accountId = :id)")
+    suspend fun deleteUnusedAccount(id: Long)
+
     @Update
     suspend fun updateAccount(row: AccountRow)
 
@@ -228,6 +234,10 @@ interface MoneyDao {
 
     @Query("SELECT * FROM entry WHERE accountId = :accountId AND direction = :direction AND amountMinor = :amountMinor AND smsId IS NOT NULL AND occurredAt BETWEEN :from AND :to")
     suspend fun smsEntriesNear(accountId: Long, direction: Direction, amountMinor: Long, from: Long, to: Long): List<EntryRow>
+
+    /** What a sender's SMS said was spent as [type] around a time. */
+    @Query("SELECT entry.* FROM entry JOIN account ON account.id = entry.accountId WHERE account.senderId = :senderId AND source = 'sms' AND type = :type AND direction = 'out' AND countAs = 'spent' AND deletedAt IS NULL AND occurredAt BETWEEN :from AND :to")
+    suspend fun spentNear(senderId: String, type: EntryKind, from: Long, to: Long): List<EntryRow>
 
     @Query("SELECT * FROM entry WHERE occurredAt BETWEEN :from AND :to")
     suspend fun entriesBetween(from: Long, to: Long): List<EntryRow>

@@ -92,6 +92,51 @@ class EntryWriterTest {
         assertEquals(listOf(EntryKind.TRANSFER, EntryKind.PAYMENT), dao.entriesBetween(0, Long.MAX_VALUE).sortedBy { it.id }.map { it.type })
     }
 
+    @Test fun `R11 a bill in the bank's app sends two SMS and makes one entry, whichever comes first`() = runBlocking {
+        val debit = dbbl("1,234.00", "420.00", sat19)
+        val bill = bill("1,234.00", "DPDC Postpaid Meter Id 1234", "0000001234", sat19 + 1000)
+        for (two in listOf(listOf(debit, bill), listOf(bill, debit))) {
+            assertEquals(listOf(Written.ENTRY, Written.DUPLICATE), writer().writeAll(two))
+            val e = rows().single()
+            assertEquals(listOf(EntryKind.BILL_PAY, 123_400L, null, 42_000L, "0000001234"), listOf(e.type, e.amountMinor, e.feeMinor, e.balanceAfterMinor, e.trxId))
+            assertEquals("DPDC Postpaid Meter Id 1234", dao.receiver(e.receiverId!!)!!.name)
+            assertEquals(bill.body, dao.sms(e.smsId!!)!!.body)
+            assertEquals(debit.body, dao.smsWith("ignored").single().body)
+            // On the numbered account, and no second one is left over
+            assertEquals(listOf("3752"), wallet("dutch-bangla-bank").map { it.account.numberTail })
+            // Either SMS sent again changes nothing
+            assertEquals(listOf(Written.DUPLICATE, Written.DUPLICATE), writer().writeAll(two.map { it.copy(body = it.body + " ") }))
+            close()
+            open()
+        }
+    }
+
+    @Test fun `R17 what the debit took on top of the bill is a fee`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("9,000.00", "4,200.00", sat19))
+        w.write(bill("8,950.00", "UNIV Id 5678", "0000001235", sat19))
+        val e = rows().single()
+        assertEquals(895_000L to 5_000L, e.amountMinor to e.feeMinor)
+        assertEquals(900_000L, spent())
+    }
+
+    @Test fun `R11 a second bill of the same amount, and a transfer beside a bill, keep their own entries`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("500.00", "4,000.00", sat19))
+        w.write(dbbl("500.00", "3,500.00", sat19 + 30_000))
+        w.write(bill("500.00", "DPDC Postpaid Meter Id 1234", "0000000001", sat19 + 31_000))
+        w.write(bill("500.00", "DPDC Postpaid Meter Id 1234", "0000000002", sat19 + 32_000))
+        assertEquals(2, rows().size)
+        assertEquals(setOf(400_000L, 350_000L), rows().map { it.balanceAfterMinor }.toSet())
+        // More than a charge apart, or minutes later: not the same payment
+        w.write(dbbl("700.00", "2,800.00", sat19 + 60_000))
+        w.write(bill("500.00", "UNIV Id 5678", "0000000003", sat19 + 61_000))
+        w.write(bill("700.00", "UNIV Id 5678", "0000000004", sat19 + 10 * minute))
+        assertEquals(5, rows().size)
+        // A bill whose debit never came is still on the bank's own account
+        assertEquals(1, wallet("dutch-bangla-bank").size)
+    }
+
     @Test fun `an amount that can't be a number goes to Unread and the import goes on`() = runBlocking {
         val good = shwapno("BLK8M2Q7RX", sat19)
         val huge = Sms("bKash", good.body.replaceFirst(Regex("Tk [\\d,.]+\\d"), "Tk 99999999999999999999.00"), sat19 + minute)
@@ -618,6 +663,8 @@ class EntryWriterTest {
 
     private fun shwapno(trx: String, at: Long) =
         Sms("bKash", "Payment of Tk 640.00 to SHWAPNO-Mirpur 10 is successful. Balance Tk 3,240.00. TrxID $trx at 20/12/2026 13:30", at)
+
+    private fun bill(taka: String, who: String, trx: String, at: Long) = Sms("16216", "Tk$taka paid to $who Bill No 00001234 TxnId:$trx Date:19-DEC-26 04:15:21 pm.", at)
 
     private fun dbbl(taka: String, balance: String, at: Long, what: String = "Fund Transfer Debit") = Sms(
         "16216",
