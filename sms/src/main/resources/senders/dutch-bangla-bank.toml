@@ -16,27 +16,29 @@ match = 'debited \([^)]+\) by Tk-'
 why = "balance"
 match = 'Balance of your A/C:\*+(?<account>\d+) is BDT (?<balance>[\d,]+\.\d\d)'
 
-# To another account or the NexusPay wallet. The Tk10 (Fund Transfer) debits come at the same second as an NPSB transfer.
+# To another account or the NexusPay wallet. The bank's codes for how it went aren't kept: the kind says it better (06).
 [[entry]]
 type = "transfer"
 direction = "out"
-match = 'your A/C \*+(?<account>\d+) debited \((?<who>Fund Transfer(?: Debit)?|Add Money|NPSB Acc [Tt]o Acc Txn)\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
+match = 'your A/C \*+(?<account>\d+) debited \((?:Fund Transfer(?: Debit|(?!\) by Tk10\.00 ))|Add Money|NPSB Acc [Tt]o Acc Txn)\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
 
 [[entry]]
 type = "atm_withdrawal"
 direction = "out"
-match = 'your A/C \*+(?<account>\d+) debited \((?<who>ATM Cash Withdrawal)\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
+match = 'your A/C \*+(?<account>\d+) debited \(ATM Cash Withdrawal\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
 
 [[entry]]
 type = "card_purchase"
 direction = "out"
-match = 'your A/C \*+(?<account>\d+) debited \((?<who>POS Purchase(?: Remote [Oo]n Us - Visa)?)\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
+match = 'your A/C \*+(?<account>\d+) debited \(POS Purchase(?: Remote [Oo]n Us - Visa)?\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
 
 # Charges, fees and tax as their own SMS. The Tk20 (Trn Code : VMT) debit is the charge on a VMT credit: its VAT on Charge is Tk3.00, 15% of it.
+# A (Fund Transfer) of Tk10 comes at the same second as an NPSB transfer: its charge.
+# shortcut: that charge is Tk10 today, so change the amount here and in the first rule when the bank does
 [[entry]]
 type = "payment"
 direction = "out"
-match = 'your A/C \*+(?<account>\d+) debited \((?<who>ATM Receipt Fee|Charge For Agent Banking|Debit Tax Deduction [Aa]t Source|VAT on Charge|Nexus Debit Card Renewal Fee|Trn Code : VMT)\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
+match = 'your A/C \*+(?<account>\d+) debited \((?<who>ATM Receipt Fee|Charge For Agent Banking|Debit Tax Deduction [Aa]t Source|VAT on Charge|Nexus Debit Card Renewal Fee|Trn Code : VMT|Fund Transfer(?=\) by Tk10\.00 ))\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
 
 # who = the person after -By; the rest of the bracket (account, note) varies per credit
 [[entry]]
@@ -44,203 +46,179 @@ type = "received"
 direction = "in"
 match = 'your A/C \*+(?<account>\d+) credited\(EFT CR -By (?<who>[^|)]+)\|[^)]*\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
 
-# who = the bracketed reason
+# what = the reason, when it says more than that money came
 [[entry]]
 type = "received"
 direction = "in"
-match = 'your A/C \*+(?<account>\d+) credited ?\((?<who>Fund Transfer|NPSB Internet Banking Fund Transfer|RTGS Funds Transfer - Credit|Interest Credit|Trn Code : VMT|(?:Staff )?(?:Salary for|SALARY FOR) [^)]+)\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
+match = 'your A/C \*+(?<account>\d+) credited ?\((?:Fund Transfer|NPSB Internet Banking Fund Transfer|RTGS Funds Transfer - Credit|Trn Code : VMT|(?<what>Interest Credit|(?:Staff )?(?:Salary for|SALARY FOR) [^)]+))\) by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
 
 # Cash deposited at a deposit machine or an agent (the agent one comes with a Charge For Agent Banking debit)
 [[entry]]
 type = "cash_in"
 direction = "in"
-match = 'your A/C \*+(?<account>\d+) credited \(?(?<who>Cash Deposit|CRM/CDM (?i:cash deposit on-us))\)? by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
+match = 'your A/C \*+(?<account>\d+) credited \(?(?:Cash Deposit|CRM/CDM (?i:cash deposit on-us))\)? by Tk(?<amount>[\d,]+(?:\.\d+)?) on [\d-]+ [\d:]+ [AP]M C/B Tk(?<balance>[\d,]*\.\d+)'
 
 [[entry]]
 type = "bill_pay"
 direction = "out"
 match = 'Tk(?<amount>[\d,]+(?:\.\d+)?) paid to (?<who>.+?) Bill No \d+ TxnId:(?<trxid>\w+)'
 
-# Entry rule 1: transfer (16216 3, 7, 20, 51, 4, 9, 15, 28, 68, 14, 29, 69)
+# Entry rule 1: transfer (16216 3, 7, 20, 51, 4, 9, 15, 28, 68)
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk1,344.00 on 26-12-2026 02:39:57 PM C/B Tk731.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "1,344.00", balance = "731.00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "1,344.00", balance = "731.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk8,522.00 on 18-12-2026 11:35:09 PM C/B Tk4,520.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "8,522.00", balance = "4,520.00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "8,522.00", balance = "4,520.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk23,000.00 on 14-12-2026 07:26:32 PM C/B Tk3,843.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "23,000.00", balance = "3,843.00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "23,000.00", balance = "3,843.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk27,000.00 on 18-12-2026 03:59:15 AM C/B Tk9,063.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "27,000.00", balance = "9,063.00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "27,000.00", balance = "9,063.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk810.00 on 04-12-2026 09:44:36 AM C/B Tk5,846.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "810.00", balance = "5,846.00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "810.00", balance = "5,846.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk902.00 on 20-11-2026 02:27:43 AM C/B Tk2,200.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "902.00", balance = "2,200.00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "902.00", balance = "2,200.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk77,850.00 on 17-10-2026 03:22:19 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "77,850.00", balance = ".00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "77,850.00", balance = ".00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk93,000.00 on 18-08-2026 07:40:07 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "93,000.00", balance = ".00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "93,000.00", balance = ".00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk875.00 on 04-08-2026 02:05:28 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "875.00", balance = ".00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "875.00", balance = ".00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer Debit) by Tk6,200.00 on 23-10-2026 09:11:37 AM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "6,200.00", balance = ".00", account = "3752", who = "Fund Transfer Debit" }
+expect = { result = "entry", type = "transfer", amount = "6,200.00", balance = ".00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Add Money) by Tk690.00 on 06-12-2026 07:46:42 PM C/B Tk429.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "690.00", balance = "429.00", account = "3752", who = "Add Money" }
+expect = { result = "entry", type = "transfer", amount = "690.00", balance = "429.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Add Money) by Tk268.00 on 16-12-2026 10:59:14 PM C/B Tk98.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "268.00", balance = "98.00", account = "3752", who = "Add Money" }
+expect = { result = "entry", type = "transfer", amount = "268.00", balance = "98.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Add Money) by Tk810.00 on 07-12-2026 05:43:59 PM C/B Tk7,955.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "810.00", balance = "7,955.00", account = "3752", who = "Add Money" }
+expect = { result = "entry", type = "transfer", amount = "810.00", balance = "7,955.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Add Money) by Tk27.00 on 20-11-2026 03:33:30 AM C/B Tk4,153.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "27.00", balance = "4,153.00", account = "3752", who = "Add Money" }
+expect = { result = "entry", type = "transfer", amount = "27.00", balance = "4,153.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Add Money) by Tk810.00 on 22-11-2026 08:30:43 AM C/B Tk9,272.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "810.00", balance = "9,272.00", account = "3752", who = "Add Money" }
+expect = { result = "entry", type = "transfer", amount = "810.00", balance = "9,272.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Add Money) by Tk620.00 on 04-11-2026 02:19:00 AM C/B Tk1,669.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "620.00", balance = "1,669.00", account = "3752", who = "Add Money" }
+expect = { result = "entry", type = "transfer", amount = "620.00", balance = "1,669.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (NPSB Acc To Acc Txn) by Tk3,96,000.00 on 12-05-2026 08:48:58 PM C/B Tk47,610.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "3,96,000.00", balance = "47,610.81", account = "3752", who = "NPSB Acc To Acc Txn" }
+expect = { result = "entry", type = "transfer", amount = "3,96,000.00", balance = "47,610.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (NPSB Acc to Acc Txn) by Tk41,000.00 on 02-05-2026 11:36:25 PM C/B Tk9,42,710.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "41,000.00", balance = "9,42,710.81", account = "3752", who = "NPSB Acc to Acc Txn" }
+expect = { result = "entry", type = "transfer", amount = "41,000.00", balance = "9,42,710.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (NPSB Acc to Acc Txn) by Tk21,000.00 on 04-05-2026 11:18:03 PM C/B Tk4,63,910.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "21,000.00", balance = "4,63,910.81", account = "3752", who = "NPSB Acc to Acc Txn" }
+expect = { result = "entry", type = "transfer", amount = "21,000.00", balance = "4,63,910.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (NPSB Acc To Acc Txn) by Tk8,67,000.00 on 09-09-2026 07:55:26 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "8,67,000.00", balance = ".00", account = "3752", who = "NPSB Acc To Acc Txn" }
+expect = { result = "entry", type = "transfer", amount = "8,67,000.00", balance = ".00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (NPSB Acc To Acc Txn) by Tk61,170.00 on 02-08-2026 01:57:08 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "61,170.00", balance = ".00", account = "3752", who = "NPSB Acc To Acc Txn" }
+expect = { result = "entry", type = "transfer", amount = "61,170.00", balance = ".00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (NPSB Acc to Acc Txn) by Tk10.00 on 10-05-2026 10:21:38 AM C/B Tk7,20,090.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "10.00", balance = "7,20,090.81", account = "3752", who = "NPSB Acc to Acc Txn" }
-
-[[sample]]
-text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 12-05-2026 08:48:58 PM C/B Tk47,610.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "10.00", balance = "47,610.81", account = "3752", who = "Fund Transfer" }
-
-[[sample]]
-text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 02-05-2026 11:36:25 PM C/B Tk9,42,710.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "10.00", balance = "9,42,710.81", account = "3752", who = "Fund Transfer" }
-
-[[sample]]
-text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 04-05-2026 11:18:04 PM C/B Tk4,63,910.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "10.00", balance = "4,63,910.81", account = "3752", who = "Fund Transfer" }
-
-[[sample]]
-text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 09-09-2026 07:55:26 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "10.00", balance = ".00", account = "3752", who = "Fund Transfer" }
-
-[[sample]]
-text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 02-08-2026 01:57:08 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "10.00", balance = ".00", account = "3752", who = "Fund Transfer" }
-
-[[sample]]
-text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 10-05-2026 10:21:38 AM C/B Tk7,20,090.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "transfer", amount = "10.00", balance = "7,20,090.81", account = "3752", who = "Fund Transfer" }
+expect = { result = "entry", type = "transfer", amount = "10.00", balance = "7,20,090.81", account = "3752" }
 
 # Entry rule 2: atm_withdrawal (16216 6, 12, 26)
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk1,300.00 on 07-11-2026 04:42:55 PM C/B Tk9,063.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "1,300.00", balance = "9,063.00", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "1,300.00", balance = "9,063.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk7,800.00 on 05-10-2026 04:12:38 PM C/B Tk33,000.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "7,800.00", balance = "33,000.00", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "7,800.00", balance = "33,000.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk7,100.00 on 09-10-2026 10:11:15 PM C/B Tk78,100.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "7,100.00", balance = "78,100.00", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "7,100.00", balance = "78,100.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk75,000.00 on 11-07-2026 06:04:23 AM C/B Tk14,300.29. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "75,000.00", balance = "14,300.29", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "75,000.00", balance = "14,300.29", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk27,000.00 on 11-07-2026 07:59:53 AM C/B Tk41,300.29. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "27,000.00", balance = "41,300.29", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "27,000.00", balance = "41,300.29", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk27,000.00 on 11-07-2026 09:45:13 AM C/B Tk9,83,700.29. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "27,000.00", balance = "9,83,700.29", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "27,000.00", balance = "9,83,700.29", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk6,800.00 on 10-11-2026 03:12:23 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "6,800.00", balance = ".00", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "6,800.00", balance = ".00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk7,800.00 on 01-10-2026 09:30:54 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "atm_withdrawal", amount = "7,800.00", balance = ".00", account = "3752", who = "ATM Cash Withdrawal" }
+expect = { result = "entry", type = "atm_withdrawal", amount = "7,800.00", balance = ".00", account = "3752" }
 
 # Entry rule 3: card_purchase (16216 11, 25, 33, 38)
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase Remote On Us - Visa) by Tk212.00 on 27-11-2026 03:59:46 PM C/B Tk8,105.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "card_purchase", amount = "212.00", balance = "8,105.00", account = "3752", who = "POS Purchase Remote On Us - Visa" }
+expect = { result = "entry", type = "card_purchase", amount = "212.00", balance = "8,105.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase Remote On Us - Visa) by Tk9,115.00 on 21-11-2026 02:48:04 PM C/B Tk8,070.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "card_purchase", amount = "9,115.00", balance = "8,070.00", account = "3752", who = "POS Purchase Remote On Us - Visa" }
+expect = { result = "entry", type = "card_purchase", amount = "9,115.00", balance = "8,070.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase Remote On Us - Visa) by Tk420.00 on 18-10-2026 11:29:35 PM C/B Tk72,740.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "card_purchase", amount = "420.00", balance = "72,740.00", account = "3752", who = "POS Purchase Remote On Us - Visa" }
+expect = { result = "entry", type = "card_purchase", amount = "420.00", balance = "72,740.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase Remote On Us - Visa) by Tk255.00 on 13-11-2026 09:36:48 AM C/B Tk1,787.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "card_purchase", amount = "255.00", balance = "1,787.00", account = "3752", who = "POS Purchase Remote On Us - Visa" }
+expect = { result = "entry", type = "card_purchase", amount = "255.00", balance = "1,787.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase Remote on Us - Visa) by Tk1,238.00 on 20-01-2026 11:20:08 AM C/B Tk97,767.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "card_purchase", amount = "1,238.00", balance = "97,767.81", account = "3752", who = "POS Purchase Remote on Us - Visa" }
+expect = { result = "entry", type = "card_purchase", amount = "1,238.00", balance = "97,767.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase Remote On Us - Visa) by Tk9,408.00 on 28-07-2026 06:30:16 PM C/B Tk2,73,509.29. NexusPay https://bit.ly/nexusp'
-expect = { result = "entry", type = "card_purchase", amount = "9,408.00", balance = "2,73,509.29", account = "3752", who = "POS Purchase Remote On Us - Visa" }
+expect = { result = "entry", type = "card_purchase", amount = "9,408.00", balance = "2,73,509.29", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase Remote on Us - Visa) by Tk2,232.00 on 25-02-2026 05:22:02 PM C/B Tk8,13,040.81. NexusPay https://bit.ly/nexusp'
-expect = { result = "entry", type = "card_purchase", amount = "2,232.00", balance = "8,13,040.81", account = "3752", who = "POS Purchase Remote on Us - Visa" }
+expect = { result = "entry", type = "card_purchase", amount = "2,232.00", balance = "8,13,040.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (POS Purchase) by Tk6,570.00 on 17-12-2026 05:56:24 PM C/B Tk4,081.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "card_purchase", amount = "6,570.00", balance = "4,081.00", account = "3752", who = "POS Purchase" }
+expect = { result = "entry", type = "card_purchase", amount = "6,570.00", balance = "4,081.00", account = "3752" }
 
-# Entry rule 4: payment (16216 45, 54, 63, 87, 79, 81, 78)
+# Entry rule 4: payment (16216 45, 54, 63, 87, 79, 81, 78, 14, 29, 69)
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (ATM Receipt Fee) by Tk3.00 on 07-11-2026 04:42:55 PM C/B Tk6,519.00. NexusPay https://bit.ly/nexuspay'
 expect = { result = "entry", type = "payment", amount = "3.00", balance = "6,519.00", account = "3752", who = "ATM Receipt Fee" }
@@ -268,6 +246,30 @@ expect = { result = "entry", type = "payment", amount = "350.00", balance = "2,7
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 debited (Trn Code : VMT) by Tk20.00 on 09-03-2026 06:42:56 PM C/B Tk5,46,528.81. NexusPay https://bit.ly/nexuspay'
 expect = { result = "entry", type = "payment", amount = "20.00", balance = "5,46,528.81", account = "3752", who = "Trn Code : VMT" }
+
+[[sample]]
+text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 12-05-2026 08:48:58 PM C/B Tk47,610.81. NexusPay https://bit.ly/nexuspay'
+expect = { result = "entry", type = "payment", amount = "10.00", balance = "47,610.81", account = "3752", who = "Fund Transfer" }
+
+[[sample]]
+text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 02-05-2026 11:36:25 PM C/B Tk9,42,710.81. NexusPay https://bit.ly/nexuspay'
+expect = { result = "entry", type = "payment", amount = "10.00", balance = "9,42,710.81", account = "3752", who = "Fund Transfer" }
+
+[[sample]]
+text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 04-05-2026 11:18:04 PM C/B Tk4,63,910.81. NexusPay https://bit.ly/nexuspay'
+expect = { result = "entry", type = "payment", amount = "10.00", balance = "4,63,910.81", account = "3752", who = "Fund Transfer" }
+
+[[sample]]
+text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 09-09-2026 07:55:26 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
+expect = { result = "entry", type = "payment", amount = "10.00", balance = ".00", account = "3752", who = "Fund Transfer" }
+
+[[sample]]
+text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 02-08-2026 01:57:08 PM C/B Tk.00. NexusPay https://bit.ly/nexuspay'
+expect = { result = "entry", type = "payment", amount = "10.00", balance = ".00", account = "3752", who = "Fund Transfer" }
+
+[[sample]]
+text = 'Dear Sir, your A/C ***3752 debited (Fund Transfer) by Tk10.00 on 10-05-2026 10:21:38 AM C/B Tk7,20,090.81. NexusPay https://bit.ly/nexuspay'
+expect = { result = "entry", type = "payment", amount = "10.00", balance = "7,20,090.81", account = "3752", who = "Fund Transfer" }
 
 # Entry rule 5: received (16216 16, 21, 31, 42, 47, 48, 66, 23, 24, 36, 30, 39, 40, 53, 59, 72, 46, 60, 62)
 [[sample]]
@@ -385,148 +387,148 @@ expect = { result = "entry", type = "received", amount = "828.00", balance = "3,
 # Entry rule 6: received (16216 5, 17, 13, 35, 43, 49, 56, 57, 67, 71, 85, 44, 50, 52, 58, 61, 76, 80, 83, 86, 64, 88, 75, 77)
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Fund Transfer) by Tk390.00 on 06-12-2026 01:22:06 PM C/B Tk835.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "390.00", balance = "835.00", account = "3752", who = "Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "390.00", balance = "835.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Fund Transfer) by Tk71,000.00 on 14-12-2026 07:44:01 PM C/B Tk73,298.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "71,000.00", balance = "73,298.00", account = "3752", who = "Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "71,000.00", balance = "73,298.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Fund Transfer) by Tk97,000.00 on 04-12-2026 08:03:09 PM C/B Tk82,027.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "97,000.00", balance = "82,027.00", account = "3752", who = "Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "97,000.00", balance = "82,027.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Fund Transfer) by Tk160.00 on 10-10-2026 09:44:50 AM C/B Tk850.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "160.00", balance = "850.00", account = "3752", who = "Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "160.00", balance = "850.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Fund Transfer) by Tk1,300.00 on 15-10-2026 02:22:47 AM C/B Tk80,000.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "1,300.00", balance = "80,000.00", account = "3752", who = "Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "1,300.00", balance = "80,000.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Fund Transfer) by Tk7,800.00 on 12-07-2026 08:28:10 AM C/B Tk2,64,100.29. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "7,800.00", balance = "2,64,100.29", account = "3752", who = "Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "7,800.00", balance = "2,64,100.29", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk7,100.00 on 20-10-2026 09:10:19 PM C/B Tk55,560.00. NexusPay https://bit.ly/nexu'
-expect = { result = "entry", type = "received", amount = "7,100.00", balance = "55,560.00", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "7,100.00", balance = "55,560.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk9,200.00 on 25-09-2026 10:52:57 PM C/B Tk39,434.00. NexusPay https://bit.ly/nexu'
-expect = { result = "entry", type = "received", amount = "9,200.00", balance = "39,434.00", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "9,200.00", balance = "39,434.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk7,637.00 on 18-04-2026 03:10:38 PM C/B Tk58,228.81. NexusPay https://bit.ly/nexu'
-expect = { result = "entry", type = "received", amount = "7,637.00", balance = "58,228.81", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "7,637.00", balance = "58,228.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk21,000.00 on 23-05-2026 04:19:33 PM C/B Tk3,86,000.81. NexusPay https://bit.ly/n'
-expect = { result = "entry", type = "received", amount = "21,000.00", balance = "3,86,000.81", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "21,000.00", balance = "3,86,000.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk73,770.00 on 04-02-2026 02:29:37 PM C/B Tk3,91,000.81. NexusPay https://bit.ly/n'
-expect = { result = "entry", type = "received", amount = "73,770.00", balance = "3,91,000.81", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "73,770.00", balance = "3,91,000.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk820.00 on 10-12-2026 07:55:58 PM C/B Tk7,714.00. NexusPay https://bit.ly/nexuspa'
-expect = { result = "entry", type = "received", amount = "820.00", balance = "7,714.00", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "820.00", balance = "7,714.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk34,610.00 on 20-10-2026 07:20:15 PM C/B Tk34,610.00. NexusPay https://bit.ly/nex'
-expect = { result = "entry", type = "received", amount = "34,610.00", balance = "34,610.00", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "34,610.00", balance = "34,610.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk8,330.00 on 09-09-2026 04:50:13 AM C/B Tk9,58,090.00. NexusPay https://bit.ly/ne'
-expect = { result = "entry", type = "received", amount = "8,330.00", balance = "9,58,090.00", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "8,330.00", balance = "9,58,090.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk6,45,720.00 on 19-09-2026 07:28:48 PM C/B Tk6,45,720.00. NexusPay https://bit.ly'
-expect = { result = "entry", type = "received", amount = "6,45,720.00", balance = "6,45,720.00", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "6,45,720.00", balance = "6,45,720.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk6,290.00 on 09-05-2026 06:40:49 PM C/B Tk6,60,550.81. NexusPay https://bit.ly/ne'
-expect = { result = "entry", type = "received", amount = "6,290.00", balance = "6,60,550.81", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "6,290.00", balance = "6,60,550.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk75,000.00 on 15-05-2026 06:42:56 AM C/B Tk9,22,000.81. NexusPay https://bit.ly/n'
-expect = { result = "entry", type = "received", amount = "75,000.00", balance = "9,22,000.81", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "75,000.00", balance = "9,22,000.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (NPSB Internet Banking Fund Transfer) by Tk854.00 on 17-01-2026 05:02:01 PM C/B Tk81,573.81. NexusPay https://bit.ly/nexusp'
-expect = { result = "entry", type = "received", amount = "854.00", balance = "81,573.81", account = "3752", who = "NPSB Internet Banking Fund Transfer" }
+expect = { result = "entry", type = "received", amount = "854.00", balance = "81,573.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(SALARY FOR NOV 2026 ACME) by Tk93,000.00 on 20-11-2026 06:52:57 PM C/B Tk66,162.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "93,000.00", balance = "66,162.00", account = "3752", who = "SALARY FOR NOV 2026 ACME" }
+expect = { result = "entry", type = "received", amount = "93,000.00", balance = "66,162.00", account = "3752", what = "SALARY FOR NOV 2026 ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(SALARY FOR OCT 2026 ACME) by Tk93,000.00 on 01-10-2026 05:24:44 PM C/B Tk93,000.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "93,000.00", balance = "93,000.00", account = "3752", who = "SALARY FOR OCT 2026 ACME" }
+expect = { result = "entry", type = "received", amount = "93,000.00", balance = "93,000.00", account = "3752", what = "SALARY FOR OCT 2026 ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(SALARY FOR SEP 2026 ACME) by Tk93,000.00 on 09-10-2026 04:42:50 PM C/B Tk72,965.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "93,000.00", balance = "72,965.00", account = "3752", who = "SALARY FOR SEP 2026 ACME" }
+expect = { result = "entry", type = "received", amount = "93,000.00", balance = "72,965.00", account = "3752", what = "SALARY FOR SEP 2026 ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(SALARY FOR AUG 2026 ACME) by Tk93,000.00 on 18-08-2026 11:46:37 PM C/B Tk93,000.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "93,000.00", balance = "93,000.00", account = "3752", who = "SALARY FOR AUG 2026 ACME" }
+expect = { result = "entry", type = "received", amount = "93,000.00", balance = "93,000.00", account = "3752", what = "SALARY FOR AUG 2026 ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(SALARY FOR JUNE 2026 ACME) by Tk93,000.00 on 25-07-2026 11:46:19 PM C/B Tk6,46,510.29. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "93,000.00", balance = "6,46,510.29", account = "3752", who = "SALARY FOR JUNE 2026 ACME" }
+expect = { result = "entry", type = "received", amount = "93,000.00", balance = "6,46,510.29", account = "3752", what = "SALARY FOR JUNE 2026 ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(SALARY FOR MAR 2026 ACME) by Tk93,000.00 on 26-03-2026 07:56:38 PM C/B Tk27,671.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "93,000.00", balance = "27,671.81", account = "3752", who = "SALARY FOR MAR 2026 ACME" }
+expect = { result = "entry", type = "received", amount = "93,000.00", balance = "27,671.81", account = "3752", what = "SALARY FOR MAR 2026 ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(Salary for February 2026, ACME) by Tk93,000.00 on 09-02-2026 10:47:09 PM C/B Tk5,28,780.81. NexusPay https://bit.ly/nexus'
-expect = { result = "entry", type = "received", amount = "93,000.00", balance = "5,28,780.81", account = "3752", who = "Salary for February 2026, ACME" }
+expect = { result = "entry", type = "received", amount = "93,000.00", balance = "5,28,780.81", account = "3752", what = "Salary for February 2026, ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(Staff Salary for January 2026, ACME) by Tk97,000.00 on 17-02-2026 05:15:56 PM C/B Tk32,400.81. NexusPay https://bit.ly/ne'
-expect = { result = "entry", type = "received", amount = "97,000.00", balance = "32,400.81", account = "3752", who = "Staff Salary for January 2026, ACME" }
+expect = { result = "entry", type = "received", amount = "97,000.00", balance = "32,400.81", account = "3752", what = "Staff Salary for January 2026, ACME" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited(Salary for December 2025, Acme Limited) by Tk21,000.00 on 16-01-2026 09:43:07 PM C/B Tk54,793.81. NexusPay https://bi'
-expect = { result = "entry", type = "received", amount = "21,000.00", balance = "54,793.81", account = "3752", who = "Salary for December 2025, Acme Limited" }
+expect = { result = "entry", type = "received", amount = "21,000.00", balance = "54,793.81", account = "3752", what = "Salary for December 2025, Acme Limited" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Interest Credit) by Tk140.44 on 28-07-2026 02:38:35 AM C/B Tk9,02,696.34. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "140.44", balance = "9,02,696.34", account = "3752", who = "Interest Credit" }
+expect = { result = "entry", type = "received", amount = "140.44", balance = "9,02,696.34", account = "3752", what = "Interest Credit" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Interest Credit) by Tk13.79 on 03-12-2025 07:59:00 PM C/B Tk71,820.85. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "13.79", balance = "71,820.85", account = "3752", who = "Interest Credit" }
+expect = { result = "entry", type = "received", amount = "13.79", balance = "71,820.85", account = "3752", what = "Interest Credit" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (RTGS Funds Transfer - Credit) by Tk6,34,800.00 on 14-04-2026 07:18:37 PM C/B Tk8,82,935.81. NexusPay https://bit.ly/nexusp'
-expect = { result = "entry", type = "received", amount = "6,34,800.00", balance = "8,82,935.81", account = "3752", who = "RTGS Funds Transfer - Credit" }
+expect = { result = "entry", type = "received", amount = "6,34,800.00", balance = "8,82,935.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Trn Code : VMT) by Tk55,500.00 on 09-03-2026 06:42:56 PM C/B Tk2,53,620.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "received", amount = "55,500.00", balance = "2,53,620.81", account = "3752", who = "Trn Code : VMT" }
+expect = { result = "entry", type = "received", amount = "55,500.00", balance = "2,53,620.81", account = "3752" }
 
 # Entry rule 7: cash_in (16216 19, 70, 55)
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited CRM/CDM Cash Deposit On-Us by Tk6,200.00 on 23-10-2026 05:35:59 AM C/B Tk6,200.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "cash_in", amount = "6,200.00", balance = "6,200.00", account = "3752", who = "CRM/CDM Cash Deposit On-Us" }
+expect = { result = "entry", type = "cash_in", amount = "6,200.00", balance = "6,200.00", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited CRM/CDM Cash Deposit On-Us by Tk37,000.00 on 15-06-2026 06:38:23 AM C/B Tk7,31,590.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "cash_in", amount = "37,000.00", balance = "7,31,590.81", account = "3752", who = "CRM/CDM Cash Deposit On-Us" }
+expect = { result = "entry", type = "cash_in", amount = "37,000.00", balance = "7,31,590.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited CRM/CDM Cash Deposit On-Us by Tk27,000.00 on 15-06-2026 03:27:44 AM C/B Tk20,190.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "cash_in", amount = "27,000.00", balance = "20,190.81", account = "3752", who = "CRM/CDM Cash Deposit On-Us" }
+expect = { result = "entry", type = "cash_in", amount = "27,000.00", balance = "20,190.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited CRM/CDM CASH DEPOSIT ON-US by Tk7,100.00 on 25-05-2026 09:02:09 PM C/B Tk4,22,500.81. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "cash_in", amount = "7,100.00", balance = "4,22,500.81", account = "3752", who = "CRM/CDM CASH DEPOSIT ON-US" }
+expect = { result = "entry", type = "cash_in", amount = "7,100.00", balance = "4,22,500.81", account = "3752" }
 
 [[sample]]
 text = 'Dear Sir, your A/C ***3752 credited (Cash Deposit) by Tk46,300.00 on 18-09-2026 04:45:45 PM C/B Tk34,622.00. NexusPay https://bit.ly/nexuspay'
-expect = { result = "entry", type = "cash_in", amount = "46,300.00", balance = "34,622.00", account = "3752", who = "Cash Deposit" }
+expect = { result = "entry", type = "cash_in", amount = "46,300.00", balance = "34,622.00", account = "3752" }
 
 # Entry rule 8: bill_pay (16216 37, 41, 65, 73, 82)
 [[sample]]

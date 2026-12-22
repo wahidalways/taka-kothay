@@ -10,6 +10,7 @@ import io.github.wahidalways.takakothay.reading.Inbox
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.SmsReader
+import io.github.wahidalways.takakothay.ui.UndoBar
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,4 +37,5 @@ class AppContainer(context: Context) {
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files)
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)
     val alerts by lazy { Alerts(context) }
+    val undo = UndoBar(scope)
 }

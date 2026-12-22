@@ -72,8 +72,11 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
     companion object {
         const val NO_AMOUNT = "no amount"
 
-        /** Fields a rule may capture, R7's parts; any other group name is a typo (09 section 4.1). */
-        val FIELDS = setOf("amount", "who", "fee", "balance", "trxid", "account")
+        /**
+         * Fields a rule may capture, R7's parts; any other group name is a typo (09 section 4.1). `who` is a person, shop
+         * or number that a category can follow; `what` is the sender's own words when it names nobody ("SALARY FOR NOV 2026").
+         */
+        val FIELDS = setOf("amount", "who", "what", "fee", "balance", "trxid", "account")
 
         private val MONEY = listOf("amount", "fee", "balance")
 

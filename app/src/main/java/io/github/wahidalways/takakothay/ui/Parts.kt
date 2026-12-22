@@ -8,11 +8,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -39,6 +41,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,12 +57,16 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,11 +83,33 @@ import io.github.wahidalways.takakothay.core.toBanglaDigits
 fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = false, plus: Boolean = false, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current) =
     Text((if (plus) "+" else "") + money.text(lang, exact), modifier, color = color, style = style, maxLines = 1)
 
+/** `.fig`: one amount as the page's big reading, to the poisha when it has any. A long one shrinks to stay on its line. */
+@Composable
+fun MoneyFigure(money: Money, modifier: Modifier = Modifier, plus: Boolean = false) {
+    val text = (if (plus) "+" else "") + money.exact(lang)
+    val at = text.indexOfFirst(Char::isDigit)
+    // As high as digits need: the font keeps twice that free for Bangla's vowel signs
+    val tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both, LineHeightStyle.Mode.Tight)
+    Row(modifier.clearAndSetSemantics { contentDescription = text }) {
+        Text(
+            text.take(at).trim(), Modifier.alignByBaseline().padding(end = 6.dp), colours.ink2,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal, lineHeightStyle = tight),
+        )
+        Text(
+            text.drop(at), Modifier.alignByBaseline(), if (plus) colours.accText else colours.ink, autoSize = TextAutoSize.StepBased(22.sp, 52.sp),
+            style = Reading.copy(lineHeight = 52.sp, lineHeightStyle = tight), maxLines = 1,
+        )
+    }
+}
+
+/** Whole taka, or every poisha when there are any, as the SMS said it. */
+fun Money.exact(lang: Lang): String = text(lang, exact = minor % 100 != 0L)
+
 @Composable
 fun Glyph(@DrawableRes icon: Int, label: String?, modifier: Modifier = Modifier, tint: Color = colours.ink2) =
     Icon(painterResource(icon), label, modifier, tint)
 
-/** `.tb`: a screen's title with Back before it, or its actions after it. */
+/** `.tb`: a screen's title with Back before it, or its actions after it. A page that shows its own heading leaves [title] empty. */
 @Composable
 fun TopBar(title: String, onBack: (() -> Unit)? = null, @DrawableRes backIcon: Int = R.drawable.ic_back, backLabel: String = stringResource(R.string.back), actions: @Composable () -> Unit = {}) {
     Row(
@@ -85,7 +117,7 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, @DrawableRes backIcon: I
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) IconButton(onBack) { Glyph(backIcon, backLabel, Modifier.size(20.dp)) }
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        if (title.isEmpty()) Spacer(Modifier.weight(1f)) else Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
         actions()
     }
 }
@@ -215,14 +247,18 @@ fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content:
 
 /** Text you type, inside a [Well], with [hint] while it's empty. */
 @Composable
-fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false) = BasicTextField(
-    value, onChange, modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true,
-    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colours.ink), cursorBrush = SolidColor(colours.accText),
-    keyboardOptions = KeyboardOptions(imeAction = if (search) ImeAction.Search else ImeAction.Done),
-) { field ->
-    Box(contentAlignment = Alignment.CenterStart) {
-        if (value.isEmpty()) Text(hint, color = colours.ink3)
-        field()
+fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false) {
+    // Given only a String, the cursor would start before it, and go back there when the phone turns
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    BasicTextField(
+        field.copy(text = value), { field = it; onChange(it.text) }, modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colours.ink), cursorBrush = SolidColor(colours.accText),
+        keyboardOptions = KeyboardOptions(imeAction = if (search) ImeAction.Search else ImeAction.Done),
+    ) { text ->
+        Box(contentAlignment = Alignment.CenterStart) {
+            if (value.isEmpty()) Text(hint, color = colours.ink3)
+            text()
+        }
     }
 }
 

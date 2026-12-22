@@ -57,7 +57,7 @@ match = '''Bill successfully paid\.\s+Biller: (?<who>.+?) *\r?\n(?:.*\r?\n)*?Amo
 [[entry]]
 type = "transfer"
 direction = "out"
-match = '''bKash to Bank of Tk (?<amount>[\d,]+\.\d\d) for (?<who>.+?) is successful\. Fee Tk (?<fee>[\d,]+\.\d\d)\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
+match = '''bKash to Bank of Tk (?<amount>[\d,]+\.\d\d) for (?<what>.+?) is successful\. Fee Tk (?<fee>[\d,]+\.\d\d)\. Balance Tk (?<balance>[\d,]+\.\d\d)\. TrxID (?<trxid>\w+)'''
 
 [[sample]]
 text = 'You have received Tk 9,060.88 from 01800000306. Fee Tk 0.00. Balance Tk 9,601.88. TrxID LKP50PIFRH at 08/12/2026 14:36'
@@ -311,7 +311,7 @@ expect = { result = "ignored", why = "released" }
 
 [[sample]]
 text = 'bKash to Bank of Tk 55,500.00 for VISA Debit Card is successful. Fee Tk 282.88. Balance Tk 977.88. TrxID NU11EJDLO7 at 09/03/2026 18:42'
-expect = { result = "entry", type = "transfer", amount = "55,500.00", who = "VISA Debit Card", fee = "282.88", balance = "977.88", trxid = "NU11EJDLO7" }
+expect = { result = "entry", type = "transfer", amount = "55,500.00", what = "VISA Debit Card", fee = "282.88", balance = "977.88", trxid = "NU11EJDLO7" }
 
 [[sample]]
 text = '''

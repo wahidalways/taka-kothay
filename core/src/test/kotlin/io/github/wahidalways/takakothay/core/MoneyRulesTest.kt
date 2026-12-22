@@ -119,6 +119,79 @@ class MoneyRulesTest {
     }
 
     @Test
+    fun `R24 an ATM withdrawal never pairs with an Add Money of the same amount`() {
+        val all = listOf(
+            entry(dbbl, Direction.OUT, EntryKind.ATM_WITHDRAWAL, 2000, "2026-12-19T11:19") { it.copy(counterAccountId = cash) },
+            entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20"),
+        )
+        assertEquals(all, pairOwnTransfers(all, own, cash), "that cash is in the wallet")
+        assertEquals(listOf(all[0]), ownTransfer(all[0], true, all, own, cash))
+    }
+
+    @Test
+    fun `R24 a pair you take apart stays apart, and comes back when you say so`() {
+        val pair = pairOwnTransfers(
+            listOf(
+                entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 2000, "2026-12-19T11:19"),
+                entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20"),
+            ),
+            own, cash,
+        )
+        val apart = ownTransfer(pair[0], false, pair, own, cash)
+        assertEquals(listOf(CountAs.SPENT to null, CountAs.TRANSFER to null), apart.map { it.countAs to it.pairEntryId })
+        assertEquals(tk(2000), totals(apart, cycle, own, categories).spent)
+        assertEquals(tk(0), totals(apart, cycle, own, categories).inflow, "a top-up is never income by itself")
+
+        val next = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 2000, "2026-12-19T11:25")
+        assertEquals(apart, pairOwnTransfers(apart, own, cash, setOf(99L)), "another SMS doesn't join them again")
+        assertEquals(next.id, pairOwnTransfers(apart + next, own, cash, setOf(next.id))[1].pairEntryId, "a new debit still finds the top-up")
+        assertEquals(pair, ownTransfer(apart[0], true, apart, own, cash))
+    }
+
+    @Test
+    fun `R24 marked by hand, a bank transfer finds what your other bank received, from either side`() {
+        val out = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 2000, "2026-12-19T11:19")
+        val into = entry(card, Direction.IN, EntryKind.RECEIVED, 2000, "2026-12-19T11:21")
+        assertTrue(pairOwnTransfers(listOf(out, into), own, cash).none { it.pairEntryId != null }, "never by itself: it may be someone paying you")
+        for ((e, other) in listOf(out to into, into to out)) {
+            val joined = ownTransfer(e, true, listOf(out, into), own, cash)
+            assertEquals(listOf(e.id to other.id, other.id to e.id), joined.map { it.id to it.pairEntryId })
+            assertTrue(joined.all { it.countAs == CountAs.TRANSFER })
+            assertEquals(setOf(out, into), ownTransfer(joined[0], false, joined, own, cash).toSet(), "off again gives both back")
+        }
+
+        val alone = listOf(
+            "another amount" to into.copy(amount = tk(2001)),
+            "31 minutes later" to into.copy(occurredAt = at("2026-12-19T11:50")),
+            "an account that isn't yours" to into.copy(accountId = parentsBank),
+            "the same account" to into.copy(accountId = dbbl),
+            "the Cash wallet" to into.copy(accountId = cash),
+            "hidden" to into.copy(hiddenAt = at("2026-12-20T09:00")),
+            "already marked" to into.copy(countAs = CountAs.TRANSFER),
+            "already in a pair" to into.copy(countAs = CountAs.TRANSFER, pairEntryId = 99L),
+        )
+        for ((why, o) in alone) assertEquals(listOf(out.copy(countAs = CountAs.TRANSFER)), ownTransfer(out, true, listOf(out, o), own, cash), why)
+        val tagged = out.copy(categoryId = family)
+        assertEquals(listOf(into.copy(countAs = CountAs.TRANSFER)), ownTransfer(into, true, listOf(tagged, into), own, cash), "a tagged debit was spending")
+    }
+
+    @Test
+    fun `R24 an Add Money or a cash in that wasn't yours counts as In, and the wallet keeps its cash`() {
+        val top = entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 500, "2026-12-19T11:20")
+        val gift = ownTransfer(top, false, emptyList(), own, cash).single()
+        assertEquals(CountAs.IN, gift.countAs)
+        assertEquals(listOf(top), ownTransfer(gift, true, listOf(gift, entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 500, "2026-12-19T11:19")), own, cash), "back on, it joins nothing by itself")
+
+        val start = entry(cash, Direction.IN, EntryKind.CASH_FROM_ELSEWHERE, 760, "2026-12-01T09:00")
+        val cashIn = entry(bkash, Direction.IN, EntryKind.CASH_IN, 500, "2026-12-19T11:20") { it.copy(counterAccountId = cash) }
+        assertEquals(tk(260), cashBalance(listOf(start, cashIn), cash))
+        val theirs = ownTransfer(cashIn, false, emptyList(), own, cash).single()
+        assertEquals(tk(760), cashBalance(listOf(start, theirs), cash))
+        assertEquals(tk(500), totals(listOf(start, theirs), cycle, own, categories).inflow)
+        assertEquals(cashIn, ownTransfer(theirs, true, listOf(theirs), own, cash).single())
+    }
+
+    @Test
     fun `R25 Tk 10,000 of card purchases and a Tk 10,000 card bill payment make Spent Tk 10,000`() {
         val all = listOf(
             entry(card, Direction.OUT, EntryKind.CARD_PURCHASE, 6000, "2026-12-05T19:00") { it.copy(categoryId = shopping) },
@@ -176,6 +249,9 @@ class MoneyRulesTest {
             entry(bkash, Direction.OUT, EntryKind.PAYMENT, 200, "2026-12-03T13:30") { it.copy(receiverId = shwapno, categoryId = groceries) },
         )
         assertEquals(listOf(earlier[0].id), earlier.earlierToTag(shwapno, groceries).map { it.id }, "Also tag the 1 earlier one?")
+        val hidden = earlier[0].copy(hiddenAt = at("2026-12-04T09:00"))
+        val mine = earlier[0].copy(countAs = CountAs.TRANSFER)
+        assertTrue(listOf(hidden, mine).earlierToTag(shwapno, groceries).isEmpty(), "hidden ones and your own transfers don't count")
     }
 
     @Test
@@ -212,6 +288,7 @@ class MoneyRulesTest {
         assertEquals(LocalDate.of(2027, 2, 18), RecentlyDeleted.removeOn(deletedAt))
         assertEquals(50L, RecentlyDeleted.daysLeft(at("2026-12-10T08:00"), LocalDate.of(2026, 12, 20)), "Tea and snacks, deleted Thu 10 Dec")
         assertFalse(rickshaw.copy(fromSms = true).canDelete, "SMS entries are only hidden (R20)")
+        assertFalse(start.canDelete, "a count changes only by counting again")
     }
 
     @Test

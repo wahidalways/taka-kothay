@@ -148,7 +148,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `balanceAfterMinor` | The balance the SMS gave, in the account's currency (R7, R60) | 324000 |
 | `occurredAt` | When the money moved: the SMS's time (R3), or the date picked for an entry you add (R23) | Sun 20 Dec 2026, 1:30 pm |
 | `receiverId` | Who got the money, or who sent it: a shop or a number (R7) | Shwapno |
-| `name` | What an entry you add is called; an SMS entry shows its receiver | empty (Rickshaw, TV) |
+| `name` | What an entry you add is called, or a bank's own words for money it names nobody for ("SALARY FOR NOV 2026"); any other SMS entry shows its receiver | empty (Rickshaw, TV) |
 | `categoryId` | The category, copied from the receiver's rule when the entry is made, or picked (R13–R15) | Groceries |
 | `categoryOneOff` | 1 when the category was set for this entry only (R15), so "Also tag the earlier ones" leaves it alone *(my call)* | 0 |
 | `note` | Your note (R41) | empty (Rickshaw: Mirpur 10 to office) |
@@ -423,7 +423,7 @@ Serves R18, R28, R35, R50, R54, R57.
 | `currency` | | BDT |
 | `entryId` | The entry for the difference: cash not itemised when there's less, cash from elsewhere when there's more; empty when they match | Cash, not itemised, Tk 1,320 |
 
-Setup's "Cash on you now" (flow A1 step 6) and "More than you have" (Add cash mockup) are counts too. The wallet's first row is always 0 counted and 0 expected: it marks when the wallet started, also when setup's cash is skipped *(my call)*. A count's entry changes only by counting again *(my call)*.
+Setup's "Cash on you now" (flow A1 step 6) and "More than you have" (Add cash mockup) are counts too. The wallet's first row is always 0 counted and 0 expected: it marks when the wallet started, also when setup's cash is skipped *(my call)*. A count's entry changes only by counting again, so it can't be hidden or deleted *(my call)*.
 
 Serves R22.
 
@@ -472,7 +472,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 Two checks, one after the other:
 
 1. **The same SMS.** Its fingerprint is looked up first. If it's there, the SMS was handled before and nothing happens. That covers the live listener and the catch-up both seeing one SMS, and R11's Check: run the first import twice, and the 94 entries of 25 Nov – 23 Dec stay 94. The catch-up starts a day before `smsCaughtUpTo`, since reading an SMS twice is harmless *(my call)*.
-2. **The same transaction from another SMS.** A new entry needs a new account, transaction ID and direction, so the database refuses a second bKash payment with BLK8M2Q7RX. With no transaction ID, a new SMS entry that matches an existing SMS entry on account, amount and direction within 10 minutes *(my call: R11 names the time but no window)* is the same one, unless both have a balance after and the balances differ *(my call)*. Had DBBL sent Tk 2,000 twice a few minutes apart on Sat 19 Dec, the SMS would say Tk 4,450.00 and then Tk 2,450.00, so both would stay. Entries you add are never matched as duplicates: R11 matches by sender, and two Tk 60 rickshaw fares ten minutes apart are two fares.
+2. **The same transaction from another SMS.** A new entry needs a new account, transaction ID and direction, so the database refuses a second bKash payment with BLK8M2Q7RX. With no transaction ID, a new SMS entry that matches an existing SMS entry on account, amount, direction and type within 10 minutes *(my call: R11 names the time but no window; the type keeps DBBL's Tk 10 charge apart from a transfer of Tk 10)* is the same one, unless both have a balance after and the balances differ *(my call)*. Had DBBL sent Tk 2,000 twice a few minutes apart on Sat 19 Dec, the SMS would say Tk 4,450.00 and then Tk 2,450.00, so both would stay. Entries you add are never matched as duplicates: R11 matches by sender, and two Tk 60 rickshaw fares ten minutes apart are two fares.
 
 A duplicate's SMS is kept under Ignored with the reason duplicate *(my call)*, so a wrong match can be spotted and brought back with "This is a money SMS" (Q5).
 
@@ -488,7 +488,7 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Any fee (R17) | Spent, under Fees, whatever the entry itself counts as | the cash out's Tk 37 |
 | Received, cash got | In | Salary Tk 45,000, Wed 25 Nov |
 | Cash out, ATM withdrawal (R22) | Transfer into the Cash wallet | Tk 2,000, Fri 18 Dec: the wallet goes up Tk 2,000 |
-| Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)* | |
+| Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)*. Marked as not yours, it's In and the wallet keeps its cash | |
 | Cash spend you add (R23) | Spent, out of the Cash wallet | Rickshaw Tk 60 |
 | Cash, not itemised (a count found less) | Spent, on its own line (R22) | Tk 1,320 |
 | Cash from elsewhere (a count found more, or setup's cash) | None: the wallet goes up, In doesn't | |
@@ -506,7 +506,7 @@ For one cycle, over entries on your own accounts that aren't hidden or deleted:
 
 Hidden and deleted entries count for nothing anywhere: not in totals, the Cash wallet or the pace, and not as a bill payment, a loan movement or a goal saving *(my call for the last three: R20 and R66 speak of totals)*. An account's balance is the one exception: it comes from the SMS text, which is still true, and so do the SMS entries it adds up when an account's SMS carry no balance (A3): a hidden one still moved the money.
 
-**Pairing your own transfers (R24).** Only an Add Money and a debit of the same amount from another of your own accounts, within 30 minutes, pair by themselves (R24); any other move is marked by hand (flow E2), so an unrelated payment and receipt of the same amount are never joined. On Sat 19 Dec, DBBL savings sent Tk 2,000 at 11:19 am and bKash got Add Money Tk 2,000 at 11:20 am. Both accounts are yours, the amounts match and they're a minute apart, inside 30 minutes, so both entries count as transfer and point at each other through `pairEntryId`. Entries shows them once, and Spent doesn't change (R24 Check). When two debits fit, the closest in time pairs, and each pairs once; the Cash wallet never pairs, since Add Money comes from a bank or card; Entries shows a pair as its debit, "DBBL to bKash Tk 2,000" *(my calls, M1.4)*.
+**Pairing your own transfers (R24).** Only an Add Money and a debit of the same amount from another of your own accounts, within 30 minutes, pair by themselves (R24); any other move is marked by hand (flow E2), so an unrelated payment and receipt of the same amount are never joined. Marking one also joins the money another of your banks received or sent, if the amount matches within 30 minutes and it has no category or mark of its own (never from an Add Money's own page), and a pair you take apart stays apart until you mark it again *(my calls, M1.10)*. On Sat 19 Dec, DBBL savings sent Tk 2,000 at 11:19 am and bKash got Add Money Tk 2,000 at 11:20 am. Both accounts are yours, the amounts match and they're a minute apart, inside 30 minutes, so both entries count as transfer and point at each other through `pairEntryId`. Entries shows them once, and Spent doesn't change (R24 Check). When two debits fit, the closest in time pairs, and each pairs once; the Cash wallet never pairs, since Add Money comes from a bank or card; Entries shows a pair as its debit, "DBBL to bKash Tk 2,000" *(my calls, M1.4)*.
 
 **The Checks:**
 
@@ -517,7 +517,7 @@ Hidden and deleted entries count for nothing anywhere: not in totals, the Cash w
 
 ### The Cash wallet and "Cash, not itemised" (R22)
 
-The wallet's balance = its own entries (in minus out) + the entries whose `counterAccountId` is the Cash wallet (a cash out adds, a cash in takes away). Only cash outs after the wallet started, from accounts that are yours, go into it. Otherwise six months of old cash outs from the import would become one big "Cash, not itemised" at setup *(my call)*. A count stores what you counted, and one entry for the difference.
+The wallet's balance = its own entries (in minus out) + the entries whose `counterAccountId` is the Cash wallet (a cash out adds, a cash in takes away), while they count as a transfer. Only cash outs after the wallet started, from accounts that are yours, go into it. Otherwise six months of old cash outs from the import would become one big "Cash, not itemised" at setup *(my call)*. A count stores what you counted, and one entry for the difference.
 
 From the Add cash mockup: the last count was Tk 140. The cash out on Fri 18 Dec adds Tk 2,000 and the rickshaw on Sat 19 Dec takes Tk 60, so Tk 2,080 should be on you. You count Tk 760 on Sun 20 Dec. `cash_count` keeps 76000 counted and 208000 expected, and an entry "Cash, not itemised" of Tk 1,320 (2,080 − 760) counts as spent in this cycle. The wallet is now Tk 760, as Home shows. Home and Entries include it (redrawn 21 Dec, owner decision): Entries shows 95 entries, Tk 39,960 out and Tk 2,145 today, Home's Spent is Tk 39,960 with a Cash, not itemised line (R22), and the pace is Tk 1,336 a day (Tk 34,730 ÷ 26), leaving about Tk 700 on payday.
 

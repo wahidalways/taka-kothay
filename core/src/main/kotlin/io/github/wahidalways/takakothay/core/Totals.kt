@@ -51,12 +51,13 @@ fun totals(entries: List<Entry>, cycle: Cycle, own: Set<Long>, categories: Categ
 
 /**
  * The Cash wallet (R22): its own entries, in minus out, plus the entries whose counterAccount is the wallet
- * (a cash out or ATM withdrawal adds, a cash in takes away). Hidden and deleted entries count for nothing.
+ * (a cash out or ATM withdrawal adds, a cash in takes away). A cash in you marked as someone else's cash counts as In
+ * and leaves your wallet alone. Hidden and deleted entries count for nothing.
  */
 fun cashBalance(entries: List<Entry>, cashWallet: Long, currency: String = Money.BDT): Money = Money(entries.filter { it.live }.sumOf {
     when {
         it.accountId == cashWallet -> if (it.direction == Direction.IN) it.amount.minor else -it.amount.minor
-        it.counterAccountId == cashWallet -> if (it.direction == Direction.OUT) it.amount.minor else -it.amount.minor
+        it.counterAccountId == cashWallet && it.countAs == CountAs.TRANSFER -> if (it.direction == Direction.OUT) it.amount.minor else -it.amount.minor
         else -> 0L
     }
 }, currency)

@@ -13,6 +13,8 @@ import io.github.wahidalways.takakothay.core.cashCount
 import io.github.wahidalways.takakothay.core.categoryFor
 import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.core.earlierToTag
+import io.github.wahidalways.takakothay.core.hasCategory
+import io.github.wahidalways.takakothay.core.ownTransfer
 import io.github.wahidalways.takakothay.core.pairOwnTransfers
 import io.github.wahidalways.takakothay.sms.Reading
 import io.github.wahidalways.takakothay.sms.RuleFile
@@ -90,25 +92,28 @@ class EntryWriter(
         val balance = r.money("balance")?.minor
         val trxId = r.fields["trxid"]
 
-        // R11 (08 "No duplicates"): the same ID, or with no ID the same amount within 10 minutes unless the balances differ
+        val type = EntryKind.valueOf(r.type.name)
+
+        // R11 (08 "No duplicates"): the same ID, or with no ID the same kind and amount within 10 minutes unless the
+        // balances differ. One made by hand has only a rough kind.
         val duplicate = if (trxId != null) dao.entryByTrx(accountId, trxId, direction) != null
         else dao.smsEntriesNear(accountId, direction, amount, sms.sentAt - DUPLICATE_WITHIN, sms.sentAt + DUPLICATE_WITHIN)
-            .any { it.balanceAfterMinor == null || balance == null || it.balanceAfterMinor == balance }
+            .any { (it.source == "hand" || it.type == type) && (it.balanceAfterMinor == null || balance == null || it.balanceAfterMinor == balance) }
         if (duplicate) return Written.DUPLICATE.also { save(sms, fingerprint, senderId, "ignored", DUPLICATE) }
 
-        val type = EntryKind.valueOf(r.type.name)
         val receiverId = r.fields["who"]?.let { receiver(it) }
         val rule = receiverId?.let { dao.rule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
-        dao.insertEntry(
+        val id = dao.insertEntry(
             EntryRow(
                 accountId = accountId, counterAccountId = cashWallet(type, accountId, sms.sentAt), direction = direction, type = type,
                 amountMinor = amount, currency = r.sender.currency, feeMinor = r.money("fee")?.minor, balanceAfterMinor = balance,
-                occurredAt = sms.sentAt, receiverId = receiverId, categoryId = listOfNotNull(rule).categoryFor(receiverId),
-                trxId = trxId, smsId = save(sms, fingerprint, senderId, "entry"), source = "sms",
+                occurredAt = sms.sentAt, receiverId = receiverId,
+                categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { hasCategory(type.defaultCountAs(), type) },
+                trxId = trxId, name = r.fields["what"].orEmpty(), smsId = save(sms, fingerprint, senderId, "entry"), source = "sms",
             ),
         )
         if (tail.isEmpty() && sms.subId != null) splitBySim(accountId)
-        pairNear(sms.sentAt)
+        pair(id, sms.sentAt)
         return Written.ENTRY
     }
 
@@ -118,9 +123,10 @@ class EntryWriter(
      */
     suspend fun make(smsId: Long, made: MadeEntry): Boolean = db.withTransaction {
         val sms = dao.sms(smsId)?.takeIf { it.status == "unread" } ?: return@withTransaction false
-        // shortcut: a sender with no account yet gets a wallet; a bank's first readable SMS then adds its numbered account
-        val accountId = made.accountId ?: dao.insertAccount(AccountRow(kind = "wallet", senderId = sms.senderId, currency = Money.BDT))
-        dao.insertEntry(
+        // shortcut: a sender with no account yet gets a wallet; a bank's first readable SMS then adds its numbered account.
+        // An SMS read while the form was open may have made the wallet already.
+        val accountId = made.accountId ?: dao.accountsLike(sms.senderId, "wallet", "").firstOrNull()?.id ?: dao.insertAccount(AccountRow(kind = "wallet", senderId = sms.senderId, currency = Money.BDT))
+        val id = dao.insertEntry(
             EntryRow(
                 accountId = accountId, direction = if (made.countAs == CountAs.IN) Direction.IN else Direction.OUT,
                 type = when (made.countAs) { CountAs.IN -> EntryKind.RECEIVED; CountAs.TRANSFER -> EntryKind.TRANSFER; else -> EntryKind.PAYMENT },
@@ -129,7 +135,7 @@ class EntryWriter(
             ),
         )
         dao.moveSms(smsId, "entry", "", now())
-        pairNear(made.occurredAt)
+        pair(id, made.occurredAt)
         true
     }
 
@@ -154,11 +160,10 @@ class EntryWriter(
         sims.drop(1).forEach { dao.moveSim(accountId, dao.insertAccount(account.copy(id = 0, subId = it.subId.toString())), it.subId) }
     }
 
-    /** Pairs own transfers around a new entry (R24). Earlier writes already paired everything else. */
-    private suspend fun pairNear(at: Long) {
-        val within = PAIR_WITHIN.toMillis()
-        val rows = dao.entriesBetween(at - within, at + within)
-        val paired = pairOwnTransfers(rows.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1)
+    /** Pairs the new entry [id] with the other side of an own transfer near it (R24). Earlier writes already paired the rest. */
+    private suspend fun pair(id: Long, at: Long) {
+        val rows = dao.near(at)
+        val paired = pairOwnTransfers(rows.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1, setOf(id))
         dao.updateEntries(rows.zip(paired).filter { (row, e) -> row.pairEntryId != e.pairEntryId }.map { (row, e) -> row.copy(countAs = e.countAs, pairEntryId = e.pairEntryId) })
     }
 
@@ -195,6 +200,20 @@ fun EntryRow.toCore(): Entry = Entry(
     fromSms = smsId != null, pairEntryId = pairEntryId, hiddenAt = hiddenAt?.let(Instant::ofEpochMilli), deletedAt = deletedAt?.let(Instant::ofEpochMilli),
 )
 
+private suspend fun MoneyDao.near(at: Long) = entriesBetween(at - PAIR_WITHIN.toMillis(), at + PAIR_WITHIN.toMillis())
+
+/**
+ * "Between my own accounts", on or off (R24, flow E2): see [ownTransfer]. Saying what it already is changes nothing.
+ * Only countAs and the link change, so off and on again gives the same rows back.
+ */
+suspend fun AppDb.setTransfer(id: Long, on: Boolean) = withTransaction {
+    val dao = dao()
+    val e = dao.entry(id)?.takeIf { it.deletedAt == null && (it.countAs == CountAs.TRANSFER) != on } ?: return@withTransaction
+    val others = if (on) dao.near(e.occurredAt) else listOfNotNull(e.pairEntryId?.let { dao.entry(it) })
+    val changed = ownTransfer(e.toCore(), on, others.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1).associateBy { it.id }
+    dao.updateEntries((others + e).distinctBy { it.id }.mapNotNull { row -> changed[row.id]?.let { row.copy(countAs = it.countAs, pairEntryId = it.pairEntryId) } })
+}
+
 /**
  * Tag once (R14): the receiver's rule now gives [categoryId], made, changed or brought back from Recently deleted.
  * With [alsoEarlier], its earlier entries move too, except one-offs (R15).
@@ -205,11 +224,43 @@ suspend fun AppDb.tag(receiverId: Long, categoryId: Long, alsoEarlier: Boolean =
     if (alsoEarlier) dao.updateEntries(earlierToTag(receiverId, categoryId).map { it.copy(categoryId = categoryId) })
 }
 
-/** The entries "Also tag the N earlier ones?" would change (R14). */
+/** The entries "Also tag the N earlier ones?" would change (R14), on your own accounts. */
 suspend fun AppDb.earlierToTag(receiverId: Long, categoryId: Long): List<EntryRow> {
-    val rows = dao().entriesOf(receiverId)
+    val own = dao().ownAccountIds().toSet()
+    val rows = dao().entriesOf(receiverId).filter { it.accountId in own }
     val ids = rows.map { it.toCore() }.earlierToTag(receiverId, categoryId).map { it.id }.toSet()
     return rows.filter { it.id in ids }
+}
+
+/**
+ * A category picked on one entry's page. The first one for a receiver makes its rule (R14); one that differs from the
+ * rule is a one-off (R15), unless it's for [every] payment, which changes the rule and the earlier ones too.
+ */
+suspend fun AppDb.pick(id: Long, categoryId: Long, every: Boolean = false) = withTransaction {
+    val dao = dao()
+    // It may have paired with a new SMS while the question was open
+    val e = dao.entry(id)?.takeIf { it.deletedAt == null && hasCategory(it.countAs, it.type) } ?: return@withTransaction
+    val rule = e.receiverId?.let { dao.rule(it) }?.takeIf { it.deletedAt == null }
+    val oneOff = rule != null && rule.categoryId != categoryId && !every
+    if (e.receiverId != null && !oneOff) tag(e.receiverId, categoryId, alsoEarlier = every)
+    dao.setCategory(id, categoryId, oneOff)
+}
+
+/**
+ * One category for several entries at once: only for them, so no rule changes and nothing is asked (R15). Returns the
+ * ones that changed as they were, for [uncategorise].
+ */
+suspend fun AppDb.categorise(ids: Set<Long>, categoryId: Long): List<EntryRow> = withTransaction {
+    val dao = dao()
+    dao.entriesWith(ids).filter { hasCategory(it.countAs, it.type) }.onEach { e ->
+        val follows = e.receiverId == null || dao.rule(e.receiverId)?.takeIf { it.deletedAt == null }?.categoryId == categoryId
+        dao.setCategory(e.id, categoryId, !follows)
+    }
+}
+
+/** Undo for [categorise] with [categoryId]. Only the category goes back, and not where you've picked another one since. */
+suspend fun AppDb.uncategorise(before: List<EntryRow>, categoryId: Long) = withTransaction {
+    before.forEach { if (dao().entry(it.id)?.categoryId == categoryId) dao().setCategory(it.id, it.categoryId, it.categoryOneOff) }
 }
 
 /** Names a number (R16), "01711… → Ammu"; its entries then show the name. Returns the person. */
@@ -226,15 +277,19 @@ suspend fun AppDb.nameNumber(receiverId: Long, name: String): Long = withTransac
  */
 suspend fun AppDb.setOwn(ids: Set<Long>) = withTransaction {
     val dao = dao()
+    val before = dao.ownAccountIds().toSet()
     dao.setOwnAccounts(ids)
     val own = dao.ownAccountIds().toSet()
+    val added = own - before
     val rows = dao.entriesBetween(Long.MIN_VALUE, Long.MAX_VALUE)
     val account = rows.associate { it.id to it.accountId }
     val apart = rows.map { e ->
         if (e.pairEntryId == null || (e.accountId in own && account[e.pairEntryId] in own)) e
         else e.copy(pairEntryId = null, countAs = e.type.defaultCountAs())
     }
-    val paired = pairOwnTransfers(apart.map { it.toCore() }, own, dao.cashWalletId() ?: -1)
+    // Only what this changed can pair, so a pair taken apart by hand stays apart
+    val changed = rows.zip(apart).filter { (row, e) -> e != row || row.accountId in added }.map { it.first.id }.toSet()
+    val paired = pairOwnTransfers(apart.map { it.toCore() }, own, dao.cashWalletId() ?: -1, changed)
     val after = apart.zip(paired) { row, e -> row.copy(countAs = e.countAs, pairEntryId = e.pairEntryId) }
     dao.updateEntries(after.filterIndexed { i, e -> e != rows[i] })
 }

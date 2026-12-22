@@ -2,7 +2,9 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,10 +19,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -29,6 +33,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,18 +47,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import io.github.wahidalways.takakothay.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomePlace : NavKey
@@ -65,17 +81,65 @@ private enum class Tab(val place: NavKey, @param:StringRes val title: Int, @para
     PEOPLE(PeoplePlace, R.string.tab_people, R.drawable.ic_people),
 }
 
-private fun fade() = ContentTransform(fadeIn(tween(200)), fadeOut(tween(200)))
+internal fun fade() = ContentTransform(fadeIn(tween(200)), fadeOut(tween(200)))
 
-/** What a tab's screen can ask of the frame: open a page over the tabs, go back, open Settings, or cover the tabs with its own bar. */
-class Nav(val open: (NavKey) -> Unit, val back: () -> Unit, val settings: () -> Unit, val cover: (Boolean) -> Unit)
+/**
+ * What a page can ask of the frame: open another page, go back, leave because what it showed is [gone], go to the tab's
+ * first page, [cover] the tabs with its own bar, or do something [undoable]: what to say once it's done, doing it, and undoing it.
+ */
+class Nav(
+    val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val cover: (Boolean) -> Unit,
+    val undoable: (done: String, act: suspend () -> Unit, back: suspend () -> Unit) -> Unit,
+)
+
+/** The one Undo bar. The app keeps it, so it stays when you go to another page or turn the phone. */
+class UndoBar(private val scope: CoroutineScope) {
+    val host = SnackbarHostState()
+
+    /** One after the other: the bar never says it's done before it is, and Undo never runs before what it undoes. */
+    fun run(done: String, undo: String, act: suspend () -> Unit, back: suspend () -> Unit) {
+        scope.launch(Dispatchers.Main) {
+            act()
+            host.currentSnackbarData?.dismiss()
+            if (host.showSnackbar(done, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) back()
+        }
+    }
+}
+
+/** A page is in a tab's stack at most once, so an entry, its See all and the same entry again can't pile up. */
+internal fun MutableList<NavKey>.open(p: NavKey) {
+    if (last() == p) return
+    removeAll { it == p || p is SearchPlace && it is SearchPlace && it.query == p.query }
+    add(p)
+}
+
+/** Takes [p] out wherever it is. A second call does nothing, where going back twice would take the page under it too. */
+internal fun MutableList<NavKey>.gone(p: NavKey) { removeAll { it == p } }
+
+internal fun MutableList<NavKey>.toTop() { while (size > 1) removeAt(lastIndex) }
+
+/** No taps while this fades in or out. */
+fun Modifier.settled(fading: AnimatedVisibilityScope): Modifier =
+    settled(fading) { fading.transition.run { currentState != EnterExitState.Visible || targetState != EnterExitState.Visible } }
+
+/** No taps while [moving]: a double tap's second tap would land on what just appeared, or go back twice. */
+fun Modifier.settled(key: Any, moving: () -> Boolean): Modifier = pointerInput(key) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (moving()) event.changes.forEach { it.consume() }
+        }
+    }
+}
+
+private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(LocalNavAnimatedContentScope.current)) { page.Content() } }
 
 /** The app frame: 4 tabs, each with its own stack, and Settings behind the gear on top (07 section 5). Back from a tab goes Home. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Frame(
-    home: @Composable () -> Unit, entries: @Composable (Nav) -> Unit, hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit,
-    settings: @Composable () -> Unit,
+    undo: UndoBar, home: @Composable () -> Unit, entries: @Composable (Nav) -> Unit, entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, settings: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
@@ -83,43 +147,54 @@ fun Frame(
     val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = Tab.HOME }
 
     var covered by remember { mutableStateOf(false) }
-    // A second quick tap on the same row or button opens nothing twice
-    val nav = Nav({ if (stack.last() != it) stack.add(it) }, { back() }, { if (stack.last() != SettingsPlace) stack.add(SettingsPlace) }, { covered = it })
+    val undoText = stringResource(R.string.undo)
+    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, { covered = it }) { done, act, undone -> undo.run(done, undoText, act, undone) }
 
     @Composable
     fun page(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {
-        TopBar(stringResource(tab.title)) {
-            IconButton(nav.settings) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp)) }
-        }
+        TopBar(stringResource(tab.title)) { SettingsButton(nav) }
         content()
     }
     val places = entryProvider<NavKey> {
         entry<HomePlace> { page(Tab.HOME, home) }
         entry<EntriesPlace> { entries(nav) }
+        entry<EntryPlace> { entry(it, nav) }
+        entry<SearchPlace> { search(it, nav) }
         entry<HiddenPlace> { hidden(it, nav) }
         entry<MakePlace> { make(it, nav) }
         entry<PlanPlace> { page(Tab.PLAN) { Later() } }
         entry<PeoplePlace> { page(Tab.PEOPLE) { Later() } }
         entry<SettingsPlace> {
             Column(Modifier.fillMaxSize()) {
-                TopBar(stringResource(R.string.settings), onBack = { back() })
+                TopBar(stringResource(R.string.settings), nav.back)
                 settings()
             }
         }
     }
-    val shown = stacks.mapValues { (_, s) -> rememberDecoratedNavEntries(s, listOf(rememberSaveableStateHolderNavEntryDecorator()), places) }
+    val shown = stacks.mapValues { (_, s) -> rememberDecoratedNavEntries(s, listOf(rememberSaveableStateHolderNavEntryDecorator(), Settled), places) }
 
+    // While typing, the keyboard sits where the tabs are
+    val tabs = (stack.size == 1 || stack.last() is SearchPlace) && !covered && !WindowInsets.isImeVisible
     Column(Modifier.fillMaxSize()) {
-        NavDisplay(
-            entries = (if (tab == Tab.HOME) emptyList() else shown.getValue(Tab.HOME)) + shown.getValue(tab),
-            modifier = Modifier.weight(1f),
-            transitionSpec = { fade() }, popTransitionSpec = { fade() }, predictivePopTransitionSpec = { fade() },
-            onBack = { back() },
-        )
-        // While typing, the keyboard sits where the tabs are
-        if (stack.size == 1 && !covered && !WindowInsets.isImeVisible) TabBar(tab) { tab = it }
+        Box(Modifier.weight(1f)) {
+            NavDisplay(
+                entries = (if (tab == Tab.HOME) emptyList() else shown.getValue(Tab.HOME)) + shown.getValue(tab),
+                transitionSpec = { fade() }, popTransitionSpec = { fade() }, predictivePopTransitionSpec = { fade() },
+                onBack = { back() },
+            )
+            // Without the tabs it stands as high, clear of a selection's bar and of a form's Save
+            val lift = if (tabs) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 64.dp)
+            SnackbarHost(undo.host, Modifier.align(Alignment.BottomCenter).then(lift)) {
+                Snackbar(it, shape = RoundedCornerShape(8.dp), containerColor = colours.inv, contentColor = colours.onInv, actionColor = colours.accInv)
+            }
+        }
+        // The tab you're on goes back to its first page
+        if (tabs) TabBar(tab) { if (it == tab) stack.toTop() else tab = it }
     }
 }
+
+@Composable
+fun SettingsButton(nav: Nav) = IconButton({ nav.open(SettingsPlace) }) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp)) }
 
 /** `.tabs` */
 @Composable

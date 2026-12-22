@@ -38,6 +38,8 @@ import io.github.wahidalways.takakothay.data.Theme
 @Immutable
 data class Colours(
     val page: Color, val card: Color, val raised: Color, val top: Color, val nav: Color,
+    /** An entry's receipt slip. */
+    val paper: Color,
     val ink: Color, val ink2: Color, val ink3: Color, val rule: Color, val rule2: Color,
     val acc: Color, val onAcc: Color, val accText: Color, val accCtr: Color, val onAccCtr: Color,
     val scrim: Color,
@@ -48,14 +50,16 @@ data class Colours(
     val inv: Color, val onInv: Color, val accInv: Color,
     /** By `category.colour`. */
     val categories: Map<String, Color>,
-)
+) {
+    fun category(colour: String?): Color = categories[colour] ?: categories.getValue("other")
+}
 
 private fun categories(food: Long, groceries: Long, family: Long, bills: Long, transport: Long, shopping: Long, other: Long) =
     mapOf("food" to food, "groceries" to groceries, "family" to family, "bills" to bills, "transport" to transport, "shopping" to shopping, "other" to other)
         .mapValues { Color(it.value) }
 
 private val Light = Colours(
-    page = Color(0xFFEEF1EF), card = Color.White, raised = Color(0xFFF2F4F3), top = Color.White, nav = Color.White,
+    page = Color(0xFFEEF1EF), card = Color.White, raised = Color(0xFFF2F4F3), top = Color.White, nav = Color.White, paper = Color.White,
     ink = Color(0xFF1D1E1E), ink2 = Color(0xFF4E504F), ink3 = Color(0xFF6A6C6B), rule = Color(0x141D1E1E), rule2 = Color(0x291D1E1E),
     acc = Color(0xFF28694E), onAcc = Color.White, accText = Color(0xFF205D44), accCtr = Color(0xFFCBE8D9), onAccCtr = Color(0xFF184A36),
     scrim = Color(0x52000000),
@@ -65,7 +69,7 @@ private val Light = Colours(
 )
 
 private val Dark = Colours(
-    page = Color(0xFF131413), card = Color(0xFF1D1E1E), raised = Color(0xFF282928), top = Color(0xFF303231), nav = Color(0xFF181A19),
+    page = Color(0xFF131413), card = Color(0xFF1D1E1E), raised = Color(0xFF282928), top = Color(0xFF303231), nav = Color(0xFF181A19), paper = Color(0xFF2A2C2B),
     ink = Color(0xFFE8EAE9), ink2 = Color(0xFFB9BBBA), ink3 = Color(0xFF9A9C9B), rule = Color(0x14E8EAE9), rule2 = Color(0x29E8EAE9),
     acc = Color(0xFF3F795F), onAcc = Color.White, accText = Color(0xFF91C9AE), accCtr = Color(0xFF254134), onAccCtr = Color(0xFFBBE2CE),
     scrim = Color(0x99000000),
