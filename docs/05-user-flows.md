@@ -105,10 +105,10 @@ Entry detail shows every field plus the original SMS (R20). From there:
 - **Change category:** asks "Just this one, or all from Shwapno?" (R15, R14).
 - **Mark as a transfer** (E2), **a loan** (E4) or **family** (E5).
 - **Add a note or photo** (R41), or **add an event tag** (G2).
-- **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide. No swipe to hide (21 Dec).
+- **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide. No swipe to hide (21 Dec). Hiding one side of a paired transfer hides the other side too, so the totals stay right *(my call)*.
 - **Hide and Delete** sit at the very end of the page as quiet grey text (21 Dec); Share and Download are icons at the top right.
 - **Delete** (entries you added; SMS entries are only hidden): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
-- **Finding hidden entries:** each cycle's list ends with "2 hidden entries"; tap it for the hidden list, open one, Show again. Filter › Hidden also lists them (21 Dec).
+- **Finding hidden entries:** each cycle's list ends with "2 hidden entries"; tap it for the hidden list, open one, Show again. In that list you can also tick several and show them again together *(my call)*. Filter › Hidden also lists them (21 Dec).
 
 ### B6. Daily costs (R64)
 
@@ -220,8 +220,8 @@ Branches:
 
 1. Home → "3 SMS need a look" → Entries → Unread (R9).
 2. Each one shows the original SMS, with three choices:
-   - **Make an entry:** a form filled with any amount found.
-   - **Dismiss.**
+   - **Make an entry:** a form filled with the first amount found, the account and the date. Saving it takes the SMS off the list.
+   - **Dismiss:** it leaves the list, and the bar says so with **Undo** *(my call)*.
    - **Help add this:** shows the masked text, then opens a ready-made GitHub issue in the browser (R10).
 
 ### F2. A fake money SMS arrives (R59)
@@ -252,7 +252,7 @@ Branches:
 
 ### G4. Finding an entry
 
-1. Entries → search box: receiver, number, amount, note or tag (R21).
+1. Entries → search box: receiver, number, amount, note or tag (R21). It looks in every cycle. An amount has to match exactly: 500 finds Tk 500 and Tk 500.50, not Tk 1,500 *(my call)*.
 
 ### G5. Weekly summary
 

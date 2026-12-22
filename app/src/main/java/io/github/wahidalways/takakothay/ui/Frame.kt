@@ -11,11 +11,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,24 +67,37 @@ private enum class Tab(val place: NavKey, @param:StringRes val title: Int, @para
 
 private fun fade() = ContentTransform(fadeIn(tween(200)), fadeOut(tween(200)))
 
+/** What a tab's screen can ask of the frame: open a page over the tabs, go back, open Settings, or cover the tabs with its own bar. */
+class Nav(val open: (NavKey) -> Unit, val back: () -> Unit, val settings: () -> Unit, val cover: (Boolean) -> Unit)
+
 /** The app frame: 4 tabs, each with its own stack, and Settings behind the gear on top (07 section 5). Back from a tab goes Home. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Frame(home: @Composable () -> Unit, entries: @Composable () -> Unit, settings: @Composable () -> Unit) {
+fun Frame(
+    home: @Composable () -> Unit, entries: @Composable (Nav) -> Unit, hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit,
+    settings: @Composable () -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
     val stack = stacks.getValue(tab)
     val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = Tab.HOME }
 
+    var covered by remember { mutableStateOf(false) }
+    // A second quick tap on the same row or button opens nothing twice
+    val nav = Nav({ if (stack.last() != it) stack.add(it) }, { back() }, { if (stack.last() != SettingsPlace) stack.add(SettingsPlace) }, { covered = it })
+
     @Composable
     fun page(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(tab.title)) {
-            IconButton({ stack.add(SettingsPlace) }) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp)) }
+            IconButton(nav.settings) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp)) }
         }
         content()
     }
     val places = entryProvider<NavKey> {
         entry<HomePlace> { page(Tab.HOME, home) }
-        entry<EntriesPlace> { page(Tab.ENTRIES, entries) }
+        entry<EntriesPlace> { entries(nav) }
+        entry<HiddenPlace> { hidden(it, nav) }
+        entry<MakePlace> { make(it, nav) }
         entry<PlanPlace> { page(Tab.PLAN) { Later() } }
         entry<PeoplePlace> { page(Tab.PEOPLE) { Later() } }
         entry<SettingsPlace> {
@@ -100,7 +116,8 @@ fun Frame(home: @Composable () -> Unit, entries: @Composable () -> Unit, setting
             transitionSpec = { fade() }, popTransitionSpec = { fade() }, predictivePopTransitionSpec = { fade() },
             onBack = { back() },
         )
-        if (stack.size == 1) TabBar(tab) { tab = it }
+        // While typing, the keyboard sits where the tabs are
+        if (stack.size == 1 && !covered && !WindowInsets.isImeVisible) TabBar(tab) { tab = it }
     }
 }
 

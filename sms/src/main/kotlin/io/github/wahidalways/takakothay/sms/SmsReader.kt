@@ -80,6 +80,12 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
         /** An ordinary phone number, as opposed to a sender name or short code (my call: 10 to 15 digits). */
         val PHONE: Pattern = Pattern.compile("""\+?[0-9]{10,15}""")
 
+        private val FIRST_AMOUNT = Regex("""(?i)(?:Tk|BDT|৳)\.?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""")
+
+        /** The first amount in an SMS no rule could read, to fill in "Make an entry" (flow F1). */
+        fun firstAmount(body: String): Money? =
+            FIRST_AMOUNT.find(clean(body))?.let { runCatching { Money.parse(it.groupValues[1]) }.getOrNull() }
+
         // Java 8 has no Matcher.namedGroups(), so names are read from the pattern itself
         fun groupNames(match: String): List<String> = Regex("""\(\?<([a-zA-Z][a-zA-Z0-9]*)>""").findAll(match).map { it.groupValues[1] }.toList()
 

@@ -5,9 +5,12 @@ import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Cycle
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.cashBalance
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
+import io.github.wahidalways.takakothay.ui.sums
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -217,6 +220,49 @@ class EntryWriterTest {
     }
 
     private suspend fun MoneyDao.entriesOn(accountId: Long) = entriesBetween(0, Long.MAX_VALUE).filter { it.accountId == accountId }
+
+    @Test fun `R20 hidden entries leave every total, a pair goes as one, and Undo brings them back`() = runBlocking {
+        val w = writer()
+        w.write(shwapno("BLK8M2Q7RX", sat19 - day))
+        w.write(dbbl("2,000.00", "4,450.00", sat19))
+        w.write(Sms("bKash", "You have received deposit from iBanking of Tk 2,000.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 2,710.00. TrxID QNI032VB8C at 19/12/2026 16:05", sat19 + 5 * minute))
+        val lines = dao.entryLines().first()
+        assertEquals(listOf(true, false), lines.map { it.paired })
+        // The list adds up as the money rules do
+        assertEquals(spent(), lines.sums().out.minor)
+        assertEquals(64_000, spent())
+
+        val ids = lines.map { it.id }.toSet()
+        dao.setHidden(ids, sat19)
+        assertEquals(0, spent())
+        assertTrue(dao.entriesBetween(0, Long.MAX_VALUE).all { it.hiddenAt != null })
+        assertEquals(2, dao.entryLines().first().count { it.hiddenAt != null })
+        dao.setHidden(ids, null)
+        assertEquals(64_000, spent())
+    }
+
+    @Test fun `R9 an Unread SMS becomes one entry by hand and leaves the list`() = runBlocking {
+        val w = writer()
+        val body = "Dear Customer, SI executed for BDT 2,000.00 from A/C 1171 to DPS on 16-DEC-26. Avl Bal BDT 6,450.00."
+        assertEquals(Written.UNREAD, w.write(Sms("bKash", body, sat19)))
+        val sms = dao.unreadSms().first().single()
+        assertEquals(Money(200_000), SmsReader.firstAmount(sms.body))
+
+        val made = MadeEntry(CountAs.SPENT, 200_000, " DPS ", dao.builtInCategory("bills"), accountId = null, occurredAt = sat19)
+        assertTrue(w.make(sms.id, made))
+        assertFalse("a second tap on Save makes nothing", w.make(sms.id, made))
+        val line = dao.entryLines().first().single()
+        assertEquals("DPS", line.who)
+        assertEquals(200_000, spent())
+        assertEquals(sms.id, dao.entry(line.id)!!.smsId)
+        assertTrue(dao.unreadSms().first().isEmpty())
+        assertEquals(Written.SEEN_BEFORE, w.write(Sms("bKash", body, sat19)))
+    }
+
+    private suspend fun spent(): Long {
+        val categories = Categories(Category.STARTER.mapIndexed { i, key -> Category(i + 1L, key) })
+        return totals(dao.entriesBetween(0, Long.MAX_VALUE).map { it.toCore() }, Cycle(LocalDate.of(2026, 1, 1), null), dao.ownAccountIds().toSet(), categories).spent.minor
+    }
 
     private fun shwapno(trx: String, at: Long) =
         Sms("bKash", "Payment of Tk 640.00 to SHWAPNO-Mirpur 10 is successful. Balance Tk 3,240.00. TrxID $trx at 20/12/2026 13:30", at)

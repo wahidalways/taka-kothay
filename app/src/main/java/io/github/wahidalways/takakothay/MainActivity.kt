@@ -14,26 +14,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,45 +35,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
-import io.github.wahidalways.takakothay.core.Direction
-import io.github.wahidalways.takakothay.core.EntryKind
-import io.github.wahidalways.takakothay.core.Money
-import io.github.wahidalways.takakothay.core.dhakaDate
-import io.github.wahidalways.takakothay.core.dhakaTime
-import io.github.wahidalways.takakothay.core.shortText
-import io.github.wahidalways.takakothay.core.text
-import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.setOwn
 import io.github.wahidalways.takakothay.data.startCashWallet
-import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
 import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
+import io.github.wahidalways.takakothay.ui.EntriesData
+import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
+import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.Later
 import io.github.wahidalways.takakothay.ui.Look
-import io.github.wahidalways.takakothay.ui.MoneyText
+import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SettingsScreen
 import io.github.wahidalways.takakothay.ui.Welcome
-import io.github.wahidalways.takakothay.ui.colours
 import io.github.wahidalways.takakothay.ui.isDark
-import io.github.wahidalways.takakothay.ui.lang
 import io.github.wahidalways.takakothay.ui.name
-import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -188,11 +169,17 @@ class MainActivity : AppCompatActivity() {
     @Composable
     private fun Main(c: AppContainer, onTheme: (Theme) -> Unit) {
         val banner = @Composable { if (!hasSms) SmsOff { fromBanner = true; step = Step.ASK } }
+        val dao = c.db.dao()
+        val data = remember(c) { combine(dao.entryLines(), dao.accounts(), dao.categories(), dao.unreadSms(), ::EntriesData) }.collectAsState(null).value
         Frame(
             home = { banner(); Later() },
-            entries = {
-                banner()
-                Entries(remember(c) { c.db.dao().entryLines() }.collectAsState(null).value ?: return@Frame, c.senders)
+            entries = { nav -> if (data != null) EntriesScreen(data, c.senders, c.db, c.scope, nav.settings, nav.open, nav.cover, banner) },
+            hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav.back) },
+            make = { place, nav ->
+                if (data != null) MakeEntryScreen(data, place.smsId, c.senders, nav.back) { made ->
+                    c.scope.launch { c.writer.make(place.smsId, made) }
+                    nav.back()
+                }
             },
             settings = { SettingsScreen(c.settings.theme.collectAsState(null).value ?: return@Frame, onTheme) },
         )
@@ -247,38 +234,4 @@ class MainActivity : AppCompatActivity() {
 @Composable
 private fun SmsOff(onTap: () -> Unit) = Panel(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), PaddingValues()) {
     Text(stringResource(R.string.sms_off_banner), Modifier.fillMaxWidth().clickable(onClick = onTap).padding(16.dp))
-}
-
-/** The plain list that becomes the Entries tab in M1.9. */
-@Composable
-private fun Entries(lines: List<EntryLine>, senders: Map<String, Sender>) {
-    if (lines.isEmpty()) {
-        Text(stringResource(R.string.no_entries), Modifier.padding(horizontal = 20.dp), colours.ink2)
-        return
-    }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-        itemsIndexed(lines, key = { _, e -> e.id }) { i, e ->
-            val account = senders[e.senderId]?.name(lang) ?: stringResource(R.string.cash)
-            val at = Instant.ofEpochMilli(e.occurredAt)
-            val top = if (i == 0) 16.dp else 0.dp
-            val bottom = if (i == lines.lastIndex) 16.dp else 0.dp
-            Column(Modifier.clip(RoundedCornerShape(top, top, bottom, bottom)).background(colours.card).padding(horizontal = 16.dp)) {
-                if (i > 0) HorizontalDivider(color = colours.rule)
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            e.who ?: when (e.type) {
-                                EntryKind.CASH_FROM_ELSEWHERE -> stringResource(R.string.cash_elsewhere)
-                                EntryKind.CASH_NOT_ITEMISED -> stringResource(R.string.cash_not_itemised)
-                                else -> account
-                            },
-                        )
-                        Text("$account · ${at.dhakaDate().shortText(lang)}, ${at.dhakaTime().text(lang)}", color = colours.ink3, style = MaterialTheme.typography.bodySmall)
-                    }
-                    val out = e.direction == Direction.OUT
-                    MoneyText(Money(if (out) -e.amountMinor else e.amountMinor, e.currency), color = if (out) colours.ink else colours.accText, style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
 }
