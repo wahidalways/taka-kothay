@@ -75,8 +75,9 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
         /**
          * Fields a rule may capture, R7's parts; any other group name is a typo (09 section 4.1). `who` is a person, shop
          * or number that a category can follow; `what` is the sender's own words when it names nobody ("SALARY FOR NOV 2026").
+         * `card` is a debit card's number in an SMS that doesn't say which account it's for.
          */
-        val FIELDS = setOf("amount", "who", "what", "fee", "balance", "trxid", "account")
+        val FIELDS = setOf("amount", "who", "what", "fee", "balance", "trxid", "account", "card")
 
         private val MONEY = listOf("amount", "fee", "balance")
 

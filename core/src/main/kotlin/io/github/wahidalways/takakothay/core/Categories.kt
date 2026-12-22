@@ -4,13 +4,16 @@ import java.time.Instant
 
 /** A category (08 `category`). The 11 starter ones carry a [builtInKey], so the rules find Fees, Family support and Other. */
 data class Category(val id: Long, val builtInKey: String? = null, val name: String? = null, val deletedAt: Instant? = null) {
-    /** Fees, Family support and Other can't be deleted (08 decision 6, R13). */
-    val canDelete: Boolean get() = builtInKey !in KEPT
+    /** One that came with the app is only turned off, never deleted (R13). */
+    val canDelete: Boolean get() = builtInKey == null
+
+    /** Charges go to Fees and a deleted category's entries to Other, so those two stay on. */
+    val canTurnOff: Boolean get() = builtInKey != null && builtInKey !in STAY_ON
 
     companion object {
         /** R13's starter set, in order. */
         val STARTER = listOf("food", "groceries", "transport", "bills", "recharge", "shopping", "health", "education", "family", "fees", "other")
-        private val KEPT = setOf("fees", "family", "other")
+        private val STAY_ON = setOf("fees", "other")
     }
 }
 

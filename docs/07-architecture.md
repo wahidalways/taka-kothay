@@ -112,7 +112,8 @@ What a file holds        Written as
 [[entry]]                type, direction (in or out), match
   type                   R7's types: payment, send_money, cash_out, cash_in, received, bill_pay,
                          mobile_recharge, card_purchase, card_bill_payment, atm_withdrawal, add_money, transfer
-  fields a match captures  amount (required), who, what, fee, balance, trxid, account
+  fields a match captures  amount (required), who, what, fee, balance, trxid, account,
+                           card (a debit card, when the SMS names no account)
                          who is a person, shop or number that a category can follow; what is the sender's own words
                          when it names nobody but says more than the type does ("SALARY FOR NOV 2026")
 [[sample]]               text, expect, and two optional keys:
@@ -180,7 +181,7 @@ The balance check on the project's data: bKash balances chain from SMS to SMS, T
 - Reads the inbox from the catch-up position minus one day *(my call)*, so an SMS missed just before the position is still seen. Fingerprints make reading twice safe.
 - Only catch-up moves the position, and only after its batch is saved *(my call)*.
 - Late entries get no payment notice; a late fake still gets its warning *(my call)*.
-- It counts SMS the live receiver missed, leaving out Ignored ones, which Android 17 may hold back on purpose. Settings shows that as the "Reading SMS in the background" status, with the help screen for the phone's brand (risk 3) *(my call)*.
+- It counts SMS the live receiver missed, leaving out Ignored ones, which Android 17 may hold back on purpose. Settings shows that as the "Reading SMS in the background" status, with the help screen for the phone's brand (risk 3) *(my call)*. The status says Late for a week after a money SMS that only the catch-up found, more than a minute after it came *(my call)*.
 
 Each entry keeps the SIM it arrived on, through its SMS (08 `sms_message.subId`). Two SIMs with the same brand become two accounts (section 14, owner decision 2; 08 `account.subId`).
 

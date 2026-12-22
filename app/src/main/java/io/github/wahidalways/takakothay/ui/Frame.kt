@@ -78,7 +78,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object EntriesPlace : NavKey
 @Serializable data object PlanPlace : NavKey
 @Serializable data object PeoplePlace : NavKey
-@Serializable data object SettingsPlace : NavKey
 
 private enum class Tab(val place: NavKey, @param:StringRes val title: Int, @param:DrawableRes val icon: Int) {
     HOME(HomePlace, R.string.tab_home, R.drawable.ic_home),
@@ -91,13 +90,13 @@ internal fun fade() = ContentTransform(fadeIn(tween(200)), fadeOut(tween(200)))
 
 /**
  * What a page can ask of the frame: open another page, go back, leave because what it showed is [gone], go to the tab's
- * first page, show [entries] on their tab, [cover] the tabs with its own bar, or do something [undoable]: what to say once it's done, doing it, and undoing it.
+ * first page, show [entries] on their tab, [cover] the tabs with its own bar, or do something [undoable]: what to say once it's done, doing it, and undoing it, or null when there's nothing to undo.
  * [bar] is how high the Undo bar stands, 0 without one.
  */
 class Nav(
     val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val entries: (EntriesView) -> Unit,
     val cover: (Boolean) -> Unit, val bar: () -> Int,
-    val undoable: (done: String, act: suspend () -> Unit, back: suspend () -> Unit) -> Unit,
+    val undoable: (done: String, act: suspend () -> Unit, back: (suspend () -> Unit)?) -> Unit,
 )
 
 /** The one Undo bar. The app keeps it, so it stays when you go to another page or turn the phone. */
@@ -105,11 +104,11 @@ class UndoBar(private val scope: CoroutineScope) {
     val host = SnackbarHostState()
 
     /** One after the other: the bar never says it's done before it is, and Undo never runs before what it undoes. */
-    fun run(done: String, undo: String, act: suspend () -> Unit, back: suspend () -> Unit) {
+    fun run(done: String, undo: String, act: suspend () -> Unit, back: (suspend () -> Unit)?) {
         scope.launch(Dispatchers.Main) {
             act()
             host.currentSnackbarData?.dismiss()
-            if (host.showSnackbar(done, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) back()
+            if (host.showSnackbar(done, undo.takeIf { back != null }, duration = if (back == null) SnackbarDuration.Short else SnackbarDuration.Long) == SnackbarResult.ActionPerformed) back?.invoke()
         }
     }
 }
@@ -152,7 +151,7 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, settings: @Composable () -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
@@ -164,6 +163,8 @@ fun Frame(
     val showEntries = { v: EntriesView ->
         view = v
         stacks.getValue(Tab.ENTRIES).toTop()
+        // Asked from Settings, or that tab would open on Settings next time
+        stack.removeAll { it is SettingsPlace }
         tab = Tab.ENTRIES
     }
     var covered by remember { mutableStateOf(false) }
@@ -187,12 +188,7 @@ fun Frame(
         entry<CountPlace> { count(nav) }
         entry<PlanPlace> { page(Tab.PLAN) { Later() } }
         entry<PeoplePlace> { page(Tab.PEOPLE) { Later() } }
-        entry<SettingsPlace> {
-            Column(Modifier.fillMaxSize()) {
-                TopBar(stringResource(R.string.settings), nav.back)
-                settings()
-            }
-        }
+        entry<SettingsPlace> { settings(it, nav) }
     }
     val shown = stacks.mapValues { (_, s) -> rememberDecoratedNavEntries(s, listOf(rememberSaveableStateHolderNavEntryDecorator(), Settled), places) }
 
@@ -217,7 +213,7 @@ fun Frame(
 }
 
 @Composable
-fun SettingsButton(nav: Nav, tint: Color = colours.ink2) = IconButton({ nav.open(SettingsPlace) }) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp), tint) }
+fun SettingsButton(nav: Nav, tint: Color = colours.ink2) = IconButton({ nav.open(SettingsPlace()) }) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp), tint) }
 
 /** `.tabs` */
 @Composable

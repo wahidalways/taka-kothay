@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.CategoryRow
 import kotlinx.coroutines.launch
 
@@ -107,21 +109,74 @@ internal fun Sheet(
     }
 }
 
-/** The one category picker, for one entry or several. [tiles] come most used first. */
+/** The one category picker, for one entry, several, or with [title] a receiver's rule, which [onDelete] deletes. The last tile makes a new category and picks it (R13). */
 @Composable
-fun CategorySheet(tiles: List<CategoryRow>, texts: EntryTexts, chosen: Long?, onClose: () -> Unit, onPick: (Long) -> Unit) = Sheet(onClose) { answer ->
+fun CategorySheet(
+    data: EntriesData, texts: EntryTexts, db: AppDb, chosen: Long?, onClose: () -> Unit, title: String? = null, small: String? = null, onDelete: (() -> Unit)? = null, onPick: (Long) -> Unit,
+) = Sheet(onClose) { answer ->
+    // Most used first, and not in another order while you look
+    val tiles = remember { data.byUse() }
+    val scope = rememberCoroutineScope()
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var made by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Picked once the page knows it too, or it would have no name there yet
+    LaunchedEffect(made, data.categories) { made?.let { id -> if (data.categories.any { it.id == id }) answer { onPick(id) } } }
+    if (naming) {
+        SheetTitle(stringResource(R.string.new_category))
+        NameForm("", { data.taken(it, texts) }) { name -> scope.launch { made = db.dao().insertCategory(CategoryRow(name = name, colour = "other")) } }
+        return@Sheet
+    }
     FlowRow(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
-        Text(stringResource(R.string.category), Modifier.padding(end = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.most_used), Modifier.padding(bottom = 4.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
+        SheetTitle(title ?: stringResource(R.string.category), Modifier.padding(end = 8.dp))
+        Text(small ?: stringResource(R.string.most_used), Modifier.padding(bottom = 4.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
     }
     // Two a row, until large text no longer fits half the width (Q8)
     val across = if (LocalDensity.current.fontScale > 1.4f) 1 else 2
     Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(across).forEach { row ->
+        (tiles + null).chunked(across).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
-                row.forEach { Tile(it, texts, it.id == chosen, Modifier.weight(1f).fillMaxHeight()) { answer { onPick(it.id) } } }
+                row.forEach { c ->
+                    val tile = Modifier.weight(1f).fillMaxHeight()
+                    if (c == null) NewTile(tile) { naming = true } else Tile(c, texts, c.id == chosen, tile) { answer { onPick(c.id) } }
+                }
                 if (row.size < across) Spacer(Modifier.weight(1f))
             }
+        }
+    }
+    if (onDelete != null) QuietButton(stringResource(R.string.delete_rule), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer(onDelete) }
+}
+
+@Composable
+private fun NewTile(modifier: Modifier, onTap: () -> Unit) = Row(
+    modifier.clip(RoundedCornerShape(12.dp)).background(colours.raised).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(start = 10.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    Glyph(R.drawable.ic_plus, null, Modifier.size(16.dp))
+    Text(stringResource(R.string.new_category), Modifier.weight(1f), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** What's wrong with [name] for a category, or null: two with one name can't be told apart. [id] is the one being renamed. */
+internal fun EntriesData.taken(name: String, texts: EntryTexts, id: Long? = null): Int? =
+    if (categories.any { it.deletedAt == null && it.id != id && texts.category(it).equals(name, ignoreCase = true) }) R.string.category_exists else null
+
+@Composable
+internal fun SheetTitle(text: String, modifier: Modifier = Modifier) = Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+
+/** A name to type and its Save. [wrong] says what's the matter with one, or null. Without [typing] the keyboard waits for a tap. */
+@Composable
+internal fun NameForm(name: String, wrong: (String) -> Int? = { null }, typing: Boolean = true, onSave: (String) -> Unit) {
+    var typed by rememberSaveable { mutableStateOf(name) }
+    var problem by rememberSaveable { mutableStateOf<Int?>(null) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (typing) focus.requestFocus() }
+    Field(R.string.name) { Well { Typing(typed, stringResource(R.string.name), { typed = it; problem = null }, Modifier.focusRequester(focus)) } }
+    problem?.let { Text(stringResource(it), Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium) }
+    MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 20.dp)) {
+        problem = if (typed.isBlank()) R.string.name_missing else wrong(typed.trim())
+        if (problem == null && !saved) {
+            saved = true
+            onSave(typed.trim())
         }
     }
 }
@@ -173,24 +228,18 @@ fun WhichDialog(title: String, one: Pair<String, String>, every: Pair<String, St
     )
 }
 
-/** "Also tag the 12 earlier ones?" (R14). A tap outside doesn't answer it. */
+/** A question with two answers, such as "Also tag the 12 earlier ones?" (R14). A tap outside doesn't answer it. */
 @Composable
-fun EarlierDialog(question: String, onNo: () -> Unit, onYes: () -> Unit) = AlertDialog(
-    onNo, { QuietButton(stringResource(R.string.yes), onClick = onYes) }, dismissButton = { QuietButton(stringResource(R.string.no), onClick = onNo) },
-    title = { Text(question, style = MaterialTheme.typography.titleLarge) },
-    shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, properties = DialogProperties(dismissOnClickOutside = false),
+fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRes yes: Int = R.string.yes, @StringRes no: Int = R.string.no, onYes: () -> Unit) = AlertDialog(
+    onNo, { QuietButton(stringResource(yes), onClick = onYes) }, dismissButton = { QuietButton(stringResource(no), onClick = onNo) },
+    title = { Text(question, style = MaterialTheme.typography.titleLarge) }, text = body?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+    shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, textContentColor = colours.ink2, properties = DialogProperties(dismissOnClickOutside = false),
 )
 
 /** "Name this number" (R16). */
 @Composable
 fun NameSheet(number: String, name: String, onClose: () -> Unit, onSave: (String) -> Unit) = Sheet(onClose) { answer ->
-    var typed by rememberSaveable { mutableStateOf(name) }
-    var missing by rememberSaveable { mutableStateOf(false) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    Text(stringResource(R.string.name_number), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    SheetTitle(stringResource(R.string.name_number))
     Text(number, Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-    Field(R.string.name) { Well { Typing(typed, stringResource(R.string.name), { typed = it; missing = false }, Modifier.focusRequester(focus)) } }
-    if (missing) Text(stringResource(R.string.name_missing), Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
-    MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 20.dp)) { if (typed.isBlank()) missing = true else answer { onSave(typed.trim()) } }
+    NameForm(name) { typed -> answer { onSave(typed) } }
 }

@@ -6,6 +6,7 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Sms
+import io.github.wahidalways.takakothay.data.Written
 import io.github.wahidalways.takakothay.sms.RuleFile
 import io.github.wahidalways.takakothay.sms.Sender
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +77,10 @@ class SmsSync(
             settings.sendersRead(new)
         }
         val sms = inbox.since(settings.smsCaughtUpTo() - DAY)
-        sms.chunked(BATCH).forEach { writer.writeAll(it, onFake) }
+        // Money SMS that weren't here yet: the phone kept the app from hearing them (07 section 4). One from this very minute may still be on its way
+        val late = sms.chunked(BATCH).flatMap { it.zip(writer.writeAll(it, onFake)) }
+            .filter { (it, done) -> (done == Written.ENTRY || done == Written.UNREAD) && it.receivedAt < now - MINUTE }.maxOfOrNull { it.first.receivedAt }
+        if (late != null) settings.cameLate(late)
         // Only catch-up moves the position, and only after its batches are saved (07 section 4)
         position(sms, now)?.let { settings.caughtUpTo(it) }
     }
@@ -95,6 +99,7 @@ class SmsSync(
 
     private companion object {
         const val BATCH = 200
+        const val MINUTE = 60_000L
         const val DAY = 24 * 60 * 60 * 1000L
 
         /** 08: SMS that would be Ignored and are older than 30 days aren't kept by an import. */

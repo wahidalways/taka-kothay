@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -14,6 +15,7 @@ import androidx.room.TypeConverters
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.wahidalways.takakothay.core.Balance
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
@@ -25,7 +27,8 @@ import kotlinx.coroutines.flow.Flow
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(1, 2)], // category.offAt
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -87,8 +90,11 @@ data class EntryLine(
     val paired: Boolean get() = otherType != null
 }
 
-/** An account with what setup's accounts step shows: how many SMS made entries, and the newest balance one gave. */
-data class AccountLine(@Embedded val account: AccountRow, val sms: Int, val balanceMinor: Long?, val balanceAt: Long?)
+/** An account with what setup's accounts step and Settings show: how many SMS made entries, and its balance. */
+data class AccountLine(val account: AccountRow, val sms: Int, val balance: Balance?)
+
+/** A receiver with a rule or a name, as Settings lists it (R14, R16). [categoryId] is empty without a rule, and [deletedAt] is the rule's. */
+data class RuleLine(val receiverId: Long, val key: String, val who: String, val named: Boolean, val categoryId: Long?, val deletedAt: Long?, val entries: Int)
 
 /** When a SIM's first and last SMS for an account were sent. */
 data class SimSpan(val subId: Int, val first: Long, val last: Long)
@@ -118,14 +124,15 @@ interface MoneyDao {
 
     /**
      * The Entries list: your own accounts, newest first, hidden ones included for their own list.
+     * A deleted category's entries keep it, and show and count as Other until it's restored (R13).
      * shortcut: reads every cycle at once, fine for a few thousand entries; page it if a phone with many years gets slow.
      */
     @Query(
         """SELECT e.id, e.direction, e.type, e.countAs, e.amountMinor, e.currency, COALESCE(e.feeMinor, 0) + COALESCE(o.feeMinor, 0) AS feeMinor,
            e.occurredAt, e.accountId, CASE WHEN e.countAs = 'transfer' THEN COALESCE(e.counterAccountId, o.accountId) END AS otherAccountId, o.type AS otherType,
            COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
-           CASE WHEN e.countAs = 'spent' THEN e.categoryId END AS categoryId, e.note, e.hiddenAt
-           FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId
+           CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt
+           FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            WHERE a.isOwn = 1 AND e.deletedAt IS NULL AND NOT (e.pairEntryId IS NOT NULL AND e.direction = 'in')
            ORDER BY e.occurredAt DESC, e.id DESC""",
@@ -147,6 +154,14 @@ interface MoneyDao {
     @Query("UPDATE entry SET deletedAt = :at WHERE id = :id AND smsId IS NULL AND source != 'count'")
     suspend fun setDeleted(id: Long, at: Long?): Int
 
+    /** The entries in Recently deleted (R66). Only ones you added are ever there, so none has an SMS or a receiver. */
+    @Query("SELECT * FROM entry WHERE deletedAt IS NOT NULL")
+    fun deletedEntries(): Flow<List<EntryRow>>
+
+    /** For good. Its cash left the counts when it was deleted. */
+    @Query("DELETE FROM entry WHERE id = :id AND deletedAt IS NOT NULL")
+    suspend fun removeEntry(id: Long)
+
     /**
      * For [AppDb.setHidden], which fits the cash counts. A pair is one row in the list, so both sides go together.
      * A count's entry can't be hidden: the wallet would no longer hold what you counted (08).
@@ -157,6 +172,10 @@ interface MoneyDao {
     /** The SMS that need a look (R9), newest first. */
     @Query("SELECT * FROM sms_message WHERE status = 'unread' ORDER BY sentAt DESC, id DESC")
     fun unreadSms(): Flow<List<SmsRow>>
+
+    /** What Settings › Ignored SMS lists (R8), and the fakes (R59), newest first. */
+    @Query("SELECT * FROM sms_message WHERE status IN ('ignored', 'fake') AND statusAt >= :from ORDER BY sentAt DESC, id DESC")
+    fun ignoredSms(from: Long): Flow<List<SmsRow>>
 
     @Query("SELECT * FROM sms_message WHERE id = :id")
     suspend fun sms(id: Long): SmsRow?
@@ -194,15 +213,6 @@ interface MoneyDao {
 
     @Query("UPDATE entry SET accountId = :to WHERE accountId = :from AND smsId IN (SELECT id FROM sms_message WHERE subId = :subId)")
     suspend fun moveSim(from: Long, to: Long, subId: Int)
-
-    /** Setup's "Which of these are yours?", the busiest first. The balance is the newest entry's until M2.1 keeps it (R12). */
-    @Query(
-        """SELECT a.*, (SELECT COUNT(*) FROM entry e WHERE e.accountId = a.id AND e.smsId IS NOT NULL) AS sms, b.balanceAfterMinor AS balanceMinor, b.occurredAt AS balanceAt
-           FROM account a LEFT JOIN entry b ON b.id =
-             (SELECT id FROM entry WHERE accountId = a.id AND balanceAfterMinor IS NOT NULL ORDER BY occurredAt DESC, id DESC LIMIT 1)
-           WHERE a.kind != 'cash' ORDER BY sms DESC, a.id""",
-    )
-    suspend fun accountLines(): List<AccountLine>
 
     @Query("UPDATE account SET isOwn = (id IN (:ids)) WHERE kind != 'cash'")
     suspend fun setOwnAccounts(ids: Set<Long>)
@@ -276,8 +286,60 @@ interface MoneyDao {
     @Query("SELECT * FROM receiver_rule WHERE receiverId = :receiverId")
     suspend fun rule(receiverId: Long): ReceiverRuleRow?
 
+    /** The rule that tags new entries: not one in Recently deleted, nor one whose category is turned off. */
+    @Query("SELECT u.* FROM receiver_rule u JOIN category c ON c.id = u.categoryId WHERE u.receiverId = :receiverId AND u.deletedAt IS NULL AND c.offAt IS NULL")
+    suspend fun liveRule(receiverId: Long): ReceiverRuleRow?
+
     @Upsert
     suspend fun upsertRule(row: ReceiverRuleRow)
+
+    /** The most used first. A rule in Recently deleted is here too, with its [RuleLine.deletedAt]. */
+    @Query(
+        """SELECT r.id AS receiverId, r.`key` AS `key`, COALESCE(p.name, NULLIF(r.name, ''), r.`key`) AS who, p.id IS NOT NULL AS named, u.categoryId, u.deletedAt,
+           (SELECT COUNT(*) FROM entry e JOIN account a ON a.id = e.accountId WHERE e.receiverId = r.id AND a.isOwn = 1 AND e.deletedAt IS NULL) AS entries
+           FROM receiver r LEFT JOIN receiver_rule u ON u.receiverId = r.id LEFT JOIN person p ON p.id = r.personId
+           WHERE u.id IS NOT NULL OR p.id IS NOT NULL ORDER BY entries DESC, who""",
+    )
+    fun rules(): Flow<List<RuleLine>>
+
+    /** To Recently deleted, or back with [at] empty. New entries from this receiver arrive untagged until then (08). */
+    @Query("UPDATE receiver_rule SET deletedAt = :at WHERE receiverId = :receiverId")
+    suspend fun setRuleDeleted(receiverId: Long, at: Long?)
+
+    @Query("DELETE FROM receiver_rule WHERE receiverId = :receiverId AND deletedAt IS NOT NULL")
+    suspend fun removeRule(receiverId: Long)
+
+    @Insert
+    suspend fun insertCategory(row: CategoryRow): Long
+
+    @Query("UPDATE category SET name = :name WHERE id = :id")
+    suspend fun renameCategory(id: Long, name: String)
+
+    /** To Recently deleted, or back with [at] empty: its entries and rules keep it, so there's nothing else to undo (08). Only one you added. */
+    @Query("UPDATE category SET deletedAt = :at WHERE id = :id AND builtInKey IS NULL")
+    suspend fun setCategoryDeleted(id: Long, at: Long?)
+
+    /** Turned off, or on again with [at] empty: only one that came with the app, and never Fees or Other (R13). */
+    @Query("UPDATE category SET offAt = :at WHERE id = :id AND builtInKey NOT IN ('fees', 'other')")
+    suspend fun setCategoryOff(id: Long, at: Long?)
+
+    @Query("UPDATE entry SET categoryId = :to WHERE categoryId = :from")
+    suspend fun moveEntries(from: Long, to: Long)
+
+    @Query("UPDATE receiver_rule SET categoryId = :to WHERE categoryId = :from")
+    suspend fun moveRules(from: Long, to: Long)
+
+    @Query("DELETE FROM category WHERE id = :id")
+    suspend fun deleteCategory(id: Long)
+
+    /** For good: its entries and rules move to Other (08). */
+    @Transaction
+    suspend fun removeCategory(id: Long) {
+        val other = checkNotNull(builtInCategory("other"))
+        moveEntries(id, other)
+        moveRules(id, other)
+        deleteCategory(id)
+    }
 
     @Query("SELECT id FROM category WHERE builtInKey = :key")
     suspend fun builtInCategory(key: String): Long?

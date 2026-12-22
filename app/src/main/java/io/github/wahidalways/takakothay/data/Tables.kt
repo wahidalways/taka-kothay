@@ -122,6 +122,8 @@ data class CategoryRow(
     /** A chart colour by name, so light and dark each use their own shade. */
     val colour: String,
     val deletedAt: Long? = null,
+    /** When you turned off one that came with the app: not offered any more, and its rules wait. Its entries keep it (R13). */
+    val offAt: Long? = null,
 )
 
 @Entity(tableName = "cycle", indices = [Index(value = ["startOn"], unique = true)])

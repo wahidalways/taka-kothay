@@ -169,7 +169,7 @@ fun HomeScreen(
 
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
     tagging?.let { key ->
-        CategorySheet(remember { data.byUse() }, texts, null, onClose = { tagging = null }) { category ->
+        CategorySheet(data, texts, db, null, onClose = { tagging = null }) { category ->
             tagging = null
             scope.launch { db.dao().receiverId(key)?.let { db.tag(it, category, alsoEarlier = true) } }
         }

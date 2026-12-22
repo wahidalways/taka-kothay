@@ -35,7 +35,8 @@ class EntryTexts(
     private val accounts: List<AccountRow>, private val senders: Map<String, Sender>, private val categories: List<CategoryRow>,
 ) {
     private val accountById = accounts.associateBy { it.id }
-    private val categoryById = categories.associateBy { it.id }
+    // A deleted one shows as Other until it's restored (R13)
+    private val categoryById = categories.firstOrNull { it.builtInKey == "other" }.let { other -> categories.associate { it.id to if (it.deletedAt != null && other != null) other else it } }
 
     /** bKash, bKash (2) for a second SIM, or Dutch-Bangla Bank ••3752. */
     fun account(id: Long): String = accountById[id]?.let { it.name.ifEmpty { base(it) } + (if (it.name.isEmpty()) sim(it) else "") + tail(it) }.orEmpty()
@@ -67,6 +68,9 @@ class EntryTexts(
         e.paired -> res.getString(R.string.transfer)
         else -> e.who?.takeIf { byWho(e) } ?: kind(e)
     }
+
+    /** One in Recently deleted, which is in no list: what you typed, or what it was. */
+    fun title(e: EntryRow): String = e.name.ifEmpty { res.getString(kind(e.type)) }
 
     /** Whether [e] goes by who it was with. The others go by what happened, whoever the agent or the machine was. */
     fun byWho(e: EntryLine) = !e.paired && e.type !in NAMED_BY_KIND

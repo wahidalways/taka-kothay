@@ -151,7 +151,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             // The row under your finger changes with an answer, so it takes no taps until it stands still
             AnimatedContent(asking, transitionSpec = { fade() }) { question ->
                 Column(Modifier.settled(this), Arrangement.spacedBy(4.dp)) {
-                    if (question) WhatWasThis(onSpending = { ask = Ask.CATEGORY }, onFamily = { data.categories.firstOrNull { it.builtInKey == "family" }?.let { pick(it.id) } }) {
+                    if (question) WhatWasThis(onSpending = { ask = Ask.CATEGORY }, onFamily = data.offered.firstOrNull { it.builtInKey == "family" }?.let { { pick(it.id) } }) {
                         scope.launch { db.setTransfer(e.id, true) }
                     }
                     rows(question).let { if (it.isNotEmpty()) Rows(it) }
@@ -195,7 +195,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     }
 
     when (ask) {
-        Ask.CATEGORY -> CategorySheet(remember { data.byUse() }, texts, e.categoryId, onClose = { if (ask == Ask.CATEGORY) ask = null }, onPick = ::pick)
+        Ask.CATEGORY -> CategorySheet(data, texts, db, e.categoryId, onClose = { if (ask == Ask.CATEGORY) ask = null }, onPick = ::pick)
         Ask.WHICH, Ask.EARLIER -> if (receiver != null) {
             val others = produceState<Int?>(null, receiver.id, chosen) { value = db.earlierToTag(receiver.id, chosen).count { it.id != e.id } }.value
             val who = e.who.orEmpty()
@@ -209,7 +209,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 ask = null
                 scope.launch { db.pick(e.id, chosen, every) }
             } else if (others == 0) LaunchedEffect(Unit) { ask = null }
-            else if (others != null) EarlierDialog(pluralStringResource(R.plurals.tag_earlier, others, others.toLong().lakh(lang), who), onNo = { ask = null }) {
+            else if (others != null) Question(pluralStringResource(R.plurals.tag_earlier, others, others.toLong().lakh(lang), who), onNo = { ask = null }) {
                 ask = null
                 scope.launch { db.tag(receiver.id, chosen, alsoEarlier = true) }
             }
@@ -283,15 +283,20 @@ private fun TapRow(onTap: () -> Unit, label: @Composable ColumnScope.() -> Unit,
     Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
 }
 
-/** "Between my own accounts" (R24): the whole row is the switch. [alone] says no other half is known, whose SMS may have come hours apart. */
+/** "Between my own accounts" (R24). [alone] says no other half is known, whose SMS may have come hours apart. */
 @Composable
-private fun OwnSwitch(on: Boolean, alone: Boolean, onChange: (Boolean) -> Unit) = Row(
+private fun OwnSwitch(on: Boolean, alone: Boolean, onChange: (Boolean) -> Unit) =
+    SwitchRow(stringResource(R.string.between_own), if (on) stringResource(if (alone) R.string.between_own_alone else R.string.between_own_small) else null, on, onChange)
+
+/** The whole row is the switch. */
+@Composable
+internal fun SwitchRow(text: String, small: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(R.string.between_own))
-        if (on) Text(stringResource(if (alone) R.string.between_own_alone else R.string.between_own_small), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+        Text(text)
+        if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
     Switch(
         on, null,
@@ -304,10 +309,10 @@ private fun OwnSwitch(on: Boolean, alone: Boolean, onChange: (Boolean) -> Unit) 
 
 /** `.ask`: money sent to someone counts as spent until you say what it was (08). */
 @Composable
-private fun WhatWasThis(onSpending: () -> Unit, onFamily: () -> Unit, onOwn: () -> Unit) = GroupCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+private fun WhatWasThis(onSpending: () -> Unit, onFamily: (() -> Unit)?, onOwn: () -> Unit) = GroupCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
     Text(stringResource(R.string.what_was_this), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    val answers = listOf(
-        Triple(R.string.spending, R.string.pick_category, onSpending), Triple(R.string.cat_family, R.string.family_small, onFamily), Triple(R.string.to_own, R.string.to_own_small, onOwn),
+    val answers = listOfNotNull(
+        Triple(R.string.spending, R.string.pick_category, onSpending), onFamily?.let { Triple(R.string.cat_family, R.string.family_small, it) }, Triple(R.string.to_own, R.string.to_own_small, onOwn),
     )
     answers.forEachIndexed { i, (text, small, act) ->
         if (i > 0) HorizontalDivider(color = colours.rule)
@@ -326,4 +331,4 @@ private fun Foot(@DrawableRes icon: Int, @StringRes text: Int, why: String, onTa
 }
 
 /** The categories you can pick, the ones you use most first. */
-internal fun EntriesData.byUse() = lines.groupingBy { it.categoryId }.eachCount().let { used -> categories.filter { it.deletedAt == null }.sortedByDescending { used[it.id] ?: 0 } }
+internal fun EntriesData.byUse() = lines.groupingBy { it.categoryId }.eachCount().let { used -> offered.sortedByDescending { used[it.id] ?: 0 } }

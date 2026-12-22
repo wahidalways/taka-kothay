@@ -47,7 +47,7 @@ match = '''Your Account \S*?(?<account>\d+) has been credited by BDT (?<amount>[
 [[entry]]
 type = "card_purchase"
 direction = "out"
-match = '''ONE Bank PLC: Card \S*?(?<account>\d+),CLIENT ID:\d+\.Purchased BDT(?<amount>[\d,]+(?:\.\d+)?) on .+? at (?<who>.+?)\. Balance BDT(?<balance>[\d,]+(?:\.\d+)?)'''
+match = '''ONE Bank PLC: Card \S*?(?<card>\d+),CLIENT ID:\d+\.Purchased BDT(?<amount>[\d,]+(?:\.\d+)?) on .+? at (?<who>.+?)\. Balance BDT(?<balance>[\d,]+(?:\.\d+)?)'''
 
 # ONE Bank. 1
 [[sample]]
@@ -101,28 +101,28 @@ expect = { result = "entry", type = "transfer", amount = "790000", what = "Booki
 # ONE Bank. 6
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT816.00 on 08-02-26 7:43:18pm at bKash_AddMoney. Balance BDT5326370.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "816.00", who = "bKash_AddMoney", balance = "5326370.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "816.00", who = "bKash_AddMoney", balance = "5326370.60", card = "6876" }
 
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT229.00 on 15-02-26 9:29:03pm at bKash_AddMoney. Balance BDT2157517.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "229.00", who = "bKash_AddMoney", balance = "2157517.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "229.00", who = "bKash_AddMoney", balance = "2157517.60", card = "6876" }
 
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT901.00 on 20-02-26 9:01:45pm at bKash_AddMoney. Balance BDT7860817.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "901.00", who = "bKash_AddMoney", balance = "7860817.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "901.00", who = "bKash_AddMoney", balance = "7860817.60", card = "6876" }
 
 # ONE Bank. 7
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT560.00 on 23-07-26 11:20:19pm at bKash AddMoney. Balance BDT641.20.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "560.00", who = "bKash AddMoney", balance = "641.20", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "560.00", who = "bKash AddMoney", balance = "641.20", card = "6876" }
 
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT27.00 on 08-06-26 06:33:23pm at bKash AddMoney. Balance BDT7010.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "27.00", who = "bKash AddMoney", balance = "7010.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "27.00", who = "bKash AddMoney", balance = "7010.60", card = "6876" }
 
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT27.00 on 05-06-26 03:22:20pm at bKash AddMoney. Balance BDT2901.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "27.00", who = "bKash AddMoney", balance = "2901.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "27.00", who = "bKash AddMoney", balance = "2901.60", card = "6876" }
 
 # ONE Bank. 8
 [[sample]]
@@ -179,7 +179,7 @@ expect = { result = "ignored", why = "balance", balance = "1874.11", account = "
 # ONE Bank. 17
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT810.00 on 06-07-26 2:30:45am at bKash AddMoney. Balance BDT925.20.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "810.00", who = "bKash AddMoney", balance = "925.20", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "810.00", who = "bKash AddMoney", balance = "925.20", card = "6876" }
 
 # ONE Bank. 18
 [[sample]]
@@ -199,17 +199,17 @@ expect = { result = "ignored", why = "code" }
 # ONE Bank. 21
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT670.00 on 20-05-26 09:28:43am at bKash_AddMoney. Balance BDT6090.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "670.00", who = "bKash_AddMoney", balance = "6090.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "670.00", who = "bKash_AddMoney", balance = "6090.60", card = "6876" }
 
 # ONE Bank. 22
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT560.00 on 18-04-26 03:58:00pm at robi.com.bd. Balance BDT2726.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "560.00", who = "robi.com.bd", balance = "2726.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "560.00", who = "robi.com.bd", balance = "2726.60", card = "6876" }
 
 # ONE Bank. 23
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT20.00 on 08-04-26 7:48:30am at Brilliant. Balance BDT1471.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "20.00", who = "Brilliant", balance = "1471.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "20.00", who = "Brilliant", balance = "1471.60", card = "6876" }
 
 # ONE Bank. 24
 [[sample]]
@@ -239,7 +239,7 @@ expect = { result = "ignored", why = "no amount" }
 # ONE Bank. 28
 [[sample]]
 text = 'ONE Bank PLC: Card 0000***6876,CLIENT ID:653663.Purchased BDT20.00 on 17-02-26 01:01:02pm at Brilliant. Balance BDT1995403.60.Helpline16269'
-expect = { result = "entry", type = "card_purchase", amount = "20.00", who = "Brilliant", balance = "1995403.60", account = "6876" }
+expect = { result = "entry", type = "card_purchase", amount = "20.00", who = "Brilliant", balance = "1995403.60", card = "6876" }
 
 # ONE Bank. 29
 [[sample]]

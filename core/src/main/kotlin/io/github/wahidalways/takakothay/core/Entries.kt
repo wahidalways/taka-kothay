@@ -58,6 +58,8 @@ data class Entry(
     val pairEntryId: Long? = null,
     val hiddenAt: Instant? = null,
     val deletedAt: Instant? = null,
+    /** What its SMS said the account holds afterwards. */
+    val balanceAfter: Money? = null,
 ) {
     /** Hidden and deleted entries count for nothing anywhere (R20, R66). */
     val live: Boolean get() = hiddenAt == null && deletedAt == null

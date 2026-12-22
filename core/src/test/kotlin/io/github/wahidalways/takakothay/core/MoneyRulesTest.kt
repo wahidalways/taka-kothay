@@ -227,13 +227,42 @@ class MoneyRulesTest {
     }
 
     @Test
-    fun `R13 a category in Recently deleted counts as Other, and Fees, Family support and Other can't be deleted`() {
+    fun `R13 a category in Recently deleted counts as Other, and one that came with the app can only be turned off`() {
         val gifts = Category(12, name = "Gifts", deletedAt = at("2026-12-20T09:00"))
         val cats = Categories(categories.byId.values + gifts)
         val e = entry(bkash, Direction.OUT, EntryKind.PAYMENT, 500, "2026-12-15T12:00") { it.copy(categoryId = 12) }
         assertEquals(mapOf<Long?, Money>(other to tk(500)), totals(listOf(e), cycle, own, cats).byCategory)
         assertEquals(12L, e.categoryId, "the entry keeps its category, so Restore has nothing to undo")
-        assertEquals(setOf("fees", "family", "other"), cats.byId.values.filterNot { it.canDelete }.map { it.builtInKey }.toSet())
+        assertEquals(listOf(gifts), cats.byId.values.filter { it.canDelete })
+        assertEquals(Category.STARTER - setOf("fees", "other"), cats.byId.values.filter { it.canTurnOff }.map { it.builtInKey })
+    }
+
+    @Test
+    fun `R12 the balance is the newest one an SMS gave, with what moved since in SMS that give none`() {
+        val list = mutableListOf<Entry>()
+        fun sms(dir: Direction, taka: Long, time: String, after: Long?, fee: Long? = null, kind: EntryKind = EntryKind.TRANSFER) {
+            list += entry(dbbl, dir, kind, taka, time) { it.copy(balanceAfter = after?.let(::tk), fee = fee?.let(::tk)) }
+        }
+        assertNull(list.balance())
+        sms(Direction.IN, 1000, "2026-07-01T13:40", 5000)
+        assertEquals(tk(5000), list.balance()!!.now)
+        // Three deposits sent together, the last one first
+        sms(Direction.IN, 1000, "2026-07-01T13:48", 8000)
+        sms(Direction.IN, 1000, "2026-07-01T13:49", 7000)
+        sms(Direction.IN, 1000, "2026-07-01T13:50", 6000)
+        assertEquals(Balance(tk(8000), at("2026-07-01T13:48"), tk(8000), at("2026-07-01T13:48")), list.balance())
+        // The bank's app says nothing about the balance, and takes its fee too
+        sms(Direction.OUT, 7000, "2026-07-07T11:30", null, fee = 10)
+        assertEquals(Balance(tk(990), at("2026-07-07T11:30"), tk(8000), at("2026-07-01T13:48")), list.balance())
+        // A debit card's SMS is as good as the account's own
+        sms(Direction.OUT, 500, "2026-07-12T08:32", 480, kind = EntryKind.CARD_PURCHASE)
+        assertEquals(tk(480), list.balance()!!.now)
+        // Hidden from the totals, its money still moved
+        list += entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 80, "2026-07-13T08:32") { it.copy(hiddenAt = at("2026-07-13T09:00")) }
+        assertEquals(tk(400), list.balance()!!.now)
+        // An SMS is missing: what the bank said, not a balance below zero
+        sms(Direction.OUT, 900, "2026-07-14T08:32", null)
+        assertEquals(tk(480), list.balance()!!.now)
     }
 
     @Test

@@ -399,21 +399,19 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
                         Text(texts.account(line.account.id))
                         Text(stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     }
-                    if (line.balanceMinor != null && line.balanceAt != null) Column(horizontalAlignment = Alignment.End) {
-                        MoneyText(Money(line.balanceMinor, line.account.currency), style = MaterialTheme.typography.labelLarge)
-                        val day = Instant.ofEpochMilli(line.balanceAt).dhakaDate()
-                        val shown = if (day == Instant.now().dhakaDate()) stringResource(R.string.today_small) else day.dayMonth(lang)
-                        Text(shown, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
-                    }
+                    line.balance?.let { balance -> Column(horizontalAlignment = Alignment.End) {
+                        MoneyText(balance.now, style = MaterialTheme.typography.labelLarge)
+                        Text(shortDay(balance.at.toEpochMilli()), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+                    } }
                 }
             }
             // `.sum`, closed with a rule the khata way
-            if (own.any { it.balanceMinor != null }) {
+            if (own.any { it.balance != null }) {
                 val rule = colours.ink3
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(stringResource(R.string.accounts_sum), Modifier.weight(1f).padding(start = 40.dp), style = MaterialTheme.typography.labelLarge)
                     MoneyText(
-                        Money(own.sumOf { it.balanceMinor ?: 0 }),
+                        Money(own.sumOf { it.balance?.now?.minor ?: 0 }),
                         Modifier.drawBehind {
                             val px = 1.dp.toPx()
                             listOf(0f, size.height - 3 * px, size.height - px).forEach { y -> drawLine(rule, Offset(0f, y), Offset(size.width, y), px) }
@@ -425,6 +423,10 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
         }
     }
 }
+
+/** "today", or 19 Dec. */
+@Composable
+internal fun shortDay(at: Long): String = Instant.ofEpochMilli(at).dhakaDate().let { if (it == Instant.now().dhakaDate()) stringResource(R.string.today_small) else it.dayMonth(lang) }
 
 // ---------- 6 Cash on you ----------
 
