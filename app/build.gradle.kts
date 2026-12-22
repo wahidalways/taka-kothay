@@ -84,6 +84,7 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.datastore.preferences)
     ksp(libs.room.compiler)
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
@@ -162,5 +163,19 @@ tasks.register("apkSizeCheck") {
         val size = apk.get().asFile.length()
         check(size < 10_000_000) { "Q3: the release APK is $size bytes, over 10 MB" }
         println("Release APK: ${"%.2f".format(size / 1_000_000.0)} MB")
+    }
+}
+
+// Android's packaging silently drops some file names (a leading _ or .), which the PC tests can't see.
+tasks.register("senderFilesCheck") {
+    group = "verification"
+    dependsOn("assembleRelease")
+    val apk = releaseApk
+    doLast {
+        ZipFile(apk.get().asFile).use { zip ->
+            val names = zip.getInputStream(zip.getEntry("senders/index.txt")).reader().readLines().filter { it.isNotBlank() }
+            val missing = names.filter { zip.getEntry("senders/$it") == null }
+            check(names.isNotEmpty() && missing.isEmpty()) { "R6: rule files missing from the release APK: $missing" }
+        }
     }
 }

@@ -3,7 +3,7 @@ package io.github.wahidalways.takakothay.sms
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** One sender's rule file, or `_shared.toml`, which has no `[sender]` (07 section 3). */
+/** One sender's rule file, or `shared.toml`, which has no `[sender]` (07 section 3). */
 @Serializable
 data class RuleFile(
     val sender: Sender? = null,

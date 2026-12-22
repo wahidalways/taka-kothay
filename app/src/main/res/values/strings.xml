@@ -1,4 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Taka Kothay</string>
+
+    <!-- Flow A1 step 2 (design/mockups/02-first-open: sms) -->
+    <string name="sms_title">Your SMS stay on this phone</string>
+    <string name="sms_intro">Taka Kothay reads your money SMS to see where your money goes. That\'s all it does with them.</string>
+    <string name="sms_reads">Reads money SMS only</string>
+    <string name="sms_reads_detail">bKash, Nagad, banks and cards. OTPs and chats are skipped</string>
+    <string name="sms_never_sends">Never sends an SMS</string>
+    <string name="sms_never_sends_detail">It can\'t text anyone or cost you anything</string>
+    <string name="sms_online">Online only for exchange rates</string>
+    <string name="sms_online_detail">Only once you use another currency, and nothing about you or your money is sent</string>
+    <string name="sms_popup_note">Android\'s next popup will say \"send and view SMS messages\". That\'s Android\'s name for SMS access. Taka Kothay only reads.</string>
+    <string name="sms_allow">Allow SMS access</string>
+
+    <!-- Flow A2 step 3, and Android 15's restricted setting (07 section 9) -->
+    <string name="blocked_title">Android didn\'t show the SMS popup</string>
+    <string name="blocked_steps">Open App info and allow SMS under Permissions. If Android says \"Restricted setting\", first tap ⋮ at the top of App info, then Allow restricted settings.</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="not_now">Not now</string>
+
+    <!-- Flow A1 step 4 (02-first-open: reading, found, none) -->
+    <string name="reading_title">Reading your SMS</string>
+    <string name="reading_body">The last 6 months, here on your phone. This takes up to 20 seconds.</string>
+    <string name="reading_count">%1$s money SMS so far</string>
+    <string name="found_title">Found %1$s money SMS</string>
+    <string name="found_unread">%1$s couldn\'t be read. They wait in Unread, so you can check them later</string>
+    <string name="failed_title">Reading stopped partway</string>
+    <string name="failed_body">What was read so far is saved, and your SMS are untouched. If it stops again, check that your phone has free space.</string>
+    <string name="try_again">Try again</string>
+    <string name="none_title">No money SMS yet</string>
+    <string name="none_body">New ones are picked up as they arrive, and you can add entries by hand.</string>
+    <string name="go_on">Continue</string>
+
+    <!-- Flow A2 step 1 -->
+    <string name="sms_off_banner">Taka Kothay can\'t see your SMS. Entries you add by hand still work.</string>
+    <string name="no_entries">No entries yet</string>
+
+    <!-- R59 (10-widget-notifications) -->
+    <string name="channel_fake">Fake SMS warnings</string>
+    <string name="fake_title">Careful: this looks like a fake %1$s SMS</string>
+    <string name="fake_body">\"%1$s\" came from %2$s, a phone number. Real %3$s SMS come from \"%4$s\". No entry was made.</string>
 </resources>

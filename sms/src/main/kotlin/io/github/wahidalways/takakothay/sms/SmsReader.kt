@@ -46,7 +46,11 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
         for (r in shared + k.ignore) r.pattern.matcher(text).let { if (it.find()) return Reading.Ignored(k.sender, r.rule.why, fields(it, r.groups)) }
         k.entry.forEachIndexed { i, r ->
             val m = r.pattern.matcher(text)
-            if (m.find()) return Reading.Entry(k.sender, i, r.rule.type, r.rule.direction, fields(m, r.groups))
+            if (m.find()) {
+                val entry = Reading.Entry(k.sender, i, r.rule.type, r.rule.direction, fields(m, r.groups))
+                // Digits that aren't an amount ("1.234", 20 digits) go to Unread; an exception would stop the whole import
+                return if (MONEY.all { runCatching { entry.money(it) }.isSuccess }) entry else Reading.Unread(k.sender)
+            }
         }
         // Every SMS from a known sender lands somewhere (Q5)
         return if (amount.matcher(text).find()) Reading.Unread(k.sender) else Reading.Ignored(k.sender, NO_AMOUNT)
@@ -70,6 +74,8 @@ class SmsReader(files: List<RuleFile>, flags: Int = 0) {
 
         /** Fields a rule may capture, R7's parts; any other group name is a typo (09 section 4.1). */
         val FIELDS = setOf("amount", "who", "fee", "balance", "trxid", "account")
+
+        private val MONEY = listOf("amount", "fee", "balance")
 
         /** An ordinary phone number, as opposed to a sender name or short code (my call: 10 to 15 digits). */
         val PHONE: Pattern = Pattern.compile("""\+?[0-9]{10,15}""")

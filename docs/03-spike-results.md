@@ -72,7 +72,7 @@ The phone as used every day: Google Messages is the default SMS app, and Truecal
 
 ### What this changes in the plan
 
-1. **Operator offers are the biggest group of SMS with an amount** (about 460 of 780). `_shared.toml` must ignore them by sender, or Needs a look fills up on day one.
+1. **Operator offers are the biggest group of SMS with an amount** (about 460 of 780). `shared.toml` must ignore them by sender, or Needs a look fills up on day one.
 2. **The owner's bank in M1 needs a check:** R5 says Dutch-Bangla Bank, but BRAC Bank and ONE Bank also send money SMS here. Settled with the owner at step 0.2, when the senders for the sample set are picked.
 3. **No Nagad money SMS in 6 months** on this phone, so Nagad's samples have to come from someone else before M1.3.
 4. The spike couldn't read the default SMS app's name (it came back empty on Android 14). Nothing in the plan depends on it.

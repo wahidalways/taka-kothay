@@ -1,0 +1,37 @@
+package io.github.wahidalways.takakothay
+
+import android.app.Application
+import android.content.Context
+import android.util.Log
+import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.reading.Alerts
+import io.github.wahidalways.takakothay.reading.Inbox
+import io.github.wahidalways.takakothay.reading.Settings
+import io.github.wahidalways.takakothay.reading.SmsSync
+import io.github.wahidalways.takakothay.sms.SmsReader
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class App : Application() {
+    val container by lazy { AppContainer(this) }
+}
+
+val Context.container: AppContainer get() = (applicationContext as App).container
+
+/** The one hand-written container (07 decision "Wiring"): built on first use, so app start-up does no heavy work. */
+class AppContainer(context: Context) {
+    /** Work that must outlive a screen, like the import while the phone rotates. A failed catch-up runs again on the next open. */
+    val scope = CoroutineScope(
+        // Only the error's kind is logged: its message could quote an SMS
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Log.w("TakaKothay", "stopped: ${e.javaClass.name}") },
+    )
+    val files = SmsReader.bundled()
+    val db = AppDb.open(context)
+    val settings = Settings(context)
+    val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files)
+    val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)
+    val alerts by lazy { Alerts(context) }
+}
