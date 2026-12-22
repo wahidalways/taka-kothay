@@ -13,6 +13,7 @@ import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.wahidalways.takakothay.core.Category
+import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import kotlinx.coroutines.flow.Flow
@@ -50,15 +51,25 @@ abstract class AppDb : RoomDatabase() {
 
 data class SmsCount(val senderId: String, val status: String, val n: Int)
 
+/** One row of the Entries list. A pair (R24) is one row, its debit, with both fees and the account the money reached. */
 data class EntryLine(
     val id: Long,
     val direction: Direction,
     val type: EntryKind,
+    val countAs: CountAs,
     val amountMinor: Long,
     val currency: String,
+    val feeMinor: Long,
     val occurredAt: Long,
-    val senderId: String,
+    val accountId: Long,
+    val otherAccountId: Long?,
+    val paired: Boolean,
     val who: String?,
+    /** What the receiver is filed under: a number's 11 digits, or the shop's name in capitals. */
+    val receiverKey: String?,
+    val categoryId: Long?,
+    val note: String,
+    val hiddenAt: Long?,
 )
 
 /** An account with what setup's accounts step shows: how many SMS made entries, and the newest balance one gave. */
@@ -90,16 +101,41 @@ interface MoneyDao {
     @Query("SELECT sentAt FROM sms_message WHERE status IN ('entry', 'unread')")
     suspend fun moneySmsTimes(): List<Long>
 
-    /** The plain list (M1.6, until the Entries tab): newest first, hidden and deleted ones out, a pair shown once as its debit (R24). */
+    /**
+     * The Entries list: your own accounts, newest first, hidden ones included for their own list.
+     * shortcut: reads every cycle at once, fine for a few thousand entries; page it if a phone with many years gets slow.
+     */
     @Query(
-        """SELECT e.id, e.direction, e.type, e.amountMinor, e.currency, e.occurredAt, a.senderId,
-           COALESCE(p.name, NULLIF(r.name, ''), r.`key`) AS who
-           FROM entry e JOIN account a ON a.id = e.accountId
+        """SELECT e.id, e.direction, e.type, e.countAs, e.amountMinor, e.currency, COALESCE(e.feeMinor, 0) + COALESCE(o.feeMinor, 0) AS feeMinor,
+           e.occurredAt, e.accountId, COALESCE(e.counterAccountId, o.accountId) AS otherAccountId, e.pairEntryId IS NOT NULL AS paired,
+           COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey, e.categoryId, e.note, e.hiddenAt
+           FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
-           WHERE e.hiddenAt IS NULL AND e.deletedAt IS NULL AND NOT (e.pairEntryId IS NOT NULL AND e.direction = 'in')
-           ORDER BY e.occurredAt DESC""",
+           WHERE a.isOwn = 1 AND e.deletedAt IS NULL AND NOT (e.pairEntryId IS NOT NULL AND e.direction = 'in')
+           ORDER BY e.occurredAt DESC, e.id DESC""",
     )
     fun entryLines(): Flow<List<EntryLine>>
+
+    /** Hides entries (R20), or shows them again with [at] empty. A pair is one row in the list, so both sides go together. */
+    @Query("UPDATE entry SET hiddenAt = :at WHERE id IN (:ids) OR pairEntryId IN (:ids)")
+    suspend fun setHidden(ids: Set<Long>, at: Long?)
+
+    /** The SMS that need a look (R9), newest first. */
+    @Query("SELECT * FROM sms_message WHERE status = 'unread' ORDER BY sentAt DESC, id DESC")
+    fun unreadSms(): Flow<List<SmsRow>>
+
+    @Query("SELECT * FROM sms_message WHERE id = :id")
+    suspend fun sms(id: Long): SmsRow?
+
+    /** Moves an SMS between Unread, Ignored and the read ones (08 "Moving between lists"). */
+    @Query("UPDATE sms_message SET status = :status, reason = :reason, statusAt = :at WHERE id = :id")
+    suspend fun moveSms(id: Long, status: String, reason: String, at: Long)
+
+    @Query("SELECT * FROM account ORDER BY id")
+    fun accounts(): Flow<List<AccountRow>>
+
+    @Query("SELECT * FROM category ORDER BY id")
+    fun categories(): Flow<List<CategoryRow>>
 
     @Query("SELECT * FROM account WHERE id = :id")
     suspend fun account(id: Long): AccountRow?

@@ -79,7 +79,6 @@ import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
-import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.AccountLine
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.Sender
@@ -377,20 +376,9 @@ private fun MonthBars(months: List<Pair<YearMonth, Int>>, reading: Boolean) {
 
 // ---------- 5 Your accounts ----------
 
-/** bKash, bKash (2) for a second SIM, or Dutch-Bangla Bank ••3752. */
-@Composable
-private fun AccountLine.title(all: List<AccountLine>, senders: Map<String, Sender>): String {
-    val name = account.name.ifEmpty { senders[account.senderId]?.name(lang) ?: account.senderId }
-    val sims = all.filter { it.account.senderId == account.senderId && it.account.subId.isNotEmpty() }.sortedBy { it.account.id }
-    return when {
-        account.numberTail.isNotEmpty() -> name + " ••" + account.numberTail.let { if (lang == Lang.BN) it.toBanglaDigits() else it }
-        sims.size > 1 && this in sims -> stringResource(R.string.account_sim, name, (sims.indexOf(this) + 1L).lakh(lang))
-        else -> name
-    }
-}
-
 @Composable
 fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () -> Unit, onNext: (Set<Long>) -> Unit) {
+    val texts = rememberTexts(lines.map { it.account }, senders)
     var others by rememberSaveable { mutableStateOf(ArrayList(lines.filterNot { it.account.isOwn }.map { it.account.id })) }
     val own = lines.filter { it.account.id !in others }
     SetupPage(
@@ -408,7 +396,7 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
                 ) {
                     Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
                     Column(Modifier.weight(1f)) {
-                        Text(line.title(lines, senders))
+                        Text(texts.account(line.account.id))
                         Text(stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     }
                     if (line.balanceMinor != null && line.balanceAt != null) Column(horizontalAlignment = Alignment.End) {

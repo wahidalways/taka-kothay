@@ -1,0 +1,596 @@
+package io.github.wahidalways.takakothay.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation3.runtime.NavKey
+import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.dayMonth
+import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.dhakaTime
+import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.shortText
+import io.github.wahidalways.takakothay.core.text
+import io.github.wahidalways.takakothay.data.AccountRow
+import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.CategoryRow
+import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.data.SmsRow
+import io.github.wahidalways.takakothay.sms.Sender
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+// The Entries tab (design/mockups/03-entries.html). Tag, Event tag, Category for several and an entry's own page join
+// in M1.10 and M3; + Cash in M1.11; Download and Hide balances in M2; Help add this in M4.
+
+/** Everything the tab shows, read together so the parts always agree. */
+data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>)
+
+/** Hidden entries, narrowed by what the filter sheet had picked. */
+@Serializable
+data class HiddenPlace(
+    val time: When = When.THIS, val from: String? = null, val to: String? = null,
+    val kinds: Set<CountAs> = emptySet(), val accounts: Set<Long> = emptySet(), val categories: Set<Long> = emptySet(),
+) : NavKey {
+    constructor(f: Filter) : this(f.time, f.from?.toString(), f.to?.toString(), f.kinds, f.accounts, f.categories)
+
+    val filter: Filter get() = Filter(time, from?.let(LocalDate::parse), to?.let(LocalDate::parse), kinds, accounts, categories)
+}
+
+/** [cover] tells the frame that the selection's own bar takes the tabs' place. */
+@Composable
+fun EntriesScreen(
+    data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope,
+    onSettings: () -> Unit, open: (NavKey) -> Unit, cover: (Boolean) -> Unit, banner: @Composable () -> Unit,
+) {
+    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val today = Instant.now().dhakaDate()
+    var looking by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(Filter()) }
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val bar = remember { SnackbarHostState() }
+    val screen = rememberCoroutineScope()
+    val undo = stringResource(R.string.undo)
+    fun offerUndo(done: String, back: suspend () -> Unit) {
+        screen.launch {
+            bar.currentSnackbarData?.dismiss()
+            if (bar.showSnackbar(done, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) scope.launch { back() }
+        }
+    }
+    val selecting = picked.isNotEmpty()
+    DisposableEffect(selecting) {
+        cover(selecting)
+        onDispose { cover(false) }
+    }
+    BackHandler(query != null) { query = null }
+    BackHandler(selecting) { picked = emptySet() }
+
+    Column(Modifier.fillMaxSize()) {
+        val searching = query
+        when {
+            selecting -> SelectBar(picked.size, data.lines.filter { it.id in picked }.sums().out) { picked = emptySet() }
+            searching != null -> SearchField(searching, { query = it }) { query = null }
+            else -> TopBar(stringResource(R.string.tab_entries)) {
+                IconButton(onSettings) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.size(20.dp)) }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            if (searching != null && !selecting) SearchResults(data.lines, searching, texts, today)
+            else Column {
+                // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
+                banner()
+                Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
+                    Well(Modifier.clickable(role = Role.Button) { picked = emptySet(); query = "" }, colours.top) {
+                        Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
+                        Text(stringResource(R.string.search), color = colours.ink3)
+                    }
+                    Segments(
+                        listOf(false to stringResource(R.string.all), true to stringResource(R.string.needs_look)), looking, full = true, well = colours.card,
+                        count = { if (it) data.unread.size else 0 },
+                    ) { picked = emptySet(); looking = it }
+                }
+                val dismissed = stringResource(R.string.dismissed)
+                if (looking) LookList(data.unread, texts, onMake = { open(MakePlace(it.id)) }) { sms ->
+                    scope.launch { db.dao().moveSms(sms.id, "ignored", EntryWriter.DISMISSED, System.currentTimeMillis()) }
+                    offerUndo(dismissed) { db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis()) }
+                } else {
+                    FilterChips(filter, texts) { picked = emptySet(); sheet = true }
+                    EntryList(data.lines, filter, texts, today, list, picked, { picked = it }) { open(HiddenPlace()) }
+                }
+            }
+            SnackbarHost(bar, Modifier.align(Alignment.BottomCenter)) {
+                Snackbar(it, shape = RoundedCornerShape(8.dp), containerColor = colours.inv, contentColor = colours.onInv, actionColor = colours.accInv)
+            }
+        }
+        val hidden = stringResource(R.string.hidden_done)
+        if (selecting) ActionBar(R.drawable.ic_hide, stringResource(R.string.hide)) {
+            val ids = picked
+            picked = emptySet()
+            scope.launch { db.dao().setHidden(ids, System.currentTimeMillis()) }
+            offerUndo(hidden) { db.dao().setHidden(ids, null) }
+        }
+    }
+    if (sheet) FilterSheet(filter, data, texts, today, onClose = { sheet = false }) { chosen, hidden ->
+        sheet = false
+        if (hidden) open(HiddenPlace(chosen)) else {
+            filter = chosen
+            screen.launch { list.scrollToItem(0) }
+        }
+    }
+}
+
+/** `.tb` while selecting: how many, and what they add up to. */
+@Composable
+private fun SelectBar(n: Int, out: Money, onStop: () -> Unit) =
+    TopBar(stringResource(R.string.selected, n.toLong().lakh(lang)), onStop, R.drawable.ic_close, stringResource(R.string.select_stop)) {
+        MoneyText(out, Modifier.padding(end = 16.dp), style = MaterialTheme.typography.headlineSmall)
+    }
+
+/** `.actbar`: takes the tabs' place. */
+@Composable
+private fun ActionBar(@DrawableRes icon: Int, text: String, onTap: () -> Unit) = Column(Modifier.background(colours.nav).navigationBarsPadding()) {
+    HorizontalDivider(color = colours.rule)
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 64.dp),
+        Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        Glyph(icon, null, Modifier.size(20.dp), colours.ink)
+        Text(text, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+// ---------- The list ----------
+
+@Composable
+private fun EntryList(
+    lines: List<EntryLine>, filter: Filter, texts: EntryTexts, today: LocalDate, state: LazyListState,
+    picked: Set<Long>, onPick: (Set<Long>) -> Unit, onHidden: () -> Unit,
+) {
+    val rows = remember(lines, filter, today) { listRows(lines, filter, today) }
+    val sums = remember(lines, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today) }.sums() }
+    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+        item("summary") {
+            Text(
+                if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
+                else stringResource(R.string.summary, entries(sums.count), sums.out.text(lang), sums.inflow.text(lang)),
+                Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        items(
+            rows,
+            key = {
+                when (it) {
+                    is ListRow.Day -> "day ${it.day}"
+                    is ListRow.Line -> it.entry.id
+                    is ListRow.CycleStart -> "start ${it.month}"
+                    is ListRow.Hidden -> "hidden ${it.month}"
+                }
+            },
+            contentType = { it::class },
+        ) { row ->
+            when (row) {
+                is ListRow.Day -> {
+                    val name = row.day.shortText(lang)
+                    GroupHead(
+                        when (row.day) {
+                            today -> stringResource(R.string.day_today, name)
+                            today.minusDays(1) -> stringResource(R.string.day_yesterday, name)
+                            else -> name
+                        },
+                        if (row.out.minor == 0L) "" else stringResource(R.string.out, row.out.text(lang)),
+                    )
+                }
+                is ListRow.Line -> CardRow(row.first, row.last) {
+                    val id = row.entry.id
+                    EntryRow(row.entry, texts, picked = if (picked.isEmpty()) null else id in picked, onHold = { onPick(picked + id) }) {
+                        // An entry's own page comes in M1.10
+                        if (picked.isNotEmpty()) onPick(if (id in picked) picked - id else picked + id)
+                    }
+                }
+                is ListRow.CycleStart -> CycleLine(
+                    row.month.atDay(1).shortText(lang),
+                    if (row.month == YearMonth.from(today)) stringResource(R.string.this_cycle_starts) else stringResource(R.string.month_starts, texts.month(row.month, today)),
+                )
+                is ListRow.Hidden -> Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onHidden).heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                ) {
+                    Glyph(R.drawable.ic_hide, null, Modifier.size(16.dp), colours.ink3)
+                    val n = row.n.toLong().lakh(lang)
+                    Text(
+                        if (row.month == YearMonth.from(today)) pluralStringResource(R.plurals.hidden_this_cycle, row.n, n)
+                        else pluralStringResource(R.plurals.hidden_in_month, row.n, n, texts.month(row.month, today)),
+                        Modifier.weight(1f), colours.ink3, style = MaterialTheme.typography.labelMedium,
+                    )
+                    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun entries(n: Int) = pluralStringResource(R.plurals.entries, n, n.toLong().lakh(lang))
+
+/** `.dayh` */
+@Composable
+private fun GroupHead(name: String, sum: String) = Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+    Text(name, Modifier.weight(1f).semantics { heading() }, colours.ink2, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+    Text(sum, color = colours.ink3, style = MaterialTheme.typography.labelMedium)
+}
+
+/** `.payday`: the line in ink where a cycle starts, with a green ring at its start. */
+@Composable
+private fun CycleLine(day: String, what: String) = Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 4.dp).semantics(mergeDescendants = true) {}) {
+    val (ink, ring) = colours.ink to colours.accText
+    Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+        val y = size.height / 2
+        drawLine(ink, Offset(12.dp.toPx(), y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
+        drawCircle(ring, 5.dp.toPx(), Offset(6.dp.toPx(), y), style = Stroke(2.dp.toPx()))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+        Text(day, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+        Text(what, color = colours.ink3, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** One row of a card whose rows are separate list items, so a long list stays quick. */
+@Composable
+private fun CardRow(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
+    val (top, bottom) = (if (first) 16.dp else 0.dp) to (if (last) 16.dp else 0.dp)
+    Column(Modifier.clip(RoundedCornerShape(top, top, bottom, bottom)).background(colours.card).padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 4.dp else 0.dp)) {
+        if (!first) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
+        content()
+    }
+}
+
+/** [picked] is null while nothing is being selected. [mark] is what was searched for, and [today] puts the day in the small line. */
+@Composable
+private fun EntryRow(
+    e: EntryLine, texts: EntryTexts, picked: Boolean? = null, today: LocalDate? = null, mark: String = "", onHold: (() -> Unit)? = null, onTap: (() -> Unit)? = null,
+) {
+    val tap = when {
+        onTap == null -> Modifier
+        picked != null -> Modifier.toggleable(picked, role = Role.Checkbox) { onTap() }
+        else -> Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.select_entry), onLongClick = onHold, onClick = onTap)
+    }
+    Row(
+        Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp)).background(if (picked == true) colours.raised else Color.Transparent).then(tap)
+            .fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) {
+        if (picked != null) Checkbox(picked, null, Modifier.padding(end = 8.dp), colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            val title = texts.title(e)
+            val at = if (mark.isEmpty()) -1 else title.indexOf(mark, ignoreCase = true)
+            val marked = colours.rule2
+            Text(buildAnnotatedString {
+                append(title)
+                if (at >= 0) addStyle(SpanStyle(background = marked), at, at + mark.length)
+            })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(texts.detail(e, today) + if (e.categoryId == null) "" else ",", color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+                if (e.categoryId != null) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Dot(colours.categories[texts.colour(e.categoryId)] ?: colours.categories.getValue("other"))
+                    Text(texts.category(e.categoryId), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN
+            val money = Money(if (e.countAs == CountAs.SPENT) -e.amountMinor else e.amountMinor, e.currency)
+            MoneyText(
+                money, plus = e.countAs == CountAs.IN, color = if (e.countAs == CountAs.IN) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
+                style = if (quiet || e.hiddenAt != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge,
+            )
+            val label = when {
+                e.hiddenAt != null -> R.string.hidden
+                e.countAs != CountAs.TRANSFER -> null
+                e.type == EntryKind.CASH_OUT || e.type == EntryKind.ATM_WITHDRAWAL -> R.string.to_cash
+                else -> R.string.transfer
+            }
+            if (label != null) Text(stringResource(label), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+// ---------- Hidden entries ----------
+
+/** Until an entry has its own page (M1.10), tapping rows here picks the ones to show again. */
+@Composable
+fun HiddenScreen(data: EntriesData, place: HiddenPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, onBack: () -> Unit) {
+    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val today = Instant.now().dhakaDate()
+    var picked by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
+    val hidden = remember(data.lines, place, today) { data.lines.filter { it.hiddenAt != null && place.filter.shows(it, today) } }
+    BackHandler(picked.isNotEmpty()) { picked = emptySet() }
+    Column(Modifier.fillMaxSize()) {
+        if (picked.isEmpty()) TopBar(stringResource(R.string.hidden_entries), onBack)
+        else SelectBar(picked.size, hidden.filter { it.id in picked }.sums().out) { picked = emptySet() }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+            item {
+                Text(stringResource(if (hidden.isEmpty()) R.string.hidden_none else R.string.hidden_help), Modifier.padding(horizontal = 4.dp), colours.ink2, style = MaterialTheme.typography.labelMedium)
+            }
+            hidden.groupBy { it.month }.forEach { (month, on) ->
+                item("month $month") { GroupHead(texts.month(month, today), entries(on.size)) }
+                itemsIndexed(on, key = { _, e -> e.id }) { i, e ->
+                    CardRow(i == 0, i == on.lastIndex) {
+                        EntryRow(e, texts, if (picked.isEmpty()) null else e.id in picked, today) { picked = if (e.id in picked) picked - e.id else picked + e.id }
+                    }
+                }
+            }
+        }
+        if (picked.isNotEmpty()) ActionBar(R.drawable.ic_show, stringResource(R.string.show_again)) {
+            val ids = picked
+            picked = emptySet()
+            scope.launch { db.dao().setHidden(ids, null) }
+        }
+    }
+}
+
+// ---------- Search ----------
+
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!opened) focus.requestFocus()
+        opened = true
+    }
+    Well(Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp).border(2.dp, colours.accText, RoundedCornerShape(12.dp)), colours.top) {
+        Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
+        Typing(query, stringResource(R.string.search), onChange, Modifier.focusRequester(focus), search = true)
+        IconButton(onClose) { Glyph(R.drawable.ic_close, stringResource(R.string.search_close), Modifier.size(20.dp), colours.ink3) }
+    }
+}
+
+/** Across all cycles (R21), grouped by cycle; each group shows 3 and opens in place, and Earlier starts closed. */
+@Composable
+private fun SearchResults(lines: List<EntryLine>, query: String, texts: EntryTexts, today: LocalDate) {
+    val found = remember(lines, query, texts) { lines.filter { it.hiddenAt == null && it.matches(query, texts.title(it)) } }
+    var opened by rememberSaveable(query) { mutableStateOf<Set<String>>(emptySet()) }
+    val now = YearMonth.from(today)
+    val last = now.minusMonths(1)
+    val groups = listOf(
+        stringResource(R.string.this_cycle) to found.filter { it.month >= now },
+        texts.month(last, today) to found.filter { it.month == last },
+        stringResource(R.string.earlier) to found.filter { it.month < last },
+    ).filter { it.second.isNotEmpty() }
+    val earlier = stringResource(R.string.earlier)
+    LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+        item {
+            Text(
+                when {
+                    query.isBlank() -> stringResource(R.string.search_help)
+                    found.isEmpty() -> stringResource(R.string.found_nothing)
+                    else -> found.sums().let { stringResource(R.string.found_all, it.count.toLong().lakh(lang), it.out.text(lang)) }
+                },
+                Modifier.padding(horizontal = 4.dp, vertical = 4.dp), colours.ink2, style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        groups.forEach { (name, on) ->
+            val shown = if (name in opened) on else on.take(if (name == earlier) 0 else 3)
+            item(name) { GroupHead(name, on.sums().let { stringResource(R.string.found_group, it.count.toLong().lakh(lang), it.out.text(lang)) }) }
+            itemsIndexed(shown, key = { _, e -> e.id }) { i, e -> CardRow(i == 0, i == on.lastIndex) { EntryRow(e, texts, today = today, mark = query.trim()) } }
+            if (shown.size < on.size) item("more $name") {
+                CardRow(shown.isEmpty(), true) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { opened = opened + name }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                        Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            if (shown.isEmpty()) stringResource(R.string.show) else stringResource(R.string.more, (on.size - shown.size).toLong().lakh(lang)),
+                            color = colours.ink2, style = MaterialTheme.typography.labelMedium,
+                        )
+                        Glyph(R.drawable.ic_down, null, Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- Filters ----------
+
+@StringRes
+private fun kindName(k: CountAs) = when (k) { CountAs.SPENT -> R.string.spent; CountAs.IN -> R.string.came_in; else -> R.string.transfers }
+
+@Composable
+private fun timeName(f: Filter): String = when (f.time) {
+    When.THIS -> stringResource(R.string.this_cycle)
+    When.LAST -> stringResource(R.string.last_cycle)
+    When.WEEK -> stringResource(R.string.last_week)
+    When.DATES -> if (f.from == null) stringResource(R.string.pick_dates) else if (f.to == null || f.to == f.from) f.from.dayMonth(lang)
+    else stringResource(R.string.date_range, f.from.dayMonth(lang), f.to.dayMonth(lang))
+}
+
+@Composable
+private fun FilterChips(filter: Filter, texts: EntryTexts, onOpen: () -> Unit) = Row(
+    Modifier.horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp),
+) {
+    // One choice shows by name, more as how many
+    @Composable
+    fun <T> chip(name: Int, chosen: Set<T>, one: @Composable (T) -> String) =
+        Chip(chosen.singleOrNull()?.let { one(it) } ?: (stringResource(name) + if (chosen.isEmpty()) "" else " ${chosen.size.toLong().lakh(lang)}"), chosen.isNotEmpty(), R.drawable.ic_down, onClick = onOpen)
+    Chip(timeName(filter), true, R.drawable.ic_down, onClick = onOpen)
+    chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
+    chip(R.string.account, filter.accounts) { texts.accountShort(it) }
+    chip(R.string.category, filter.categories) { texts.category(it) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onShow: (Filter, Boolean) -> Unit) {
+    var f by rememberSaveable { mutableStateOf(start) }
+    var hidden by rememberSaveable { mutableStateOf(false) }
+    var all by rememberSaveable { mutableStateOf(start.categories.isNotEmpty()) }
+    var dates by rememberSaveable { mutableStateOf(false) }
+    val n = remember(data.lines, f, hidden, today) { data.lines.count { if (hidden) it.hiddenAt != null && f.shows(it, today) else it.hiddenAt == null && f.counts(it, today) } }
+    fun <T> Set<T>.flip(x: T) = if (x in this) this - x else this + x
+
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colours.top, scrimColor = colours.scrim) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.filter), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                QuietButton(stringResource(R.string.reset)) { f = Filter(); hidden = false }
+            }
+            Group(R.string.time) {
+                When.entries.forEach { t ->
+                    val label = if (t == When.DATES && f.time != t) stringResource(R.string.pick_dates) else timeName(f.copy(time = t))
+                    Chip(label, f.time == t, ticks = true) { if (t == When.DATES) dates = true else f = f.copy(time = t, from = null, to = null) }
+                }
+            }
+            Group(R.string.kind) {
+                listOf(CountAs.SPENT, CountAs.IN, CountAs.TRANSFER).forEach { k -> Chip(stringResource(kindName(k)), k in f.kinds, ticks = true) { f = f.copy(kinds = f.kinds.flip(k)) } }
+                Chip(stringResource(R.string.hidden), hidden, ticks = true) { hidden = !hidden }
+            }
+            Group(R.string.account) {
+                data.accounts.filter { it.isOwn }.forEach { a -> Chip(texts.accountShort(a.id), a.id in f.accounts, ticks = true) { f = f.copy(accounts = f.accounts.flip(a.id)) } }
+            }
+            Group(R.string.category) {
+                val live = data.categories.filter { it.deletedAt == null }
+                live.take(if (all) live.size else 4).forEach { c ->
+                    Chip(texts.category(c), c.id in f.categories, dot = colours.categories[c.colour], ticks = true) { f = f.copy(categories = f.categories.flip(c.id)) }
+                }
+                if (!all && live.size > 4) Chip(stringResource(R.string.more, (live.size - 4L).lakh(lang)), false) { all = true }
+            }
+        }
+        MainButton(pluralStringResource(R.plurals.show_entries, n, n.toLong().lakh(lang)), Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)) { onShow(f, hidden) }
+    }
+    if (dates) {
+        val state = rememberDateRangePickerState(f.from?.utc(), f.to?.utc(), selectableDates = UpToToday(today))
+        DatePickerDialog(
+            onDismissRequest = { dates = false },
+            confirmButton = {
+                QuietButton(stringResource(R.string.done)) {
+                    dates = false
+                    state.selectedStartDateMillis?.let { from -> f = f.copy(time = When.DATES, from = from.utcDate(), to = (state.selectedEndDateMillis ?: from).utcDate()) }
+                }
+            },
+            dismissButton = { QuietButton(stringResource(R.string.cancel)) { dates = false } },
+        ) { DateRangePicker(state, Modifier.weight(1f).padding(top = 16.dp)) }
+    }
+}
+
+@Composable
+private fun Group(@StringRes name: Int, chips: @Composable () -> Unit) {
+    Text(stringResource(name), Modifier.padding(top = 8.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+}
+
+// ---------- Needs a look ----------
+
+/** The SMS no rule could read (R9). Amounts that don't match the balance join in M2 (R60). */
+@Composable
+private fun LookList(unread: List<SmsRow>, texts: EntryTexts, onMake: (SmsRow) -> Unit, onDismiss: (SmsRow) -> Unit) {
+    if (unread.isEmpty()) {
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+            Glyph(R.drawable.ic_inbox, null, Modifier.size(32.dp), colours.ink3)
+            Text(stringResource(R.string.look_none), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(unread, key = { it.id }) { sms ->
+            Panel {
+                Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+                SmsBubble(texts.sender(sms.senderId), smsAt(sms), sms.body)
+                FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
+                    TonalButton(stringResource(R.string.make_entry)) { onMake(sms) }
+                    SecondButton(stringResource(R.string.dismiss)) { onDismiss(sms) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun smsAt(sms: SmsRow): String = Instant.ofEpochMilli(sms.sentAt).let { "${it.dhakaDate().shortText(lang)}, ${it.dhakaTime().text(lang)}" }

@@ -70,7 +70,7 @@ fun SettingsScreen(theme: Theme, onTheme: (Theme) -> Unit) {
                         Theme.DARK to stringResource(R.string.theme_dark),
                         Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
                     ),
-                    theme, onTheme,
+                    theme, onChoose = onTheme,
                 )
             }
         }

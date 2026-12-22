@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.data
 
 import androidx.room.withTransaction
+import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Entry
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -21,6 +22,9 @@ import java.time.Instant
 
 /** One SMS as the phone gives it: the sender, the text, when it was sent and received, and the SIM. */
 data class Sms(val from: String, val body: String, val sentAt: Long, val receivedAt: Long = sentAt, val subId: Int? = null)
+
+/** What the Make an entry form gives. [countAs] is spent, in or transfer; [accountId] empty makes the sender's first account. */
+data class MadeEntry(val countAs: CountAs, val amountMinor: Long, val name: String, val categoryId: Long?, val accountId: Long?, val occurredAt: Long)
 
 /** What writing an SMS did. */
 enum class Written { SEEN_BEFORE, NOT_MONEY, FAKE, IGNORED, UNREAD, DUPLICATE, ENTRY }
@@ -108,6 +112,27 @@ class EntryWriter(
         return Written.ENTRY
     }
 
+    /**
+     * "Make an entry" from an Unread SMS (R9, flow F1). The entry keeps the SMS, so it can be hidden but never deleted
+     * (08). False when the SMS isn't waiting any more, such as after a second tap on Save.
+     */
+    suspend fun make(smsId: Long, made: MadeEntry): Boolean = db.withTransaction {
+        val sms = dao.sms(smsId)?.takeIf { it.status == "unread" } ?: return@withTransaction false
+        // shortcut: a sender with no account yet gets a wallet; a bank's first readable SMS then adds its numbered account
+        val accountId = made.accountId ?: dao.insertAccount(AccountRow(kind = "wallet", senderId = sms.senderId, currency = Money.BDT))
+        dao.insertEntry(
+            EntryRow(
+                accountId = accountId, direction = if (made.countAs == CountAs.IN) Direction.IN else Direction.OUT,
+                type = when (made.countAs) { CountAs.IN -> EntryKind.RECEIVED; CountAs.TRANSFER -> EntryKind.TRANSFER; else -> EntryKind.PAYMENT },
+                countAs = made.countAs, amountMinor = made.amountMinor, currency = Money.BDT, occurredAt = made.occurredAt, name = made.name.trim(),
+                categoryId = made.categoryId.takeIf { made.countAs == CountAs.SPENT }, smsId = smsId, source = "hand",
+            ),
+        )
+        dao.moveSms(smsId, "entry", "", now())
+        pairNear(made.occurredAt)
+        true
+    }
+
     /** Cash you take out goes into the Cash wallet and cash in comes out of it (R22), once the wallet has started. */
     private suspend fun cashWallet(type: EntryKind, accountId: Long, at: Long): Long? {
         if (type != EntryKind.CASH_OUT && type != EntryKind.ATM_WITHDRAWAL && type != EntryKind.CASH_IN) return null
@@ -154,6 +179,7 @@ class EntryWriter(
 
     companion object {
         const val DUPLICATE = "duplicate"
+        const val DISMISSED = "dismissed"
         private const val CODE = "code"
         private val CODE_DIGITS = Regex("[0-9০-৯]{4,}")
 
