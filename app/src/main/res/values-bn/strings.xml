@@ -218,7 +218,8 @@
     <string name="no">না</string>
     <string name="added_from_sms">আপনি নিজে</string>
     <string name="delete_out">%1$s হাতের ক্যাশ থেকে বাদ যাবে। \"সম্প্রতি মুছে ফেলা\"-তে লেনদেনটি ৬০ দিন থাকবে।</string>
-    <string name="count_why">হাতের ক্যাশ গোনা থেকে এসেছে, তাই লুকানো বা মোছা যায় না। আবার গুনলে বদলাবে।</string>
+    <string name="delete_same">হাতের ক্যাশ একই থাকবে। \"সম্প্রতি মুছে ফেলা\"-তে লেনদেনটি ৬০ দিন থাকবে।</string>
+    <string name="count_why">হাতের ক্যাশ গোনা থেকে এসেছে, তাই লুকানো বা মোছা যায় না।</string>
     <string name="who_this_cycle">%1$s, এই মাসে</string>
     <string name="who_in_month">%1$s, %2$s</string>
     <plurals name="entries">
@@ -253,4 +254,38 @@
         <item quantity="one">%1$sটি লেনদেনের ক্যাটাগরি এখন \"%2$s\"</item>
         <item quantity="other">%1$sটি লেনদেনের ক্যাটাগরি এখন \"%2$s\"</item>
     </plurals>
+
+    <!-- Add cash and Count your cash (05-add-cash) -->
+    <string name="add_cash">ক্যাশ যোগ করুন</string>
+    <string name="got">এসেছে</string>
+    <string name="close_it">বন্ধ করুন</string>
+    <string name="from_wallet">হাতের ক্যাশ থেকে, আছে %1$s</string>
+    <string name="into_wallet">হাতের ক্যাশে যোগ হবে, আছে %1$s</string>
+    <string name="count_it">গুনুন</string>
+    <string name="cash_what">কীসের জন্য</string>
+    <string name="got_help">আয় হিসেবে ধরা হবে। কেউ ধার ফেরত দিলে সেটা \"লোকজন\" থেকে যোগ করুন।</string>
+    <string name="more_kinds">আরও</string>
+    <string name="just_now">এখন</string>
+    <string name="save_amount">%1$s সেভ করুন</string>
+    <string name="over_title">হাতের ক্যাশের চেয়ে বেশি</string>
+    <string name="over_body">হাতের ক্যাশে আছে %1$s, তাই %2$s খরচ করলে তা শূন্যের নিচে নেমে যাবে। হয়তো কিছু ক্যাশ এসেছিল যা যোগ করা হয়নি।</string>
+    <string name="over_now">এটা দেওয়ার পর হাতে এখন কত আছে?</string>
+    <string name="over_effect">হাতের ক্যাশ হবে %1$s। বাড়তি %2$s অন্য কোথাও থেকে আসা ক্যাশ হিসেবে লেখা থাকবে, আয় হিসেবে ধরা হবে না।</string>
+    <string name="save_anyway">তবুও সেভ করুন</string>
+    <string name="update_and_save">আপডেট করে সেভ করুন</string>
+    <string name="count_title">হাতের ক্যাশ গুনুন</string>
+    <string name="count_intro">যে ক্যাশ খরচ যোগ করেননি, সেটাও হাত থেকে চলে গেছে। মাঝে মাঝে গুনে দেখলে তা ধরা পড়ে।</string>
+    <string name="count_again">কয়েক মিনিট আগে গুনে %1$s লিখেছিলেন। এবার যা গুনবেন, সেটাই থাকবে।</string>
+    <string name="last_count">শেষবার গোনা</string>
+    <string name="cash_spends">যোগ করা ক্যাশ খরচ</string>
+    <string name="n_names">%1$sটি, %2$s</string>
+    <string name="should_be">হাতে থাকার কথা</string>
+    <string name="count_now">হাতে এখন কত আছে?</string>
+    <string name="count_less">যোগ না করেই খরচ হয়েছে। এই মাসের খরচে এটা %1$s হিসেবে ধরা হবে।</string>
+    <string name="count_more">বেশি আছে। এটা %1$s হিসেবে লেখা থাকবে, আয় হিসেবে ধরা হবে না।</string>
+    <string name="count_same">হিসাব মিলেছে, তাই কিছু যোগ হবে না।</string>
+    <string name="save_count">গোনা সেভ করুন</string>
+    <string name="add_remembered">মনে পড়া খরচগুলো আগে যোগ করুন</string>
+    <string name="amount_name_date">টাকা, নাম আর তারিখ</string>
+    <string name="edit">বদলান</string>
 </resources>

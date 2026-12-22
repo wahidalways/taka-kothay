@@ -97,7 +97,7 @@ private fun Heading(text: String, modifier: Modifier = Modifier) = Text(text, mo
 
 /** On a phone held sideways or at a large font, the pad would push the amount off the screen, so it scrolls along. */
 @Composable
-private fun tightForPad(): Boolean {
+internal fun tightForPad(): Boolean {
     val density = LocalDensity.current
     return with(density) { LocalWindowInfo.current.containerSize.height.toDp() } < 500.dp * density.fontScale
 }

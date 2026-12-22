@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.R
@@ -98,6 +99,9 @@ private val Anek = FontFamily(Font(R.font.anek_regular), Font(R.font.anek_medium
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
     // tnum: every digit is the same width, so amounts line up
     TextStyle(fontFamily = Anek, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, fontFeatureSettings = "tnum")
+
+/** A line as high as it asks for: the font keeps up to twice that free for Bangla's vowel signs. */
+val Tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both, LineHeightStyle.Mode.Tight)
 
 /** `.rd`: big readings in the narrow width of the same family. */
 val Reading = TextStyle(fontFamily = FontFamily(Font(R.font.anek_narrow, FontWeight.Medium)), fontWeight = FontWeight.Medium, fontSize = 40.sp, lineHeight = 48.sp, fontFeatureSettings = "tnum")

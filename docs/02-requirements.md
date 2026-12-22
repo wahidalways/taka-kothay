@@ -240,7 +240,7 @@ Check: turn on both, uninstall, reinstall on the same Google account → the app
 
 - What goes there: entries you added (SMS entries are only hidden, R20), categories and receiver rules *(my call: everything that can be deleted, in one place)*. A restored category takes back the entries that moved to Other *(my call)*.
 
-Check: delete the Tk 60 rickshaw entry on Sun 20 Dec. The Cash wallet goes back up by Tk 60, and Recently deleted shows it with 60 days left. Restored on Sun 3 Jan, it's back in the 25 Nov–23 Dec cycle and the wallet is Tk 60 lower again; left alone, it's removed for good on Thu 18 Feb 2027.
+Check: delete the Tk 60 rickshaw entry on Sun 20 Dec. The Cash wallet goes back up by Tk 60, and Recently deleted shows it with 60 days left. Restored on Sun 3 Jan, it's back in the 25 Nov–23 Dec cycle and the wallet is Tk 60 lower again; left alone, it's removed for good on Thu 18 Feb 2027. This is with no cash count since the rickshaw. After a count the wallet stays what you counted, and that count's Cash, not itemised takes the Tk 60 and gives it back (R22) *(my call, M1.11)*.
 
 ## 11b. Currencies
 

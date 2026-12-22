@@ -250,7 +250,8 @@
     <string name="no">No</string>
     <string name="added_from_sms">By you</string>
     <string name="delete_out">%1$s comes out of your Cash wallet. Recently deleted keeps it for 60 days</string>
-    <string name="count_why">From your cash count, so it can\'t be hidden or deleted. Count again to change it</string>
+    <string name="delete_same">Your Cash wallet stays the same. Recently deleted keeps this entry for 60 days</string>
+    <string name="count_why">From your cash count, so it can\'t be hidden or deleted</string>
     <string name="who_this_cycle">%1$s this cycle</string>
     <string name="who_in_month">%1$s in %2$s</string>
     <plurals name="payments">
@@ -269,4 +270,38 @@
         <item quantity="one">%1$s entry is now %2$s</item>
         <item quantity="other">%1$s entries are now %2$s</item>
     </plurals>
+
+    <!-- Add cash and Count your cash (05-add-cash) -->
+    <string name="add_cash">Add cash</string>
+    <string name="got">Got</string>
+    <string name="close_it">Close</string>
+    <string name="from_wallet">From your Cash wallet, %1$s</string>
+    <string name="into_wallet">Into your Cash wallet, %1$s</string>
+    <string name="count_it">Count</string>
+    <string name="cash_what">What it was for</string>
+    <string name="got_help">Counted as money that came in. Money a person gave back for a loan is added from People instead</string>
+    <string name="more_kinds">More</string>
+    <string name="just_now">Now</string>
+    <string name="save_amount">Save %1$s</string>
+    <string name="over_title">More than your cash</string>
+    <string name="over_body">Your Cash wallet has %1$s, so %2$s would take it below zero. Maybe cash came in that wasn\'t added.</string>
+    <string name="over_now">Cash on you now, after paying this</string>
+    <string name="over_effect">Your Cash wallet becomes %1$s. The %2$s gap is noted as cash from elsewhere, not counted as income.</string>
+    <string name="save_anyway">Save anyway</string>
+    <string name="update_and_save">Update and save</string>
+    <string name="count_title">Count your cash</string>
+    <string name="count_intro">Cash you spend without adding it still left your wallet. Counting now and then catches it.</string>
+    <string name="count_again">You counted %1$s a few minutes ago. This count takes its place.</string>
+    <string name="last_count">Last count</string>
+    <string name="cash_spends">Cash spends you added</string>
+    <string name="n_names">%1$s, %2$s</string>
+    <string name="should_be">Should be on you</string>
+    <string name="count_now">How much is on you now?</string>
+    <string name="count_less">went without being added. It counts in this cycle\'s spending as %1$s.</string>
+    <string name="count_more">more than you added. It\'s noted as %1$s, not counted as income.</string>
+    <string name="count_same">It matches, so nothing is added</string>
+    <string name="save_count">Save count</string>
+    <string name="add_remembered">Add the ones I remember first</string>
+    <string name="amount_name_date">Amount, name and date</string>
+    <string name="edit">Edit</string>
 </resources>

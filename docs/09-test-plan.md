@@ -59,7 +59,7 @@ It's loaded twice: as plain values for the money tests, and through the entry wr
 | Compare, budget, goals | Food Tk 9,820, "Tk 900 more than last month"; Groceries Tk 7,350 of 8,000 sends the 80% notice once and not the 100%; Eid gifts Tk 4,000 a cycle, Emergency fund Tk 3,000 |
 | Year and history | 2026: spent ৳৪,৯৬,৮৯০, in ৳৫,৮৭,০০০, family ৳৮০,০০০; Link3: 11 payments, Tk 11,550 |
 | Office transport on (R64) | Tk 600 set aside; Tk 5,450 free; Tk 1,362 a day |
-| Rickshaw deleted (R66) | Wallet Tk 820; 46 days left on Sun 3 Jan, when Restore puts the wallet back to Tk 760; left alone, gone for good Thu 18 Feb 2027 |
+| Rickshaw deleted (R66) | Wallet Tk 760 as counted, Tk 1,380 not itemised; 46 days left on Sun 3 Jan, when Restore makes it Tk 1,320 again; left alone, gone for good Thu 18 Feb 2027 |
 
 ### The Check cases
 
@@ -92,7 +92,7 @@ Levels as in section 1. The stage is the requirement's own (02 section 13).
 | R20 | Hidden entries out of every total; SMS entries can't be deleted; "2 hidden entries" | Money; database | M1 |
 | R21 | Found by name, number, amount, note and tag, across cycles | Database | M1 |
 | R23 | A cash spend in under 10 s | Hand (stopwatch) | M1 |
-| R66 | The rickshaw: Tk 820, 46 days left, gone Thu 18 Feb 2027; a restored category takes back its entries | Money; database | M1 |
+| R66 | The rickshaw: Tk 60 back in the wallet, or with a count since Tk 760 and Tk 1,380 not itemised; 46 days left, gone Thu 18 Feb 2027; a restored category takes back its entries | Money; database | M1 |
 | R26–R28 | Salary found and asked once; the weekend rule; no fixed day; the three kinds of cycle | Money | M1 (calendar), M2 |
 | R29, R30, R51 | Tk 850 a day and about Tk 1,500; short by about Tk 1,500; section 2's figures; stale balances | Money | M2 |
 | R50 | Payday the 25th, nothing by the 26th: "Salary not arrived yet", and the old cycle stays open | Money; replay #11 | M2 |

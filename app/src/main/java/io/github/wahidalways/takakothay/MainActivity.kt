@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,12 +43,14 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
+import io.github.wahidalways.takakothay.data.edit
 import io.github.wahidalways.takakothay.data.setOwn
 import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
 import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
+import io.github.wahidalways.takakothay.ui.CountScreen
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.EntryScreen
@@ -58,6 +61,7 @@ import io.github.wahidalways.takakothay.ui.Later
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Panel
+import io.github.wahidalways.takakothay.ui.PlusCash
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsScreen
@@ -175,17 +179,23 @@ class MainActivity : AppCompatActivity() {
         val data = remember(c) { combine(dao.entryLines(), dao.accounts(), dao.categories(), dao.unreadSms(), ::EntriesData) }.collectAsState(null).value
         Frame(
             c.undo,
-            home = { banner(); Later() },
-            entries = { nav -> if (data != null) EntriesScreen(data, c.senders, c.db, nav, banner) },
+            home = { nav ->
+                Box(Modifier.fillMaxSize()) {
+                    Column { banner(); Later() }
+                    if (data != null) PlusCash(data, c.senders, c.db, c.scope, nav)
+                }
+            },
+            entries = { nav -> if (data != null) EntriesScreen(data, c.senders, c.db, c.scope, nav, banner) },
             entry = { place, nav -> if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
             make = { place, nav ->
-                if (data != null) MakeEntryScreen(data, place.smsId, c.senders, nav.back) { made ->
-                    c.scope.launch { c.writer.make(place.smsId, made) }
+                if (data != null) MakeEntryScreen(data, place, c.senders, c.db, nav.back) { made ->
+                    c.scope.launch { if (place.entryId == null) c.writer.make(place.smsId, made) else c.db.edit(place.entryId, made) }
                     nav.back()
                 }
             },
+            count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
             settings = { SettingsScreen(c.settings.theme.collectAsState(null).value ?: return@Frame, onTheme) },
         )
     }

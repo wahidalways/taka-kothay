@@ -97,6 +97,7 @@ import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.categorise
+import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.uncategorise
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
@@ -106,8 +107,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-// The Entries tab (design/mockups/03-entries.html). + Cash joins in M1.11, Download and Hide balances in M2, Event tag
-// in M3, Help add this in M4.
+// The Entries tab (design/mockups/03-entries.html). Download and Hide balances join in M2, Event tag in M3, Help add
+// this in M4.
 
 /** Everything the tab shows, read together so the parts always agree. */
 data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>)
@@ -128,7 +129,7 @@ data class HiddenPlace(
 data class SearchPlace(val query: String = "", val id: Long = 0) : NavKey
 
 @Composable
-fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: Nav, banner: @Composable () -> Unit) {
+fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, banner: @Composable () -> Unit) {
     val texts = rememberTexts(data.accounts, senders, data.categories)
     val today = Instant.now().dhakaDate()
     var looking by rememberSaveable { mutableStateOf(false) }
@@ -147,28 +148,31 @@ fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, na
     Column(Modifier.fillMaxSize()) {
         if (selecting) SelectBar(ticked) { picked = emptySet() }
         else TopBar(stringResource(R.string.tab_entries)) { SettingsButton(nav) }
-        Column(Modifier.weight(1f)) {
-            // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
-            banner()
-            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
-                Well(Modifier.clickable(role = Role.Button) { picked = emptySet(); nav.open(SearchPlace()) }, colours.top) {
-                    Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
-                    Text(stringResource(R.string.search), color = colours.ink3)
+        Box(Modifier.weight(1f)) {
+            Column {
+                // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
+                banner()
+                Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
+                    Well(Modifier.clickable(role = Role.Button) { picked = emptySet(); nav.open(SearchPlace()) }, colours.top) {
+                        Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
+                        Text(stringResource(R.string.search), color = colours.ink3)
+                    }
+                    Segments(
+                        listOf(false to stringResource(R.string.all), true to stringResource(R.string.needs_look)), looking, full = true, well = colours.card,
+                        count = { if (it) data.unread.size else 0 },
+                    ) { picked = emptySet(); looking = it }
                 }
-                Segments(
-                    listOf(false to stringResource(R.string.all), true to stringResource(R.string.needs_look)), looking, full = true, well = colours.card,
-                    count = { if (it) data.unread.size else 0 },
-                ) { picked = emptySet(); looking = it }
-            }
-            val dismissed = stringResource(R.string.dismissed)
-            if (looking) LookList(data.unread, texts, onMake = { nav.open(MakePlace(it.id)) }) { sms ->
-                nav.undoable(dismissed, { db.dao().moveSms(sms.id, "ignored", EntryWriter.DISMISSED, System.currentTimeMillis()) }) {
-                    db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis())
+                val dismissed = stringResource(R.string.dismissed)
+                if (looking) LookList(data.unread, texts, onMake = { nav.open(MakePlace(it.id)) }) { sms ->
+                    nav.undoable(dismissed, { db.dao().moveSms(sms.id, "ignored", EntryWriter.DISMISSED, System.currentTimeMillis()) }) {
+                        db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis())
+                    }
+                } else {
+                    FilterChips(filter, texts) { picked = emptySet(); sheet = true }
+                    EntryList(data.lines, filter, texts, today, list, if (selecting) picked else emptySet(), { picked = it }, nav.open)
                 }
-            } else {
-                FilterChips(filter, texts) { picked = emptySet(); sheet = true }
-                EntryList(data.lines, filter, texts, today, list, if (selecting) picked else emptySet(), { picked = it }, nav.open)
             }
+            if (!selecting && !looking) PlusCash(data, senders, db, scope, nav)
         }
         val hidden = stringResource(R.string.hidden_done)
         if (selecting) ActionBar(nav) {
@@ -176,7 +180,7 @@ fun EntriesScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, na
             Action(R.drawable.ic_hide, stringResource(R.string.hide)) {
                 val ids = ticked.map { it.id }.toSet()
                 picked = emptySet()
-                nav.undoable(hidden, { db.dao().setHidden(ids, System.currentTimeMillis()) }) { db.dao().setHidden(ids, null) }
+                nav.undoable(hidden, { db.setHidden(ids, System.currentTimeMillis()) }) { db.setHidden(ids, null) }
             }
         }
     }
@@ -232,7 +236,7 @@ private fun EntryList(
 ) {
     val rows = remember(lines, filter, today) { listRows(lines, filter, today) }
     val sums = remember(lines, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today) }.sums() }
-    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears + Cash
         item("summary") {
             Text(
                 if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
@@ -413,7 +417,7 @@ fun HiddenScreen(data: EntriesData, place: HiddenPlace, senders: Map<String, Sen
             Action(R.drawable.ic_show, stringResource(R.string.show_again)) {
                 val ids = picked
                 picked = emptySet()
-                scope.launch { db.dao().setHidden(ids, null) }
+                scope.launch { db.setHidden(ids, null) }
             }
         }
     }

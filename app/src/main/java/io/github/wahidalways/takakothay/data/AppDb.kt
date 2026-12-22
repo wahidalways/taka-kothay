@@ -143,12 +143,12 @@ interface MoneyDao {
     @Query("UPDATE entry SET categoryId = :categoryId, categoryOneOff = :oneOff WHERE id = :id")
     suspend fun setCategory(id: Long, categoryId: Long?, oneOff: Boolean)
 
-    /** Moves an entry you added to Recently deleted (R66), or back with [at] empty. One from an SMS or a cash count stays (R20, 08). */
+    /** For [AppDb.setDeleted], which fits the cash counts. One from an SMS or a cash count stays (R20, 08). */
     @Query("UPDATE entry SET deletedAt = :at WHERE id = :id AND smsId IS NULL AND source != 'count'")
     suspend fun setDeleted(id: Long, at: Long?): Int
 
     /**
-     * Hides entries (R20), or shows them again with [at] empty. A pair is one row in the list, so both sides go together.
+     * For [AppDb.setHidden], which fits the cash counts. A pair is one row in the list, so both sides go together.
      * A count's entry can't be hidden: the wallet would no longer hold what you counted (08).
      */
     @Query("UPDATE entry SET hiddenAt = :at WHERE (id IN (:ids) OR pairEntryId IN (:ids)) AND (source != 'count' OR :at IS NULL)")
@@ -211,8 +211,17 @@ interface MoneyDao {
     @Query("SELECT MIN(countedAt) FROM cash_count")
     suspend fun cashStartedAt(): Long?
 
-    @Insert
-    suspend fun insertCashCount(row: CashCountRow): Long
+    /** A new count, or the one with its id changed. */
+    @Upsert
+    suspend fun saveCashCount(row: CashCountRow)
+
+    /** Newest first; the last one is the wallet's start. */
+    @Query("SELECT * FROM cash_count ORDER BY id DESC")
+    suspend fun cashCounts(): List<CashCountRow>
+
+    /** Only for a count's difference, which is worked out afresh. Everything else is hidden or goes to Recently deleted. */
+    @Query("DELETE FROM entry WHERE id = :id AND source = 'count'")
+    suspend fun deleteCountEntry(id: Long)
 
     @Query("SELECT id FROM entry WHERE accountId = :accountId AND trxId = :trxId AND direction = :direction")
     suspend fun entryByTrx(accountId: Long, trxId: String, direction: Direction): Long?

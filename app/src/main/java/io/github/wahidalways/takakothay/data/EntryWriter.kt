@@ -25,7 +25,7 @@ import java.time.Instant
 /** One SMS as the phone gives it: the sender, the text, when it was sent and received, and the SIM. */
 data class Sms(val from: String, val body: String, val sentAt: Long, val receivedAt: Long = sentAt, val subId: Int? = null)
 
-/** What the Make an entry form gives. [countAs] is spent, in or transfer; [accountId] empty makes the sender's first account. */
+/** What the Make an entry form and the add sheet give. [countAs] is spent, in or transfer; [accountId] empty keeps the entry's own, or makes the sender's first account. */
 data class MadeEntry(val countAs: CountAs, val amountMinor: Long, val name: String, val categoryId: Long?, val accountId: Long?, val occurredAt: Long)
 
 /** What writing an SMS did. */
@@ -103,9 +103,10 @@ class EntryWriter(
 
         val receiverId = r.fields["who"]?.let { receiver(it) }
         val rule = receiverId?.let { dao.rule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
+        val wallet = cashWallet(type, accountId, sms.sentAt)
         val id = dao.insertEntry(
             EntryRow(
-                accountId = accountId, counterAccountId = cashWallet(type, accountId, sms.sentAt), direction = direction, type = type,
+                accountId = accountId, counterAccountId = wallet, direction = direction, type = type,
                 amountMinor = amount, currency = r.sender.currency, feeMinor = r.money("fee")?.minor, balanceAfterMinor = balance,
                 occurredAt = sms.sentAt, receiverId = receiverId,
                 categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { hasCategory(type.defaultCountAs(), type) },
@@ -113,7 +114,9 @@ class EntryWriter(
             ),
         )
         if (tail.isEmpty() && sms.subId != null) splitBySim(accountId)
-        pair(id, sms.sentAt)
+        dao.pair(id, sms.sentAt)
+        // Read after a count that already had its cash
+        if (wallet != null) dao.entry(id)?.let { dao.fitCount(it) }
         return Written.ENTRY
     }
 
@@ -123,19 +126,12 @@ class EntryWriter(
      */
     suspend fun make(smsId: Long, made: MadeEntry): Boolean = db.withTransaction {
         val sms = dao.sms(smsId)?.takeIf { it.status == "unread" } ?: return@withTransaction false
-        // shortcut: a sender with no account yet gets a wallet; a bank's first readable SMS then adds its numbered account.
-        // An SMS read while the form was open may have made the wallet already.
-        val accountId = made.accountId ?: dao.accountsLike(sms.senderId, "wallet", "").firstOrNull()?.id ?: dao.insertAccount(AccountRow(kind = "wallet", senderId = sms.senderId, currency = Money.BDT))
-        val id = dao.insertEntry(
-            EntryRow(
-                accountId = accountId, direction = if (made.countAs == CountAs.IN) Direction.IN else Direction.OUT,
-                type = when (made.countAs) { CountAs.IN -> EntryKind.RECEIVED; CountAs.TRANSFER -> EntryKind.TRANSFER; else -> EntryKind.PAYMENT },
-                countAs = made.countAs, amountMinor = made.amountMinor, currency = Money.BDT, occurredAt = made.occurredAt, name = made.name.trim(),
-                categoryId = made.categoryId.takeIf { made.countAs == CountAs.SPENT }, smsId = smsId, source = "hand",
-            ),
-        )
+        val accountId = made.accountId ?: dao.walletOf(sms.senderId)
+        val row = EntryRow(accountId = accountId, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = 0, currency = Money.BDT, occurredAt = 0, smsId = smsId, source = "hand").with(made)
+        val id = dao.insertEntry(row)
         dao.moveSms(smsId, "entry", "", now())
-        pair(id, made.occurredAt)
+        dao.fitCount(row)
+        dao.pair(id, made.occurredAt)
         true
     }
 
@@ -158,13 +154,6 @@ class EntryWriter(
         if (sims.zipWithNext().none { (a, b) -> b.first < a.last }) return
         dao.updateAccount(account.copy(subId = sims.first().subId.toString()))
         sims.drop(1).forEach { dao.moveSim(accountId, dao.insertAccount(account.copy(id = 0, subId = it.subId.toString())), it.subId) }
-    }
-
-    /** Pairs the new entry [id] with the other side of an own transfer near it (R24). Earlier writes already paired the rest. */
-    private suspend fun pair(id: Long, at: Long) {
-        val rows = dao.near(at)
-        val paired = pairOwnTransfers(rows.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1, setOf(id))
-        dao.updateEntries(rows.zip(paired).filter { (row, e) -> row.pairEntryId != e.pairEntryId }.map { (row, e) -> row.copy(countAs = e.countAs, pairEntryId = e.pairEntryId) })
     }
 
     private suspend fun receiver(who: String): Long {
@@ -202,17 +191,73 @@ fun EntryRow.toCore(): Entry = Entry(
 
 private suspend fun MoneyDao.near(at: Long) = entriesBetween(at - PAIR_WITHIN.toMillis(), at + PAIR_WITHIN.toMillis())
 
+/** Pairs the new or changed entry [id] with the other side of an own transfer near it (R24). Earlier writes already paired the rest. */
+private suspend fun MoneyDao.pair(id: Long, at: Long) {
+    val rows = near(at)
+    val paired = pairOwnTransfers(rows.map { it.toCore() }, ownAccountIds().toSet(), cashWalletId() ?: -1, setOf(id))
+    updateEntries(rows.zip(paired).filter { (row, e) -> row.pairEntryId != e.pairEntryId }.map { (row, e) -> row.copy(countAs = e.countAs, pairEntryId = e.pairEntryId) })
+}
+
+/**
+ * The account of a sender that had none yet. shortcut: always a wallet; a bank's first readable SMS then adds its
+ * numbered account. An SMS read while the form was open may have made it already.
+ */
+private suspend fun MoneyDao.walletOf(senderId: String): Long =
+    accountsLike(senderId, "wallet", "").firstOrNull()?.id ?: insertAccount(AccountRow(kind = "wallet", senderId = senderId, currency = Money.BDT))
+
+/** This entry as the form says. Type and direction stay unless the kind changed, and what came in still came in as a transfer. */
+private fun EntryRow.with(made: MadeEntry): EntryRow {
+    val same = made.countAs == countAs || made.countAs == CountAs.TRANSFER && direction == Direction.IN
+    val cash = smsId == null
+    return copy(
+        accountId = made.accountId ?: accountId,
+        direction = if (same) direction else if (made.countAs == CountAs.IN) Direction.IN else Direction.OUT,
+        type = when {
+            same -> type
+            made.countAs == CountAs.IN -> if (cash) EntryKind.CASH_GOT else EntryKind.RECEIVED
+            made.countAs == CountAs.TRANSFER -> EntryKind.TRANSFER
+            else -> if (cash) EntryKind.CASH_SPEND else EntryKind.PAYMENT
+        },
+        countAs = made.countAs, amountMinor = made.amountMinor, occurredAt = made.occurredAt, name = made.name.trim(),
+        // Kept while it isn't spending, as marking a transfer does
+        categoryId = if (made.countAs == CountAs.SPENT) made.categoryId else categoryId,
+    )
+}
+
+/**
+ * Edit (R20): what you typed in an entry you added or made from an SMS. No rule changes, as neither has a receiver.
+ * A new amount or time can find its other half, a new name can't, so a pair you took apart stays apart.
+ */
+suspend fun AppDb.edit(id: Long, made: MadeEntry) = refit(setOf(id)) {
+    val dao = dao()
+    val before = dao.entry(id)?.takeIf { it.source == "hand" && it.deletedAt == null && it.hiddenAt == null } ?: return@refit
+    // An SMS read while the form was open made it half of a pair, and halves must stay equal
+    if (before.pairEntryId != null) setTransfer(id, false)
+    val old = dao.entry(id) ?: return@refit
+    // Only an SMS's form can say "its sender's"; cash you added stays in your wallet
+    val account = made.accountId ?: old.smsId?.let { dao.sms(it) }?.let { dao.walletOf(it.senderId) }
+    val new = old.with(made.copy(accountId = account))
+    dao.updateEntries(listOf(new))
+    if (new.copy(name = before.name, categoryId = before.categoryId) != before) dao.pair(id, new.occurredAt)
+}
+
 /**
  * "Between my own accounts", on or off (R24, flow E2): see [ownTransfer]. Saying what it already is changes nothing.
  * Only countAs and the link change, so off and on again gives the same rows back.
  */
-suspend fun AppDb.setTransfer(id: Long, on: Boolean) = withTransaction {
+suspend fun AppDb.setTransfer(id: Long, on: Boolean) = refit(setOf(id)) {
     val dao = dao()
-    val e = dao.entry(id)?.takeIf { it.deletedAt == null && (it.countAs == CountAs.TRANSFER) != on } ?: return@withTransaction
+    val e = dao.entry(id)?.takeIf { it.deletedAt == null && (it.countAs == CountAs.TRANSFER) != on } ?: return@refit
     val others = if (on) dao.near(e.occurredAt) else listOfNotNull(e.pairEntryId?.let { dao.entry(it) })
     val changed = ownTransfer(e.toCore(), on, others.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1).associateBy { it.id }
     dao.updateEntries((others + e).distinctBy { it.id }.mapNotNull { row -> changed[row.id]?.let { row.copy(countAs = it.countAs, pairEntryId = it.pairEntryId) } })
 }
+
+/** Hides entries (R20), or shows them again with [at] empty. */
+suspend fun AppDb.setHidden(ids: Set<Long>, at: Long?) = refit(ids) { dao().setHidden(ids, at) }
+
+/** Moves an entry you added to Recently deleted (R66), or back with [at] empty. */
+suspend fun AppDb.setDeleted(id: Long, at: Long?): Int = refit(setOf(id)) { dao().setDeleted(id, at) }
 
 /**
  * Tag once (R14): the receiver's rule now gives [categoryId], made, changed or brought back from Recently deleted.
@@ -273,15 +318,19 @@ suspend fun AppDb.nameNumber(receiverId: Long, name: String): Long = withTransac
 
 /**
  * Setup's "Which of these are yours?" (R24, flow A1 step 5): [ids] are yours, every other account stays out of the
- * totals. A pair with an account that isn't yours comes apart, since that money did leave or reach you.
+ * totals. A pair with an account that isn't yours comes apart, since that money did leave or reach you, and its cash
+ * outs leave your Cash wallet.
  */
 suspend fun AppDb.setOwn(ids: Set<Long>) = withTransaction {
     val dao = dao()
+    val rows = dao.entriesBetween(Long.MIN_VALUE, Long.MAX_VALUE)
+    val cash = rows.filter { it.counterAccountId != null }
     val before = dao.ownAccountIds().toSet()
+    cash.forEach { dao.fitCount(it, -1) }
     dao.setOwnAccounts(ids)
+    cash.forEach { dao.fitCount(it) }
     val own = dao.ownAccountIds().toSet()
     val added = own - before
-    val rows = dao.entriesBetween(Long.MIN_VALUE, Long.MAX_VALUE)
     val account = rows.associate { it.id to it.accountId }
     val apart = rows.map { e ->
         if (e.pairEntryId == null || (e.accountId in own && account[e.pairEntryId] in own)) e
@@ -298,18 +347,92 @@ suspend fun AppDb.setOwn(ids: Set<Long>) = withTransaction {
 suspend fun AppDb.startCashWallet(at: Long): Long = withTransaction {
     val dao = dao()
     dao.cashWalletId() ?: dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
-        .also { dao.insertCashCount(CashCountRow(countedAt = at, countedMinor = 0, expectedMinor = 0, currency = Money.BDT)) }
+        .also { dao.saveCashCount(CashCountRow(countedAt = at, countedMinor = 0, expectedMinor = 0, currency = Money.BDT)) }
 }
 
-/** "Cash on you now", in setup and later (R22): the wallet becomes [countedMinor], with one entry for the difference. */
-suspend fun AppDb.countCash(countedMinor: Long, at: Long) = withTransaction {
+/**
+ * + Cash (R23), saved at [now]. [onYou] is what's on you after paying, when it was more than the wallet had (flow B3):
+ * a count at the same moment, in one transaction, so there's never a spend without its count.
+ */
+suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null) = withTransaction {
     val dao = dao()
-    val wallet = startCashWallet(at)
-    val counted = Money(countedMinor)
-    val expected = cashBalance(dao.entriesBetween(Long.MIN_VALUE, Long.MAX_VALUE).map { it.toCore() }, wallet)
-    val entryId = cashCount(counted, expected)?.let { (kind, amount) ->
+    // Just before it, or the wallet's first spend would be from before it started
+    val wallet = startCashWallet(now - 1)
+    val row = EntryRow(accountId = wallet, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 0, currency = Money.BDT, occurredAt = 0, source = "hand").with(made)
+    dao.insertEntry(row)
+    dao.fitCount(row)
+    if (onYou != null) countCash(onYou, now)
+}
+
+/** What the Cash wallet holds (R22), and when it was last counted. With none yet that's now, as the first cash you add starts it. */
+data class CashHeld(val minor: Long, val countedAt: Long)
+
+/** Cash dated before the wallet started was gone before anyone counted, so it's read from the start on. */
+suspend fun AppDb.cashHeld(): CashHeld = withTransaction {
+    val dao = dao()
+    val started = dao.cashStartedAt() ?: return@withTransaction CashHeld(0, System.currentTimeMillis())
+    CashHeld(dao.cashIn(dao.entriesBetween(started, Long.MAX_VALUE)), dao.cashCounts().first().countedAt)
+}
+
+/** What [rows] put into the Cash wallet, less what they took: cash out of an account that isn't yours isn't on you. */
+private suspend fun MoneyDao.cashIn(rows: List<EntryRow>): Long {
+    val own = ownAccountIds().toSet()
+    return cashBalance(rows.filter { it.accountId in own }.map { it.toCore() }, cashWalletId() ?: return 0).minor
+}
+
+/** What a count made now goes by: the count [before] it, what should be on you, and the count it corrects, if any. */
+data class ToCount(val before: CashCountRow?, val expectedMinor: Long, val corrects: CashCountRow?)
+
+/** A second count this soon corrects the first: 76 typed for 760 would otherwise stay in Spent for good (my call). */
+private const val CORRECTS_WITHIN = 10 * 60_000L
+
+suspend fun AppDb.toCount(at: Long): ToCount = withTransaction {
+    val counts = dao().cashCounts()
+    // Never the wallet's start, which nobody counted
+    val last = counts.firstOrNull()?.takeIf { counts.size > 1 && at - it.countedAt < CORRECTS_WITHIN }
+    ToCount(if (last == null) counts.firstOrNull() else counts[1], cashHeld().minor + last.undone(), last)
+}
+
+/** What the wallet gets back without this count's entry. */
+private fun CashCountRow?.undone(): Long = if (this == null) 0 else expectedMinor - countedMinor
+
+/** "Cash on you now", in setup and later (R22): the wallet becomes [countedMinor], with one entry for the difference. [corrects] is the count it replaces. */
+suspend fun AppDb.countCash(countedMinor: Long, at: Long, corrects: Long? = null) = withTransaction {
+    val dao = dao()
+    startCashWallet(at)
+    val old = dao.cashCounts().firstOrNull { it.id == corrects }
+    dao.saveWithDifference(
+        CashCountRow(id = old?.id ?: 0, countedAt = at, countedMinor = countedMinor, expectedMinor = cashHeld().minor + old.undone(), currency = Money.BDT, entryId = old?.entryId),
+    )
+}
+
+/** Every [change] to entries that can move cash goes through here: out of the count it was in, and into the one it's in now. */
+private suspend fun <T> AppDb.refit(ids: Set<Long>, change: suspend () -> T): T = withTransaction {
+    val dao = dao()
+    dao.entriesWith(ids).forEach { dao.fitCount(it, -1) }
+    change().also { dao.entriesWith(ids).forEach { dao.fitCount(it) } }
+}
+
+/**
+ * Cash dated at or before a count was already in what you counted, so [e] goes into that count's difference, or out of it
+ * with [sign] -1, and the wallet stays. Otherwise a forgotten Tk 60 counts as spent twice: itself, and in "Cash, not itemised".
+ */
+private suspend fun MoneyDao.fitCount(e: EntryRow, sign: Int = 1) {
+    // Not the difference itself, nor cash that was gone before the wallet started
+    if (e.source == "count" || e.occurredAt < (cashStartedAt() ?: return)) return
+    val moved = cashIn(listOf(e))
+    if (moved == 0L) return
+    val count = cashCounts().dropLast(1).filter { it.countedAt >= e.occurredAt }.minByOrNull { it.countedAt } ?: return
+    saveWithDifference(count.copy(expectedMinor = count.expectedMinor + sign * moved))
+}
+
+/** Saves [count] with its one entry for the difference. shortcut: made afresh under the same id, so carry its note over once it can have one (M3). */
+private suspend fun MoneyDao.saveWithDifference(count: CashCountRow) {
+    val wallet = cashWalletId() ?: return
+    count.entryId?.let { deleteCountEntry(it) }
+    val entryId = cashCount(Money(count.countedMinor), Money(count.expectedMinor))?.let { (kind, amount) ->
         val direction = if (kind == EntryKind.CASH_NOT_ITEMISED) Direction.OUT else Direction.IN
-        dao.insertEntry(EntryRow(accountId = wallet, direction = direction, type = kind, amountMinor = amount.minor, currency = amount.currency, occurredAt = at, source = "count"))
+        insertEntry(EntryRow(id = count.entryId ?: 0, accountId = wallet, direction = direction, type = kind, amountMinor = amount.minor, currency = amount.currency, occurredAt = count.countedAt, source = "count"))
     }
-    dao.insertCashCount(CashCountRow(countedAt = at, countedMinor = countedMinor, expectedMinor = expected.minor, currency = Money.BDT, entryId = entryId))
+    saveCashCount(count.copy(entryId = entryId))
 }

@@ -241,11 +241,11 @@ class EntryWriterTest {
         assertEquals(64_000, spent())
 
         val ids = lines.map { it.id }.toSet()
-        dao.setHidden(ids, sat19)
+        db.setHidden(ids, sat19)
         assertEquals(0, spent())
         assertTrue(dao.entriesBetween(0, Long.MAX_VALUE).all { it.hiddenAt != null })
         assertEquals(2, dao.entryLines().first().count { it.hiddenAt != null })
-        dao.setHidden(ids, null)
+        db.setHidden(ids, null)
         assertEquals(64_000, spent())
     }
 
@@ -404,11 +404,11 @@ class EntryWriterTest {
         db.countCash(50_000, sat19)
         db.countCash(30_000, sat19 + day)
         val count = rows().single { it.type == EntryKind.CASH_NOT_ITEMISED }
-        dao.setHidden(setOf(count.id), sat19 + day)
+        db.setHidden(setOf(count.id), sat19 + day)
         assertEquals(20_000L to 30_000L, spent() to cashBalance(rows().map { it.toCore() }, dao.cashWalletId()!!).minor)
         // One hidden before this rule can still come back
         dao.updateEntries(listOf(count.copy(hiddenAt = sat19)))
-        dao.setHidden(setOf(count.id), null)
+        db.setHidden(setOf(count.id), null)
         assertEquals(count, dao.entry(count.id))
     }
 
@@ -420,11 +420,11 @@ class EntryWriterTest {
         suspend fun cash() = cashBalance(rows().map { it.toCore() }, wallet).minor
         val rickshaw = dao.insertEntry(EntryRow(accountId = wallet, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 6_000, currency = Money.BDT, occurredAt = at, name = "Rickshaw", source = "hand"))
         assertEquals(76_000L to 6_000L, cash() to spent())
-        assertEquals(1, dao.setDeleted(rickshaw, at))
+        assertEquals(1, db.setDeleted(rickshaw, at))
         assertEquals(82_000L to 0L, cash() to spent())
         assertTrue(dao.entryLines().first().none { it.id == rickshaw })
         assertTrue(dao.entryParts(rickshaw).isEmpty())
-        assertEquals(1, dao.setDeleted(rickshaw, null))
+        assertEquals(1, db.setDeleted(rickshaw, null))
         assertEquals(76_000L to 6_000L, cash() to spent())
 
         // An SMS's entry, one made from an Unread SMS, and what a count added
@@ -433,7 +433,7 @@ class EntryWriterTest {
         w.make(dao.unreadSms().first().single().id, MadeEntry(CountAs.SPENT, 200_000, "DPS", null, null, at))
         val kept = rows().filter { it.id != rickshaw }
         assertEquals(listOf("count", "hand", "sms"), kept.map { it.source }.sorted())
-        for (e in kept) assertEquals(e.source, 0, dao.setDeleted(e.id, at))
+        for (e in kept) assertEquals(e.source, 0, db.setDeleted(e.id, at))
         assertEquals(kept, rows().filter { it.id != rickshaw })
     }
 
@@ -443,6 +443,172 @@ class EntryWriterTest {
         w.write(Sms("BRAC BANK", "Tk 2,000.00 has been transferred from your BBL A/C: 0**0001 to BKASH wallet: 01711000482. Available balance is Tk 64,200.50. Queries: call 16221.", sat19 + day))
         db.nameNumber(rows()[0].receiverId!!, "Rafi")
         assertEquals(listOf("Rafi", "Rafi"), dao.entryLines().first().map { it.who })
+    }
+
+    private fun withdraw(taka: String, at: Long) = Sms("16216", "Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk$taka on 12-11-2026 06:20:10 PM C/B Tk7,300.00. NexusPay https://bit.ly/nexuspay", at)
+    private fun spend(minor: Long, at: Long, name: String = "") = MadeEntry(CountAs.SPENT, minor, name, null, null, at)
+    private suspend fun difference() = dao.cashCounts().first().entryId?.let { dao.entry(it) }?.let { it.type to it.amountMinor }
+    private suspend fun state() = Triple(db.cashHeld().minor, difference(), spent())
+
+    /** 05-add-cash: Tk 140 on Tuesday, Tk 2,000 out on Friday, the rickshaw on Saturday, Tk 760 counted on Sunday. */
+    private suspend fun mockup() {
+        db.countCash(14_000, sat19 - 4 * day)
+        writer().write(withdraw("2,000.00", sat19 - day))
+        db.addCash(spend(6_000, sat19, "Rickshaw"), sat19)
+        assertEquals(208_000L, db.toCount(sat19 + day).expectedMinor)
+        db.countCash(76_000, sat19 + day)
+    }
+
+    @Test fun `R22 cash from before a count goes into its difference, and the wallet keeps what you counted`() = runBlocking {
+        mockup()
+        val sun = sat19 + day
+        assertEquals(Triple(76_000L, EntryKind.CASH_NOT_ITEMISED to 132_000L, 138_000L), state())
+        db.addCash(spend(6_000, sat19, "Tea"), sun + minute)
+        assertEquals(Triple(76_000L, EntryKind.CASH_NOT_ITEMISED to 126_000L, 138_000L), state())
+        assertEquals(202_000L, dao.cashCounts().first().expectedMinor)
+        // Moved to after the count, it does come out of the wallet
+        val tea = rows().single { it.name == "Tea" }.id
+        db.edit(tea, spend(6_000, sun + minute, "Tea"))
+        assertEquals(Triple(70_000L, EntryKind.CASH_NOT_ITEMISED to 132_000L, 144_000L), state())
+        // More than went missing: the rest came from elsewhere
+        db.edit(tea, spend(140_000, sat19, "Tea"))
+        assertEquals(Triple(76_000L, EntryKind.CASH_FROM_ELSEWHERE to 8_000L, 146_000L), state())
+    }
+
+    @Test fun `R66 cash from before a count, deleted or hidden, changes that count and not the wallet, and so does bringing it back`() = runBlocking {
+        mockup()
+        val (atm, rickshaw) = rows().filter { it.source != "count" }.map { it.id }
+        db.setDeleted(rickshaw, sat19 + 2 * day)
+        assertEquals(Triple(76_000L, EntryKind.CASH_NOT_ITEMISED to 138_000L, 138_000L), state())
+        // With the rest of the list picked too, the count's own entry stays as it is
+        db.setHidden(rows().map { it.id }.toSet(), sat19 + 2 * day)
+        assertEquals(Triple(76_000L, EntryKind.CASH_FROM_ELSEWHERE to 62_000L, 0L), state())
+        db.countCash(70_000, sat19 + 3 * day)
+        db.setHidden(setOf(atm), null)
+        db.setDeleted(rickshaw, null)
+        // Sunday's Tk 1,320 and the rickshaw, then Tk 60 on Tuesday
+        assertEquals(Triple(70_000L, EntryKind.CASH_NOT_ITEMISED to 6_000L, 144_000L), state())
+    }
+
+    @Test fun `R24 a cash in that wasn't your own cash leaves the count it was in`() = runBlocking {
+        db.countCash(76_000, sat19 - day)
+        writer().write(Sms("bKash", "Cash In Tk 500.00 from 01800000620 successful. Fee Tk 0.00. Balance Tk 508.21. TrxID YNU9DS00I9 at 24/06/2026 20:32. Download App: https://bKa.sh/8app", sat19))
+        db.countCash(76_000, sat19 + day)
+        val yours = Triple(76_000L, EntryKind.CASH_FROM_ELSEWHERE to 50_000L, 0L)
+        assertEquals(yours, state())
+        val cashIn = rows().single { it.type == EntryKind.CASH_IN }.id
+        db.setTransfer(cashIn, false)
+        assertEquals(Triple(76_000L, null, 0L), state())
+        db.setTransfer(cashIn, true)
+        assertEquals(yours, state())
+    }
+
+    @Test fun `R22 cash from an account that isn't yours isn't in your wallet`() = runBlocking {
+        db.addCash(spend(6_000, sat19 - 2 * day), sat19 - 2 * day)
+        writer().write(withdraw("5,000.00", sat19 - day))
+        val bank = wallet("dutch-bangla-bank").single().account.id
+        db.setOwn(emptySet())
+        assertEquals(-6_000L, db.cashHeld().minor)
+        db.setOwn(setOf(bank))
+        assertEquals(494_000L, db.cashHeld().minor)
+        db.countCash(76_000, sat19)
+        val yours = state()
+        db.setOwn(emptySet())
+        assertEquals(Triple(76_000L, EntryKind.CASH_FROM_ELSEWHERE to 82_000L, 6_000L), state())
+        db.setOwn(setOf(bank))
+        assertEquals(yours, state())
+    }
+
+    @Test fun `R22 a cash out read late was in the count already, and cash from before the wallet stays out of it`() = runBlocking {
+        db.countCash(76_000, sat19)
+        db.countCash(276_000, sat19 + day)
+        assertEquals(EntryKind.CASH_FROM_ELSEWHERE to 200_000L, difference())
+        writer().write(withdraw("2,000.00", sat19 + day - minute))
+        assertEquals(Triple(276_000L, null, 0L), state())
+        // October's gift isn't Tk 3,000 of "Cash, not itemised"
+        db.addCash(MadeEntry(CountAs.IN, 300_000, "Gift", null, null, sat19 - 60 * day), sat19 + 2 * day)
+        assertEquals(Triple(276_000L, null, 0L), state())
+        assertEquals(EntryKind.CASH_GOT to Direction.IN, rows().single { it.name == "Gift" }.let { it.type to it.direction })
+    }
+
+    @Test fun `R22 a second count within minutes corrects the first`() = runBlocking {
+        mockup()
+        val typo = sat19 + day + 60 * minute
+        db.countCash(7_600, typo)
+        val to = db.toCount(typo + 3 * minute)
+        assertEquals(76_000L to 76_000L, to.before!!.countedMinor to to.expectedMinor)
+        db.countCash(76_000, typo + 3 * minute, to.corrects?.id)
+        assertEquals(Triple(76_000L, null, 138_000L), state())
+        assertEquals("the start, Tuesday, Sunday and the corrected one", 4, dao.cashCounts().size)
+        assertNull("later, a count stands by itself", db.toCount(typo + 30 * minute).corrects)
+        // Saturday's tea was in Sunday's count, not in the one after it
+        db.addCash(spend(6_000, sat19, "Tea"), typo + day)
+        assertEquals(Triple(76_000L, null, 138_000L), state())
+    }
+
+    @Test fun `B3 more than you have, and the first spend with no wallet yet`() = runBlocking {
+        db.addCash(spend(6_000, sat19), sat19)
+        assertEquals(-6_000L to 6_000L, db.cashHeld().minor to spent())
+        assertNull("the wallet's start is nobody's count", db.toCount(sat19 + minute).corrects)
+        db.countCash(76_000, sat19 + day)
+        // Right after a count, and still a count of its own
+        val at = sat19 + day + minute
+        db.addCash(spend(90_000, at, "Fish market"), at, onYou = 30_000)
+        assertEquals(Triple(30_000L, EntryKind.CASH_FROM_ELSEWHERE to 44_000L, 96_000L), state())
+        // Save anyway
+        db.addCash(spend(40_000, at + day), at + day)
+        assertEquals(-10_000L to 136_000L, db.cashHeld().minor to spent())
+        // The fish and its count are of the same moment, so it stays Tk 300 that was on you
+        db.edit(rows().single { it.name == "Fish market" }.id, spend(80_000, at, "Fish market"))
+        assertEquals(-10_000L to 126_000L, db.cashHeld().minor to spent())
+    }
+
+    @Test fun `R20 Edit finds a transfer's other half and loses it again, and never touches an SMS's own entry`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("50.00", "4,450.00", sat19 - day))
+        val bank = rows().single()
+        w.write(Sms("bKash", "Dear Customer, SI executed for BDT 2,000.00 from A/C 1171 to DPS on 16-DEC-26.", sat19))
+        fun dps(minor: Long, name: String = "DPS") = MadeEntry(CountAs.SPENT, minor, name, null, bank.accountId, sat19)
+        w.make(dao.unreadSms().first().single().id, dps(20_000))
+        w.write(addMoney("2,000.00", sat19 + 5 * minute))
+        val made = rows().single { it.source == "hand" }
+        assertEquals(25_000L, spent())
+        db.edit(made.id, dps(200_000))
+        assertEquals(5_000L, spent())
+        // As when the SMS came while the form was open: apart first, and the new amount fits nothing
+        db.edit(made.id, dps(20_000))
+        assertEquals(25_000L, spent())
+        assertTrue(rows().all { it.pairEntryId == null })
+        // Taken apart by hand, a new name doesn't join them again
+        db.edit(made.id, dps(200_000))
+        db.setTransfer(made.id, false)
+        db.edit(made.id, dps(200_000, "DPS December"))
+        assertEquals(205_000L, spent())
+        assertEquals(made.smsId, dao.entry(made.id)!!.smsId)
+        db.edit(bank.id, dps(100))
+        assertEquals(bank, dao.entry(bank.id))
+    }
+
+    @Test fun `R20 Edit changes the kind, and money that came in still came in as a transfer`() = runBlocking {
+        val w = writer()
+        db.countCash(76_000, sat19 - day)
+        w.write(Sms("bKash", "Dear Customer, SI executed for BDT 2,000.00 from A/C 1171 to DPS on 16-DEC-26.", sat19))
+        fun form(countAs: CountAs, account: Long?) = MadeEntry(countAs, 200_000, "Refund", null, account, sat19)
+        w.make(dao.unreadSms().first().single().id, form(CountAs.IN, dao.cashWalletId()))
+        val made = rows().single { it.source == "hand" }
+        assertEquals(276_000L, db.cashHeld().minor)
+        // It was bKash's after all, which had no account yet
+        db.edit(made.id, form(CountAs.TRANSFER, null))
+        assertEquals(76_000L, db.cashHeld().minor)
+        assertEquals(made.copy(accountId = wallet().single().account.id, countAs = CountAs.TRANSFER), dao.entry(made.id))
+        db.setTransfer(made.id, false)
+        assertEquals(CountAs.IN to 0L, dao.entry(made.id)!!.countAs to spent())
+
+        db.addCash(spend(6_000, sat19), sat19)
+        val got = rows().single { it.type == EntryKind.CASH_SPEND }
+        db.edit(got.id, MadeEntry(CountAs.IN, 6_000, "", null, null, sat19))
+        assertEquals(EntryKind.CASH_GOT to Direction.IN, dao.entry(got.id)!!.let { it.type to it.direction })
+        assertEquals(82_000L to 0L, db.cashHeld().minor to spent())
     }
 
     private suspend fun spent(): Long {

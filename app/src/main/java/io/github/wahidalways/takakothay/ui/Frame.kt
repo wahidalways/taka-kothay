@@ -40,8 +40,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +69,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.wahidalways.takakothay.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -86,9 +91,10 @@ internal fun fade() = ContentTransform(fadeIn(tween(200)), fadeOut(tween(200)))
 /**
  * What a page can ask of the frame: open another page, go back, leave because what it showed is [gone], go to the tab's
  * first page, [cover] the tabs with its own bar, or do something [undoable]: what to say once it's done, doing it, and undoing it.
+ * [bar] is how high the Undo bar stands, 0 without one.
  */
 class Nav(
-    val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val cover: (Boolean) -> Unit,
+    val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val cover: (Boolean) -> Unit, val bar: () -> Int,
     val undoable: (done: String, act: suspend () -> Unit, back: suspend () -> Unit) -> Unit,
 )
 
@@ -132,14 +138,18 @@ fun Modifier.settled(key: Any, moving: () -> Boolean): Modifier = pointerInput(k
     }
 }
 
+/** True for a moment after [what] changes, as when a window opens or closes: a double tap's second tap would land on what's there now. */
+@Composable
+internal fun justChanged(what: Any?): State<Boolean> = produceState(true, what) { value = true; delay(300); value = false }
+
 private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(LocalNavAnimatedContentScope.current)) { page.Content() } }
 
 /** The app frame: 4 tabs, each with its own stack, and Settings behind the gear on top (07 section 5). Back from a tab goes Home. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Frame(
-    undo: UndoBar, home: @Composable () -> Unit, entries: @Composable (Nav) -> Unit, entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, settings: @Composable () -> Unit,
+    undo: UndoBar, home: @Composable (Nav) -> Unit, entries: @Composable (Nav) -> Unit, entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, settings: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
@@ -147,8 +157,9 @@ fun Frame(
     val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = Tab.HOME }
 
     var covered by remember { mutableStateOf(false) }
+    var barHeight by remember { mutableIntStateOf(0) }
     val undoText = stringResource(R.string.undo)
-    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, { covered = it }) { done, act, undone -> undo.run(done, undoText, act, undone) }
+    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, { covered = it }, { barHeight }) { done, act, undone -> undo.run(done, undoText, act, undone) }
 
     @Composable
     fun page(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {
@@ -156,12 +167,13 @@ fun Frame(
         content()
     }
     val places = entryProvider<NavKey> {
-        entry<HomePlace> { page(Tab.HOME, home) }
+        entry<HomePlace> { page(Tab.HOME) { home(nav) } }
         entry<EntriesPlace> { entries(nav) }
         entry<EntryPlace> { entry(it, nav) }
         entry<SearchPlace> { search(it, nav) }
         entry<HiddenPlace> { hidden(it, nav) }
         entry<MakePlace> { make(it, nav) }
+        entry<CountPlace> { count(nav) }
         entry<PlanPlace> { page(Tab.PLAN) { Later() } }
         entry<PeoplePlace> { page(Tab.PEOPLE) { Later() } }
         entry<SettingsPlace> {
@@ -184,7 +196,7 @@ fun Frame(
             )
             // Without the tabs it stands as high, clear of a selection's bar and of a form's Save
             val lift = if (tabs) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 64.dp)
-            SnackbarHost(undo.host, Modifier.align(Alignment.BottomCenter).then(lift)) {
+            SnackbarHost(undo.host, Modifier.align(Alignment.BottomCenter).then(lift).onSizeChanged { barHeight = it.height }) {
                 Snackbar(it, shape = RoundedCornerShape(8.dp), containerColor = colours.inv, contentColor = colours.onInv, actionColor = colours.accInv)
             }
         }
