@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What shows before the first screen is drawn: the page colour of ui/Look.kt, by the phone's own light or dark. -->
+    <color name="page">#EEF1EF</color>
+    <style name="App" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+    </style>
+</resources>

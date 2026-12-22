@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.reading
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.data.Written
 import io.github.wahidalways.takakothay.sms.RuleFile
