@@ -7,14 +7,18 @@ import android.content.Intent
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.sms.Sender
 
 /** The fake-SMS warning (R59). The payment notice with its category buttons (R45) comes later. */
-class Alerts(private val context: Context) {
-    private val manager = NotificationManagerCompat.from(context)
+class Alerts(private val appContext: Context) {
+    private val manager = NotificationManagerCompat.from(appContext)
+
+    /** In the app's own language (R47): outside a screen, Android 12 and older would use the phone's. */
+    private val context get() = ContextCompat.getContextForLanguage(appContext)
 
     init {
         manager.createNotificationChannel(
@@ -26,6 +30,7 @@ class Alerts(private val context: Context) {
     @SuppressLint("MissingPermission")
     fun fake(brand: Sender, sms: Sms) {
         if (!manager.areNotificationsEnabled()) return
+        val context = this.context
         val bn = context.resources.configuration.locales[0].language == "bn"
         val name = if (bn) brand.nameBn else brand.name
         val excerpt = sms.body.trim().let { if (it.length > EXCERPT) it.take(EXCERPT).trimEnd() + "…" else it }

@@ -60,7 +60,7 @@ taka-kothay/
   docs/                    01–11
   design/                  wireframes, mockups (the clickable prototype), pdf samples, prototype-gaps.md
   licenses/                font licences
-  tools/                   setup-windows.ps1
+  tools/                   setup-windows.ps1, fonts.py (makes the bundled fonts)
   .github/
     workflows/ci.yml, release.yml
     ISSUE_TEMPLATE/bug.yml, new-bank-sample.yml, config.yml

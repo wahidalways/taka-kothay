@@ -7,7 +7,7 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.reading.Alerts
 import io.github.wahidalways.takakothay.reading.Inbox
-import io.github.wahidalways.takakothay.reading.Settings
+import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.SmsReader
 import kotlinx.coroutines.CoroutineExceptionHandler

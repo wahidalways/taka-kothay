@@ -2,6 +2,24 @@
 <resources>
     <string name="app_name">টাকা কোথায়?</string>
 
+    <string name="tab_home">হোম</string>
+    <string name="tab_entries">লেনদেন</string>
+    <string name="tab_plan">প্ল্যান</string>
+    <string name="tab_people">লোকজন</string>
+    <string name="settings">সেটিংস</string>
+    <string name="back">ফিরে যান</string>
+    <string name="page_later">এই পাতা পরের কোনো ভার্সনে আসবে।</string>
+    <string name="language">ভাষা</string>
+    <string name="language_other">Language</string>
+    <string name="language_phone">ফোনের ভাষা</string>
+    <string name="language_phone_detail">অ্যান্ড্রয়েডের সেটিং মেনে চলে</string>
+    <string name="this_phone">এই ফোন</string>
+    <string name="theme">থিম</string>
+    <string name="theme_light">লাইট</string>
+    <string name="theme_dark">ডার্ক</string>
+    <string name="theme_system">ফোনের মতো</string>
+    <string name="theme_battery">ব্যাটারি সেভার</string>
+
     <string name="sms_title">আপনার এসএমএস এই ফোনেই থাকে</string>
     <string name="sms_intro">টাকা কোথায় অ্যাপ আপনার লেনদেনের এসএমএস পড়ে, টাকা কোথায় যায় তা দেখাতে। এগুলো দিয়ে আর কিছুই করে না।</string>
     <string name="sms_reads">শুধু লেনদেনের এসএমএস পড়ে</string>

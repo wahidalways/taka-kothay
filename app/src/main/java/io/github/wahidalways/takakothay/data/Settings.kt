@@ -1,4 +1,4 @@
-package io.github.wahidalways.takakothay.reading
+package io.github.wahidalways.takakothay.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -6,13 +6,24 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 private val Context.store by preferencesDataStore("settings")
 
-/** The single values reading SMS needs, in DataStore (08 "Settings in DataStore"). */
+/** Q11: System follows the phone; on Android 8 and 9, which have no dark mode, it follows Battery saver. */
+enum class Theme { LIGHT, DARK, SYSTEM }
+
+/** The app's single values, in DataStore (08 "Settings in DataStore"). */
 class Settings(context: Context) {
     private val store = context.applicationContext.store
+
+    val theme: Flow<Theme> = store.data.map { p -> Theme.entries.firstOrNull { it.name.lowercase() == p[THEME] } ?: Theme.SYSTEM }.distinctUntilChanged()
+
+    suspend fun setTheme(theme: Theme) = store.edit { it[THEME] = theme.name.lowercase() }
 
     private suspend fun prefs() = store.data.first()
 
@@ -40,6 +51,7 @@ class Settings(context: Context) {
     suspend fun sendersRead(senders: Set<String>) = store.edit { it[SENDERS_READ] = (it[SENDERS_READ] ?: emptySet()) + senders }
 
     private companion object {
+        val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val FIRST_IMPORT_DONE = booleanPreferencesKey("firstImportDone")
         val SMS_ASKED = booleanPreferencesKey("smsAsked")

@@ -4,5 +4,6 @@ gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary
+*.ttf binary
 *.pdf binary
 *.keystore binary
