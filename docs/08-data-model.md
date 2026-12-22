@@ -83,7 +83,7 @@ The stages are the build stages in section 13 of the requirements. A table arriv
 | `kind` | wallet, bank, card or cash | wallet |
 | `senderId` | The sender rule file that reads its SMS (R6); empty text for the Cash wallet | bkash |
 | `numberTail` | The last digits its SMS show; empty text when they show none | empty (DBBL savings: 1234) |
-| `subId` | The SIM its SMS arrive on (as in `sms_message.subId`), set only when two SIMs get SMS from the same sender, so each becomes its own account (07 decision 2); empty text otherwise. After a restore on a new phone, the app asks once which account each SIM is | empty |
+| `subId` | The SIM its SMS arrive on (as in `sms_message.subId`), set only when two SIMs get SMS from the same sender over the same time, so each becomes its own account (07 decision 2); empty text otherwise. A replaced SIM's SMS stop before the new one's start, so it stays one account, and so does an account whose SMS show a number, whichever SIM they reach *(my call)*. After a restore on a new phone, the app asks once which account each SIM is | empty |
 | `name` | Your name for the account; empty for one you haven't renamed, which shows its sender file's name in the app's language, as starter categories do (R47, glossary) | empty (bKash shows বিকাশ in Bangla) |
 | `currency` | | BDT |
 | `isOwn` | 1 for yours. 0 leaves it out of every total, like a parent's bank SMS (R24, flow A1 step 5) | 1 |
@@ -423,7 +423,7 @@ Serves R18, R28, R35, R50, R54, R57.
 | `currency` | | BDT |
 | `entryId` | The entry for the difference: cash not itemised when there's less, cash from elsewhere when there's more; empty when they match | Cash, not itemised, Tk 1,320 |
 
-Setup's "Cash on you now" (flow A1 step 6) and "More than you have" (Add cash mockup) are counts too. A count's entry changes only by counting again *(my call)*.
+Setup's "Cash on you now" (flow A1 step 6) and "More than you have" (Add cash mockup) are counts too. The wallet's first row is always 0 counted and 0 expected: it marks when the wallet started, also when setup's cash is skipped *(my call)*. A count's entry changes only by counting again *(my call)*.
 
 Serves R22.
 
@@ -517,7 +517,7 @@ Hidden and deleted entries count for nothing anywhere: not in totals, the Cash w
 
 ### The Cash wallet and "Cash, not itemised" (R22)
 
-The wallet's balance = its own entries (in minus out) + the entries whose `counterAccountId` is the Cash wallet (a cash out adds, a cash in takes away). A count stores what you counted, and one entry for the difference.
+The wallet's balance = its own entries (in minus out) + the entries whose `counterAccountId` is the Cash wallet (a cash out adds, a cash in takes away). Only cash outs after the wallet started, from accounts that are yours, go into it. Otherwise six months of old cash outs from the import would become one big "Cash, not itemised" at setup *(my call)*. A count stores what you counted, and one entry for the difference.
 
 From the Add cash mockup: the last count was Tk 140. The cash out on Fri 18 Dec adds Tk 2,000 and the rickshaw on Sat 19 Dec takes Tk 60, so Tk 2,080 should be on you. You count Tk 760 on Sun 20 Dec. `cash_count` keeps 76000 counted and 208000 expected, and an entry "Cash, not itemised" of Tk 1,320 (2,080 − 760) counts as spent in this cycle. The wallet is now Tk 760, as Home shows. Home and Entries include it (redrawn 21 Dec, owner decision): Entries shows 95 entries, Tk 39,960 out and Tk 2,145 today, Home's Spent is Tk 39,960 with a Cash, not itemised line (R22), and the pace is Tk 1,336 a day (Tk 34,730 ÷ 26), leaving about Tk 700 on payday.
 

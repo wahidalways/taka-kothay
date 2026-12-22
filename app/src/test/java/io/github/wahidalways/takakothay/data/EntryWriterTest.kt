@@ -1,6 +1,12 @@
 package io.github.wahidalways.takakothay.data
 
+import io.github.wahidalways.takakothay.core.Categories
+import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Cycle
+import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.cashBalance
+import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -14,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.time.Instant
+import java.time.LocalDate
 import java.util.regex.Pattern
 
 /** The entry writer on a real Room database, run as Android 8.0 (M1.5's Done-when in docs/10-build-plan.md). */
@@ -144,6 +151,72 @@ class EntryWriterTest {
         assertEquals(listOf("bKash"), brands)
         assertEquals(1, dao.smsWith("fake").size)
     }
+
+    private fun wallet(name: String = "bkash") = runBlocking { dao.accountLines().filter { it.account.senderId == name } }
+
+    @Test fun `two SIMs with the same wallet become two accounts once their SMS overlap`() = runBlocking {
+        val w = writer()
+        w.write(shwapno("BLK8M2Q7RA", sat19).copy(subId = 1))
+        w.write(shwapno("BLK8M2Q7RB", sat19 + day).copy(subId = 2))
+        // So far it could be one number on a replaced SIM
+        assertEquals(listOf(2), wallet().map { it.sms })
+        w.write(shwapno("BLK8M2Q7RC", sat19 + 2 * day).copy(subId = 1))
+        assertEquals(mapOf("1" to 2, "2" to 1), wallet().associate { it.account.subId to it.sms })
+        // From then on each SIM's SMS go to its own account; one that doesn't say its SIM makes no new account
+        w.write(shwapno("BLK8M2Q7RD", sat19 + 3 * day).copy(subId = 2))
+        w.write(shwapno("BLK8M2Q7RE", sat19 + 4 * day))
+        assertEquals(mapOf("1" to 3, "2" to 2), wallet().associate { it.account.subId to it.sms })
+    }
+
+    @Test fun `a bank account is one account on any SIM`() = runBlocking {
+        val w = writer()
+        listOf(1, 2, 1).forEachIndexed { i, sim -> w.write(dbbl("2,00$i.00", "4,450.00", sat19 + i * day).copy(subId = sim)) }
+        assertEquals(listOf(3), wallet("dutch-bangla-bank").map { it.sms })
+    }
+
+    @Test fun `R24 an account that isn't yours stays out of the totals, and its pair comes apart`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("2,000.00", "4,450.00", sat19))
+        w.write(Sms("bKash", "You have received deposit from iBanking of Tk 2,000.00 from BRAC Bank Internet Banking. Fee Tk 0.00. Balance Tk 2,710.00. TrxID QNI032VB8C at 19/12/2026 16:05", sat19 + 5 * minute))
+        suspend fun sums() = totals(
+            dao.entriesBetween(0, Long.MAX_VALUE).map { it.toCore() }, Cycle.calendarMonth(LocalDate.of(2026, 12, 1)), dao.ownAccountIds().toSet(),
+            Categories(Category.STARTER.mapIndexed { i, key -> Category(i + 1L, key) }),
+        ).let { it.spent.minor to it.inflow.minor }
+        val bkash = wallet().single().account.id
+        val bank = wallet("dutch-bangla-bank").single()
+        assertEquals(445_000L, bank.balanceMinor)
+        assertEquals(0L to 0L, sums())
+
+        db.setOwn(setOf(bank.account.id))
+        assertEquals(200_000L to 0L, sums()) // it went to someone else's bKash
+        assertTrue(dao.entriesBetween(0, Long.MAX_VALUE).all { it.pairEntryId == null })
+        db.setOwn(setOf(bank.account.id, bkash))
+        assertEquals(0L to 0L, sums())
+        assertTrue(dao.entriesBetween(0, Long.MAX_VALUE).all { it.pairEntryId != null })
+    }
+
+    @Test fun `R22 the Cash wallet starts at the count, and only later withdrawals go into it`() = runBlocking {
+        val w = writer()
+        val atm = { taka: String, at: Long -> Sms("16216", "Dear Sir, your A/C ***3752 debited (ATM Cash Withdrawal) by Tk$taka on 12-11-2026 06:20:10 PM C/B Tk7,300.00. NexusPay https://bit.ly/nexuspay", at) }
+        suspend fun cash() = cashBalance(dao.entriesBetween(0, Long.MAX_VALUE).map { it.toCore() }, dao.cashWalletId()!!).minor
+        w.write(atm("4,000.00", sat19 - day))
+        db.countCash(76_000, sat19)
+        assertEquals(76_000L, cash())
+        // The start isn't income, and last month's withdrawal isn't "Cash, not itemised"
+        assertEquals(listOf(EntryKind.CASH_FROM_ELSEWHERE), dao.entriesOn(dao.cashWalletId()!!).map { it.type })
+
+        w.write(atm("5,000.00", sat19 + day))
+        assertEquals(576_000L, cash())
+        db.countCash(0, sat19 + 2 * day)
+        assertEquals(0L, cash())
+        assertEquals(576_000L, dao.entriesOn(dao.cashWalletId()!!).single { it.type == EntryKind.CASH_NOT_ITEMISED }.amountMinor)
+        // Asked again, it changes nothing
+        db.startCashWallet(sat19 + 3 * day)
+        db.countCash(0, sat19 + 3 * day)
+        assertEquals(2, dao.entriesOn(dao.cashWalletId()!!).size)
+    }
+
+    private suspend fun MoneyDao.entriesOn(accountId: Long) = entriesBetween(0, Long.MAX_VALUE).filter { it.accountId == accountId }
 
     private fun shwapno(trx: String, at: Long) =
         Sms("bKash", "Payment of Tk 640.00 to SHWAPNO-Mirpur 10 is successful. Balance Tk 3,240.00. TrxID $trx at 20/12/2026 13:30", at)

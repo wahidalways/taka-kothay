@@ -29,6 +29,8 @@ class AppContainer(context: Context) {
         SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Log.w("TakaKothay", "stopped: ${e.javaClass.name}") },
     )
     val files = SmsReader.bundled()
+    /** The senders by their rule file's name, as `account.senderId` keeps it. */
+    val senders = files.entries.mapNotNull { (file, rules) -> rules.sender?.let { file.removeSuffix(".toml") to it } }.toMap()
     val db = AppDb.open(context)
     val settings = Settings(context)
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files)

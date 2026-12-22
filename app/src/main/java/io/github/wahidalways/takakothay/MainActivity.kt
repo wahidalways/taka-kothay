@@ -9,11 +9,11 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,15 +28,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,47 +41,54 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import io.github.wahidalways.takakothay.core.Direction
-import io.github.wahidalways.takakothay.core.Lang
+import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
-import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.Theme
-import io.github.wahidalways.takakothay.reading.SmsSync
+import io.github.wahidalways.takakothay.data.countCash
+import io.github.wahidalways.takakothay.data.setOwn
+import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.sms.Sender
+import io.github.wahidalways.takakothay.ui.Accounts
+import io.github.wahidalways.takakothay.ui.Ask
+import io.github.wahidalways.takakothay.ui.Blocked
+import io.github.wahidalways.takakothay.ui.CashNow
+import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.Later
 import io.github.wahidalways.takakothay.ui.Look
-import io.github.wahidalways.takakothay.ui.MainButton
 import io.github.wahidalways.takakothay.ui.MoneyText
 import io.github.wahidalways.takakothay.ui.Panel
-import io.github.wahidalways.takakothay.ui.QuietButton
+import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SettingsScreen
+import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.colours
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.lang
+import io.github.wahidalways.takakothay.ui.name
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
 
-// AppCompat, for the app's own language on Android 8–12 (07 section 5). First open gets its real screens in M1.8.
+// AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { ASK, BLOCKED, READING, MAIN }
+    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, CASH, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
@@ -93,8 +96,9 @@ class MainActivity : AppCompatActivity() {
     private var canAskAgain = false
     private var fromBanner by mutableStateOf(false)
 
-    private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        lifecycleScope.launch {
+    private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        // Allow was tapped twice: Android answers the second tap with nothing while its popup is still open
+        if (answers.isNotEmpty()) lifecycleScope.launch {
             val c = container()
             c.settings.setSmsAsked()
             hasSms = smsGranted()
@@ -112,28 +116,50 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // A new language or a turned phone makes a new screen; it carries on at the same step
+        step = savedInstanceState?.getString(STEP)?.let(Step::valueOf)
+        fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
         setContent {
             val c = box ?: return@setContent
             val theme = c.settings.theme.collectAsState(null).value ?: return@setContent
             val dark = isDark(theme)
             // The status bar's icons follow the app's theme, which can differ from the phone's
-            LaunchedEffect(dark) {
-                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                enableEdgeToEdge(bars, bars)
+            val onBand = step == Step.WELCOME
+            LaunchedEffect(dark, onBand) {
+                fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bar(dark || onBand), bar(dark))
             }
             Look(dark) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         when (step) {
-                            Step.ASK -> {
-                                BackHandler(fromBanner) { step = Step.MAIN }
-                                Ask {
-                                    canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)
-                                    askSms.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
-                                }
+                            Step.WELCOME -> Welcome { chosen ->
+                                step = Step.ASK
+                                // The phone's own language stays "the phone's language" in Settings
+                                if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen))
+                            }
+                            Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.WELCOME }) {
+                                canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)
+                                askSms.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
                             }
                             Step.BLOCKED -> Blocked(onOpen = ::openAppInfo, onLater = { step = Step.MAIN })
-                            Step.READING -> Reading(c.sync.import.collectAsState().value, onRetry = { c.scope.launch { c.sync.firstImport() } }) { step = Step.MAIN }
+                            Step.READING -> {
+                                val state = c.sync.import.collectAsState().value
+                                LaunchedEffect(state.finished) { if (state.finished) step = Step.FOUND }
+                                Reading(state) { c.scope.launch { c.sync.firstImport() } }
+                            }
+                            Step.FOUND -> loaded { c.sync.found() }?.let { found -> FoundSms(found) { go { if (c.db.dao().accountLines().isEmpty()) Step.CASH else Step.ACCOUNTS } } }
+                            Step.ACCOUNTS -> loaded { c.db.dao().accountLines() }?.let { lines ->
+                                Accounts(lines, c.senders, onBack = { step = Step.FOUND }) { own -> go { c.db.setOwn(own); Step.CASH } }
+                            }
+                            Step.CASH -> CashNow(onBack = { go { if (c.db.dao().accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { taka ->
+                                go {
+                                    val now = System.currentTimeMillis()
+                                    if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
+                                    c.settings.setSetupDone()
+                                    Step.MAIN
+                                }
+                            }
                             Step.MAIN -> Main(c) { c.scope.launch { c.settings.setTheme(it) } }
                             null -> {}
                         }
@@ -143,15 +169,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STEP, step?.name)
+        outState.putBoolean(FROM_BANNER, fromBanner)
+    }
+
+    /** Saves what a step asked, then shows the next one. */
+    private fun go(save: suspend () -> Step) {
+        lifecycleScope.launch { step = save() }
+    }
+
+    @Composable
+    private fun <T : Any> loaded(load: suspend () -> T): T? = produceState<T?>(null) { value = load() }.value
+
+    private fun shownLanguage() = if (resources.configuration.locales[0].language == "bn") "bn" else "en"
+
     @Composable
     private fun Main(c: AppContainer, onTheme: (Theme) -> Unit) {
-        val senders = remember(c) { c.files.entries.mapNotNull { (file, rules) -> rules.sender?.let { file.removeSuffix(".toml") to it } }.toMap() }
         val banner = @Composable { if (!hasSms) SmsOff { fromBanner = true; step = Step.ASK } }
         Frame(
             home = { banner(); Later() },
             entries = {
                 banner()
-                Entries(remember(c) { c.db.dao().entryLines() }.collectAsState(null).value ?: return@Frame, senders)
+                Entries(remember(c) { c.db.dao().entryLines() }.collectAsState(null).value ?: return@Frame, c.senders)
             },
             settings = { SettingsScreen(c.settings.theme.collectAsState(null).value ?: return@Frame, onTheme) },
         )
@@ -166,9 +207,12 @@ class MainActivity : AppCompatActivity() {
     private suspend fun refresh() {
         val c = container()
         hasSms = smsGranted()
+        val asked = c.settings.smsAsked()
+        val imported = c.settings.firstImportDone()
         when {
-            !hasSms -> if (step == null) step = if (c.settings.smsAsked()) Step.MAIN else Step.ASK
-            !c.settings.firstImportDone() -> {
+            !asked && !imported -> if (step == null) step = Step.WELCOME
+            !hasSms -> if (step == null || step == Step.READING) step = Step.MAIN
+            !imported -> {
                 // The notification popup follows on the same screen, also when SMS was allowed in App info: the
                 // fake-SMS warning needs it (07 decision 1). Not again when the screen turns during the import.
                 if (step != Step.READING && c.sync.import.value.total == 0 && Build.VERSION.SDK_INT >= 33) {
@@ -178,7 +222,7 @@ class MainActivity : AppCompatActivity() {
                 c.scope.launch { c.sync.firstImport() }
             }
             else -> {
-                if (step != Step.READING) step = Step.MAIN
+                if (step !in AFTER_IMPORT) step = if (c.settings.setupDone()) Step.MAIN else Step.FOUND
                 c.scope.launch { c.sync.catchUp(c.alerts::fake) }
             }
         }
@@ -187,85 +231,16 @@ class MainActivity : AppCompatActivity() {
     // The container parses the rule files, so it's built off the main thread
     private suspend fun container(): AppContainer = box ?: withContext(Dispatchers.IO) { applicationContext.container }.also { box = it }
 
+    private companion object {
+        const val STEP = "step"
+        const val FROM_BANNER = "fromBanner"
+        val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.CASH, Step.MAIN)
+    }
+
     private fun smsGranted() = listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
         .all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     private fun openAppInfo() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-}
-
-@Composable
-private fun Page(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { content() }
-}
-
-@Composable
-private fun Fact(title: Int, detail: Int) {
-    Column {
-        Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
-        Text(stringResource(detail), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-
-/** Flow A1 step 2: why SMS access is needed and that nothing leaves the phone (R1). */
-@Composable
-private fun Ask(onAllow: () -> Unit) = Page {
-    Title(stringResource(R.string.sms_title))
-    Text(stringResource(R.string.sms_intro))
-    Fact(R.string.sms_reads, R.string.sms_reads_detail)
-    Fact(R.string.sms_never_sends, R.string.sms_never_sends_detail)
-    Fact(R.string.sms_online, R.string.sms_online_detail)
-    Text(stringResource(R.string.sms_popup_note), style = MaterialTheme.typography.bodyMedium)
-    MainButton(stringResource(R.string.sms_allow), Modifier.fillMaxWidth(), onAllow)
-}
-
-/** No popup came (flow A2 step 3): the steps in App info, including Android 15's restricted setting (07 section 9). */
-@Composable
-private fun Blocked(onOpen: () -> Unit, onLater: () -> Unit) = Page {
-    Title(stringResource(R.string.blocked_title))
-    Text(stringResource(R.string.blocked_steps))
-    MainButton(stringResource(R.string.open_app_info), Modifier.fillMaxWidth(), onOpen)
-    QuietButton(stringResource(R.string.not_now), Modifier.fillMaxWidth(), onLater)
-}
-
-/** Flow A1 step 4: a progress bar while 6 months are read (R2), then what was found. */
-@Composable
-private fun Reading(state: SmsSync.Import, onRetry: () -> Unit, onDone: () -> Unit) = Page {
-    val found = state.found
-    when {
-        state.failed -> {
-            Title(stringResource(R.string.failed_title))
-            Text(stringResource(R.string.failed_body))
-            MainButton(stringResource(R.string.try_again), Modifier.fillMaxWidth(), onRetry)
-        }
-        found == null -> {
-            Title(stringResource(R.string.reading_title))
-            Text(stringResource(R.string.reading_body))
-            LinearProgressIndicator({ if (state.total == 0) 0f else state.done.toFloat() / state.total }, Modifier.fillMaxWidth(), colours.accText, colours.raised)
-            Text(stringResource(R.string.reading_count, state.money.toLong().lakh(lang)))
-        }
-        found.money == 0 -> {
-            Title(stringResource(R.string.none_title))
-            Text(stringResource(R.string.none_body))
-            MainButton(stringResource(R.string.go_on), Modifier.fillMaxWidth(), onDone)
-        }
-        else -> {
-            Title(stringResource(R.string.found_title, found.money.toLong().lakh(lang)))
-            Panel(padding = PaddingValues(horizontal = 16.dp)) {
-                found.bySender.forEachIndexed { i, (sender, n) ->
-                    if (i > 0) HorizontalDivider(color = colours.rule)
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(sender.name(lang), Modifier.weight(1f))
-                        Text(n.toLong().lakh(lang), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            if (found.unread > 0) Text(stringResource(R.string.found_unread, found.unread.toLong().lakh(lang)), style = MaterialTheme.typography.bodyMedium)
-            MainButton(stringResource(R.string.go_on), Modifier.fillMaxWidth(), onDone)
-        }
-    }
 }
 
 /** Flow A2's banner while SMS access is off; a tap shows the explanation again. */
@@ -283,7 +258,7 @@ private fun Entries(lines: List<EntryLine>, senders: Map<String, Sender>) {
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
         itemsIndexed(lines, key = { _, e -> e.id }) { i, e ->
-            val account = senders[e.senderId]?.name(lang).orEmpty()
+            val account = senders[e.senderId]?.name(lang) ?: stringResource(R.string.cash)
             val at = Instant.ofEpochMilli(e.occurredAt)
             val top = if (i == 0) 16.dp else 0.dp
             val bottom = if (i == lines.lastIndex) 16.dp else 0.dp
@@ -291,7 +266,13 @@ private fun Entries(lines: List<EntryLine>, senders: Map<String, Sender>) {
                 if (i > 0) HorizontalDivider(color = colours.rule)
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(e.who ?: account)
+                        Text(
+                            e.who ?: when (e.type) {
+                                EntryKind.CASH_FROM_ELSEWHERE -> stringResource(R.string.cash_elsewhere)
+                                EntryKind.CASH_NOT_ITEMISED -> stringResource(R.string.cash_not_itemised)
+                                else -> account
+                            },
+                        )
                         Text("$account · ${at.dhakaDate().shortText(lang)}, ${at.dhakaTime().text(lang)}", color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     }
                     val out = e.direction == Direction.OUT
@@ -301,5 +282,3 @@ private fun Entries(lines: List<EntryLine>, senders: Map<String, Sender>) {
         }
     }
 }
-
-private fun Sender.name(lang: Lang) = if (lang == Lang.BN) nameBn else name
