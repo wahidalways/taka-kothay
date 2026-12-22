@@ -13,6 +13,8 @@ import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.Direction
+import io.github.wahidalways.takakothay.core.EntryKind
+import kotlinx.coroutines.flow.Flow
 
 @Database(
     entities = [
@@ -45,6 +47,19 @@ abstract class AppDb : RoomDatabase() {
     }
 }
 
+data class SmsCount(val senderId: String, val status: String, val n: Int)
+
+data class EntryLine(
+    val id: Long,
+    val direction: Direction,
+    val type: EntryKind,
+    val amountMinor: Long,
+    val currency: String,
+    val occurredAt: Long,
+    val senderId: String,
+    val who: String?,
+)
+
 @Dao
 interface MoneyDao {
     @Query("SELECT id FROM sms_message WHERE fingerprint = :fingerprint")
@@ -59,6 +74,21 @@ interface MoneyDao {
     /** The Unread and Ignored lists, and the fakes (R8, R9, R59). */
     @Query("SELECT * FROM sms_message WHERE status = :status ORDER BY statusAt")
     suspend fun smsWith(status: String): List<SmsRow>
+
+    /** Money SMS per sender, for "Found 532 money SMS" (flow A1 step 4): entries and Unread ones. */
+    @Query("SELECT senderId, status, COUNT(*) AS n FROM sms_message WHERE status IN ('entry', 'unread') GROUP BY senderId, status")
+    suspend fun moneySmsCounts(): List<SmsCount>
+
+    /** The plain list (M1.6, until the Entries tab): newest first, hidden and deleted ones out, a pair shown once as its debit (R24). */
+    @Query(
+        """SELECT e.id, e.direction, e.type, e.amountMinor, e.currency, e.occurredAt, a.senderId,
+           COALESCE(p.name, NULLIF(r.name, ''), r.`key`) AS who
+           FROM entry e JOIN account a ON a.id = e.accountId
+           LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
+           WHERE e.hiddenAt IS NULL AND e.deletedAt IS NULL AND NOT (e.pairEntryId IS NOT NULL AND e.direction = 'in')
+           ORDER BY e.occurredAt DESC""",
+    )
+    fun entryLines(): Flow<List<EntryLine>>
 
     @Query("SELECT id FROM account WHERE senderId = :senderId AND kind = :kind AND numberTail = :numberTail AND subId = :subId")
     suspend fun accountId(senderId: String, kind: String, numberTail: String, subId: String): Long?

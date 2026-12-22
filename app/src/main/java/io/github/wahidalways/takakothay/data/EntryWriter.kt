@@ -12,6 +12,7 @@ import io.github.wahidalways.takakothay.core.earlierToTag
 import io.github.wahidalways.takakothay.core.pairOwnTransfers
 import io.github.wahidalways.takakothay.sms.Reading
 import io.github.wahidalways.takakothay.sms.RuleFile
+import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.sms.SmsReader
 import java.time.Instant
 
@@ -37,15 +38,29 @@ class EntryWriter(
     private val senderIds = files.entries.mapNotNull { (file, rules) -> rules.sender?.let { it to file.removeSuffix(".toml") } }.toMap()
     private val dao = db.dao()
 
-    suspend fun write(sms: Sms): Written = db.withTransaction {
+    /** Writes one SMS; [onFake] gets the brand a fake pretends to be, after the SMS is saved (R59). */
+    suspend fun write(sms: Sms, onFake: ((Sender, Sms) -> Unit)? = null): Written = writeAll(listOf(sms), onFake).single()
+
+    /**
+     * Writes [batch] in one transaction, as the import does a few hundred at a time (07 section 4). Ignored and fake
+     * SMS that arrived before [keepIgnoredFrom] aren't kept at all (08 `sms_message`).
+     */
+    suspend fun writeAll(batch: List<Sms>, onFake: ((Sender, Sms) -> Unit)? = null, keepIgnoredFrom: Long = 0): List<Written> {
+        val done = db.withTransaction { batch.map { one(it, keepIgnoredFrom) } }
+        if (onFake != null) done.forEachIndexed { i, (_, brand) -> brand?.let { onFake(it, batch[i]) } }
+        return done.map { it.first }
+    }
+
+    private suspend fun one(sms: Sms, keepIgnoredFrom: Long): Pair<Written, Sender?> {
         val fingerprint = SmsReader.fingerprint(sms.from, sms.sentAt, sms.body)
-        if (dao.smsId(fingerprint) != null) return@withTransaction Written.SEEN_BEFORE
-        when (val r = reader.read(sms.from, sms.body)) {
-            Reading.NotMoney -> Written.NOT_MONEY // personal SMS are never stored (08)
-            is Reading.Fake -> Written.FAKE.also { save(sms, fingerprint, "", "fake") }
-            is Reading.Unread -> Written.UNREAD.also { save(sms, fingerprint, senderIds.getValue(r.sender), "unread") }
-            is Reading.Ignored -> Written.IGNORED.also { save(sms, fingerprint, senderIds.getValue(r.sender), "ignored", r.why) }
-            is Reading.Entry -> entry(sms, fingerprint, r)
+        if (dao.smsId(fingerprint) != null) return Written.SEEN_BEFORE to null
+        val keep = sms.receivedAt >= keepIgnoredFrom
+        return when (val r = reader.read(sms.from, sms.body)) {
+            Reading.NotMoney -> Written.NOT_MONEY to null // personal SMS are never stored (08)
+            is Reading.Fake -> (Written.FAKE to r.brand).also { if (keep) save(sms, fingerprint, "", "fake") }
+            is Reading.Unread -> (Written.UNREAD to null).also { save(sms, fingerprint, senderIds.getValue(r.sender), "unread") }
+            is Reading.Ignored -> (Written.IGNORED to null).also { if (keep) save(sms, fingerprint, senderIds.getValue(r.sender), "ignored", r.why) }
+            is Reading.Entry -> entry(sms, fingerprint, r) to null
         }
     }
 
@@ -53,7 +68,7 @@ class EntryWriter(
         val senderId = senderIds.getValue(r.sender)
         val account = r.fields["account"]
         // shortcut: an SMS that names an account number is a bank's, one that doesn't is a wallet's; cards (R25) get
-        // their own kind when M2's balances need it. The SIM split (08 `account.subId`) comes with live SMS in M1.6.
+        // their own kind when M2's balances need it. The SIM split (08 `account.subId`) comes with the accounts step, M1.8.
         val kind = if (account == null) "wallet" else "bank"
         val tail = account?.filter(Char::isDigit)?.takeLast(4).orEmpty()
         val accountId = dao.accountId(senderId, kind, tail, "")

@@ -96,7 +96,7 @@ expect = { result = "ignored", why = "failed" }
 
 ```
 sms/src/main/resources/senders/
-  _shared.toml    traps every sender shares: one-time codes, offers, reminders
+  shared.toml     traps every sender shares: one-time codes, offers, reminders (a name starting with _ is left out of the APK)
   bkash.toml
   nagad.toml
   dutch-bangla-bank.toml   one file per bank or card issuer, named by 06's short name
@@ -128,7 +128,7 @@ What a file holds        Written as
 5. A phone number sent text containing a brand's `fake_hints` → **Fake**: no entry, and a warning (R59). A friend's "send me Tk 500 on bKash" has no hint, so there's no false alarm.
 6. Anything else isn't a money SMS. It's read in memory and never stored.
 
-Bangla digits in an SMS are turned into 0–9 before matching *(my call)*. The text and the rules are also put in Unicode NFC form first, because phones send য়, ড় and ঢ় as one code point or as two, and NFC makes both the two-point form *(my call)*. `_shared.toml` starts with the traps that PennyWise AI's tests guard against: codes, offers and reminders that mention an amount, and card SMS that mention a credit limit. PennyWise AI is an open-source (AGPL) money-SMS app on F-Droid with one Kotlin class per bank; we learn from it but don't copy its code.
+Bangla digits in an SMS are turned into 0–9 before matching *(my call)*. The text and the rules are also put in Unicode NFC form first, because phones send য়, ড় and ঢ় as one code point or as two, and NFC makes both the two-point form *(my call)*. `shared.toml` starts with the traps that PennyWise AI's tests guard against: codes, offers and reminders that mention an amount, and card SMS that mention a credit limit. PennyWise AI is an open-source (AGPL) money-SMS app on F-Droid with one Kotlin class per bank; we learn from it but don't copy its code.
 
 **Samples are tests (R6).** A JVM test turns every `[[sample]]` into its own test case and checks the result and every expected field (risk 6). A failure names the file and the sample, and the GitHub build fails. Two more checks run *(my call)*: every entry rule has at least one sample, and no sample matches two entry rules.
 

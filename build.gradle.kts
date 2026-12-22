@@ -22,6 +22,6 @@ tasks.register("ciCheck") {
     description = "Tests, lint, debug and release builds, and the Q1, Q3 and 08 checks."
     dependsOn(
         ":core:test", ":sms:test", ":app:testDebugUnitTest", ":app:lintDebug",
-        ":app:assembleDebug", ":app:networkScan", ":app:apkSizeCheck", migrationCheck,
+        ":app:assembleDebug", ":app:networkScan", ":app:apkSizeCheck", ":app:senderFilesCheck", migrationCheck,
     )
 }

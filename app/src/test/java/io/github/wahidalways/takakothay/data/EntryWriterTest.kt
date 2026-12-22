@@ -74,6 +74,12 @@ class EntryWriterTest {
         assertEquals(3, dao.entryCount())
     }
 
+    @Test fun `an amount that can't be a number goes to Unread and the import goes on`() = runBlocking {
+        val good = shwapno("BLK8M2Q7RX", sat19)
+        val huge = Sms("bKash", good.body.replaceFirst(Regex("Tk [\\d,.]+\\d"), "Tk 99999999999999999999.00"), sat19 + minute)
+        assertEquals(listOf(Written.UNREAD, Written.ENTRY), writer().writeAll(listOf(huge, good)))
+    }
+
     @Test fun `R14 after Shwapno is tagged once the next Shwapno payment arrives as Groceries`() = runBlocking {
         val w = writer()
         w.write(shwapno("BLK8M2Q7RX", sat19))
@@ -124,6 +130,19 @@ class EntryWriterTest {
         assertEquals(0, dao.entryCount())
         assertEquals(1, dao.smsWith("fake").size)
         assertEquals(2, dao.smsCount()) // the personal SMS isn't kept
+    }
+
+    @Test fun `an import keeps no old ignored or fake SMS, and a live fake names its brand`() = runBlocking {
+        val w = writer()
+        val otp = Sms("bKash", "Your bKash OTP is 482913. Do not share it with anyone.", sat19)
+        val fake = Sms("01800000000", "You have received Tk 5,000.00 from 01700000123. Fee Tk 0.00. Balance Tk 5,240.00. TrxID BKX4ZQ81PL at 21/12/2026 10:05", sat19)
+        assertEquals(listOf(Written.IGNORED, Written.FAKE), w.writeAll(listOf(otp, fake), keepIgnoredFrom = sat19 + day))
+        assertEquals(0, dao.smsCount())
+
+        val brands = mutableListOf<String>()
+        w.write(fake) { brand, _ -> brands += brand.name }
+        assertEquals(listOf("bKash"), brands)
+        assertEquals(1, dao.smsWith("fake").size)
     }
 
     private fun shwapno(trx: String, at: Long) =
