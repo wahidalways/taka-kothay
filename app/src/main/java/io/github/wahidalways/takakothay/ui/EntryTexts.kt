@@ -11,6 +11,7 @@ import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
 import io.github.wahidalways.takakothay.core.fromCount
@@ -135,6 +136,9 @@ class EntryTexts(
 
     /** December, or December 2025 once it's another year. */
     fun month(m: YearMonth, today: LocalDate): String = m.month.text(lang, long = true) + year(m.year, today)
+
+    /** 1 – 31 Dec, with the year once it's another one. */
+    fun cycle(m: YearMonth, today: LocalDate): String = res.getString(R.string.date_range, 1L.lakh(lang), m.atEndOfMonth().dayMonth(lang)) + year(m.year, today)
 
     private fun year(year: Int, today: LocalDate) = if (year == today.year) "" else " " + year.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }
 

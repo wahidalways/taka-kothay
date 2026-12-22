@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,7 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,12 +30,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,18 +52,17 @@ import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
 import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
+import io.github.wahidalways.takakothay.ui.CategoryScreen
 import io.github.wahidalways.takakothay.ui.CountScreen
-import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.EntryScreen
 import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
-import io.github.wahidalways.takakothay.ui.Later
+import io.github.wahidalways.takakothay.ui.HomeScreen
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Panel
-import io.github.wahidalways.takakothay.ui.PlusCash
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsScreen
@@ -69,7 +70,6 @@ import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.name
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -82,6 +82,8 @@ class MainActivity : AppCompatActivity() {
     private var hasSms by mutableStateOf(false)
     private var canAskAgain = false
     private var fromBanner by mutableStateOf(false)
+    private var onHome by mutableStateOf(false)
+    private var filled = false
 
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         // Allow was tapped twice: Android answers the second tap with nothing while its popup is still open
@@ -106,12 +108,21 @@ class MainActivity : AppCompatActivity() {
         // A new language or a turned phone makes a new screen; it carries on at the same step
         step = savedInstanceState?.getString(STEP)?.let(Step::valueOf)
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
+        // Android's opening picture stays until there's something to show, not an empty page (Q3)
+        val root = findViewById<View>(android.R.id.content)
+        root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val ready = step != null && (step != Step.MAIN || filled)
+                if (ready) root.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
+            }
+        })
         setContent {
             val c = box ?: return@setContent
             val theme = c.settings.theme.collectAsState(null).value ?: return@setContent
             val dark = isDark(theme)
             // The status bar's icons follow the app's theme, which can differ from the phone's
-            val onBand = step == Step.WELCOME
+            val onBand = step == Step.WELCOME || step == Step.MAIN && onHome
             LaunchedEffect(dark, onBand) {
                 fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bar(dark || onBand), bar(dark))
@@ -174,18 +185,21 @@ class MainActivity : AppCompatActivity() {
 
     @Composable
     private fun Main(c: AppContainer, onTheme: (Theme) -> Unit) {
-        val banner = @Composable { if (!hasSms) SmsOff { fromBanner = true; step = Step.ASK } }
-        val dao = c.db.dao()
-        val data = remember(c) { combine(dao.entryLines(), dao.accounts(), dao.categories(), dao.unreadSms(), ::EntriesData) }.collectAsState(null).value
+        val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff { fromBanner = true; step = Step.ASK } })
+        val data = c.entries.collectAsState().value
+        val asking = c.settings.tagCard.collectAsState(null).value
+        if (data != null && asking != null) SideEffect { filled = true }
         Frame(
             c.undo,
             home = { nav ->
-                Box(Modifier.fillMaxSize()) {
-                    Column { banner(); Later() }
-                    if (data != null) PlusCash(data, c.senders, c.db, c.scope, nav)
+                DisposableEffect(Unit) {
+                    onHome = true
+                    onDispose { onHome = false }
                 }
+                if (data != null && asking != null) HomeScreen(data, asking, c.senders, c.db, c.scope, nav, banner) { c.scope.launch { c.settings.closeTagCard() } }
             },
-            entries = { nav -> if (data != null) EntriesScreen(data, c.senders, c.db, c.scope, nav, banner) },
+            category = { place, nav -> if (data != null) CategoryScreen(data, place, c.senders, nav) },
+            entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner) },
             entry = { place, nav -> if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
@@ -247,6 +261,6 @@ class MainActivity : AppCompatActivity() {
 
 /** Flow A2's banner while SMS access is off; a tap shows the explanation again. */
 @Composable
-private fun SmsOff(onTap: () -> Unit) = Panel(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), PaddingValues()) {
+private fun SmsOff(onTap: () -> Unit) = Panel(padding = PaddingValues()) {
     Text(stringResource(R.string.sms_off_banner), Modifier.fillMaxWidth().clickable(onClick = onTap).padding(16.dp))
 }

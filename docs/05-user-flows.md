@@ -36,7 +36,7 @@ Starts when: the app is opened for the first time.
    - Otherwise there are three choices: a **fixed payday** (pick the day), **no fixed day** (pick the next date, R27), or **skip for now** (calendar months).
 8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43).
 9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later. **Not now** skips this; the monthly reminder (R61) will ask again.
-10. **Home.** A first-time card: "Tag your 5 biggest receivers", listing the untagged receivers with the most money (R14). Tagging those few makes the chart useful straight away *(my call)*.
+10. **Home.** A first-time card: "Tag your 5 biggest receivers", listing the untagged receivers with the most money (R14). Tagging those few makes the chart useful straight away *(my call)*. It goes once all 5 are tagged, or with its X *(my call, M1.12)*.
 
 Ends at: Home, with both answers showing.
 

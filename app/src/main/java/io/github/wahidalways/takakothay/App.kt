@@ -5,16 +5,20 @@ import android.content.Context
 import android.util.Log
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.reading.Alerts
 import io.github.wahidalways.takakothay.reading.Inbox
-import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.SmsReader
+import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.UndoBar
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 
 class App : Application() {
     val container by lazy { AppContainer(this) }
@@ -33,6 +37,10 @@ class AppContainer(context: Context) {
     /** The senders by their rule file's name, as `account.senderId` keeps it. */
     val senders = files.entries.mapNotNull { (file, rules) -> rules.sender?.let { file.removeSuffix(".toml") to it } }.toMap()
     val db = AppDb.open(context)
+
+    /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
+    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), ::EntriesData) }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     val settings = Settings(context)
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files)
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)

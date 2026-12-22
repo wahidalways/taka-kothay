@@ -72,6 +72,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
@@ -87,19 +88,22 @@ import io.github.wahidalways.takakothay.core.toBanglaDigits
 fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = false, plus: Boolean = false, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current) =
     Text((if (plus) "+" else "") + money.text(lang, exact), modifier, color = color, style = style, maxLines = 1)
 
-/** `.fig`: one amount as the page's big reading, to the poisha when it has any. A long one shrinks to stay on its line. */
+/** `.fig`: one amount as the page's big reading, to the poisha when it has any unless it's a sum, not [exact]. A long one shrinks to stay on its line. */
 @Composable
-fun MoneyFigure(money: Money, modifier: Modifier = Modifier, plus: Boolean = false, colour: Color = if (plus) colours.accText else colours.ink) {
-    val text = (if (plus) "+" else "") + money.exact(lang)
+fun MoneyFigure(
+    money: Money, modifier: Modifier = Modifier, plus: Boolean = false, colour: Color = if (plus) colours.accText else colours.ink,
+    unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true,
+) {
+    val text = (if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang)
     val at = text.indexOfFirst(Char::isDigit)
     Row(modifier.clearAndSetSemantics { contentDescription = text }) {
         Text(
-            text.take(at).trim(), Modifier.alignByBaseline().padding(end = 6.dp), colours.ink2,
+            text.take(at).trim(), Modifier.alignByBaseline().padding(end = 6.dp), unit,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal, lineHeightStyle = Tight),
         )
         Text(
-            text.drop(at), Modifier.alignByBaseline(), colour, autoSize = TextAutoSize.StepBased(22.sp, 52.sp),
-            style = Reading.copy(lineHeight = 52.sp, lineHeightStyle = Tight), maxLines = 1,
+            text.drop(at), Modifier.alignByBaseline(), colour, autoSize = TextAutoSize.StepBased(22.sp, size),
+            style = Reading.copy(lineHeight = size, lineHeightStyle = Tight), maxLines = 1,
         )
     }
 }
