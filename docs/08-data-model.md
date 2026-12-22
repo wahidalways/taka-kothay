@@ -469,10 +469,12 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 
 ### No duplicates (R11)
 
-Two checks, one after the other:
+Three checks, one after the other:
 
 1. **The same SMS.** Its fingerprint is looked up first. If it's there, the SMS was handled before and nothing happens. That covers the live listener and the catch-up both seeing one SMS, and R11's Check: run the first import twice, and the 94 entries of 25 Nov – 23 Dec stay 94. The catch-up starts a day before `smsCaughtUpTo`, since reading an SMS twice is harmless *(my call)*.
 2. **The same transaction from another SMS.** A new entry needs a new account, transaction ID and direction, so the database refuses a second bKash payment with BLK8M2Q7RX. With no transaction ID, a new SMS entry that matches an existing SMS entry on account, amount, direction and type within 10 minutes *(my call: R11 names the time but no window; the type keeps DBBL's Tk 10 charge apart from a transfer of Tk 10)* is the same one, unless both have a balance after and the balances differ *(my call)*. Had DBBL sent Tk 2,000 twice a few minutes apart on Sat 19 Dec, the SMS would say Tk 4,450.00 and then Tk 2,450.00, so both would stay. Entries you add are never matched as duplicates: R11 matches by sender, and two Tk 60 rickshaw fares ten minutes apart are two fares.
+
+3. **A bill paid in a bank's app.** DBBL sends two SMS for it a second apart: the debit, with the account and balance, and the bill, with the biller. A bill SMS and an unpaired debit from the same sender within 2 minutes become one entry, whichever came first: the bill's type, biller, amount and SMS, with the debit's account and balance. The debit may be up to Tk 100 more, and that part is the charge (R17). DBBL took Tk 9,000.00 for a Tk 8,950.00 bill: Tk 8,950 to the university and Tk 50 under Fees. A debit joins one bill only, so a second payment of the same amount stays. A bill whose debit never comes goes on the bank's own account when there is one *(my calls, issue #24)*.
 
 A duplicate's SMS is kept under Ignored with the reason duplicate *(my call)*, so a wrong match can be spotted and brought back with "This is a money SMS" (Q5).
 

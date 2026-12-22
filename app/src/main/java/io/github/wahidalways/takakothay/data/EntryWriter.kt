@@ -21,6 +21,7 @@ import io.github.wahidalways.takakothay.sms.RuleFile
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.sms.SmsReader
 import java.time.Instant
+import kotlin.math.abs
 
 /** One SMS as the phone gives it: the sender, the text, when it was sent and received, and the SIM. */
 data class Sms(val from: String, val body: String, val sentAt: Long, val receivedAt: Long = sentAt, val subId: Int? = null)
@@ -76,6 +77,9 @@ class EntryWriter(
     private suspend fun entry(sms: Sms, fingerprint: String, r: Reading.Entry): Written {
         val senderId = senderIds.getValue(r.sender)
         val account = r.fields["account"]
+        val type = EntryKind.valueOf(r.type.name)
+        // A bank's bill SMS names no account. With one numbered account of that bank, it's that one
+        val billed = if (account == null && type == EntryKind.BILL_PAY) dao.bankAccounts(senderId).singleOrNull() else null
         // shortcut: an SMS that names an account number is a bank's, one that doesn't is a wallet's; cards (R25) get
         // their own kind when M2's balances need it.
         val kind = if (account == null) "wallet" else "bank"
@@ -83,7 +87,7 @@ class EntryWriter(
         val same = dao.accountsLike(senderId, kind, tail)
         val known = same.firstOrNull { it.subId == sms.subId?.toString().orEmpty() }
             ?: same.firstOrNull { it.subId.isEmpty() || sms.subId == null }
-        val accountId = known?.id ?: dao.insertAccount(
+        val accountId = billed ?: known?.id ?: dao.insertAccount(
             // A brand already split by SIM (below) gets one more account for one more SIM
             AccountRow(kind = kind, senderId = senderId, numberTail = tail, subId = if (same.isEmpty()) "" else sms.subId.toString(), currency = r.sender.currency),
         )
@@ -92,32 +96,61 @@ class EntryWriter(
         val balance = r.money("balance")?.minor
         val trxId = r.fields["trxid"]
 
-        val type = EntryKind.valueOf(r.type.name)
-
         // R11 (08 "No duplicates"): the same ID, or with no ID the same kind and amount within 10 minutes unless the
         // balances differ. One made by hand has only a rough kind.
         val duplicate = if (trxId != null) dao.entryByTrx(accountId, trxId, direction) != null
         else dao.smsEntriesNear(accountId, direction, amount, sms.sentAt - DUPLICATE_WITHIN, sms.sentAt + DUPLICATE_WITHIN)
-            .any { (it.source == "hand" || it.type == type) && (it.balanceAfterMinor == null || balance == null || it.balanceAfterMinor == balance) }
+            .any { (it.source == "hand" || it.type == type || it.type == EntryKind.BILL_PAY && it.balanceAfterMinor == balance) && (it.balanceAfterMinor == null || balance == null || it.balanceAfterMinor == balance) }
         if (duplicate) return Written.DUPLICATE.also { save(sms, fingerprint, senderId, "ignored", DUPLICATE) }
 
         val receiverId = r.fields["who"]?.let { receiver(it) }
         val rule = receiverId?.let { dao.rule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
         val wallet = cashWallet(type, accountId, sms.sentAt)
-        val id = dao.insertEntry(
-            EntryRow(
-                accountId = accountId, counterAccountId = wallet, direction = direction, type = type,
-                amountMinor = amount, currency = r.sender.currency, feeMinor = r.money("fee")?.minor, balanceAfterMinor = balance,
-                occurredAt = sms.sentAt, receiverId = receiverId,
-                categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { hasCategory(type.defaultCountAs(), type) },
-                trxId = trxId, name = r.fields["what"].orEmpty(), smsId = save(sms, fingerprint, senderId, "entry"), source = "sms",
-            ),
+        val row = EntryRow(
+            accountId = accountId, counterAccountId = wallet, direction = direction, type = type,
+            amountMinor = amount, currency = r.sender.currency, feeMinor = r.money("fee")?.minor, balanceAfterMinor = balance,
+            occurredAt = sms.sentAt, receiverId = receiverId,
+            categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { hasCategory(type.defaultCountAs(), type) },
+            trxId = trxId, name = r.fields["what"].orEmpty(), source = "sms",
         )
+        if (oneBill(senderId, row, named = account != null) { save(sms, fingerprint, senderId, it, if (it == "entry") "" else DUPLICATE) }) return Written.DUPLICATE
+        val id = dao.insertEntry(row.copy(smsId = save(sms, fingerprint, senderId, "entry")))
         if (tail.isEmpty() && sms.subId != null) splitBySim(accountId)
         dao.pair(id, sms.sentAt)
         // Read after a count that already had its cash
         if (wallet != null) dao.entry(id)?.let { dao.fitCount(it) }
         return Written.ENTRY
+    }
+
+    /**
+     * A bill paid in a bank's app sends two SMS: the debit with the account and balance, and the bill with the biller
+     * (08 "No duplicates"). They become one entry, the bill's, whichever came first; what the debit took on top is the
+     * charge (R17). True when [new] was the other half of one already here.
+     */
+    private suspend fun oneBill(senderId: String, new: EntryRow, named: Boolean, save: suspend (status: String) -> Long): Boolean {
+        val isBill = new.type == EntryKind.BILL_PAY && !named
+        if (!isBill && !(new.type == EntryKind.TRANSFER && new.direction == Direction.OUT && named)) return false
+        val old = dao.spentNear(senderId, if (isBill) EntryKind.TRANSFER else EntryKind.BILL_PAY, new.occurredAt - BILL_WITHIN, new.occurredAt + BILL_WITHIN)
+            // A debit says the balance after it and a bill doesn't, so a bill that has one already found its debit
+            .filter { (it.balanceAfterMinor != null) == isBill && it.pairEntryId == null }
+            .filter { (if (isBill) it.amountMinor - new.amountMinor else new.amountMinor - it.amountMinor) in 0..BILL_CHARGE }
+            .minWithOrNull(compareBy({ abs(it.amountMinor - new.amountMinor) }, { abs(it.occurredAt - new.occurredAt) })) ?: return false
+        val (bill, debit) = if (isBill) new to old else old to new
+        if (isBill) old.smsId?.let { dao.moveSms(it, "ignored", DUPLICATE, now()) }
+        val smsId = save(if (isBill) "entry" else "ignored")
+        dao.updateEntries(
+            listOf(
+                bill.copy(
+                    id = old.id, accountId = debit.accountId, balanceAfterMinor = debit.balanceAfterMinor, smsId = if (isBill) smsId else old.smsId,
+                    feeMinor = (debit.amountMinor - bill.amountMinor).takeIf { it > 0 } ?: bill.feeMinor,
+                    // What you did with it between the two
+                    categoryId = old.categoryId ?: bill.categoryId, hiddenAt = old.hiddenAt,
+                ),
+            ),
+        )
+        // The bill came before the bank's first SMS with a number
+        if (old.accountId != debit.accountId) dao.deleteUnusedAccount(old.accountId)
+        return true
     }
 
     /**
@@ -179,6 +212,10 @@ class EntryWriter(
 
         /** R11 names the time but no window (08, my call). */
         private const val DUPLICATE_WITHIN = 10 * 60_000L
+
+        /** DBBL's two SMS for one bill come a second apart, and its charge was Tk 50 on Tk 8,950 (my call: room for a slow one). */
+        private const val BILL_WITHIN = 2 * 60_000L
+        private const val BILL_CHARGE = 100_00L
     }
 }
 
