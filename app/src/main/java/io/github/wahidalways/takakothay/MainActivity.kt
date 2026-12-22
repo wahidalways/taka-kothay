@@ -43,9 +43,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
-import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
+import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.setOwn
 import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.ui.Accounts
@@ -146,11 +146,11 @@ class MainActivity : AppCompatActivity() {
                                 LaunchedEffect(state.finished) { if (state.finished) step = Step.FOUND }
                                 Reading(state) { c.scope.launch { c.sync.firstImport() } }
                             }
-                            Step.FOUND -> loaded { c.sync.found() }?.let { found -> FoundSms(found) { go { if (c.db.dao().accountLines().isEmpty()) Step.CASH else Step.ACCOUNTS } } }
-                            Step.ACCOUNTS -> loaded { c.db.dao().accountLines() }?.let { lines ->
+                            Step.FOUND -> loaded { c.sync.found() }?.let { found -> FoundSms(found) { go { if (c.db.accountLines().isEmpty()) Step.CASH else Step.ACCOUNTS } } }
+                            Step.ACCOUNTS -> loaded { c.db.accountLines() }?.let { lines ->
                                 Accounts(lines, c.senders, onBack = { step = Step.FOUND }) { own -> go { c.db.setOwn(own); Step.CASH } }
                             }
-                            Step.CASH -> CashNow(onBack = { go { if (c.db.dao().accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { taka ->
+                            Step.CASH -> CashNow(onBack = { go { if (c.db.accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { taka ->
                                 go {
                                     val now = System.currentTimeMillis()
                                     if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
@@ -158,7 +158,7 @@ class MainActivity : AppCompatActivity() {
                                     Step.MAIN
                                 }
                             }
-                            Step.MAIN -> Main(c) { c.scope.launch { c.settings.setTheme(it) } }
+                            Step.MAIN -> Main(c)
                             null -> {}
                         }
                     }
@@ -184,8 +184,9 @@ class MainActivity : AppCompatActivity() {
     private fun shownLanguage() = if (resources.configuration.locales[0].language == "bn") "bn" else "en"
 
     @Composable
-    private fun Main(c: AppContainer, onTheme: (Theme) -> Unit) {
-        val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff { fromBanner = true; step = Step.ASK } })
+    private fun Main(c: AppContainer) {
+        val ask = { fromBanner = true; step = Step.ASK }
+        val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
         val data = c.entries.collectAsState().value
         val asking = c.settings.tagCard.collectAsState(null).value
         if (data != null && asking != null) SideEffect { filled = true }
@@ -210,7 +211,12 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            settings = { SettingsScreen(c.settings.theme.collectAsState(null).value ?: return@Frame, onTheme) },
+            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.scope, hasSms, ask, ::openAppInfo, nav) { bank, on ->
+                c.scope.launch {
+                    c.settings.setBank(bank, on)
+                    if (on && hasSms) c.sync.catchUp(c.alerts::fake)
+                }
+            } },
         )
     }
 

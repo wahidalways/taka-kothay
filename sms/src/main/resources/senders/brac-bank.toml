@@ -53,13 +53,13 @@ match = '''TK (?<amount>[\d,]+(?:\.\d+)?) credited to A/C#\d*\*+(?<account>\d+) 
 [[entry]]
 type = "card_purchase"
 direction = "out"
-match = '''BDT (?<amount>[\d,]+(?:\.\d+)?) transacted at (?<who>.+?) on [\w-]+ [\d:]+ [AP]M using Debit Card: [\dX-]*-(?<account>\d+)\. Available balance: BDT (?<balance>[\d,]+(?:\.\d+)?)'''
+match = '''BDT (?<amount>[\d,]+(?:\.\d+)?) transacted at (?<who>.+?) on [\w-]+ [\d:]+ [AP]M using Debit Card: [\dX-]*-(?<card>\d+)\. Available balance: BDT (?<balance>[\d,]+(?:\.\d+)?)'''
 
 # 33, 35
 [[entry]]
 type = "card_purchase"
 direction = "out"
-match = '''TK (?<amount>[\d,]+(?:\.\d+)?) transacted at (?<who>.+?) on [\d-]+ @[\d:]+ [AP]M using card#\*+(?<account>\d+)\. Balance TK (?<balance>[\d,]+(?:\.\d+)?)'''
+match = '''TK (?<amount>[\d,]+(?:\.\d+)?) transacted at (?<who>.+?) on [\d-]+ @[\d:]+ [AP]M using card#\*+(?<card>\d+)\. Balance TK (?<balance>[\d,]+(?:\.\d+)?)'''
 
 # 1
 [[sample]]
@@ -243,7 +243,7 @@ expect = { result = "ignored", why = "no amount" }
 # 24
 [[sample]]
 text = 'BDT 670.00 transacted at MXJH55NOXVM on 15-Nov-2026 01:24:48 PM using Debit Card: 0000-00XX-XXXX-9691. Available balance: BDT 366,380.27 .Queries: 16221.'
-expect = { result = "entry", type = "card_purchase", amount = "670.00", who = "MXJH55NOXVM", account = "9691", balance = "366,380.27" }
+expect = { result = "entry", type = "card_purchase", amount = "670.00", who = "MXJH55NOXVM", card = "9691", balance = "366,380.27" }
 
 # 25
 [[sample]]
@@ -288,7 +288,7 @@ expect = { result = "entry", type = "received", amount = "1,576.00", account = "
 # 33
 [[sample]]
 text = 'TK 9,096.00 transacted at CARTUP.COM 00 BD on 28-07-26 @10:13 PM using card#***9691. Balance TK 91,486.29. BRAC Bank.'
-expect = { result = "entry", type = "card_purchase", amount = "9,096.00", who = "CARTUP.COM 00 BD", account = "9691", balance = "91,486.29" }
+expect = { result = "entry", type = "card_purchase", amount = "9,096.00", who = "CARTUP.COM 00 BD", card = "9691", balance = "91,486.29" }
 
 # 34
 [[sample]]
@@ -298,7 +298,7 @@ expect = { result = "ignored", why = "code" }
 # 35
 [[sample]]
 text = 'TK 124.00 transacted at ROBI.COM.BD 00 BD on 12-06-26 @11:55 PM using card#***9691. Balance TK 90,886.79. BRAC Bank.'
-expect = { result = "entry", type = "card_purchase", amount = "124.00", who = "ROBI.COM.BD 00 BD", account = "9691", balance = "90,886.79" }
+expect = { result = "entry", type = "card_purchase", amount = "124.00", who = "ROBI.COM.BD 00 BD", card = "9691", balance = "90,886.79" }
 
 # 36
 [[sample]]

@@ -93,9 +93,10 @@ The stages are the build stages in section 13 of the requirements. A table arriv
 - R12's Check: a bKash SMS saying "Balance Tk 4,210.50" sets `latestBalanceMinor` 421050 and `latestBalanceAt` to that SMS's time.
 - A balance only moves forward: an SMS read late, by the catch-up, never replaces a newer balance.
 - A balance-only SMS makes no entry (R8) but still updates the balance *(my call: R12 asks for the latest balance from its SMS)*.
-- When an account's SMS carry no balance, the payday answer uses the last balance plus the entries since (A3).
+- When an account's SMS carry no balance, its balance is the last one given plus the entries since, and the payday answer uses that (A3). A debit card's SMS counts like the account's own. A few SMS sent within 10 minutes may come in any order, so the newest is the one no other goes on from. If the sum goes below zero, an SMS is missing, and the last balance given stays *(my call, 22 Dec)*.
 - The Cash wallet is one row, made at setup.
 - An account first seen in an SMS counts as yours until setup's accounts step says otherwise. Until cards get their own kind in M2, an SMS that names an account number makes a bank account and one that doesn't a wallet, and the number tail is the last 4 digits it shows *(my call, M1.5)*.
+- A debit card isn't an account: its SMS name only the card, and its money leaves the bank's account. So they go to that bank's one numbered account, also when they came before the first SMS with its number. With two accounts of one bank nothing says whose card it is, so the card stands on its own until the app can ask (M2) *(my call, 22 Dec)*.
 - **Key:** `senderId`, `kind`, `numberTail` and `subId` together are unique. That's how an SMS finds its account, and it stops two copies of one account when two SMS arrive at once. "None" (for `numberTail` and `subId`) is stored as empty text, not as no value, because the database lets any number of rows have no value in a unique column.
 
 Serves R5, R12, R22, R24, R25, R26, R30.
@@ -233,10 +234,11 @@ Serves R14, R15, R45, R66.
 | `builtInKey` | For the 11 starter categories (R13): food, groceries, transport, bills, recharge, shopping, health, education, family, fees, other. The money rules find Fees, Family support and Other by it, whatever they're called | groceries |
 | `name` | Your name for it; empty for a starter category you haven't renamed, which shows in the app's language (Groceries, বাজার) | empty (one you added: Gifts) |
 | `colour` | A chart colour by name, not a colour code, so light and dark each use their own shade: food, groceries, transport, bills, shopping, family or other. Mobile recharge, Health, Education and Fees take Other's grey, as in the mockups, and so do categories you add *(my call)* | groceries |
-| `deletedAt` | Soft delete (R66) | empty |
+| `deletedAt` | Soft delete (R66), only for one you added | empty |
+| `offAt` | When you turned off one that came with the app (R13) | empty |
 
 - While a category is in Recently deleted, its entries keep their `categoryId` and count and show as Other; Restore brings them back with nothing to undo (R13, R66).
-- Other can't be deleted *(my call, Settings mockup)*.
+- One that came with the app has no Delete, only `offAt` *(owner, 22 Dec)*. While it's set, the category isn't offered, its rules don't tag, and its entries keep it. Fees and Other can't be turned off *(my call)*.
 - The Family support line (R40) is the spending in the family category.
 
 Serves R13, R15, R17, R19, R35, R40, R66.
@@ -462,6 +464,8 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `notifyPayment`, `notifyBillDue`, `notifyBudget`, `notifyLoanDue`, `notifyRunningShort`, `notifyWeeklySummary`, `notifyFakeSms`, `notifyBackupReminder` | One switch per type; the weekly summary starts off (Settings mockup) | 7 of 8 on | R46, R58, R59, R61 |
 | `smsCaughtUpTo` | When the newest SMS read by the first import or the catch-up arrived. The live listener never moves it (07 section 4), so SMS it missed before then are still read; the catch-up starts a day before it | Sun 20 Dec, 1:30 pm | R4 |
 | `firstImportDone`, `setupDone` | | on, on | R2, flow A1 |
+| `cameLate` | When the newest money SMS came that only the catch-up found (07 section 4) | empty | Risk 3 |
+| `banksOff` | The banks and wallets you turned off, by rule file | empty | R6 |
 | `lastForecast` | on track or short, so "You'll run short" comes only when it flips | on track | R46 |
 | `morningPassOn` | The last day the morning pass ran for, so a day missed while the phone was off is caught up and a second run sends nothing twice (07 section 6) *(my call)* | 2026-12-20 | R34, R39, R58 |
 
@@ -671,6 +675,7 @@ The owner accepted every recommendation below on 21 Dec 2026; the tables above a
    Decided *(owner, 21 Dec)*: all of them, into Recently deleted like the rest. Each table gets a `deletedAt` in one migration.
 6. **Fees and Family support:** can they be deleted like any category (R13)?
    Decided *(owner, 21 Dec)*: no, like Other; renaming stays allowed, because Spent's fees and the Family support line rely on them.
+   Changed *(owner, 22 Dec)*: no category that came with the app can be deleted; it can be turned off and on again. The same goes for the banks and wallets the app can read.
 7. **Days off:** shared by every daily cost, or set for each one?
    Decided *(owner, 21 Dec)*: shared, as Plan draws one Days off page. The tables above assume so.
 8. **A moved Eid day** "is fixed by hand" (R64), but how?

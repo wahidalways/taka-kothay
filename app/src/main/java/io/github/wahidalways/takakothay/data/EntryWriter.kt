@@ -8,6 +8,7 @@ import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.PAIR_WITHIN
 import io.github.wahidalways.takakothay.core.ReceiverRule
+import io.github.wahidalways.takakothay.core.balance
 import io.github.wahidalways.takakothay.core.cashBalance
 import io.github.wahidalways.takakothay.core.cashCount
 import io.github.wahidalways.takakothay.core.categoryFor
@@ -20,6 +21,7 @@ import io.github.wahidalways.takakothay.sms.Reading
 import io.github.wahidalways.takakothay.sms.RuleFile
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.sms.SmsReader
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 import kotlin.math.abs
 
@@ -43,9 +45,12 @@ class EntryWriter(
     files: Map<String, RuleFile> = SmsReader.bundled(),
     flags: Int = 0,
     private val now: () -> Long = System::currentTimeMillis,
+    /** The banks and wallets you turned off, whose SMS aren't read or kept. */
+    private val off: suspend () -> Set<String> = { emptySet() },
 ) {
     private val reader = SmsReader(files.values.toList(), flags)
     private val senderIds = files.entries.mapNotNull { (file, rules) -> rules.sender?.let { it to file.removeSuffix(".toml") } }.toMap()
+    private val byAddress = senderIds.entries.flatMap { (sender, id) -> sender.addresses.map { it.lowercase() to id } }.toMap()
     private val dao = db.dao()
 
     /** Writes one SMS; [onFake] gets the brand a fake pretends to be, after the SMS is saved (R59). */
@@ -56,7 +61,8 @@ class EntryWriter(
      * SMS that arrived before [keepIgnoredFrom] aren't kept at all (08 `sms_message`).
      */
     suspend fun writeAll(batch: List<Sms>, onFake: ((Sender, Sms) -> Unit)? = null, keepIgnoredFrom: Long = 0): List<Written> {
-        val done = db.withTransaction { batch.map { one(it, keepIgnoredFrom) } }
+        val off = off()
+        val done = db.withTransaction { batch.map { if (byAddress[it.from.trim().lowercase()] in off) Written.NOT_MONEY to null else one(it, keepIgnoredFrom) } }
         if (onFake != null) done.forEachIndexed { i, (_, brand) -> brand?.let { onFake(it, batch[i]) } }
         return done.map { it.first }
     }
@@ -78,16 +84,24 @@ class EntryWriter(
         val senderId = senderIds.getValue(r.sender)
         val account = r.fields["account"]
         val type = EntryKind.valueOf(r.type.name)
-        // A bank's bill SMS names no account. With one numbered account of that bank, it's that one
-        val billed = if (account == null && type == EntryKind.BILL_PAY) dao.bankAccounts(senderId).singleOrNull() else null
-        // shortcut: an SMS that names an account number is a bank's, one that doesn't is a wallet's; cards (R25) get
+        val card = r.fields["card"]
+        val numbered = dao.bankAccounts(senderId)
+        // A debit card's SMS and a bank's bill SMS name no account. With one numbered account of that bank, it's that one
+        val its = if (account == null && (card != null || type == EntryKind.BILL_PAY)) numbered.singleOrNull() else null
+        // shortcut: with two accounts of one bank nothing says whose card it is, so the card stands on its own; ask when
+        // M2's balances need it.
+        val number = account ?: card.takeIf { numbered.size > 1 }
+        // shortcut: an SMS that names an account number is a bank's, one that doesn't is a wallet's; credit cards (R25) get
         // their own kind when M2's balances need it.
-        val kind = if (account == null) "wallet" else "bank"
-        val tail = account?.filter(Char::isDigit)?.takeLast(4).orEmpty()
+        val kind = if (number == null) "wallet" else "bank"
+        val tail = number?.filter(Char::isDigit)?.takeLast(4).orEmpty()
         val same = dao.accountsLike(senderId, kind, tail)
         val known = same.firstOrNull { it.subId == sms.subId?.toString().orEmpty() }
             ?: same.firstOrNull { it.subId.isEmpty() || sms.subId == null }
-        val accountId = billed ?: known?.id ?: dao.insertAccount(
+        // A card's or a bill's SMS came before the bank's first one with a number: it's that account
+        val first = if (account != null && numbered.isEmpty()) dao.accountsLike(senderId, "wallet", "").singleOrNull() else null
+        if (first != null) dao.updateAccount(first.copy(kind = kind, numberTail = tail))
+        val accountId = its ?: known?.id ?: first?.id ?: dao.insertAccount(
             // A brand already split by SIM (below) gets one more account for one more SIM
             AccountRow(kind = kind, senderId = senderId, numberTail = tail, subId = if (same.isEmpty()) "" else sms.subId.toString(), currency = r.sender.currency),
         )
@@ -104,7 +118,7 @@ class EntryWriter(
         if (duplicate) return Written.DUPLICATE.also { save(sms, fingerprint, senderId, "ignored", DUPLICATE) }
 
         val receiverId = r.fields["who"]?.let { receiver(it) }
-        val rule = receiverId?.let { dao.rule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
+        val rule = receiverId?.let { dao.liveRule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
         val wallet = cashWallet(type, accountId, sms.sentAt)
         val row = EntryRow(
             accountId = accountId, counterAccountId = wallet, direction = direction, type = type,
@@ -115,7 +129,7 @@ class EntryWriter(
         )
         if (oneBill(senderId, row, named = account != null) { save(sms, fingerprint, senderId, it, if (it == "entry") "" else DUPLICATE) }) return Written.DUPLICATE
         val id = dao.insertEntry(row.copy(smsId = save(sms, fingerprint, senderId, "entry")))
-        if (tail.isEmpty() && sms.subId != null) splitBySim(accountId)
+        if (its == null && card == null && tail.isEmpty() && sms.subId != null) splitBySim(accountId)
         dao.pair(id, sms.sentAt)
         // Read after a count that already had its cash
         if (wallet != null) dao.entry(id)?.let { dao.fitCount(it) }
@@ -224,6 +238,7 @@ fun EntryRow.toCore(): Entry = Entry(
     occurredAt = Instant.ofEpochMilli(occurredAt), countAs = countAs, counterAccountId = counterAccountId,
     fee = feeMinor?.let { Money(it, currency) }, receiverId = receiverId, categoryId = categoryId, categoryOneOff = categoryOneOff,
     fromSms = smsId != null, pairEntryId = pairEntryId, hiddenAt = hiddenAt?.let(Instant::ofEpochMilli), deletedAt = deletedAt?.let(Instant::ofEpochMilli),
+    balanceAfter = balanceAfterMinor?.let { Money(it, currency) },
 )
 
 private suspend fun MoneyDao.near(at: Long) = entriesBetween(at - PAIR_WITHIN.toMillis(), at + PAIR_WITHIN.toMillis())
@@ -322,7 +337,7 @@ suspend fun AppDb.pick(id: Long, categoryId: Long, every: Boolean = false) = wit
     val dao = dao()
     // It may have paired with a new SMS while the question was open
     val e = dao.entry(id)?.takeIf { it.deletedAt == null && hasCategory(it.countAs, it.type) } ?: return@withTransaction
-    val rule = e.receiverId?.let { dao.rule(it) }?.takeIf { it.deletedAt == null }
+    val rule = e.receiverId?.let { dao.liveRule(it) }
     val oneOff = rule != null && rule.categoryId != categoryId && !every
     if (e.receiverId != null && !oneOff) tag(e.receiverId, categoryId, alsoEarlier = every)
     dao.setCategory(id, categoryId, oneOff)
@@ -335,7 +350,7 @@ suspend fun AppDb.pick(id: Long, categoryId: Long, every: Boolean = false) = wit
 suspend fun AppDb.categorise(ids: Set<Long>, categoryId: Long): List<EntryRow> = withTransaction {
     val dao = dao()
     dao.entriesWith(ids).filter { hasCategory(it.countAs, it.type) }.onEach { e ->
-        val follows = e.receiverId == null || dao.rule(e.receiverId)?.takeIf { it.deletedAt == null }?.categoryId == categoryId
+        val follows = e.receiverId == null || dao.liveRule(e.receiverId)?.categoryId == categoryId
         dao.setCategory(e.id, categoryId, !follows)
     }
 }
@@ -351,6 +366,15 @@ suspend fun AppDb.nameNumber(receiverId: Long, name: String): Long = withTransac
     val receiver = dao.receiver(receiverId) ?: error("no receiver $receiverId")
     receiver.personId?.also { dao.renamePerson(it, name) }
         ?: dao.insertPerson(PersonRow(name = name)).also { dao.updateReceiver(receiver.copy(personId = it)) }
+}
+
+/** Every account but the Cash wallet, the busiest first, with its balance. */
+suspend fun AppDb.accountLines(): List<AccountLine> = withTransaction {
+    val entries = dao().entriesBetween(Long.MIN_VALUE, Long.MAX_VALUE).groupBy { it.accountId }
+    dao().accounts().first().filter { it.kind != "cash" }.map { a ->
+        val its = entries[a.id].orEmpty()
+        AccountLine(a, its.count { it.smsId != null }, its.map { it.toCore() }.balance())
+    }.sortedByDescending { it.sms }
 }
 
 /**

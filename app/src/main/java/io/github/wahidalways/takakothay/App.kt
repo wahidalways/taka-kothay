@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 
 class App : Application() {
@@ -42,7 +43,7 @@ class AppContainer(context: Context) {
     val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), ::EntriesData) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     val settings = Settings(context)
-    val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files)
+    val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files, off = { settings.banksOff.first() })
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)
     val alerts by lazy { Alerts(context) }
     val undo = UndoBar(scope)

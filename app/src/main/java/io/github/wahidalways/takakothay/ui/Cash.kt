@@ -106,7 +106,7 @@ fun BoxScope.PlusCash(data: EntriesData, senders: Map<String, Sender>, db: AppDb
 @Composable
 fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, old: EntryRow? = null, onCount: (() -> Unit)? = null, onClose: () -> Unit) {
     val today = Instant.now().dhakaDate()
-    val tiles = remember { data.byUse() }
+    val tiles = remember(data.categories) { data.byUse() }
     // Kept out here: a sheet is a window of its own, which forgets when Count your cash opens over this page
     var got by rememberSaveable { mutableStateOf(old?.type == EntryKind.CASH_GOT) }
     var minor by rememberSaveable { mutableStateOf(old?.amountMinor ?: 0L) }
@@ -186,7 +186,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
             Chip(day?.shortText(lang) ?: stringResource(R.string.just_now), false, before = R.drawable.ic_plan, beforeLabel = stringResource(R.string.date)) { dates = true }
         }
     }
-    if (choosing) CategorySheet(tiles, texts, category, onClose = { choosing = false }) { choosing = false; category = it }
+    if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }
     if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }, onSave = ::save)
 }

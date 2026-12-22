@@ -74,10 +74,11 @@ data class Expect(
     val balance: String? = null,
     val trxid: String? = null,
     val account: String? = null,
+    val card: String? = null,
     val why: String? = null,
 ) {
     fun asMap(): Map<String, String> = listOf(
         "result" to result, "type" to type, "amount" to amount, "who" to who, "what" to what, "fee" to fee,
-        "balance" to balance, "trxid" to trxid, "account" to account, "why" to why,
+        "balance" to balance, "trxid" to trxid, "account" to account, "card" to card, "why" to why,
     ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
 }

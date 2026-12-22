@@ -24,7 +24,7 @@ Check: force-stop the app, receive a money SMS, open the app → the entry appea
 
 **R5 Senders on day one.** Every bank and wallet that sends money SMS to the owner's phone **[M1]** *(owner decision, 21 Dec)*: bKash, Nagad, Upay and gpay; DBBL (16216), BRAC Bank, and ONE Bank (its "ONE Bank." and "OBL CARDS" senders). R24 and R25 need these banks for their Checks. Rocket and every other bank and card we have real samples for **[M4]**.
 
-**R6 Sender rule files [M1].** Each sender's reading rules live in one plain file in the repo, together with that sender's sample SMS (with fake numbers). The samples run as tests, so a rule change that breaks one fails the build. New senders reach users through app updates, and the app then reads that sender's SMS from the last 6 months *(owner decision, 21 Dec)*.
+**R6 Sender rule files [M1].** Each sender's reading rules live in one plain file in the repo, together with that sender's sample SMS (with fake numbers). The samples run as tests, so a rule change that breaks one fails the build. New senders reach users through app updates, and the app then reads that sender's SMS from the last 6 months *(owner decision, 21 Dec)*. A bank or wallet the app can read can't be deleted, only turned off and on again *(owner decision, 22 Dec)*. Turned off, its new SMS aren't read or kept and its entries stay; turned on again, the app reads the SMS that came meanwhile, as for a new sender *(my call)*.
 Check: add a sample the rules can't read → the GitHub build fails and names the sample.
 
 **R7 What an entry holds [M1].**
@@ -50,7 +50,7 @@ Check: the preview shows no digits from any phone or account number.
 **R11 No duplicates [M1].** The same transaction is never logged twice. It's matched by transaction ID, or by sender, amount and time when there's no ID. Re-importing is always safe.
 Check: run the first import twice → the number of entries stays the same.
 
-**R12 Balances [M2].** Each account shows the latest balance from its SMS, with that SMS's date.
+**R12 Balances [M2].** Each account shows the latest balance from its SMS, with that SMS's date. Where later SMS give no balance, what they moved is counted in, and the account's page says so *(owner, 22 Dec: ONE Bank's app transfers say no balance)*.
 Check: after a bKash payment SMS saying "Balance Tk 4,210.50", the bKash account shows Tk 4,210.50 and today's date.
 
 **R59 Fake SMS warning [M1].** Money SMS are read only from the official sender names and short codes in the rule files. When an ordinary phone number sends a money-looking SMS ("You have received Tk 5,000…"), no entry is created, and a notification warns: "Careful: this looks like a fake bKash SMS. Real bKash SMS come from 'bKash', not a phone number."
@@ -61,7 +61,7 @@ Check: a bKash SMS whose amount was misread as Tk 50 instead of Tk 500 → flagg
 
 ## 2. Where did my money go
 
-**R13 Categories [M1].** Starter set *(my call)*: Food, Groceries, Transport, Bills, Mobile recharge, Shopping, Health, Education, Family support, Fees and Other. Categories can be added, renamed and deleted; a deleted category goes to Recently deleted (R66) and its entries move to Other until it's restored.
+**R13 Categories [M1].** Starter set *(my call)*: Food, Groceries, Transport, Bills, Mobile recharge, Shopping, Health, Education, Family support, Fees and Other. Categories can be added and renamed. One you added can be deleted: it goes to Recently deleted (R66) and its entries move to Other until it's restored. One that came with the app can't be deleted, only turned off and on again *(owner decision, 22 Dec)*. Turned off, it can't be picked, a rule that uses it waits and the receiver's new entries arrive untagged; entries that have it keep it *(my call)*. Fees and Other stay on, because charges and a deleted category's entries go there by themselves *(my call)*.
 
 **R14 Tag once [M1].** Tagging an entry's receiver creates a rule for that receiver. The rule covers all future entries, and the past ones too if you choose: the app asks "Also tag the N earlier ones?".
 Check: tag Shwapno → Groceries once → the next Shwapno payment arrives as Groceries.

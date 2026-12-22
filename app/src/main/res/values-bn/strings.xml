@@ -315,4 +315,121 @@
     <string name="latest">সাম্প্রতিক</string>
     <string name="all_entries">সব লেনদেন</string>
     <string name="who_where">কোথায়</string>
+
+    <string name="money">টাকা-পয়সা</string>
+    <string name="accounts">অ্যাকাউন্ট</string>
+    <plurals name="accounts_and_cash">
+        <item quantity="one">%1$sটি অ্যাকাউন্ট আর হাতের ক্যাশ</item>
+        <item quantity="other">%1$sটি অ্যাকাউন্ট আর হাতের ক্যাশ</item>
+    </plurals>
+    <string name="categories">ক্যাটাগরি</string>
+    <string name="rules">প্রাপক আর নিয়ম</string>
+    <string name="rules_detail">কে কোন ক্যাটাগরিতে যাবে, আর কার কী নাম</string>
+    <string name="safety">নিরাপত্তা</string>
+    <string name="recently_deleted">সম্প্রতি মুছে ফেলা</string>
+    <string name="background">অ্যাপ বন্ধ থাকলেও এসএমএস পড়া</string>
+    <string name="background_ok">অনুমতি আছে, তাই নতুন এসএমএস কয়েক সেকেন্ডেই অ্যাপে আসে</string>
+    <string name="background_late">কিছু এসএমএস দেরিতে এসেছে। কীভাবে ঠিক করবেন দেখুন</string>
+    <string name="background_off">এসএমএস পড়ার অনুমতি নেই</string>
+    <string name="ok">ঠিক আছে</string>
+    <string name="late">দেরি</string>
+    <string name="background_allowed">অনুমতি আছে। অ্যাপ বন্ধ থাকলেও নতুন লেনদেনের এসএমএস কয়েক সেকেন্ডেই লেনদেন হয়ে যায়।</string>
+    <string name="background_missed">%1$s-এর একটি এসএমএস অ্যাপ খোলার পরেই লেনদেন হয়েছে। এই ফোন হয়তো টাকা কোথায় অ্যাপ বন্ধ করে দিচ্ছে।</string>
+    <string name="background_idle">কিছু ফোন ব্যবহার হচ্ছে না ভেবে অ্যাপ বন্ধ করে দেয়। তখন পরের বার টাকা কোথায় খুললে লেনদেনগুলো আসে, কোনোটাই হারায় না।</string>
+    <string name="background_oneplus">এই ফোনে সব সময় পড়তে দিতে App info খুলে Battery usage-এ যান। Allow background activity চালু করুন, আর Allow auto launch থাকলে সেটিও।</string>
+    <string name="background_any">সব সময় পড়তে দিতে App info খুলে Battery-তে যান, আর অ্যাপটিকে কোনো সীমা ছাড়া চলতে দিন। একেক ফোনে লেখা একেক রকম।</string>
+    <string name="ignored_sms">বাদ দেওয়া এসএমএস</string>
+    <string name="ignored_detail">ওটিপি, অফার আর নোটিশ</string>
+    <string name="about">টাকা কোথায় সম্পর্কে</string>
+    <string name="about_detail">ভার্সন %1$s, ফ্রি আর ওপেন সোর্স</string>
+    <string name="promise">আপনার টাকার হিসাব এই ফোনেই থাকে</string>
+    <string name="promise_body">সাইন আপ লাগে না, বিজ্ঞাপনও নেই। টাকা কোথায় অনলাইনে যায় শুধু রেট আনতে, আপনার কোনো তথ্য পাঠায় না।</string>
+
+    <string name="accounts_yours">আপনার, সব মোট হিসাবে ধরা হয়</string>
+    <string name="accounts_others">আপনার নয়</string>
+    <string name="accounts_none">একটিও নেই। যে অ্যাকাউন্ট বন্ধ করবেন, সেটি কোনো মোট হিসাবে ধরা হবে না, যেমন আপনার ফোনে আসা মা-বাবার ব্যাংকের এসএমএস</string>
+    <string name="cash_wallet_detail">ক্যাশ আউট আর এটিএম থেকে তোলা টাকা এখানে যোগ হয়</string>
+    <string name="counted">%1$s গুনেছেন</string>
+    <string name="balance">ব্যালেন্স</string>
+    <string name="balance_today">আজকের এসএমএস থেকে</string>
+    <string name="balance_from">%1$s-এর এসএমএস থেকে</string>
+    <string name="balance_since">%2$s-এর এসএমএসে ছিল %1$s। তারপরের লেনদেনও ধরা হয়েছে।</string>
+    <string name="yours">আপনার</string>
+    <string name="yours_detail">সব মোট হিসাবে ধরা হয়। অ্যাকাউন্টটি আপনার না হলে বন্ধ করুন, যেমন মা-বাবার</string>
+    <string name="its_entries">এর লেনদেন</string>
+
+    <string name="banks">ব্যাংক আর মোবাইল ব্যাংকিং</string>
+    <string name="banks_detail">টাকা কোথায় অ্যাপ কোনগুলো পড়তে পারে</string>
+    <string name="banks_search">ব্যাংক বা মোবাইল ব্যাংকিং খুঁজুন</string>
+    <string name="banks_now">এখন পড়তে পারে</string>
+    <string name="banks_note">বাকিগুলোর জন্য আগে একটি আসল এসএমএস লাগবে, নম্বরগুলো লুকিয়ে, যাতে বোঝা যায় তারা কীভাবে লেখে। প্রতিটি আসবে অ্যাপের আপডেটে।</string>
+    <string name="banks_mobile">মোবাইল ব্যাংকিং</string>
+    <string name="banks_state">সরকারি ব্যাংক</string>
+    <string name="banks_private">বেসরকারি ব্যাংক</string>
+    <string name="banks_islamic">ইসলামী ধারার ব্যাংক</string>
+    <string name="banks_specialised">বিশেষায়িত ব্যাংক</string>
+    <string name="banks_foreign">বিদেশি ব্যাংক</string>
+    <string name="bank_missing">আপনার ব্যাংক এখানে নেই?</string>
+    <string name="bank_missing_detail">নম্বর লুকিয়ে একটি এসএমএস পাঠান, যাতে ব্যাংকটি যোগ করা যায়</string>
+
+    <string name="new_category">নতুন ক্যাটাগরি</string>
+    <string name="add_category">ক্যাটাগরি যোগ করুন</string>
+    <string name="categories_note">অ্যাপের সঙ্গে আসা ক্যাটাগরি মোছা যায় না, শুধু বন্ধ করা যায়। আপনার যোগ করা ক্যাটাগরি মুছলে তার লেনদেন \"অন্যান্য\"-তে চলে যায়।</string>
+    <string name="turned_off">বন্ধ করা</string>
+    <string name="category_on">চালু</string>
+    <string name="category_on_detail">বন্ধ করলে এটি আর বেছে নেওয়া যাবে না, আর এর নিয়মগুলো অপেক্ষায় থাকবে। যেসব লেনদেনে এটি আছে, সেগুলোতে থেকে যাবে।</string>
+    <string name="fees_stay">চার্জ নিজে থেকেই এখানে আসে, তাই এটি চালু থাকে।</string>
+    <string name="banks_off_note">কোনোটি বন্ধ করলে টাকা কোথায় তার এসএমএস আর পড়বে না। তার লেনদেনগুলো থাকবে। আবার চালু করলে মাঝের এসএমএসগুলো পড়ে নেবে, ৬ মাস আগের পর্যন্ত।</string>
+    <string name="category_delete">এটি মুছলে এর লেনদেন \"অন্যান্য\"-তে চলে যাবে। \"সম্প্রতি মুছে ফেলা\"-তে এটি ৬০ দিন থাকবে।</string>
+    <string name="category_exists">এই নামে একটি ক্যাটাগরি আগেই আছে</string>
+
+    <string name="rules_none">এখনও কিছু নেই। কোনো প্রাপকের ক্যাটাগরি বেছে দিলে তা এখানে দেখা যাবে</string>
+    <string name="rules_note">নিয়ম বদলালে জিজ্ঞেস করা হয়, আগের লেনদেনও বদলাবে কি না। নিয়ম মুছলে লেনদেন যেমন আছে তেমনই থাকে।</string>
+    <string name="asks_each_time">প্রতিবার জিজ্ঞেস করে</string>
+    <string name="delete_rule">নিয়ম মুছে ফেলুন</string>
+
+    <string name="deleted_help">মুছে ফেলার ৬০ দিন পর প্রতিটি একেবারে মুছে যায়। ততদিন এর কিছুই হিসাবে ধরা হয় না।</string>
+    <string name="deleted_none">কিছু মুছে ফেলা নেই। যা মুছবেন, তা ৬০ দিন এখানে থাকবে</string>
+    <plurals name="deleted_when">
+        <item quantity="one">মুছেছেন %1$s, আর %2$s দিন</item>
+        <item quantity="other">মুছেছেন %1$s, আর %2$s দিন</item>
+    </plurals>
+    <string name="deleted_category">ক্যাটাগরি: %1$s</string>
+    <string name="deleted_rule">নিয়ম: %1$s</string>
+    <string name="restore_entry">ফেরত আনলে আগের মতো হয়ে যাবে, মোট হিসাব আর হাতের ক্যাশসহ।</string>
+    <string name="restore_category">এর লেনদেন এখন \"অন্যান্য\"-তে ধরা হচ্ছে। ফেরত আনলে সেগুলোও ফিরে আসবে।</string>
+    <string name="restore_rule">এর নতুন পেমেন্টে এখন ক্যাটাগরি বসে না। ফেরত আনলে আবার \"%1$s\"-এ যাবে।</string>
+    <string name="restore">ফেরত আনুন</string>
+    <string name="restored">ফেরত আনা হয়েছে</string>
+    <string name="delete_now">এখনই মুছে ফেলুন</string>
+    <string name="delete_good_ask">একেবারে মুছে ফেলবেন?</string>
+    <string name="delete_good_body">আর ফেরত আনা যাবে না।</string>
+    <string name="delete_good">একেবারে মুছে ফেলুন</string>
+    <string name="deleted_good">একেবারে মুছে ফেলা হলো</string>
+
+    <string name="ignored_help">বিকাশ, নগদ আর আপনার ব্যাংকের যেসব এসএমএসে টাকা আসা-যাওয়া নেই, সেগুলো এখানে থাকে। ভুল ধরা পড়ার জন্য ৩০ দিন রাখা হয়, ব্যাকআপে কখনো যায় না।</string>
+    <string name="ignored_none">গত ৩০ দিনে কিছু বাদ দেওয়া হয়নি</string>
+    <string name="last_30_days">গত ৩০ দিন</string>
+    <string name="ignored_code">কোড আর ওটিপি</string>
+    <string name="ignored_offer">অফার</string>
+    <string name="ignored_balance">শুধু ব্যালেন্স</string>
+    <string name="ignored_undone">আটকে রাখা বা ফেরত যাওয়া পেমেন্ট</string>
+    <string name="ignored_notice">অন্য নোটিশ</string>
+    <string name="ignored_dismissed">আপনি বাদ দিয়েছেন</string>
+    <string name="ignored_duplicate">একই লেনদেনের দ্বিতীয় এসএমএস</string>
+    <string name="ignored_fake">ভুয়া এসএমএস</string>
+    <string name="ignored_codes_note">এখানে কোড ঢাকা থাকে, যাতে কেউ এক নজর দেখে কোড জেনে না ফেলে।</string>
+    <string name="money_sms">এটি লেনদেনের এসএমএস</string>
+
+    <string name="version">ভার্সন %1$s</string>
+    <string name="source_code">সোর্স কোড</string>
+    <string name="source_detail">ফ্রি আর ওপেন সোর্স, GPL-3.0</string>
+    <string name="help_add">ব্যাংক যোগ করতে সাহায্য করুন বা সমস্যা জানান</string>
+    <string name="opens_github">ব্রাউজারে গিটহাব খোলে</string>
+    <string name="libraries">লাইব্রেরি আর সেগুলোর লাইসেন্স</string>
+    <string name="libraries_note">প্রতিটি লাইব্রেরি ওপেন সোর্স।</string>
+    <string name="does_not">এই অ্যাপ যা করে না</string>
+    <string name="does_not_body">সাইন আপ লাগে না, বিজ্ঞাপন নেই, ব্যবহারের তথ্য বা ক্র্যাশ রিপোর্ট নেয় না। অনলাইনে যায় শুধু রেট আনতে, আর কখনো এসএমএস পাঠায় না।</string>
+    <string name="not_connected">বিকাশ, নগদ বা কোনো ব্যাংক এটি বানায়নি, তাদের সঙ্গে কোনো যোগও নেই। তাদের নাম আছে শুধু তাদের এসএমএস পড়ার জন্য।</string>
+    <string name="open_it">খুলুন</string>
 </resources>

@@ -103,7 +103,7 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
             Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
             Field(R.string.name) { Well { Typing(name, stringResource(if (counts == CountAs.IN) R.string.name_in else R.string.name_out), { name = it }) } }
             if (counts == CountAs.SPENT) Field(R.string.category) {
-                Choice(category?.let(texts::category), R.string.pick_category, data.categories.filter { it.deletedAt == null }.map { it.id to texts.category(it) }) { category = it }
+                Choice(category?.let(texts::category), R.string.pick_category, data.offered.map { it.id to texts.category(it) }) { category = it }
             }
             Field(R.string.account) {
                 val own = data.accounts.filter { it.isOwn }.map { it.id to texts.account(it.id) }

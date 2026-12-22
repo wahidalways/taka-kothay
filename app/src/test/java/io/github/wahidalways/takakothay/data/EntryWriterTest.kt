@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import android.database.sqlite.SQLiteDatabase
 import io.github.wahidalways.takakothay.core.Categories
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
@@ -13,6 +14,8 @@ import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.sums
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.util.regex.Pattern
@@ -208,7 +212,7 @@ class EntryWriterTest {
         assertEquals(1, dao.smsWith("fake").size)
     }
 
-    private fun wallet(name: String = "bkash") = runBlocking { dao.accountLines().filter { it.account.senderId == name } }
+    private fun wallet(name: String = "bkash") = runBlocking { db.accountLines().filter { it.account.senderId == name } }
 
     @Test fun `two SIMs with the same wallet become two accounts once their SMS overlap`() = runBlocking {
         val w = writer()
@@ -240,7 +244,7 @@ class EntryWriterTest {
         ).let { it.spent.minor to it.inflow.minor }
         val bkash = wallet().single().account.id
         val bank = wallet("dutch-bangla-bank").single()
-        assertEquals(445_000L, bank.balanceMinor)
+        assertEquals(445_000L, bank.balance?.now?.minor)
         assertEquals(0L to 0L, sums())
 
         db.setOwn(setOf(bank.account.id))
@@ -654,6 +658,151 @@ class EntryWriterTest {
         db.edit(got.id, MadeEntry(CountAs.IN, 6_000, "", null, null, sat19))
         assertEquals(EntryKind.CASH_GOT to Direction.IN, dao.entry(got.id)!!.let { it.type to it.direction })
         assertEquals(82_000L to 0L, db.cashHeld().minor to spent())
+    }
+
+    @Test fun `R13 and R66 a deleted category's entries count as Other, and go back when it's restored`() = runBlocking {
+        val w = writer()
+        val other = dao.builtInCategory("other")!!
+        val pets = dao.insertCategory(CategoryRow(name = "Pets", colour = "other"))
+        w.write(shwapno("BLK8M2Q7R0", sat19))
+        val shop = rows().single().receiverId!!
+        db.tag(shop, pets, alsoEarlier = true)
+        suspend fun shown() = dao.entryLines().first().map { it.categoryId }
+        assertEquals(listOf(pets), shown())
+
+        dao.setCategoryDeleted(pets, sat19)
+        assertEquals(listOf(other), shown())
+        // Nothing is moved yet, not even for one that arrives meanwhile, so Restore puts all of it back
+        w.write(shwapno("BLK8M2Q7R1", sat19 + day))
+        assertEquals(listOf(other, other), shown())
+        assertEquals(64_000L * 2, spent())
+        dao.setCategoryDeleted(pets, null)
+        assertEquals(listOf(pets, pets), shown())
+
+        dao.removeCategory(pets)
+        assertEquals(listOf(other, other), rows().map { it.categoryId })
+        assertEquals(other, dao.rule(shop)!!.categoryId)
+        assertTrue(dao.categories().first().none { it.id == pets })
+    }
+
+    @Test fun `R13 a category that came with the app is turned off, not deleted, and its rule waits until it's on again`() = runBlocking {
+        val w = writer()
+        val (groceries, food) = dao.builtInCategory("groceries")!! to dao.builtInCategory("food")!!
+        w.write(shwapno("BLK8M2Q7R0", sat19))
+        val shop = rows().single().receiverId!!
+        db.tag(shop, groceries, alsoEarlier = true)
+        dao.setCategoryDeleted(groceries, sat19)
+        dao.setCategoryOff(dao.builtInCategory("fees")!!, sat19)
+        dao.setCategoryOff(dao.builtInCategory("other")!!, sat19)
+        assertTrue(dao.categories().first().all { it.deletedAt == null && it.offAt == null })
+
+        dao.setCategoryOff(groceries, sat19)
+        w.write(shwapno("BLK8M2Q7R1", sat19 + day))
+        assertEquals(listOf(groceries, null), dao.entryLines().first().reversed().map { it.categoryId })
+        dao.setCategoryOff(groceries, null)
+        w.write(shwapno("BLK8M2Q7R2", sat19 + 2 * day))
+        assertEquals(listOf(groceries, null, groceries), rows().map { it.categoryId })
+
+        // Another one picked while it's off becomes the shop's
+        dao.setCategoryOff(groceries, sat19)
+        db.pick(rows()[1].id, food)
+        assertEquals(food to false, rows()[1].let { it.categoryId to it.categoryOneOff })
+        assertEquals(food, dao.rule(shop)!!.categoryId)
+    }
+
+    @Test fun `a bank you turned off isn't read, and turned on again it reads what came meanwhile`() = runBlocking {
+        val off = mutableSetOf("bkash")
+        val w = EntryWriter(db, "test", flags = Pattern.UNICODE_CHARACTER_CLASS, off = { off })
+        val sms = listOf(shwapno("BLK8M2Q7R0", sat19), dbbl("2,000.00", "4,450.00", sat19))
+        assertEquals(listOf(Written.NOT_MONEY, Written.ENTRY), w.writeAll(sms))
+        assertEquals(1, dao.smsCount())
+        // Someone pretending to be it is still caught
+        assertEquals(Written.FAKE, w.write(Sms("01800000000", "You have received Tk 5,000.00 from 01700000123. Fee Tk 0.00. Balance Tk 5,240.00. TrxID BKX4ZQ81PL at 21/12/2026 10:05", sat19)))
+        off.clear()
+        assertEquals(listOf(Written.ENTRY, Written.SEEN_BEFORE), w.writeAll(sms))
+    }
+
+    @Test fun `Q6 a phone with the first database keeps every row when the app updates`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val file = app.getDatabasePath("old.db").apply { parentFile!!.mkdirs() }
+        // As that version made it, from the schema kept in the repo
+        val old = JSONObject(File("schemas/${AppDb::class.java.name}/1.json").readText()).getJSONObject("database")
+        fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { sql ->
+            for (table in old.getJSONArray("entities").objects()) for (it in listOf(table) + table.optJSONArray("indices")?.objects().orEmpty()) {
+                sql.execSQL(it.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+            }
+            old.getJSONArray("setupQueries").let { q -> for (i in 0 until q.length()) sql.execSQL(q.getString(i)) }
+            sql.execSQL("INSERT INTO category (id, builtInKey, name, colour) VALUES (2, 'groceries', 'Bazar', 'groceries')")
+            sql.execSQL("INSERT INTO account (id, kind, senderId, name, numberTail, subId, currency, isOwn, noSalaryQuestion) VALUES (1, 'wallet', 'bkash', '', '', '', 'BDT', 1, 0)")
+            sql.version = 1
+        }
+        val now = AppDb.open(app, "old.db")
+        assertEquals(listOf(CategoryRow(2, "groceries", "Bazar", "groceries")), now.dao().categories().first())
+        assertEquals(listOf(1L), now.dao().ownAccountIds())
+        now.close()
+    }
+
+    @Test fun `a debit card's SMS go to its bank's account, whichever came first`() = runBlocking {
+        fun samples(file: String, type: String) = SmsReader.bundled().getValue(file).let { f -> f.sample.filter { it.expect.type == type }.map { Sms(f.sender!!.addresses.first(), it.text, sat19) }.take(2) }
+        for ((bank, tail) in listOf("brac-bank" to "0001", "one-bank" to "7913")) {
+            val (cards, others) = samples("$bank.toml", "card_purchase") to samples("$bank.toml", "received")
+            for (sms in listOf(cards + others, others + cards)) {
+                assertEquals(List(4) { Written.ENTRY }, writer().writeAll(sms.mapIndexed { i, it -> it.copy(sentAt = sat19 + i * day, receivedAt = sat19 + i * day, subId = i % 2) }))
+                assertEquals(listOf(Triple("bank", tail, 4)), wallet(bank).map { Triple(it.account.kind, it.account.numberTail, it.sms) })
+                close()
+                open()
+            }
+        }
+        // Two accounts: nothing says whose card it is
+        val (a, b) = samples("brac-bank.toml", "received")
+        writer().writeAll(listOf(a, b.copy(body = b.body.replace("0001", "0002")), samples("brac-bank.toml", "card_purchase")[0]))
+        assertEquals(listOf("0001", "0002", "9691"), wallet("brac-bank").map { it.account.numberTail }.sorted())
+    }
+
+    @Test fun `R66 Delete now takes what's in Recently deleted, and nothing else`() = runBlocking {
+        writer().write(shwapno("BLK8M2Q7R0", sat19))
+        val shop = rows().single().receiverId!!
+        db.tag(shop, dao.builtInCategory("groceries")!!)
+        db.countCash(82_000, sat19)
+        db.addCash(spend(6_000, sat19 + day, "Rickshaw"), now = sat19 + day)
+        val rickshaw = rows().single { it.name == "Rickshaw" }.id
+        dao.removeEntry(rickshaw)
+        dao.removeRule(shop)
+        assertEquals(true to true, (dao.entry(rickshaw) != null) to (dao.rule(shop) != null))
+
+        db.setDeleted(rickshaw, sat19 + day)
+        dao.setRuleDeleted(shop, sat19 + day)
+        assertEquals(listOf(rickshaw), dao.deletedEntries().first().map { it.id })
+        assertEquals(listOf(sat19 + day), dao.rules().first().map { it.deletedAt })
+        dao.removeEntry(rickshaw)
+        dao.removeRule(shop)
+        assertEquals(true to true, (dao.entry(rickshaw) == null) to dao.rules().first().isEmpty())
+        assertEquals(82_000L, db.cashHeld().minor)
+    }
+
+    @Test fun `R14 and R16 the rules list has every rule and every named number, the most used first`() = runBlocking {
+        val w = writer()
+        w.write(Sms("bKash", "You have received Tk 500.00 from 01711000482. Fee Tk 0.00. Balance Tk 5,240.00. TrxID BKX4ZQ81PA at 21/12/2026 10:05", sat19))
+        for (i in 0..1) w.write(shwapno("BLK8M2Q7R$i", sat19 + (i + 1) * day))
+        assertTrue(dao.rules().first().isEmpty())
+        val (rafi, shop) = rows().map { it.receiverId!! }.distinct()
+        val groceries = dao.builtInCategory("groceries")!!
+        db.nameNumber(rafi, "Rafi")
+        db.tag(shop, groceries)
+        assertEquals(
+            listOf(RuleLine(shop, "SHWAPNO-MIRPUR 10", "SHWAPNO-Mirpur 10", false, groceries, null, 2), RuleLine(rafi, "01711000482", "Rafi", true, null, null, 1)),
+            dao.rules().first(),
+        )
+    }
+
+    @Test fun `R8 an OTP is under Ignored, and goes to Unread when you say it's a money SMS`() = runBlocking {
+        writer().write(Sms("bKash", "Your bKash OTP is 482913. Do not share it with anyone.", sat19))
+        val otp = dao.ignoredSms(sat19).first().single()
+        assertEquals("code", otp.reason)
+        assertTrue(dao.ignoredSms(otp.statusAt + 1).first().isEmpty())
+        dao.moveSms(otp.id, "unread", "", otp.statusAt)
+        assertEquals(0 to listOf(otp.id), dao.ignoredSms(sat19).first().size to dao.unreadSms().first().map { it.id })
     }
 
     private suspend fun spent(): Long {

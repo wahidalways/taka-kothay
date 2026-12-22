@@ -46,6 +46,21 @@ class Settings(context: Context) {
 
     suspend fun closeTagCard() = store.edit { it[TAG_CARD_CLOSED] = true }
 
+    /** When the newest SMS came that Android didn't hand over at once, so only a catch-up found it (risk 3). */
+    val cameLate: Flow<Long> = store.data.map { it[CAME_LATE] ?: 0 }.distinctUntilChanged()
+
+    suspend fun cameLate(at: Long) = store.edit { it[CAME_LATE] = maxOf(it[CAME_LATE] ?: 0, at) }
+
+    /** The banks and wallets you turned off, by rule file. */
+    val banksOff: Flow<Set<String>> = store.data.map { it[BANKS_OFF] ?: emptySet() }.distinctUntilChanged()
+
+    /** Turned on again, it counts as a new sender, so the next catch-up reads the SMS that came meanwhile (R6). */
+    suspend fun setBank(id: String, on: Boolean) = store.edit {
+        val off = it[BANKS_OFF] ?: emptySet()
+        it[BANKS_OFF] = if (on) off - id else off + id
+        if (on) it[SENDERS_READ] = (it[SENDERS_READ] ?: emptySet()) - id
+    }
+
     suspend fun setSetupDone() = store.edit { it[SETUP_DONE] = true }
 
     suspend fun setSmsAsked() = store.edit { it[SMS_ASKED] = true }
@@ -63,10 +78,12 @@ class Settings(context: Context) {
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
+        val CAME_LATE = longPreferencesKey("cameLate")
         val FIRST_IMPORT_DONE = booleanPreferencesKey("firstImportDone")
         val SMS_ASKED = booleanPreferencesKey("smsAsked")
         val SETUP_DONE = booleanPreferencesKey("setupDone")
         val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
+        val BANKS_OFF = stringSetPreferencesKey("banksOff")
         val SENDERS_READ = stringSetPreferencesKey("sendersRead")
     }
 }

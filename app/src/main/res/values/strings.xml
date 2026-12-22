@@ -332,4 +332,122 @@
     <string name="latest">Latest</string>
     <string name="all_entries">All entries</string>
     <string name="who_where">Where</string>
+
+    <!-- Settings and its pages (09-settings) -->
+    <string name="money">Money</string>
+    <string name="accounts">Accounts</string>
+    <plurals name="accounts_and_cash">
+        <item quantity="one">%1$s account and the Cash wallet</item>
+        <item quantity="other">%1$s accounts and the Cash wallet</item>
+    </plurals>
+    <string name="categories">Categories</string>
+    <string name="rules">Receivers and rules</string>
+    <string name="rules_detail">Who goes in which category, and names</string>
+    <string name="safety">Safety</string>
+    <string name="recently_deleted">Recently deleted</string>
+    <string name="background">Reading SMS in the background</string>
+    <string name="background_ok">Allowed, so new SMS arrive within seconds</string>
+    <string name="background_late">Some SMS came late. See how to fix it</string>
+    <string name="background_off">SMS access is off</string>
+    <string name="ok">OK</string>
+    <string name="late">Late</string>
+    <string name="background_allowed">Allowed. A new money SMS becomes an entry within seconds, even with the app closed.</string>
+    <string name="background_missed">An SMS of %1$s became an entry only when you opened the app. This phone may be stopping Taka Kothay in the background.</string>
+    <string name="background_idle">Some phones stop apps they think are idle. Then entries arrive when you next open Taka Kothay, and none go missing.</string>
+    <string name="background_oneplus">To keep it reading on this phone, open App info, then Battery usage. Turn on Allow background activity, and Allow auto launch if it\'s there.</string>
+    <string name="background_any">To keep it reading, open App info, then Battery, and let it run without limits. The words differ from phone to phone.</string>
+    <string name="ignored_sms">Ignored SMS</string>
+    <string name="ignored_detail">OTPs, offers and notices</string>
+    <string name="about">About Taka Kothay</string>
+    <string name="about_detail">Version %1$s, free and open source</string>
+    <string name="promise">Your money stays on this phone</string>
+    <string name="promise_body">No account and no ads. Taka Kothay goes online only for exchange rates, sending nothing about you.</string>
+
+    <string name="accounts_yours">Yours, counted in every total</string>
+    <string name="accounts_others">Not yours</string>
+    <string name="accounts_none">None. An account you turn off stays out of every total, like a parent\'s bank SMS that comes to your phone</string>
+    <string name="cash_wallet_detail">Cash outs and ATM withdrawals add to it</string>
+    <string name="counted">counted %1$s</string>
+    <string name="balance">Balance</string>
+    <string name="balance_today">From today\'s SMS</string>
+    <string name="balance_from">From an SMS of %1$s</string>
+    <string name="balance_since">The SMS of %2$s said %1$s. What moved since is counted in.</string>
+    <string name="yours">Yours</string>
+    <string name="yours_detail">Counted in every total. Turn it off for an account that isn\'t yours, like a parent\'s</string>
+    <string name="its_entries">Its entries</string>
+
+    <string name="banks">Banks and wallets</string>
+    <string name="banks_detail">Which ones Taka Kothay can read</string>
+    <string name="banks_search">Search banks and wallets</string>
+    <string name="banks_now">Reads now</string>
+    <string name="banks_note">Every other one needs one real SMS first, with the numbers hidden, to learn how it writes. Each comes with an app update.</string>
+    <string name="banks_mobile">Mobile wallets</string>
+    <string name="banks_state">State-owned banks</string>
+    <string name="banks_private">Private banks</string>
+    <string name="banks_islamic">Islamic banks</string>
+    <string name="banks_specialised">Specialised banks</string>
+    <string name="banks_foreign">Foreign banks</string>
+    <string name="bank_missing">Your bank isn\'t here?</string>
+    <string name="bank_missing_detail">Send one SMS, with numbers hidden, so it can be added</string>
+
+    <string name="new_category">New category</string>
+    <string name="add_category">Add a category</string>
+    <string name="categories_note">Categories that came with the app can\'t be deleted, only turned off. One you added can be deleted, and its entries move to Other.</string>
+    <string name="turned_off">Turned off</string>
+    <string name="category_on">In use</string>
+    <string name="category_on_detail">Turn it off and you can\'t pick it any more, and its rules wait. Entries that have it keep it.</string>
+    <string name="fees_stay">Charges go here by themselves, so it stays on.</string>
+    <string name="banks_off_note">Turn one off and Taka Kothay stops reading its SMS. Its entries stay. Turn it on again and it reads the SMS that came meanwhile, up to 6 months back.</string>
+    <string name="category_delete">Deleting it moves its entries to Other. Recently deleted keeps it for 60 days.</string>
+    <string name="category_exists">You already have a category with this name</string>
+
+    <string name="rules_none">Nothing here yet. Pick a category for a receiver, and it shows here</string>
+    <string name="rules_note">Changing a rule asks whether earlier entries should change too. Deleting one leaves entries as they are.</string>
+    <string name="asks_each_time">Asks each time</string>
+    <string name="delete_rule">Delete rule</string>
+
+    <string name="deleted_help">Each is removed for good 60 days after it was deleted. Until then none of it counts.</string>
+    <string name="deleted_none">Nothing is deleted. What you delete waits here for 60 days</string>
+    <plurals name="deleted_when">
+        <item quantity="one">Deleted %1$s, %2$s day left</item>
+        <item quantity="other">Deleted %1$s, %2$s days left</item>
+    </plurals>
+    <string name="deleted_category">Category: %1$s</string>
+    <string name="deleted_rule">Rule: %1$s</string>
+    <string name="restore_entry">Restore puts it back as it was, totals and the Cash wallet included.</string>
+    <string name="restore_category">Its entries count as Other for now. Restore gives them back.</string>
+    <string name="restore_rule">New payments to it come untagged for now. Restore puts them in %1$s again.</string>
+    <string name="restore">Restore</string>
+    <string name="restored">Restored</string>
+    <string name="delete_now">Delete now</string>
+    <string name="delete_good_ask">Delete for good?</string>
+    <string name="delete_good_body">It can\'t be brought back.</string>
+    <string name="delete_good">Delete for good</string>
+    <string name="deleted_good">Deleted for good</string>
+
+    <string name="ignored_help">SMS from bKash, Nagad and your bank that aren\'t money moving. Kept 30 days so a mistake can be spotted, and never put in backups.</string>
+    <string name="ignored_none">Nothing was ignored in the last 30 days</string>
+    <string name="last_30_days">Last 30 days</string>
+    <string name="ignored_code">Codes and OTPs</string>
+    <string name="ignored_offer">Offers</string>
+    <string name="ignored_balance">Balance only</string>
+    <string name="ignored_undone">Held or undone payments</string>
+    <string name="ignored_notice">Other notices</string>
+    <string name="ignored_dismissed">Dismissed by you</string>
+    <string name="ignored_duplicate">Second SMS for the same entry</string>
+    <string name="ignored_fake">Fake SMS</string>
+    <string name="ignored_codes_note">Codes are blacked out here, so a glance at your phone can\'t give one away.</string>
+    <string name="money_sms">This is a money SMS</string>
+
+    <string name="version">Version %1$s</string>
+    <string name="source_code">Source code</string>
+    <string name="source_detail">Free and open source, GPL-3.0</string>
+    <string name="help_add">Help add a bank or report a problem</string>
+    <string name="opens_github">Opens GitHub in your browser</string>
+    <string name="libraries">Libraries and their licences</string>
+    <string name="libraries_note">Every library is open source.</string>
+    <string name="does_not">What this app doesn\'t do</string>
+    <string name="does_not_body">No account, no ads, no analytics, no crash reports. It goes online only for exchange rates, and it never sends an SMS.</string>
+    <string name="not_connected">Not made by or connected to bKash, Nagad or any bank. Their names appear only so their SMS can be read.</string>
+    <string name="open_it">Open</string>
 </resources>

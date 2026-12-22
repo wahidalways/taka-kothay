@@ -112,7 +112,10 @@ import kotlinx.serialization.Serializable
 // this in M4.
 
 /** Everything the tab shows, read together so the parts always agree. */
-data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>)
+data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>) {
+    /** The categories you can pick. */
+    val offered: List<CategoryRow> get() = categories.filter { it.deletedAt == null && it.offAt == null }
+}
 
 /** Hidden entries, narrowed by what the filter sheet had picked. */
 @Serializable
@@ -187,7 +190,7 @@ fun EntriesScreen(
             }
         }
     }
-    if (choosing && selecting) CategorySheet(remember { data.byUse() }, texts, null, onClose = { choosing = false }) { category ->
+    if (choosing && selecting) CategorySheet(data, texts, db, null, onClose = { choosing = false }) { category ->
         val ids = ticked.filter { hasCategory(it.countAs, it.type) }.map { it.id }.toSet()
         choosing = false
         picked = emptySet()

@@ -237,8 +237,8 @@ Branches:
 
 ### F3. Checking what was ignored
 
-1. Settings → Ignored SMS shows OTPs, promos and failed transactions (R8).
-2. **This is a money SMS** moves it to Unread, where F1 takes over.
+1. Settings → Ignored SMS shows OTPs, promos and failed transactions (R8), in groups, from the last 30 days.
+2. **This is a money SMS** moves it to Unread, where F1 takes over. Fake SMS have a group too, without that button *(my call)*.
 
 ## G. Looking back
 
@@ -332,10 +332,15 @@ From one entry or one bill (21 Dec):
 
 ### H8. Recently deleted (R66)
 
-1. Delete an entry you added, a category or a receiver rule → the bar says "Moved to Recently deleted" with **Undo**.
+1. Delete an entry you added, a category you added or a receiver rule → the bar says "Moved to Recently deleted" with **Undo**.
 2. Settings → **Recently deleted**: everything deleted in the last 60 days, each with its days left.
 3. Tap one → **Restore** (back as it was, totals included; a category takes back the entries that moved to Other) or **Delete now** (asks first, then gone for good).
 4. Left alone, each is removed for good 60 days after it was deleted.
+
+### H9. Turning off what came with the app (R6, R13)
+
+1. Settings → Categories → one that came with the app → switch **In use** off. It moves to **Turned off** at the end of the page, and the same switch brings it back.
+2. Settings → Accounts → **Banks and wallets** → switch a bank or wallet off, and the app stops reading its SMS. Switched on again, it reads the SMS that came meanwhile.
 
 ## Screen list (for the wireframes)
 
