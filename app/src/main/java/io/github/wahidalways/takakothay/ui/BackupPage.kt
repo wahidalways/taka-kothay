@@ -56,6 +56,7 @@ import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.Copy
 import io.github.wahidalways.takakothay.data.Nightly
 import io.github.wahidalways.takakothay.data.Settings
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.time.Instant
@@ -75,6 +76,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     // Asked again after a change here, and on coming back from the folder picker
     val folder = store.backupFolder.collectAsState(null).value
     val daily = store.backupDaily.collectAsState(null).value
+    val google = store.googleCopy.collectAsState(null).value
     val on = produceState<Boolean?>(null, locked, folder, daily) { value = nightly.isOn() }.value
     val copies = produceState(emptyList<Copy>(), last, on) { value = nightly.copies() }.value
     // What goes on once there's a password
@@ -130,9 +132,13 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
                 }
             }
         }
-        if (on != null) card("automatic", R.string.automatic, rows = listOf {
-            SwitchRow(stringResource(R.string.night), stringResource(R.string.night_detail), on) { if (it) turnOn() else page.launch { store.setBackupDaily(false) } }
-        })
+        if (on != null) card("automatic", R.string.automatic, rows = listOfNotNull(
+            // The Google copy is the night's latest, so it stops with it (my call)
+            { SwitchRow(stringResource(R.string.night), stringResource(R.string.night_detail), on) { if (it) turnOn() else scope.launch { store.setBackupDaily(false); nightly.setGoogleCopy(false) } } },
+            if (on && (google == true || Nightly.canGoogleCopy(context))) ({
+                SwitchRow(stringResource(R.string.google), stringResource(R.string.google_detail), google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } }
+            }) else null,
+        ))
         if (!locked.isNullOrEmpty()) card("password", R.string.password, R.string.password_warning, listOf { Line(stringResource(R.string.password_change), stringResource(R.string.password_older), onTap = { asking = After.CHANGE }) })
     }
     asking?.let { after ->
@@ -175,16 +181,19 @@ private object PhoneFolder : ActivityResultContracts.OpenDocumentTree() {
 
 /** Setup's last step (flow A1 step 9). [onDone] says whether a backup can be made now. */
 @Composable
-fun BackupSetupStep(backups: Backups, store: Settings, onDone: (Boolean) -> Unit) = Box(Modifier.imePadding()) {
+fun BackupSetupStep(backups: Backups, nightly: Nightly, store: Settings, onDone: (Boolean) -> Unit) = Box(Modifier.imePadding()) {
     val draft = remember { NewPassword() }
     val scope = rememberCoroutineScope()
     val chooseFolder = folderPicker(store, scope) { onDone(true) }
+    val canGoogle = Nightly.canGoogleCopy(LocalContext.current)
+    var google by rememberSaveable { mutableStateOf<Boolean?>(null) }
     SetupPage(
         BACKUP_STEP, stringResource(R.string.keep_title), stringResource(if (ASKS_FOLDER) R.string.keep_body_chosen else R.string.keep_body), onBack = null, onSkip = { onDone(false) }, skip = R.string.not_now,
         foot = {
             MainButton(stringResource(if (draft.busy) R.string.wait else R.string.keep_on), Modifier.fillMaxWidth()) {
                 if (draft.ready()) scope.launch {
                     backups.setPassword(draft.one)
+                    nightly.setGoogleCopy(google == true)
                     draft.busy = false
                     if (ASKS_FOLDER) chooseFolder() else onDone(true)
                 }
@@ -193,6 +202,11 @@ fun BackupSetupStep(backups: Backups, store: Settings, onDone: (Boolean) -> Unit
     ) {
         Panel(padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) { PasswordFields(draft) }
         Note(R.string.password_warning)
+        if (canGoogle) Panel {
+            Text(stringResource(R.string.google_ask), fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.google_ask_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+            Segments(listOf(true to stringResource(R.string.yes), false to stringResource(R.string.no)), google) { google = it }
+        }
     }
 }
 
@@ -251,18 +265,18 @@ private fun Problem(@StringRes text: Int?) {
     if (text != null) Text(stringResource(text), Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
 }
 
-/** Call what it gives to pick a backup; the sheet that asks its password follows (flow H3). */
+/** Call what it gives to pick a backup; the sheet that asks its password follows (flow H3). [found], the Google copy on a new install, is offered by itself. */
 @Composable
-fun restorePicker(backups: Backups): () -> Unit {
-    var picked by rememberSaveable { mutableStateOf<Uri?>(null) }
+fun restorePicker(backups: Backups, found: File? = null): () -> Unit {
+    var picked by rememberSaveable { mutableStateOf(found?.takeIf { it.exists() }?.let(Uri::fromFile)) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked = it }
-    picked?.let { RestoreSheet(backups, it) { picked = null } }
+    picked?.let { RestoreSheet(backups, it, it.scheme == "file") { picked = null } }
     // Any kind: file apps don't know what a .tkb is
     return { pick.launch(arrayOf("*/*")) }
 }
 
 @Composable
-private fun RestoreSheet(backups: Backups, from: Uri, onClose: () -> Unit) = Sheet(onClose) {
+private fun RestoreSheet(backups: Backups, from: Uri, fromGoogle: Boolean, onClose: () -> Unit) = Sheet(onClose) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var password by remember { mutableStateOf("") }
@@ -297,7 +311,7 @@ private fun RestoreSheet(backups: Backups, from: Uri, onClose: () -> Unit) = She
     }
     val madeAt = produceState<Long?>(null) { value = file { BackupFile.madeAt(it) } }.value
 
-    SheetTitle(stringResource(R.string.restore_title))
+    SheetTitle(stringResource(if (fromGoogle) R.string.restore_found else R.string.restore_title))
     val gone = lost
     if (gone != null) {
         Text(pluralStringResource(R.plurals.restore_lost, gone, gone.toLong().lakh(lang)), Modifier.padding(top = 8.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
@@ -308,7 +322,7 @@ private fun RestoreSheet(backups: Backups, from: Uri, onClose: () -> Unit) = She
     }
     if (madeAt != null) {
         Text(stringResource(R.string.restore_from, Instant.ofEpochMilli(madeAt).let { it.dhakaDate().dayMonth(lang) + " " + (if (lang == Lang.BN) it.dhakaDate().year.toString().toBanglaDigits() else it.dhakaDate().year) + ", " + it.dhakaTime().text(lang) }), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.restore_body), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(if (fromGoogle) R.string.restore_found_body else R.string.restore_body), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
         Field(R.string.password) { Well { Typing(password, "", { password = it; problem = null }, password = true) } }
     }
     Problem(problem)

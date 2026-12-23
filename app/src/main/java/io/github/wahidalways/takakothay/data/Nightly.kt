@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import android.app.KeyguardManager
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -12,6 +13,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
+import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.time.Instant
@@ -34,8 +36,8 @@ interface Shelf {
 }
 
 /** The backup that makes itself (R62): once a day, the last 7 kept. */
-class Nightly(private val settings: Settings, private val backups: Backups, private val shelf: suspend () -> Shelf?) {
-    constructor(context: Context, settings: Settings, backups: Backups) : this(settings, backups, { context.shelf(settings) })
+class Nightly(private val settings: Settings, private val backups: Backups, private val files: File, private val shelf: suspend () -> Shelf?) {
+    constructor(context: Context, settings: Settings, backups: Backups) : this(settings, backups, context.filesDir, { context.shelf(settings) })
 
     // The midnight job and an open app may both try
     private val one = Mutex()
@@ -59,9 +61,16 @@ class Nightly(private val settings: Settings, private val backups: Backups, priv
                 val shelf = shelf() ?: return@withLock false
                 val before = shelf.copies()
                 val name = "$NIGHTLY${now.dhakaDate()}.tkb"
-                var at = 0L
-                shelf.add(if (before.none { it.name == name }) name else "$NIGHTLY${now.dhakaDate()}-${now.dhakaTime().toString().take(5).replace(":", "")}.tkb") { at = backups.make(key, it) }
-                settings.setLastBackup(at)
+                val whole = File(files, "nightly.part")
+                try {
+                    val at = whole.outputStream().use { backups.make(key, it) }
+                    shelf.add(if (before.none { it.name == name }) name else "$NIGHTLY${now.dhakaDate()}-${now.dhakaTime().toString().take(5).replace(":", "")}.tkb") { to -> whole.inputStream().use { it.copyTo(to) } }
+                    settings.setLastBackup(at)
+                    // shortcut: Android carries up to 25 MB; leave receipt photos out of this one when they come (R41)
+                    if (settings.googleCopy.first()) googleCopy(files).let { to -> to.parentFile?.mkdirs(); if (!whole.renameTo(to)) throw IOException("no Google copy") }
+                } finally {
+                    whole.delete()
+                }
                 // Only once the new one stands
                 before.drop(KEEP - 1).forEach(shelf::remove)
                 true
@@ -74,6 +83,12 @@ class Nightly(private val settings: Settings, private val backups: Backups, priv
         }
     }
 
+    /** Off takes the file away too, so the next time Android backs up, Google's goes as well. */
+    suspend fun setGoogleCopy(on: Boolean) {
+        settings.setGoogleCopy(on)
+        if (!on) one.withLock { googleCopy(files).delete() }
+    }
+
     /** R61: 30 days without a backup, then once every 30 days. The first count starts the first time it's asked. */
     suspend fun reminderDue(now: Long = System.currentTimeMillis()): Boolean {
         val since = maxOf(settings.lastBackup.first(), settings.lastBackupReminder.first())
@@ -83,6 +98,12 @@ class Nightly(private val settings: Settings, private val backups: Backups, priv
 
     companion object {
         const val KEEP = 7
+
+        /** The one file Android's own backup carries (res/xml/google_copy_*). On a new install it's here before the first open. */
+        fun googleCopy(files: File) = File(files, "google-copy/latest")
+
+        /** Only where Android locks its backups with the screen lock. Whether that backup is on at all, an app can't see. */
+        fun canGoogleCopy(context: Context) = Build.VERSION.SDK_INT >= 28 && context.getSystemService(KeyguardManager::class.java).isDeviceSecure
         private const val REMIND_AFTER = 30 * 24 * 60 * 60_000L
     }
 }

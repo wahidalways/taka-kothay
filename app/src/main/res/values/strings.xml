@@ -611,6 +611,12 @@
     <string name="automatic">Automatic</string>
     <string name="night">Every night on this phone</string>
     <string name="night_detail">Stays if you uninstall the app</string>
+    <string name="google">Locked copy in my Google account</string>
+    <string name="google_detail">Android carries the latest one, about once a day on Wi-Fi, if this phone\'s own Google backup is on. Google can\'t read it</string>
+    <string name="google_ask">Also keep a locked copy in your Google account?</string>
+    <string name="google_ask_body">If you lose this phone, it comes back when you install Taka Kothay again. Google can\'t read it. It needs this phone\'s own Google backup to be on.</string>
+    <string name="restore_found">Found your backup</string>
+    <string name="restore_found_body">It came back from your Google account. SMS that came after it are read again, and nothing is counted twice.</string>
     <string name="night_failed">The backup wasn\'t saved. Check that the phone has room</string>
     <string name="keep_title">Keep a backup</string>
     <string name="keep_body">Every night a locked copy goes to Documents/Taka Kothay on this phone. It stays even if you uninstall the app.</string>

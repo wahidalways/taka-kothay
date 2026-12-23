@@ -593,6 +593,12 @@
     <string name="automatic">নিজে নিজে</string>
     <string name="night">প্রতি রাতে এই ফোনে</string>
     <string name="night_detail">অ্যাপ মুছে ফেললেও থেকে যায়</string>
+    <string name="google">গুগল অ্যাকাউন্টে লক করা কপি</string>
+    <string name="google_detail">এই ফোনের নিজের গুগল ব্যাকআপ চালু থাকলে অ্যান্ড্রয়েড দিনে একবারের মতো ওয়াই-ফাইয়ে সবশেষ কপিটা নিয়ে যায়। গুগল এটা পড়তে পারে না</string>
+    <string name="google_ask">আপনার গুগল অ্যাকাউন্টেও একটা লক করা কপি রাখবেন?</string>
+    <string name="google_ask_body">ফোন হারালে, অ্যাপ আবার ইনস্টল করলেই এটা ফিরে আসবে। গুগল এটা পড়তে পারে না। এর জন্য ফোনের নিজের গুগল ব্যাকআপ চালু থাকতে হবে।</string>
+    <string name="restore_found">আপনার ব্যাকআপ পাওয়া গেছে</string>
+    <string name="restore_found_body">এটা আপনার গুগল অ্যাকাউন্ট থেকে ফিরে এসেছে। এর পরের এসএমএসগুলো আবার পড়া হবে, কিছুই দুবার গোনা হবে না।</string>
     <string name="night_failed">ব্যাকআপ সেভ হয়নি। ফোনে জায়গা আছে কি না দেখুন</string>
     <string name="keep_title">ব্যাকআপ রাখুন</string>
     <string name="keep_body">প্রতি রাতে লক করা একটা কপি এই ফোনের Documents/Taka Kothay ফোল্ডারে যাবে। অ্যাপ মুছে ফেললেও সেটা থেকে যায়।</string>
