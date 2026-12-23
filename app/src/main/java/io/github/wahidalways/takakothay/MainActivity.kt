@@ -93,6 +93,7 @@ import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
 import io.github.wahidalways.takakothay.ui.rememberTexts
+import io.github.wahidalways.takakothay.ui.restorePicker
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -176,7 +177,7 @@ class MainActivity : AppCompatActivity() {
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides) { when (step) {
-                            Step.WELCOME -> Welcome { chosen ->
+                            Step.WELCOME -> Welcome(restorePicker(c.backups)) { chosen ->
                                 step = Step.ASK
                                 // The phone's own language stays "the phone's language" in Settings
                                 if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen))
@@ -270,7 +271,7 @@ class MainActivity : AppCompatActivity() {
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
             people = { nav -> if (data != null) PeopleScreen(data, nav) },
-            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
+            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)
@@ -314,12 +315,16 @@ class MainActivity : AppCompatActivity() {
         }
         hasSms = canReadSms()
         val asked = c.settings.smsAsked()
+        // A restored backup's, which sets the screen up again
+        c.settings.takeLanguage()?.let { if (it != AppCompatDelegate.getApplicationLocales().toLanguageTags()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) }
         val imported = c.settings.firstImportDone()
         when {
             // Setup left halfway starts over the next time the app is opened (owner, 23 Dec); its SMS aren't read twice
             step == null && (hasSms || !asked) && !c.settings.setupDone() -> step = Step.WELCOME
             // Back from another app: its own button goes on
             (step == Step.WELCOME || step == Step.ASK) && !allowed && (hasSms || !asked) -> {}
+            // Restored on a new phone, which hasn't been asked for SMS yet (flow H3)
+            step == null && !hasSms && !asked -> { fromBanner = true; step = Step.ASK }
             !hasSms -> if (step == null || step == Step.READING) step = Step.MAIN
             !imported -> {
                 // The notification popup follows on the same screen, also when SMS was allowed in App info: the

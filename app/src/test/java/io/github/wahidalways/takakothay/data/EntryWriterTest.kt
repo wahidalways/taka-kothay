@@ -125,6 +125,8 @@ class EntryWriterTest {
         val e = rows().single()
         assertEquals(895_000L to 5_000L, e.amountMinor to e.feeMinor)
         assertEquals(900_000L, spent())
+        // Read again once its ignored copy is gone, as after a restore, it still isn't a second payment
+        assertEquals(Written.DUPLICATE, w.write(dbbl("9,000.00", "4,200.00", sat19).let { it.copy(body = it.body + " ") }))
     }
 
     @Test fun `R11 a second bill of the same amount, and a transfer beside a bill, keep their own entries`() = runBlocking {

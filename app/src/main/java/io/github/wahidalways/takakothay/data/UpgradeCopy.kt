@@ -21,7 +21,7 @@ internal fun copyBeforeUpgrade(db: File, version: Int) {
 }
 
 /** SQLite keeps the database's version (user_version) in bytes 60 to 63 of the file; 0 for a file too short to have one. */
-private fun versionOf(db: File): Int = db.inputStream().use { file ->
+internal fun versionOf(db: File): Int = db.inputStream().use { file ->
     val head = ByteArray(64)
     if (file.read(head) < head.size) 0 else (60..63).fold(0) { sum, i -> sum shl 8 or (head[i].toInt() and 0xff) }
 }

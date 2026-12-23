@@ -69,6 +69,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -299,13 +302,14 @@ fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content:
 
 /** Text you type, inside a [Well], with [hint] while it's empty. */
 @Composable
-fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false) {
+fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false, password: Boolean = false) {
     // Given only a String, the cursor would start before it, and go back there when the phone turns
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     BasicTextField(
         field.copy(text = value), { field = it; onChange(it.text) }, modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colours.ink), cursorBrush = SolidColor(colours.accText),
-        keyboardOptions = KeyboardOptions(imeAction = if (search) ImeAction.Search else ImeAction.Done),
+        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else KeyboardType.Text, imeAction = if (search) ImeAction.Search else ImeAction.Done),
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
     ) { text ->
         Box(contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) Text(hint, color = colours.ink3)

@@ -127,7 +127,10 @@ class EntryWriter(
         // balances differ. One made by hand has only a rough kind.
         val duplicate = if (trxId != null) dao.entryByTrx(accountId, trxId, direction) != null
         else dao.smsEntriesNear(accountId, direction, amount, sms.sentAt - DUPLICATE_WITHIN, sms.sentAt + DUPLICATE_WITHIN)
-            .any { (it.source == "hand" || it.type == type || it.type == EntryKind.BILL_PAY && it.balanceAfterMinor == balance) && (it.balanceAfterMinor == null || balance == null || it.balanceAfterMinor == balance) }
+            .any { (it.source == "hand" || it.type == type || it.type == EntryKind.BILL_PAY && it.balanceAfterMinor == balance) && (it.balanceAfterMinor == null || balance == null || it.balanceAfterMinor == balance) } ||
+            // Its debit again, read a second time once the ignored copy is gone: the bill took its balance, and its charge as a fee
+            balance != null && type == EntryKind.TRANSFER && direction == Direction.OUT && dao.spentNear(senderId, EntryKind.BILL_PAY, sms.sentAt - BILL_WITHIN, sms.sentAt + BILL_WITHIN)
+                .any { it.accountId == accountId && it.balanceAfterMinor == balance && it.amountMinor + (it.feeMinor ?: 0) == amount }
         if (duplicate) return Written.DUPLICATE.also { save(sms, fingerprint, senderId, "ignored", DUPLICATE) }
 
         val receiverId = r.fields["who"]?.let { receiver(it) }

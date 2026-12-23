@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.lakh
@@ -66,10 +67,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-// design/mockups/09-settings. Later steps add the rows for what they bring: Lock (M1.14), Backup and Payday (M2),
-// Notifications, Hide salary, Hide balances and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
+// design/mockups/09-settings. Later steps add the rows for what they bring: Payday, Notifications and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, BACKUP, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
 
 /** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
 @Serializable
@@ -77,7 +77,7 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 
 @Composable
 fun SettingsScreen(
-    data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, scope: CoroutineScope,
+    data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, scope: CoroutineScope,
     hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
@@ -91,6 +91,7 @@ fun SettingsScreen(
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.RULES -> RulesPage(data, texts, db, scope, nav)
         SettingsPage.DELETED -> DeletedPage(data, texts, db, nav)
+        SettingsPage.BACKUP -> BackupPage(backups, store, texts, scope, nav)
         SettingsPage.LOCK -> LockPage(store, scope, nav)
         SettingsPage.PIN -> PinPage(store, onOpen, nav)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
@@ -119,6 +120,7 @@ private fun MainPage(
     val ignored = db.ignored()?.size
     val theme = store.theme.collectAsState(null).value
     val secrets = LocalSecrets.current
+    val last = store.lastBackup.collectAsState(null).value
     val locks = store.lock.collectAsState(null).value
     val cameLate = store.cameLate.collectAsState(0).value
     val reads = if (!hasSms) Reads.OFF else if (cameLate > System.currentTimeMillis() - WEEK) Reads.LATE else Reads.OK
@@ -145,6 +147,7 @@ private fun MainPage(
             { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = open(SettingsPage.LOCK)) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
             { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> scope.launch { store.setHides(Secret.SALARY, on) } } },
             { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { on -> scope.launch { store.setHides(Secret.BALANCE, on) } } },
+            { Line(stringResource(R.string.backup), if (last == null) null else if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, texts.at(last)), onTap = open(SettingsPage.BACKUP)) },
             { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } },
         ))
         card("phone", R.string.this_phone, rows = listOf(

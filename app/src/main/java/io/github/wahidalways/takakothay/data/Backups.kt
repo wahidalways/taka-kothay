@@ -1,0 +1,194 @@
+package io.github.wahidalways.takakothay.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import io.github.wahidalways.takakothay.core.dhakaDate
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.GeneralSecurityException
+import java.security.KeyStore
+import java.time.Instant
+import java.util.Base64
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONException
+
+/** Makes and restores backups (R48, R56). [phoneKey] keeps the password's key safe on this phone. */
+class Backups(private val context: Context, private val db: AppDb, private val settings: Settings, private val phoneKey: () -> SecretKey = ::phoneKey) {
+    private val one = Mutex()
+
+    /** Kept as a key only, never the password (07 section 7). */
+    suspend fun setPassword(password: String) = withContext(Dispatchers.Default) {
+        val key = BackupFile.key(password)
+        val lock = Cipher.getInstance(AES).apply { init(Cipher.ENCRYPT_MODE, phoneKey()) }
+        settings.setBackupKey(listOf(key.rounds.toString(), text(key.salt), text(lock.iv), text(lock.doFinal(key.secret))).joinToString(":"))
+    }
+
+    /** Null before there's a password, and when the phone lost its own key, so the app asks again. */
+    suspend fun key(): BackupKey? = withContext(Dispatchers.Default) {
+        val (rounds, salt, iv, locked) = settings.backupKey.first()?.split(':') ?: return@withContext null
+        try {
+            val lock = Cipher.getInstance(AES).apply { init(Cipher.DECRYPT_MODE, phoneKey(), GCMParameterSpec(128, bytes(iv))) }
+            BackupKey(lock.doFinal(bytes(locked)), bytes(salt), rounds.toInt())
+        } catch (e: GeneralSecurityException) {
+            null
+        }
+    }
+
+    /** Everything R48 names, locked, into [to]. [language] is the app's own, or empty when it follows the phone. */
+    suspend fun make(key: BackupKey, language: String, to: OutputStream) = withContext(Dispatchers.IO) {
+        one.withLock {
+            val now = System.currentTimeMillis()
+            val copy = File(context.cacheDir, "backup.db")
+            val zip = File(context.cacheDir, "backup.zip")
+            try {
+                copyDb(copy)
+                ZipOutputStream(zip.outputStream()).use { z ->
+                    z.putNextEntry(ZipEntry(DB))
+                    copy.inputStream().use { it.copyTo(z) }
+                    z.putNextEntry(ZipEntry(SETTINGS))
+                    z.write(settings.forBackup(language, now).toByteArray())
+                }
+                zip.inputStream().use { BackupFile.write(it, to, key, now) }
+                to.flush()
+            } finally {
+                SQLiteDatabase.deleteDatabase(copy)
+                zip.delete()
+            }
+            now
+        }
+    }
+
+    /** Only the main file is copied, so what SQLite keeps beside it goes in first, and nothing may be written meanwhile. */
+    private fun copyDb(to: File) {
+        SQLiteDatabase.deleteDatabase(to)
+        val live = db.openHelper.writableDatabase
+        val file = File(live.path ?: throw IOException("no database file"))
+        val done = (1..20).any {
+            live.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+            live.beginTransactionNonExclusive()
+            try {
+                (File(file.path + "-wal").length() == 0L).also { if (it) file.copyTo(to, overwrite = true) }
+            } finally {
+                live.endTransaction()
+            }
+        }
+        if (!done) throw IOException("the database stayed busy")
+        // Codes and scam SMS have no place in a file that travels (08). A money SMS that's in no entry goes along, or it would be
+        // read again and counted. VACUUM, as a deleted row's text stays in the file
+        SQLiteDatabase.openDatabase(to.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("DELETE FROM sms_message WHERE status = 'fake' OR status = 'ignored' AND reason NOT IN ('${EntryWriter.DUPLICATE}', '${EntryWriter.DISMISSED}')")
+            it.execSQL("VACUUM")
+        }
+    }
+
+    /**
+     * Opens [from] and checks all of it, without touching what's in the app. Says how many entries you added by hand
+     * aren't in it. Throws [BackupProblem], or [IOException] when the file can't be read. [restore] then takes it.
+     */
+    suspend fun open(from: InputStream, password: String): Int = withContext(Dispatchers.IO) {
+        one.withLock {
+            val part = part(context).apply { deleteRecursively(); if (!mkdirs()) throw IOException("no folder") }
+            context.deleteDatabase(TRYING)
+            try {
+                val zip = File(part, "backup.zip")
+                zip.outputStream().use { BackupFile.read(from, password, it) }
+                val trying = context.getDatabasePath(TRYING).apply { parentFile?.mkdirs() }
+                ZipInputStream(zip.inputStream()).use { z ->
+                    generateSequence { z.nextEntry }.forEach { e ->
+                        val to = when (e.name) { DB -> trying; SETTINGS -> File(part, SETTINGS); else -> return@forEach }
+                        to.outputStream().use { z.copyTo(it) }
+                    }
+                }
+                zip.delete()
+                if (!trying.exists() || !File(part, SETTINGS).exists()) throw BackupProblem(BackupProblem.Why.DAMAGED)
+                versionOf(trying).let { if (it > VERSION) throw BackupProblem(BackupProblem.Why.NEWER_APP) else if (it < 1) throw BackupProblem(BackupProblem.Why.DAMAGED) }
+                try {
+                    settings.read(File(part, SETTINGS).readText())
+                } catch (e: JSONException) {
+                    throw BackupProblem(BackupProblem.Why.DAMAGED)
+                }
+                val theirs = try {
+                    // An older one goes through the same steps as an app update (Q6)
+                    val old = AppDb.open(context, TRYING)
+                    try {
+                        old.query("PRAGMA quick_check", null).use { if (!it.moveToFirst() || it.getString(0) != "ok") throw BackupProblem(BackupProblem.Why.DAMAGED) }
+                        old.dao().byHand()
+                    } finally {
+                        old.close()
+                    }
+                } catch (e: RuntimeException) {
+                    throw BackupProblem(BackupProblem.Why.DAMAGED)
+                }
+                trying.copyTo(File(part, DB))
+                (db.dao().byHand() - theirs.toSet()).size
+            } catch (e: Throwable) {
+                part.deleteRecursively()
+                throw e
+            } finally {
+                context.deleteDatabase(TRYING)
+            }
+        }
+    }
+
+    /** What [open] checked takes the app's place the next time it starts, which must be now: see [takeRestored]. */
+    fun restore() {
+        val ready = ready(context).apply { deleteRecursively() }
+        if (!part(context).renameTo(ready)) throw IOException("not kept")
+    }
+
+    companion object {
+        private const val AES = "AES/GCM/NoPadding"
+        private const val DB = "taka-kothay.db"
+        private const val SETTINGS = "settings.json"
+        private const val TRYING = "restoring.db"
+
+        fun fileName(now: Instant = Instant.now()) = "TakaKothay-${now.dhakaDate()}.tkb"
+
+        private fun part(context: Context) = File(context.filesDir, "restore.part")
+        private fun ready(context: Context) = File(context.filesDir, "restore")
+
+        /**
+         * Puts a restored backup in place, before anything opens the database. Copied, and the folder goes last, so a
+         * phone that dies halfway does it all again. The lock and the backup password stay this phone's.
+         * shortcut: Android numbers SIMs anew on another phone, so someone with two numbers at one sender gets new accounts there; ask which is which (07 decision 2) when that happens to someone.
+         */
+        suspend fun takeRestored(context: Context, settings: Settings) {
+            val from = ready(context)
+            if (!from.exists()) return
+            val db = context.getDatabasePath(DB)
+            context.deleteDatabase(DB)
+            upgradeCopy(db).deleteRecursively()
+            db.parentFile?.mkdirs()
+            File(from, DB).copyTo(db, overwrite = true)
+            settings.fromBackup(File(from, SETTINGS).readText())
+            from.deleteRecursively()
+        }
+
+        private fun text(b: ByteArray) = Base64.getEncoder().encodeToString(b)
+        private fun bytes(s: String) = Base64.getDecoder().decode(s)
+    }
+}
+
+/** A key that can't leave this phone. It works while the phone is locked, as the nightly backup needs. */
+private fun phoneKey(): SecretKey = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey("backup", null) as? SecretKey
+    ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+        init(
+            KeyGenParameterSpec.Builder("backup", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build(),
+        )
+    }.generateKey()

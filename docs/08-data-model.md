@@ -689,7 +689,7 @@ One password-locked file (R56): the database and the settings, plus photos if yo
 
 | In | Left out on purpose |
 | --- | --- |
-| Every table above, with the SMS behind every entry and the Unread SMS | Ignored and fake SMS: codes and scam texts have no place in a file that travels (Settings mockup; fake ones *(my call)*) |
+| Every table above, with the SMS behind every entry and the Unread SMS | Ignored and fake SMS: codes and scam texts have no place in a file that travels (Settings mockup; fake ones *(my call)*). But a money SMS that makes no entry, because it was another's double or you dismissed it, goes along: left out, it was read again after a restore and counted *(found 23 Dec)* |
 | The settings, except those on the right | The exchange-rate cache: rates are fetched again, and every entry keeps its own *(my call)* |
 | `smsCaughtUpTo`, so a restored phone reads only the SMS since the backup (flow H3) | The lock (PIN and fingerprint): a forgotten PIN mustn't come back with the data, or flow H4's way out (clear the app and restore) fails *(my call)* |
 | Receipt photos, if chosen; never in the Google copy, which stays under Android's 25 MB limit (R62) | `backupFolder` and `backupKey`: they belong to this phone *(my call)* |
