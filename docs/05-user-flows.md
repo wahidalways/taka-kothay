@@ -34,7 +34,7 @@ Starts when: the app is opened for the first time.
 7. **When does your money come?**
    - If a salary pattern was found: "Is this your salary? Tk 45,000, paid around the 25th." Yes sets the payday cycle (R26, R28). A tick under it offers "Hide my salary in the app", unticked (R42).
    - Otherwise there are three choices: a **fixed payday** (pick the day), **no fixed day** (pick the next date, R27), or **skip for now** (calendar months).
-8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43).
+8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43). Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
 9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later. **Not now** skips this; the monthly reminder (R61) will ask again.
 10. **Home.** A first-time card: "Tag your 5 biggest receivers", listing the untagged receivers with the most money (R14). Tagging those few makes the chart useful straight away *(my call)*. It goes once all 5 are tagged, or with its X *(my call, M1.12)*.
 

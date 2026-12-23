@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -88,7 +89,8 @@ import java.time.YearMonth
 // First open, flow A1 steps 1 to 6 (design/mockups/02-first-open.html). Payday, lock and backup join in M1.14 to M2.7.
 
 /** Your SMS, Reading and what it found, Your accounts, Cash on you. */
-private const val STEPS = 4L
+private const val STEPS = 5L
+internal const val LOCK_STEP = 5L
 
 fun Sender.name(lang: Lang) = if (lang == Lang.BN) nameBn else name
 
@@ -104,9 +106,9 @@ internal fun tightForPad(): Boolean {
 
 /** One setup step: its count, what it asks, and its one filled button at the foot. */
 @Composable
-private fun SetupPage(
+internal fun SetupPage(
     step: Long?, title: String, text: String?, onBack: (() -> Unit)?,
-    foot: @Composable ColumnScope.() -> Unit = {}, onSkip: (() -> Unit)? = null, pad: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {},
+    foot: @Composable ColumnScope.() -> Unit = {}, onSkip: (() -> Unit)? = null, @StringRes skip: Int = R.string.skip, pad: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {},
 ) = Column(Modifier.fillMaxSize()) {
     val tight = pad != null && tightForPad()
     val bottom = @Composable {
@@ -117,7 +119,7 @@ private fun SetupPage(
     Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(20.dp)) }
         Spacer(Modifier.weight(1f))
-        if (onSkip != null) QuietButton(stringResource(R.string.skip), onClick = onSkip)
+        if (onSkip != null) QuietButton(stringResource(skip), onClick = onSkip)
         if (step != null) {
             Text(stringResource(R.string.setup_step, step.lakh(lang), STEPS.lakh(lang)), Modifier.padding(start = 4.dp, end = 16.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
         }

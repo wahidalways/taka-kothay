@@ -478,7 +478,8 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
 | `nextMoneyOn`, `nextMoneyMinor`, `nextMoneyCurrency` | No fixed day: when money is next expected, and how much if known | empty | R27 |
 | `pinHash` | The PIN scrambled one way (a salted, slow hash), never the PIN itself | | R43 |
-| `fingerprintUnlock`, `lockAfterSeconds` | | on, 60 | R43 |
+| `fingerprintUnlock`, `lockAfterSeconds` | The fingerprint is off until you say yes to it, and goes off with the PIN | on, 60 | R43 |
+| `wrongPins`, `pinWaitUntil` | Wrong PINs since the last right one, and when the next can be tried: from the 5th on, each costs 30 seconds *(my call)* | 5, Sun 20 Dec, 1:30 pm | R43 |
 | `backupDaily`, `backupFolder`, `backupGoogleCopy`, `backupPhotos` | The automatic backup's choices; the folder is the one Android gave access to | on, Documents/Taka Kothay, off, off | R62 |
 | `backupKey` | What the nightly backup needs to lock a file without asking you; never the password. `07-architecture.md` says how it's protected | | R56, R62 |
 | `lastBackupAt`, `lastBackupReminderAt` | | Sun 20 Dec, 12:14 am | R61 |

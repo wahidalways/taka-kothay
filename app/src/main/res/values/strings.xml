@@ -478,4 +478,39 @@
     <string name="does_not_body">No account, no ads, no analytics, no crash reports. It goes online only for exchange rates, and it never sends an SMS.</string>
     <string name="not_connected">Not made by or connected to bKash, Nagad or any bank. Their names appear only so their SMS can be read.</string>
     <string name="open_it">Open</string>
+
+    <!-- App lock (02-first-open: lock, locked, forgot; 09-settings: lock) -->
+    <string name="lock_title">Lock Taka Kothay</string>
+    <string name="lock_body">Choose a 4-digit PIN.</string>
+    <string name="lock_body_finger">Choose a 4-digit PIN. You can add your fingerprint next.</string>
+    <string name="pin_again">Type the same PIN again</string>
+    <string name="pin_differ">The two PINs weren\'t the same. Choose one again.</string>
+    <string name="lock_note">A forgotten PIN can\'t be reset, because there\'s no server. You\'d clear the app\'s data: it reads your SMS again, but what you added yourself is lost.</string>
+    <string name="pin_dots">%1$s of %2$s digits typed</string>
+    <string name="pin_enter">Enter your PIN</string>
+    <string name="pin_wrong">Wrong PIN. Try again</string>
+    <string name="pin_wait">Too many wrong PINs. Try again in %1$s seconds</string>
+    <string name="pin_or_finger">Or touch the fingerprint sensor</string>
+    <string name="pin_forgot">Forgot PIN?</string>
+    <string name="pin_forgot_title">Forgot your PIN?</string>
+    <string name="pin_forgot_body">It can\'t be recovered, because there\'s no server.\n\nIf you set up your fingerprint, it still opens Taka Kothay, and you can change the PIN in Settings.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost.</string>
+    <string name="pin_use">Use PIN</string>
+    <string name="fingerprint_touch">Touch the fingerprint sensor</string>
+    <string name="fingerprint">Fingerprint</string>
+    <string name="fingerprint_detail">Opens Taka Kothay without the PIN</string>
+    <string name="fingerprint_ask">Open with your fingerprint too?</string>
+    <string name="fingerprint_ask_body">Any fingerprint saved on this phone opens Taka Kothay. The PIN still works.</string>
+    <string name="lock">Lock</string>
+    <string name="lock_detail">PIN and fingerprint</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="pin_lock">PIN lock</string>
+    <string name="pin_lock_detail">Asks for your PIN when you come back</string>
+    <string name="pin_change">Change PIN</string>
+    <string name="pin_new">New PIN</string>
+    <string name="lock_after">Lock after you\'ve been away</string>
+    <string name="lock_30">30 seconds</string>
+    <string name="lock_60">1 minute</string>
+    <string name="lock_300">5 minutes</string>
+    <string name="lock_page_note">Recent apps shows a plain cover, not your money. A forgotten PIN can\'t be reset, because there\'s no server. You\'d clear the app\'s data and lose what you added yourself.</string>
 </resources>

@@ -10,12 +10,15 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.ViewTreeObserver
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,12 +40,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
 import io.github.wahidalways.takakothay.data.accountLines
@@ -61,6 +67,8 @@ import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.ui.LockScreen
+import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Panel
@@ -71,12 +79,13 @@ import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.name
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, CASH, MAIN }
+    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, CASH, LOCK, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
@@ -93,7 +102,7 @@ class MainActivity : AppCompatActivity() {
             c.settings.setSmsAsked()
             hasSms = smsGranted()
             when {
-                hasSms -> refresh()
+                hasSms -> refresh(allowed = true)
                 // No popup came: refused twice, or Android 15's restricted setting for a downloaded APK (flow A2, 07 section 9).
                 // A second refusal flips the flag too, but there the popup did show.
                 !canAskAgain && !shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS) -> step = Step.BLOCKED
@@ -109,6 +118,10 @@ class MainActivity : AppCompatActivity() {
         // A new language or a turned phone makes a new screen; it carries on at the same step
         step = savedInstanceState?.getString(STEP)?.let(Step::valueOf)
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
+        // Made each time, so an answer still reaches the app when the screen turned while Android asked
+        fingerprint = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { box?.lock?.open() }
+        })
         // Android's opening picture stays until there's something to show, not an empty page (Q3)
         val root = findViewById<View>(android.R.id.content)
         root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -121,9 +134,13 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val c = box ?: return@setContent
             val theme = c.settings.theme.collectAsState(null).value ?: return@setContent
+            val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
+            val locked = lock.pin != null && !c.lock.isOpen(lock.afterSeconds)
+            LaunchedEffect(lock.pin != null) { cover(lock.pin != null) }
+            val kept = rememberSaveableStateHolder()
             val dark = isDark(theme)
             // The status bar's icons follow the app's theme, which can differ from the phone's
-            val onBand = step == Step.WELCOME || step == Step.MAIN && onHome
+            val onBand = !locked && (step == Step.WELCOME || step == Step.MAIN && onHome)
             LaunchedEffect(dark, onBand) {
                 fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bar(dark || onBand), bar(dark))
@@ -131,7 +148,11 @@ class MainActivity : AppCompatActivity() {
             Look(dark) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-                        when (step) {
+                        if (locked) {
+                            SideEffect { filled = true }
+                            LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
+                            LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
+                        } else kept.SaveableStateProvider("app") { when (step) {
                             Step.WELCOME -> Welcome { chosen ->
                                 step = Step.ASK
                                 // The phone's own language stays "the phone's language" in Settings
@@ -156,12 +177,13 @@ class MainActivity : AppCompatActivity() {
                                     val now = System.currentTimeMillis()
                                     if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
                                     c.settings.setSetupDone()
-                                    Step.MAIN
+                                    Step.LOCK
                                 }
                             }
+                            Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
                             Step.MAIN -> Main(c)
                             null -> {}
-                        }
+                        } }
                     }
                 }
             }
@@ -213,7 +235,7 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.scope, hasSms, ask, ::openAppInfo, nav) { bank, on ->
+            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)
@@ -222,19 +244,42 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /** Recent apps shows a plain cover while the lock is on (R43). Before Android 13 the only way also blocks screenshots. */
+    private fun cover(on: Boolean) = when {
+        Build.VERSION.SDK_INT >= 33 -> setRecentsScreenshotEnabled(!on)
+        on -> window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else -> window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    private lateinit var fingerprint: BiometricPrompt
+
+    private fun askFingerprint() = fingerprint.authenticate(
+        BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.app_name)).setSubtitle(getString(R.string.fingerprint_touch))
+            .setNegativeButtonText(getString(R.string.pin_use)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).setConfirmationRequired(false).build(),
+    )
+
+    override fun onStop() {
+        super.onStop()
+        box?.lock?.left()
+    }
+
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch { refresh() }
     }
 
     /** Each open: the first import once SMS is allowed, else the catch-up (R4), which also reads a new sender's 6 months (R6). */
-    private suspend fun refresh() {
+    private suspend fun refresh(allowed: Boolean = false) {
         val c = container()
+        c.lock.back(c.settings.lock.first().afterSeconds)
         hasSms = smsGranted()
         val asked = c.settings.smsAsked()
         val imported = c.settings.firstImportDone()
         when {
-            !asked && !imported -> if (step == null) step = Step.WELCOME
+            // Setup left halfway starts over the next time the app is opened (owner, 23 Dec); its SMS aren't read twice
+            step == null && (hasSms || !asked) && !c.settings.setupDone() -> step = Step.WELCOME
+            // Back from another app: its own button goes on
+            (step == Step.WELCOME || step == Step.ASK) && !allowed && (hasSms || !asked) -> {}
             !hasSms -> if (step == null || step == Step.READING) step = Step.MAIN
             !imported -> {
                 // The notification popup follows on the same screen, also when SMS was allowed in App info: the
@@ -258,7 +303,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val STEP = "step"
         const val FROM_BANNER = "fromBanner"
-        val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.CASH, Step.MAIN)
+        val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.CASH, Step.LOCK, Step.MAIN)
     }
 
     private fun smsGranted() = listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)

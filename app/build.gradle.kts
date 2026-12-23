@@ -90,6 +90,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     implementation(libs.datastore.preferences)
+    implementation(libs.biometric)
     ksp(libs.room.compiler)
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
