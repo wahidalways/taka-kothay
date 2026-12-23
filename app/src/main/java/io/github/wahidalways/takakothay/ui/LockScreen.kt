@@ -163,7 +163,7 @@ private fun NewPin(store: Settings, onOpen: () -> Unit, onDone: () -> Unit, page
     if (asking) Question(stringResource(R.string.fingerprint_ask), { onDone() }, stringResource(R.string.fingerprint_ask_body), no = R.string.not_now) { scope.launch { store.setFingerprint(true); onDone() } }
 }
 
-/** Setup's last step (flow A1 step 8). */
+/** Flow A1 step 8. */
 @Composable
 fun LockSetupStep(store: Settings, onOpen: () -> Unit, onDone: () -> Unit) = NewPin(store, onOpen, onDone) { body, dots, pad ->
     SetupPage(LOCK_STEP, stringResource(R.string.lock_title), body, onBack = null, onSkip = onDone, skip = R.string.not_now, pad = pad) {

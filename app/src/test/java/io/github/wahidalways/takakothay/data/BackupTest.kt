@@ -65,7 +65,7 @@ class BackupTest {
     @Test
     fun `R48 a restore brings everything back`() = runBlocking {
         val app = RuntimeEnvironment.getApplication()
-        val settings = Settings(app)
+        val settings = ownSettings()
         var db = AppDb.open(app)
         val backups = Backups(app, db, settings) { SecretKeySpec(ByteArray(32) { 3 }, "AES") }
         assertNull(backups.key())
@@ -82,7 +82,7 @@ class BackupTest {
         settings.setPin("1111")
         settings.caughtUpTo(500_000_000)
 
-        val file = ByteArrayOutputStream().also { backups.make(backups.key()!!, "bn", it) }.toByteArray()
+        val file = ByteArrayOutputStream().also { backups.make(backups.key()!!, it, "bn") }.toByteArray()
 
         // Since then
         dao.insertEntry(spend(9_900, 2))
@@ -91,7 +91,7 @@ class BackupTest {
         assertThrows(BackupProblem::class.java) { runBlocking { backups.open(ByteArrayInputStream(file), "wrong") } }
         assertEquals(2, dao.byHand().size)
         assertEquals(1, backups.open(ByteArrayInputStream(file), "rickshaw 60"))
-        backups.restore()
+        backups.restore("rickshaw 60")
         db.close()
 
         Backups.takeRestored(app, settings)

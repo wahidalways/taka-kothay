@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.core.app.LocaleManagerCompat
 import io.github.wahidalways.takakothay.core.dhakaDate
 import java.io.File
 import java.io.IOException
@@ -49,8 +50,8 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         }
     }
 
-    /** Everything R48 names, locked, into [to]. [language] is the app's own, or empty when it follows the phone. */
-    suspend fun make(key: BackupKey, language: String, to: OutputStream) = withContext(Dispatchers.IO) {
+    /** Everything R48 names, locked, into [to], and when. [language] is the app's own, or empty when it follows the phone. */
+    suspend fun make(key: BackupKey, to: OutputStream, language: String = LocaleManagerCompat.getApplicationLocales(context).toLanguageTags()) = withContext(Dispatchers.IO) {
         one.withLock {
             val now = System.currentTimeMillis()
             val copy = File(context.cacheDir, "backup.db")
@@ -145,8 +146,12 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         }
     }
 
-    /** What [open] checked takes the app's place the next time it starts, which must be now: see [takeRestored]. */
-    fun restore() {
+    /**
+     * What [open] checked takes the app's place the next time it starts, which must be now: see [takeRestored].
+     * A phone without a backup password goes on with this one, or its nightly copies would stop unseen (my call).
+     */
+    suspend fun restore(password: String) {
+        if (key() == null) setPassword(password)
         val ready = ready(context).apply { deleteRecursively() }
         if (!part(context).renameTo(ready)) throw IOException("not kept")
     }

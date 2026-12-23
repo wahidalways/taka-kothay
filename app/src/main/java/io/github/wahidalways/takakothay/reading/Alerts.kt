@@ -10,10 +10,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Lang
+import io.github.wahidalways.takakothay.core.dayMonth
+import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.sms.Sender
+import java.time.Instant
 
-/** The fake-SMS warning (R59). The payment notice with its category buttons (R45) comes later. */
+/** The fake-SMS warning (R59) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
 class Alerts(private val appContext: Context) {
     private val manager = NotificationManagerCompat.from(appContext)
 
@@ -23,6 +27,9 @@ class Alerts(private val appContext: Context) {
     init {
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(FAKE, NotificationManagerCompat.IMPORTANCE_HIGH).setName(context.getString(R.string.channel_fake)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(BACKUP, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_backup)).build(),
         )
     }
 
@@ -52,7 +59,25 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** A tap opens Backup and restore. [last] is 0 when there's none yet. */
+    @SuppressLint("MissingPermission")
+    fun backUp(last: Long) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        val lang = if (context.resources.configuration.locales[0].language == "bn") Lang.BN else Lang.EN
+        val body = if (last == 0L) context.getString(R.string.remind_never) else context.getString(R.string.backup_last, Instant.ofEpochMilli(last).dhakaDate().dayMonth(lang))
+        val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java).putExtra(MainActivity.OPEN_BACKUP, true)
+            // To the open screen, if there is one, which would otherwise only come to the front
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        manager.notify(
+            BACKUP.hashCode(),
+            NotificationCompat.Builder(context, BACKUP).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.remind_title)).setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true).build(),
+        )
+    }
+
     private companion object {
+        const val BACKUP = "backup"
         const val FAKE = "fake"
         const val EXCERPT = 40
     }

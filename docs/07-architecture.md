@@ -216,7 +216,7 @@ Nothing stays running. Three daily wakes do the timed work: inexact alarms at ab
 | Wake | Started by | When | What it does |
 | --- | --- | --- | --- |
 | SMS | Android's SMS broadcast | Each SMS | Section 4 |
-| Morning pass | Inexact alarm *(my call)* | About 9 am *(my call)* | Bill reminders N days before (R34), loans due (R39), the Friday summary (R58), "Back up now?" after 30 days (R61), the "you'll run short" check (R46) |
+| Morning pass | Inexact alarm *(my call)* | About 9 am *(my call)* | Bill reminders N days before (R34), loans due (R39), the Friday summary (R58), "Back up now?" after 30 days (R61; until this alarm is built, WorkManager shows it at about 9 am, my call), the "you'll run short" check (R46) |
 | Daily costs | Inexact alarm *(my call)* | About 9 pm (R64) | Adds the day's daily costs or asks, as each is set, skipping holidays and days off (R64) |
 | Midnight job | WorkManager | Just after midnight | Widget refresh (R44), catch-up (R4), phone-folder backup and Google copy file (R62), closing a calendar-month cycle at the month's end (R28, 08 `cycle`), removing items deleted 60 days ago (R66) and Ignored and fake SMS older than 30 days (08) |
 
@@ -251,13 +251,18 @@ Sources: [Schedule alarms](https://developer.android.com/develop/background-work
 - Lock: when the password is set, it and a random salt go through PBKDF2-HMAC-SHA256 with 600,000 rounds, OWASP's current figure, to make a 256-bit password key (seconds of work on a slow phone, so setting the password and restoring show a short wait; to time on the low-end virtual phone, risk 18); the salt stays until the password changes, so the nightly backup can use the kept key. Each file gets a new random file key, locked with the password key and stored in the header. The file key encrypts the zip with AES-256-GCM in 1 MB pieces, and each piece's nonce carries its number and a last-piece mark, so pieces can't be dropped, swapped or cut off. Because every file has its own key, no nonce is ever used twice with one key.
 - A short header stays readable: a marker, the format version, the backup date, and the salt, the round count and the locked file key. The encryption covers it too, so it can't be altered. Only the date is readable, which is what "Found a backup from 19 Dec" shows (H3); no amounts, names or SMS text (R56).
 - The midnight backup runs without you, so the app keeps the derived key, wrapped by a key in Android Keystore (the phone's protected key store, whose keys can't be copied off the phone). That key must work while the phone is locked, so it's made without a fingerprint or unlocked-phone requirement; with one, the midnight backup would fail. If the key ever stops working, the app asks for the password once and skips the automatic backup until then *(my call)*. The password itself is never stored. A new phone asks for it.
-- Changing the password writes a new backup at once; older files still need the old password *(my call)*. Until the nightly backup is built, the app asks you to make one. A password has at least 8 letters or numbers, and changing it doesn't ask for the old one, as with the PIN, or a forgotten one would end all backups *(my call)*.
+- Changing the password writes a new backup at once; older files still need the old password *(my call)*. With the nightly copy off, the app asks you to make one. A password has at least 8 letters or numbers, and changing it doesn't ask for the old one, as with the PIN, or a forgotten one would end all backups *(my call)*.
 - The file opens only in Taka Kothay. To read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*.
 
 **Phone folder (R62)**: once a day to `Documents/Taka Kothay`, keeping the last 7.
 
+- It's on from the start and begins with the first password, whether that was set in setup or by Back up now. The midnight job makes the copy; if it didn't run, the next open of the app does. A day that already has a backup gets no second one, except when the password changes or the switch is turned on *(my call)*.
+- The copies are called `TakaKothay-nightly-2026-12-20.tkb`, and only files with that name are ever cleared out, so a backup you saved into the same folder yourself stays *(my call)*.
+- An old copy goes only after the new one is whole. A copy that fails is removed and doesn't count as a backup.
+- The page says that these copies are lost with the phone, and to save one in Drive now and then *(my call)*.
+
 - Android 10 and newer: written through MediaStore, Android's index of shared files. No permission, no prompt. After a reinstall, Android no longer shows the app the earlier install's files, so restore uses the file picker, and older copies stay until you delete them.
-- Android 8–9 *(my call)*: the system folder picker, once, opened at Documents. No storage permission is needed.
+- Android 8–9 *(my call)*: the system folder picker, once, opened at the phone's storage; Documents may not exist there, and Android 8 would start on an empty page *(seen 23 Dec)*. No storage permission is needed.
 - "Back up now" saves anywhere through Android's file picker (H2).
 
 **Google copy (R62)**, through Android's own Auto Backup:
@@ -268,7 +273,7 @@ Sources: [Schedule alarms](https://developer.android.com/develop/background-work
 - Android uploads about once a day on Wi-Fi while the phone is idle, up to 25 MB, and keeps only the latest. Switching the copy off deletes the file.
 - Android's docs say it restores whenever the app is installed: from the Play Store, during phone setup, or with `adb install`. Installing a downloaded APK or from F-Droid isn't named, so spike part 2 tests it. GitHub and F-Droid builds are signed differently, so a copy probably can't cross between them (risk 15).
 
-**Restore (H3)**: pick the file, or accept "Found a backup", and type the password. Every piece is checked; then the database (closed first, with its old side files removed) and the backed-up settings are replaced in one step; the lock, the backup folder and the backup key stay as they are on this phone; and catch-up brings back SMS entries newer than the backup from the inbox. Hand-added entries newer than the backup are removed, after a warning that says so (section 14, owner decision 8).
+**Restore (H3)**: pick the file, or accept "Found a backup", and type the password. Every piece is checked; then the database (closed first, with its old side files removed) and the backed-up settings are replaced in one step; the lock, the backup folder and the backup key stay as they are on this phone, but a phone without a backup password goes on with the one just typed, or its nightly copies would stop unseen *(my call)*; and catch-up brings back SMS entries newer than the backup from the inbox. Hand-added entries newer than the backup are removed, after a warning that says so (section 14, owner decision 8).
 
 **Recently deleted (R66)**: the midnight job removes items 60 days after deletion. The Tk 60 rickshaw deleted on Sun 20 Dec goes for good on Thu 18 Feb 2027; restored before then, it's back in its cycle and the Cash wallet is Tk 60 lower again, or the cash count made since it is (08).
 

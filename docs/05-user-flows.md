@@ -24,7 +24,7 @@ There's no eye button in the top bars: **Hide salary** and **Hide balances** are
 
 Starts when: the app is opened for the first time.
 
-1. **Welcome.** The name and the two questions it answers. Two buttons: বাংলা / English, with the phone's language picked by default (R47). A small "Restore from a backup" link leads to H3. The link comes with backups (M2.2), and the steps are counted "1 of 4" until payday, the lock and backups join *(my call)*.
+1. **Welcome.** The name and the two questions it answers. Two buttons: বাংলা / English, with the phone's language picked by default (R47). A small "Restore from a backup" link leads to H3. The steps are counted "1 of 7" until payday joins *(my call)*.
 2. **Your SMS stay on your phone.** It explains that the app reads only money SMS (bKash, Nagad, banks, cards), never sends an SMS, and goes online only for exchange rates, sending nothing about you. It also warns that Android's own popup will say "send and view SMS", and that the app only reads (spike finding). Button: **Allow SMS access**.
 3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 13 and newer, the notification popup follows on the same screen, because the fake-SMS warning (R59) needs it *(owner decision, 21 Dec; 07 decision 1)*. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9).
 4. **Reading your SMS.** A progress bar while the last 6 months are read (R2), then a result: "Found 214 money SMS: bKash 120, Nagad 40, DBBL 54. 3 couldn't be read; they're in Unread."
@@ -34,7 +34,7 @@ Starts when: the app is opened for the first time.
 7. **How do you count your month?** *(built 23 Dec, before the cash step)* The three ways of R28, and "This is my salary" with what was found, on unless you switch it off. No fixed day comes with R27.
    - A tick under it offers "Hide my salary in the app", unticked (R42).
 8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43). Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
-9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later. **Not now** skips this; the monthly reminder (R61) will ask again.
+9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later; this question comes with the Google copy. On Android 8 and 9, Android then asks for the folder. **Not now** skips this; the monthly reminder (R61) will ask again.
 10. **Home.** A first-time card: "Tag your 5 biggest receivers", listing the untagged receivers with the most money (R14). Tagging those few makes the chart useful straight away *(my call)*. It goes once all 5 are tagged, or with its X *(my call, M1.12)*.
 
 Ends at: Home, with both answers showing.

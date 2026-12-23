@@ -40,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -152,6 +153,8 @@ fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
     hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    /** A page a notification asked for, once. */
+    asked: NavKey? = null, onAsked: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
@@ -171,6 +174,8 @@ fun Frame(
     var barHeight by remember { mutableIntStateOf(0) }
     val undoText = stringResource(R.string.undo)
     val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { barHeight }) { done, act, undone -> undo.run(done, undoText, act, undone) }
+
+    LaunchedEffect(asked) { if (asked != null) { stack.open(asked); onAsked() } }
 
     @Composable
     fun page(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {

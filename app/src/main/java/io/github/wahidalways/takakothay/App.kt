@@ -8,6 +8,7 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.data.Lock
+import io.github.wahidalways.takakothay.data.Nightly
 import io.github.wahidalways.takakothay.data.checks
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.reading.Alerts
@@ -47,6 +48,7 @@ class AppContainer(context: Context) {
     // A restored backup first: nothing has the database open yet
     val db = runBlocking { Backups.takeRestored(context, settings) }.let { AppDb.open(context) }
     val backups = Backups(context, db, settings)
+    val nightly = Nightly(context, settings, backups)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
     val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay -> EntriesData(lines, accounts, categories, unread, checks, way) } } }
