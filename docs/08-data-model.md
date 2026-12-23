@@ -137,7 +137,7 @@ Serves R12, R25, R60.
 | `readByVersion` | The app version whose rules read it | 1.0 |
 
 - **What's kept:** SMS from known senders, and money-looking SMS from ordinary numbers (R59). Personal SMS are never stored.
-- **For how long:** entry and unread rows stay for good (R7, Q5). Ignored rows go 30 days after `statusAt`, removed by the daily job (decided in the Settings mockup). At the first import, SMS that would be ignored and are older than 30 days aren't kept at all *(my call)*. Fake rows also stay 30 days, so the warning has something to open *(my call)*.
+- **For how long:** entry and unread rows stay for good (R7, Q5). Ignored rows go 30 days after `statusAt`, removed by the daily job (decided in the Settings mockup). When it was an SMS you dismissed, the balance gap it explained is marked as left alone, so the app doesn't start asking about it *(my call)*. At the first import, SMS that would be ignored and are older than 30 days aren't kept at all *(my call)*. Fake rows also stay 30 days, so the warning has something to open *(my call)*.
 - **Moving between lists:** Make an entry turns unread into entry; Dismiss turns it into ignored (dismissed); "This is a money SMS" turns an ignored one back into unread (flows F1, F3).
 - **Help add this (R10)** needs only `sender`, `body` and `readByVersion`. `:sms` masks the copy on the spot; the masked text is never stored.
 - **Hide balances and Hide salary** (R65, R42) turn the figures inside `body` to dots on screen. `:sms` finds them by reading the text again, so nothing extra is stored.

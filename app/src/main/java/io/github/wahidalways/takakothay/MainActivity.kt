@@ -52,6 +52,9 @@ import androidx.lifecycle.withResumed
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
 import io.github.wahidalways.takakothay.data.accountLines
+import io.github.wahidalways.takakothay.data.cleanUp
+import io.github.wahidalways.takakothay.reading.canReadSms
+import io.github.wahidalways.takakothay.reading.planMidnight
 import io.github.wahidalways.takakothay.data.setOwn
 import io.github.wahidalways.takakothay.data.fillGap
 import io.github.wahidalways.takakothay.data.startCashWallet
@@ -100,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         if (answers.isNotEmpty()) lifecycleScope.launch {
             val c = container()
             c.settings.setSmsAsked()
-            hasSms = smsGranted()
+            hasSms = canReadSms()
             when {
                 hasSms -> refresh(allowed = true)
                 // No popup came: refused twice, or Android 15's restricted setting for a downloaded APK (flow A2, 07 section 9).
@@ -272,7 +275,12 @@ class MainActivity : AppCompatActivity() {
     private suspend fun refresh(allowed: Boolean = false) {
         val c = container()
         c.lock.back(c.settings.lock.first().afterSeconds)
-        hasSms = smsGranted()
+        // What the midnight job does, for a phone that keeps it from running
+        c.scope.launch {
+            planMidnight()
+            c.db.cleanUp()
+        }
+        hasSms = canReadSms()
         val asked = c.settings.smsAsked()
         val imported = c.settings.firstImportDone()
         when {
@@ -305,9 +313,6 @@ class MainActivity : AppCompatActivity() {
         const val FROM_BANNER = "fromBanner"
         val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.CASH, Step.LOCK, Step.MAIN)
     }
-
-    private fun smsGranted() = listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
-        .all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     private fun openAppInfo() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 }

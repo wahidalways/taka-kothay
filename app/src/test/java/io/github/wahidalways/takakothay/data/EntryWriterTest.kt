@@ -871,6 +871,49 @@ class EntryWriterTest {
         assertEquals(emptyList<Any>(), checks().gaps)
     }
 
+    @Test fun `the nightly clean-up takes 60-day-old deletions and 30-day-old Ignored SMS, once`() = runBlocking {
+        val w = writer()
+        val at = Instant.parse("2026-12-20T17:59:00Z").toEpochMilli() // Sun 20 Dec, 11:59 pm in Dhaka
+        db.addCash(spend(60_00, at - day, "Rickshaw"), at - day)
+        db.addCash(spend(70_00, at - day, "Tea"), at - day)
+        db.setDeleted(rows().single { it.name == "Rickshaw" }.id, at)
+        val gym = dao.insertCategory(CategoryRow(name = "Gym", colour = "other"))
+        w.write(shwapno("BLK8M2Q7R0", at))
+        val shop = rows().single { it.smsId != null }
+        db.pick(shop.id, gym)
+        dao.setCategoryDeleted(gym, at)
+        dao.setRuleDeleted(shop.receiverId!!, at)
+        suspend fun left() = Triple(rows().map { it.name }.count { it == "Rickshaw" }, dao.categories().first().count { it.id == gym }, dao.rule(shop.receiverId))
+
+        db.cleanUp(Instant.parse("2027-02-17T17:59:00Z").toEpochMilli()) // Wed 17 Feb, 11:59 pm
+        assertEquals("not before its day", 1 to 1, left().let { it.first to it.second })
+        db.cleanUp(Instant.parse("2027-02-17T18:05:00Z").toEpochMilli()) // Thu 18 Feb, 12:05 am
+        assertEquals(Triple(0, 0, null), left())
+        assertEquals("its entries are under Other", dao.builtInCategory("other"), dao.entry(shop.id)!!.categoryId)
+        assertEquals("what wasn't deleted stays", 1, rows().count { it.name == "Tea" })
+        val after = rows()
+        db.cleanUp(Instant.parse("2027-02-17T18:05:00Z").toEpochMilli())
+        assertEquals(after, rows())
+    }
+
+    @Test fun `R60 an SMS you dismissed goes after 30 days, and its gap still isn't asked about`() = runBlocking {
+        val w = writer()
+        val now = System.currentTimeMillis()
+        suspend fun gaps() = db.checks { now + 60 * day }.first().gaps.size
+        w.write(credited("0001", "1,000.00", "10,000.00", sat19))
+        w.write(Sms("BRAC BANK", "Your BRAC Bank A/C#00000**0001 was adjusted for TK 300.00 today.", sat19 + day))
+        w.write(credited("0001", "1,000.00", "11,300.00", sat19 + 2 * day))
+        w.write(credited("0001", "1,000.00", "12,800.00", sat19 + 4 * day))
+        dao.moveSms(dao.smsWith("unread").single().id, "ignored", EntryWriter.DISMISSED, now)
+        assertEquals("only the one nobody explained", 1, gaps())
+        db.cleanUp(now + KEEP_IGNORED)
+        assertEquals(1, dao.smsWith("ignored").size)
+        db.cleanUp(now + KEEP_IGNORED + 1)
+        assertEquals(0, dao.smsWith("ignored").size)
+        assertEquals(1, gaps())
+        assertEquals("entries keep their SMS", 3, dao.smsWith("entry").size)
+    }
+
     @Test fun `R66 Delete now takes what's in Recently deleted, and nothing else`() = runBlocking {
         writer().write(shwapno("BLK8M2Q7R0", sat19))
         val shop = rows().single().receiverId!!

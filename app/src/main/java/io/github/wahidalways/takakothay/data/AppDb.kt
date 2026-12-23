@@ -380,6 +380,25 @@ interface MoneyDao {
     @Query("UPDATE receiver_rule SET categoryId = :to WHERE categoryId = :from")
     suspend fun moveRules(from: Long, to: Long)
 
+    /** Each night's part of Recently deleted (R66): what was deleted [before] a time. */
+    @Query("DELETE FROM entry WHERE deletedAt < :before")
+    suspend fun removeEntriesDeleted(before: Long)
+
+    @Query("DELETE FROM receiver_rule WHERE deletedAt < :before")
+    suspend fun removeRulesDeleted(before: Long)
+
+    @Query("SELECT id FROM category WHERE deletedAt < :before")
+    suspend fun categoriesDeleted(before: Long): List<Long>
+
+    @Query("SELECT * FROM sms_message WHERE status = 'ignored' AND reason = 'dismissed' AND statusAt < :before")
+    suspend fun dismissedBefore(before: Long): List<SmsRow>
+
+    @Query("SELECT e.* FROM entry e JOIN account a ON a.id = e.accountId WHERE a.senderId = :senderId AND e.deletedAt IS NULL")
+    suspend fun entriesOfSender(senderId: String): List<EntryRow>
+
+    @Query("DELETE FROM sms_message WHERE status IN ('ignored', 'fake') AND statusAt < :before")
+    suspend fun removeSms(before: Long)
+
     @Query("DELETE FROM category WHERE id = :id")
     suspend fun deleteCategory(id: Long)
 
