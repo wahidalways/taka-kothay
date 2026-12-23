@@ -84,8 +84,8 @@ class EntryTexts(
     /** What you said money to or from a person was. */
     fun answer(e: EntryLine): String = res.getString(
         when (e.countAs) {
-            CountAs.SPENT -> R.string.spending
-            CountAs.IN -> R.string.income
+            CountAs.SPENT -> if (e.saved) R.string.cat_saved else R.string.spending
+            CountAs.IN -> R.string.came_in
             CountAs.TRANSFER -> R.string.transfer
             CountAs.NONE -> R.string.not_counted
             CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid)
@@ -183,7 +183,7 @@ class EntryTexts(
         val STARTER = mapOf(
             "food" to R.string.cat_food, "groceries" to R.string.cat_groceries, "transport" to R.string.cat_transport, "bills" to R.string.cat_bills,
             "recharge" to R.string.cat_recharge, "shopping" to R.string.cat_shopping, "health" to R.string.cat_health, "education" to R.string.cat_education,
-            "family" to R.string.cat_family, "fees" to R.string.cat_fees, "other" to R.string.cat_other,
+            "family" to R.string.cat_family, "fees" to R.string.cat_fees, "other" to R.string.cat_other, "saved" to R.string.cat_saved,
         )
 
         @StringRes

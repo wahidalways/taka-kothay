@@ -27,7 +27,7 @@ enum class When { THIS, LAST, WEEK, DATES, MONTH }
 data class Filter(
     val time: When = When.THIS, val from: LocalDate? = null, val to: LocalDate? = null,
     val kinds: Set<CountAs> = emptySet(), val accounts: Set<Long> = emptySet(), val categories: Set<Long> = emptySet(),
-    /** Only money sent to people, or received from them, that isn't sorted yet. */
+    /** Only money sent to people, or that came in, that isn't sorted yet. */
     val waiting: Direction? = null,
     /** The one month of [When.MONTH]. */
     val month: YearMonth? = null,
@@ -42,7 +42,7 @@ data class Filter(
     }
 
     fun shows(e: EntryLine, today: LocalDate, months: Months): Boolean =
-        (kinds.isEmpty() || e.countAs in kinds && !e.waits) &&
+        (kinds.isEmpty() || e.countAs in kinds && !e.waits && !e.saved) &&
             (waiting == null || e.waits && e.direction == waiting) &&
             (accounts.isEmpty() || e.accountId in accounts || e.otherAccountId in accounts) &&
             (categories.isEmpty() || e.categoryId in categories) &&
@@ -93,7 +93,7 @@ data class Sums(val count: Int, val out: Money, val inflow: Money)
 fun List<EntryLine>.sums(): Sums = Sums(
     size,
     // shortcut: taka only, until other currencies come with their rates (R63, M3)
-    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits) it.amountMinor else 0 }),
+    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits && !it.saved) it.amountMinor else 0 }),
     Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.amountMinor else 0 }),
 )
 

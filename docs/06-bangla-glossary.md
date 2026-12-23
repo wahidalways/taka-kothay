@@ -39,7 +39,10 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | --- | --- | --- |
 | money | টাকা | |
 | spent, spending, out | খরচ | |
-| came in, in | এসেছে | As a total: আয় |
+| came in, in | এসেছে | |
+| earned | আয় | Salary and what you said you earned (R68) |
+| other money in | অন্য যে টাকা এসেছে | Not earned until you say (R68) |
+| saved or invested | জমা বা বিনিয়োগ | Not spent (R68) |
 | in vs out | আয় আর খরচ | |
 | balance | ব্যালেন্স | bKash's word |
 | money now | এখন আছে | All accounts plus cash |
@@ -160,6 +163,7 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | Family support (short: Family) | পরিবারে পাঠানো (short: পরিবার) |
 | Fees | চার্জ |
 | Other | অন্যান্য |
+| Saved or invested | জমা বা বিনিয়োগ |
 
 ## Accounts the app names
 

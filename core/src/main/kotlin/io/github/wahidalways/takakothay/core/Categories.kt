@@ -2,7 +2,7 @@ package io.github.wahidalways.takakothay.core
 
 import java.time.Instant
 
-/** A category (08 `category`). The 11 starter ones carry a [builtInKey], so the rules find Fees, Family support and Other. */
+/** A category (08 `category`). The 12 starter ones carry a [builtInKey], so the rules find Fees, Family support, Other and Saved or invested. */
 data class Category(val id: Long, val builtInKey: String? = null, val name: String? = null, val deletedAt: Instant? = null) {
     /** One that came with the app is only turned off, never deleted (R13). */
     val canDelete: Boolean get() = builtInKey == null
@@ -12,7 +12,7 @@ data class Category(val id: Long, val builtInKey: String? = null, val name: Stri
 
     companion object {
         /** R13's starter set, in order. */
-        val STARTER = listOf("food", "groceries", "transport", "bills", "recharge", "shopping", "health", "education", "family", "fees", "other")
+        val STARTER = listOf("food", "groceries", "transport", "bills", "recharge", "shopping", "health", "education", "family", "fees", "other", "saved")
         private val STAY_ON = setOf("fees", "other")
     }
 }
@@ -24,6 +24,9 @@ class Categories(list: List<Category>) {
     val other: Long = key("other")
     val fees: Long = key("fees")
     val family: Long = key("family")
+
+    /** Money put into savings, a DPS or an investment: still yours, so it's never in Spent (owner, 23 Dec). */
+    val saved: Long = key("saved")
 
     /** While a category waits in Recently deleted, its entries keep their categoryId and count as Other (R13, R66). */
     fun countedAs(categoryId: Long?): Long? = categoryId?.let { if (byId[it]?.deletedAt != null) other else it }

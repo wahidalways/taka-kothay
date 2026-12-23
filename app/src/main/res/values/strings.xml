@@ -113,7 +113,7 @@
         <item quantity="one">%1$s entry</item>
         <item quantity="other">%1$s entries</item>
     </plurals>
-    <string name="summary">%1$s, %2$s out, %3$s in</string>
+    <string name="summary">%1$s, %2$s spent, %3$s earned</string>
     <string name="out">%1$s out</string>
     <string name="day_today">Today, %1$s</string>
     <string name="day_yesterday">Yesterday, %1$s</string>
@@ -174,7 +174,8 @@
     <string name="reset">Reset</string>
     <string name="time">When</string>
     <string name="spent">Spent</string>
-    <string name="came_in">Came in</string>
+    <string name="came_in">Earned</string>
+    <string name="money_in">Money in</string>
     <string name="transfers">Transfers</string>
     <plurals name="show_entries">
         <item quantity="one">Show %1$s entry</item>
@@ -203,7 +204,7 @@
     <string name="move_from">From %1$s, %2$s</string>
     <string name="move_other">No, someone sent it</string>
     <string name="move_done">Marked as your own money</string>
-    <string name="move_other_done">Counted as money that came in</string>
+    <string name="move_other_done">Kept under Other money in</string>
     <string name="from_sms">From this SMS</string>
     <string name="amount">Amount</string>
     <string name="name">Name</string>
@@ -226,6 +227,7 @@
     <string name="cat_family">Family support</string>
     <string name="cat_fees">Fees</string>
     <string name="cat_other">Other</string>
+    <string name="cat_saved">Saved or invested</string>
 
     <!-- One entry (04-entry-detail) -->
     <string name="entry_hidden">This entry isn\'t in any total</string>
@@ -251,36 +253,38 @@
     <string name="what_was_this">What was this?</string>
     <string name="spending">Spending</string>
     <string name="family_small">Counted apart from your own spending</string>
+    <string name="saved_small">Savings, DPS, FDR or an investment. Not counted as spent</string>
     <string name="to_own">To my own account</string>
     <string name="to_own_small">A transfer, not counted</string>
     <string name="between_own">Between my own accounts</string>
-    <string name="between_own_small">Left out of Spent and In</string>
-    <string name="between_own_alone">Left out of Spent and In. If your other account sent an SMS too, turn this on there as well</string>
+    <string name="between_own_small">Left out of Spent and Earned</string>
+    <string name="between_own_alone">Left out of Spent and Earned. If your other account sent an SMS too, turn this on there as well</string>
     <string name="not_sorted">not sorted</string>
     <string name="not_sorted_yet">Not sorted yet</string>
     <string name="sent_waiting">Sent, not sorted</string>
-    <string name="got_waiting">Received, not sorted</string>
+    <string name="got_waiting">Other money in</string>
     <string name="sent_waiting_sum">Sent to people, not sorted %1$s</string>
-    <string name="got_waiting_sum">From people, not sorted %1$s</string>
+    <string name="got_waiting_sum">Other money in %1$s</string>
+    <string name="saved_sum">Saved or invested %1$s</string>
     <string name="i_lent">I lent it</string>
     <string name="i_lent_small">They\'ll pay me back. Not counted</string>
     <string name="i_repaid">I paid back a loan</string>
     <string name="i_repaid_small">Not counted as spent</string>
-    <string name="income">Income</string>
-    <string name="income_small">Counts as came in, now and next time</string>
-    <string name="income_small_one">Counts as came in</string>
+    <string name="income">I earned it</string>
+    <string name="income_small">Like teaching or freelance work. Next time it counts by itself</string>
+    <string name="income_small_one">Like teaching or freelance work</string>
     <string name="they_repaid_me">They paid me back</string>
-    <string name="they_repaid_small">Not counted as came in</string>
+    <string name="they_repaid_small">Not counted as earned</string>
     <string name="i_borrowed">I borrowed it</string>
     <string name="i_borrowed_small">I\'ll pay it back. Not counted</string>
     <string name="from_own">From my own account</string>
     <string name="something_else">Something else</string>
-    <string name="something_else_small">Not counted, like money you only pass on</string>
+    <string name="something_else_small">A refund, a gift or investment money back. Not counted</string>
     <string name="loan_who">Who was it?</string>
     <string name="loan_saved">Saved as a loan, not counted</string>
-    <string name="income_saved">Money from %1$s counts as came in</string>
-    <string name="income_saved_one">Counted as came in</string>
-    <string name="uncounted_saved">Left out of Spent and Came in</string>
+    <string name="income_saved">Money from %1$s counts as earned</string>
+    <string name="income_saved_one">Counted as earned</string>
+    <string name="uncounted_saved">Left out of Spent and Earned</string>
     <string name="not_counted">Not counted</string>
     <string name="loans">Loans</string>
     <string name="you_lent">You lent</string>
@@ -342,7 +346,7 @@
     <string name="into_wallet">Into your Cash wallet, %1$s</string>
     <string name="count_it">Count</string>
     <string name="cash_what">What it was for</string>
-    <string name="got_help">Counted as money that came in. Money a person gave back for a loan is added from People instead</string>
+    <string name="got_help">Counted as earned. Money a person gave back for a loan is added from People instead</string>
     <string name="more_kinds">More</string>
     <string name="just_now">Now</string>
     <string name="save_amount">Save %1$s</string>
@@ -371,8 +375,8 @@
     <!-- Home and a category's page (home-b-instrument; 06-home-more: cycles, category) -->
     <string name="cycles">Months</string>
     <string name="spent_so_far">Spent so far</string>
-    <string name="cycle_sums">Spent %1$s, came in %2$s</string>
-    <string name="came_in_sum">Came in %1$s</string>
+    <string name="cycle_sums">Spent %1$s, earned %2$s</string>
+    <string name="came_in_sum">Earned %1$s</string>
     <string name="day_of">Day %1$s of %2$s</string>
     <plurals name="things_look">
         <item quantity="one">%1$s thing needs a look</item>
@@ -577,7 +581,7 @@
     <string name="salary_line">%1$s on %2$s</string>
     <string name="is_salary">This is my salary</string>
     <string name="my_salary">My salary</string>
-    <string name="my_salary_small">Counts as came in, and the app knows the next one</string>
+    <string name="my_salary_small">Counts as earned, and the app knows the next one</string>
     <string name="salary_saved">Saved as your salary</string>
     <string name="salary_off">Not your salary any more</string>
     <string name="counts_for">Counts for</string>

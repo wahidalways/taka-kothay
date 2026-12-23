@@ -23,9 +23,11 @@ class HomeFiguresTest {
     private val fees = 3L
     private val other = 4L
     private val gone = 5L
+    private val saved = 6L
     private val rows = listOf(
         CategoryRow(food, "food", colour = "food"), CategoryRow(family, "family", colour = "family"), CategoryRow(fees, "fees", colour = "other"),
         CategoryRow(other, "other", colour = "other"), CategoryRow(gone, name = "Gifts", colour = "other", deletedAt = 1),
+        CategoryRow(saved, "saved", colour = "other"),
     )
     private val categories = rows.toCore()
     private var next = 0L
@@ -60,11 +62,15 @@ class HomeFiguresTest {
         assertEquals(list.out, home.spent)
         assertEquals(list.inflow, home.inflow)
         assertEquals(Money(1_012_700), home.spent)
+        assertEquals("nobody said yet it was earned", Money(4_700_000), home.gotWaiting)
+        val dps = line("2026-12-12", 3000, "DPS", saved).copy(saved = true)
+        assertEquals("saved, so in no Spent", listOf(home.spent, Money(300_000)), (lines + dps).totals(december, Months(), categories).let { listOf(it.spent, it.saved) })
+        assertEquals(home.spent, (lines + dps).filter { it.hiddenAt == null && Filter().counts(it, today, Months()) }.sums().out)
         assertEquals("the donut's parts are all of it", home.spent.minor, home.byCategory.values.sumOf { it.minor } + home.notItemised.minor)
     }
 
     @Test fun `R28 a salary moves to the month it is for and stays on its day in the list`() {
-        val pay = line("2026-11-25", 45000, null, kind = EntryKind.RECEIVED).copy(isSalary = true)
+        val pay = line("2026-11-25", 45000, null, kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
         val all = (lines + pay).sortedByDescending { it.occurredAt }
         fun came(way: MonthWay, month: YearMonth, e: List<EntryLine> = all) = way.months(e).let { m ->
             val home = e.totals(month, m, categories).inflow

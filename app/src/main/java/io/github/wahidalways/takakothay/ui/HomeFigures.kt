@@ -30,7 +30,7 @@ fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categor
     val entries = counted(month, months).map {
         Entry(
             it.id, it.accountId, it.direction, it.type, Money(it.amountMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
-            fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, receiverId = 0L.takeIf { _ -> it.receiverKey != null }, known = it.known,
+            fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, known = it.known,
         )
     }
     return totals(entries, ALL, entries.map { it.accountId }.toSet(), categories)
@@ -53,7 +53,7 @@ fun List<EntryLine>.ranked(name: (EntryLine) -> String?, minor: (EntryLine) -> L
     }.sortedByDescending { it.money.minor }
 
 /** Who got the most (R18). A name you typed for cash counts too, and fees don't: the receiver never got them. */
-fun List<EntryLine>.receivers(): List<Rank> = ranked({ it.who }) { if (hasCategory(it.countAs, it.type) && !it.waits) it.amountMinor else 0 }
+fun List<EntryLine>.receivers(): List<Rank> = ranked({ it.who }) { if (hasCategory(it.countAs, it.type) && !it.waits && !it.saved) it.amountMinor else 0 }
 
 /** What's still owed between you and someone, on one [side] (R37). */
 data class Owed(val who: String, val side: LoanSide, val money: Money)

@@ -30,6 +30,8 @@ data class AccountRow(
     val latestBalanceMinor: Long? = null,
     val latestBalanceAt: Long? = null,
     val noSalaryQuestion: Boolean = false,
+    /** Its balance is for daily spending, so the payday answer counts it. Off for a savings account. */
+    @ColumnInfo(defaultValue = "1") val forSpending: Boolean = true,
 )
 
 /** A card whose SMS name the card and not the account (R25). Its entries are on [accountId], with this row as their `cardId`. */

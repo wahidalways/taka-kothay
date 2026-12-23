@@ -474,7 +474,7 @@ class EntryWriterTest {
         assertEquals("joined by itself", Triple(1, 0L, 0L), list())
         db.setTransfer(rows()[0].id, false)
         val apart = rows()
-        assertEquals("what left waits until you say what it was", Triple(2, 0L, 500_000L), list())
+        assertEquals("both wait until you say what they were", Triple(2, 0L, 0L), list())
         for (e in apart) {
             db.setTransfer(e.id, true)
             assertEquals(Triple(1, 0L, 0L), list())
@@ -799,7 +799,7 @@ class EntryWriterTest {
         }
         val now = AppDb.open(app, "old.db")
         assertFalse("the copy goes after a good open", upgradeCopy(file).exists())
-        assertEquals(listOf(CategoryRow(2, "groceries", "Bazar", "groceries")), now.dao().categories().first())
+        assertEquals("and gets the category that came later", listOf(CategoryRow(2, "groceries", "Bazar", "groceries"), CategoryRow(3, "saved", "", "other")), now.dao().categories().first())
         assertEquals(listOf(1L), now.dao().ownAccountIds())
         now.close()
     }

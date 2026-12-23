@@ -34,13 +34,13 @@ fun EntryKind.defaultCountAs(): CountAs = when (this) {
 }
 
 /**
- * Money to or from a person, which no SMS explains: it may be spending, a loan or a loan coming back. It stays out of
- * Spent and In until you say (owner, 23 Dec). [sorted] is a category for what went out, or that you called it income.
- * Money that came in with no name on it, such as most salaries, counts at once (my call).
+ * Money no SMS explains: what you sent may be a loan, and what came in may be a refund or your own coming back. It stays
+ * out of Spent and Earned until you say (owner, 23 Dec). [sorted] is a category for what went out, or that you called it
+ * income or your salary. Cash you add yourself counts at once: you said so by adding it (my call).
  */
-fun waits(kind: EntryKind, countAs: CountAs, sorted: Boolean, named: Boolean): Boolean = !sorted && when (kind) {
-    EntryKind.SEND_MONEY, EntryKind.TRANSFER -> countAs == CountAs.SPENT
-    EntryKind.RECEIVED -> countAs == CountAs.IN && named
+fun waits(kind: EntryKind, countAs: CountAs, sorted: Boolean): Boolean = !sorted && when (countAs) {
+    CountAs.SPENT -> kind == EntryKind.SEND_MONEY || kind == EntryKind.TRANSFER
+    CountAs.IN -> kind != EntryKind.CASH_GOT
     else -> false
 }
 
@@ -85,7 +85,7 @@ data class Entry(
     /** You called it income. */
     val known: Boolean = false,
 ) {
-    val waits: Boolean get() = waits(kind, countAs, if (direction == Direction.OUT) categoryId != null else known, receiverId != null)
+    val waits: Boolean get() = waits(kind, countAs, if (direction == Direction.OUT) categoryId != null else known)
 
     /** Hidden and deleted entries count for nothing anywhere (R20, R66). */
     val live: Boolean get() = hiddenAt == null && deletedAt == null
