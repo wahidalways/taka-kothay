@@ -51,6 +51,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
+import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
@@ -59,6 +60,7 @@ import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.cleanUp
 import io.github.wahidalways.takakothay.reading.canReadSms
 import io.github.wahidalways.takakothay.reading.planMidnight
+import io.github.wahidalways.takakothay.reading.planMorning
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.setOwn
 import io.github.wahidalways.takakothay.data.setSalaries
@@ -66,6 +68,7 @@ import io.github.wahidalways.takakothay.data.fillGap
 import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
+import io.github.wahidalways.takakothay.ui.BillPlace
 import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
 import io.github.wahidalways.takakothay.ui.CategoryScreen
@@ -119,7 +122,7 @@ class MainActivity : AppCompatActivity() {
     private var fromBanner by mutableStateOf(false)
     private var onHome by mutableStateOf(false)
     private var filled = false
-    private var openBackup by mutableStateOf(false)
+    private var toOpen by mutableStateOf<NavKey?>(null)
 
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         // Allow was tapped twice: Android answers the second tap with nothing while its popup is still open
@@ -145,7 +148,7 @@ class MainActivity : AppCompatActivity() {
         step = savedInstanceState?.getString(STEP)?.let(Step::valueOf)
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
         // Not when the screen turns: the notification asked once
-        if (savedInstanceState == null) openBackup = intent.getBooleanExtra(OPEN_BACKUP, false)
+        if (savedInstanceState == null) toOpen = placeIn(intent)
         // Made each time, so an answer still reaches the app when the screen turned while Android asked
         fingerprint = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { box?.lock?.open() }
@@ -241,7 +244,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(OPEN_BACKUP, false)) openBackup = true
+        placeIn(intent)?.let { toOpen = it }
+    }
+
+    /** The page a notification asks for. */
+    private fun placeIn(intent: Intent): NavKey? = when {
+        intent.getBooleanExtra(OPEN_BACKUP, false) -> SettingsPlace(SettingsPage.BACKUP)
+        intent.hasExtra(OPEN_BILL) -> BillPlace(intent.getLongExtra(OPEN_BILL, 0))
+        else -> null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -299,7 +309,7 @@ class MainActivity : AppCompatActivity() {
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)
                 }
             } },
-            asked = if (openBackup) SettingsPlace(SettingsPage.BACKUP) else null, onAsked = { openBackup = false },
+            asked = toOpen, onAsked = { toOpen = null },
         )
     }
 
@@ -334,6 +344,7 @@ class MainActivity : AppCompatActivity() {
         // What the midnight job does, for a phone that keeps it from running
         c.scope.launch {
             planMidnight()
+            planMorning()
             c.db.cleanUp()
             c.nightly.run()
         }
@@ -381,6 +392,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val OPEN_BACKUP = "openBackup"
+        const val OPEN_BILL = "openBill"
         private const val STEP = "step"
         private const val FROM_BANNER = "fromBanner"
         private val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.BACKUP, Step.MAIN)

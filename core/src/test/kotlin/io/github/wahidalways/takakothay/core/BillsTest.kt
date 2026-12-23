@@ -16,6 +16,19 @@ class BillsTest {
     private val link3 = Bill(2, "Link3 internet", tk(1_050), isAbout = false, firstDue = day("2026-12-22"), receiverId = 9)
 
     @Test
+    fun `R34 a reminder 2 days before, once, and the ones a phone that was off missed`() {
+        fun on(today: String, last: String?, vararg bills: Bill = arrayOf(desco, link3)) = bills.toList().reminders(day(today), last?.let(::day)).map { it.bill.name to it.on.toString() }
+        val internet = listOf("Link3 internet" to "2026-12-22")
+        assertEquals(internet, on("2026-12-20", "2026-12-19"))
+        assertEquals(emptyList<Any>(), on("2026-12-21", "2026-12-20"), "not again the day after")
+        assertEquals(internet, on("2026-12-22", "2026-12-18"), "off for 3 days")
+        assertEquals(emptyList<Any>(), on("2026-12-23", "2026-12-18"), "late ones are on Home")
+        assertEquals(internet, on("2026-12-21", null), "the first time")
+        assertEquals(internet, on("2026-12-20", "2027-01-30"), "the clock was ahead")
+        assertEquals(emptyList<Any>(), on("2026-12-20", "2026-12-19", link3.copy(answers = mapOf(day("2026-12-22") to paid(1_050)))), "paid already")
+    }
+
+    @Test
     fun `R52 an installment of 12 with 7 paid ends after the 12th`() {
         val emi = Bill(1, "Phone EMI", tk(2_500), false, day("2026-12-23"), total = 12, paidBefore = 7)
         val dues = listOf("2026-12-23", "2027-01-23", "2027-02-23", "2027-03-23", "2027-04-23").map(::day)
