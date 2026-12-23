@@ -82,8 +82,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-// Home (design/mockups/home-b-instrument: track) and a category's page (06-home-more: cycles, category). Until M2 the
-// band holds the cycle and what it spent. M2 brings the payday answer, Money now, Pace and the changes from last cycle.
+// Home (design/mockups/home-b-instrument: track) and a category's page (06-home-more: cycles, category). The
+// payday answer on top is in Payday.kt. Pace and the changes from last cycle come later.
 
 /** A category in one cycle, "2026-12" (R19). An empty [category] is what isn't tagged yet. */
 @Serializable
@@ -109,6 +109,10 @@ fun HomeScreen(
     val latest = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it.day) == month }.take(5) }
     val totals = remember(lines, data.categories) { lines.totals(month, months, data.categories.toCore()) }
     val salary = remember(data, today) { data.lines.likelySalary(data.accounts, today) }
+    // Only this month can still last or not; without a balance the band keeps what you spent
+    val answer = remember(data, today, past) { if (past == null) data.paydayAnswer(today) else null }
+    var how by rememberSaveable { mutableStateOf(false) }
+    var affording by rememberSaveable { mutableStateOf(false) }
     val biggest = remember(data.lines) { data.lines.biggest() }
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
@@ -127,7 +131,10 @@ fun HomeScreen(
         Box(Modifier.weight(1f).padding(horizontal = 8.dp), Alignment.CenterEnd) {
             // Large text leaves no room beside the cycle (Q8)
             if (LocalDensity.current.fontScale <= 1.4f) this@Column.AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
-                MoneyText(totals.spent, color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MoneyText(answer?.let { if (it.days > 0) it.perDay else it.free } ?: totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                    if (answer != null && answer.days > 0) Text(stringResource(R.string.a_day), Modifier.alignByBaseline(), Band.ink2, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
         SettingsButton(nav, Band.ink2)
@@ -135,13 +142,31 @@ fun HomeScreen(
 
     Box(Modifier.weight(1f)) {
         val open = past == null
+        val own = lines.counted(month, months).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }
+        // Already here, but next month's
+        val ahead = if (open) data.lines.filter { it.hiddenAt == null && it.currency == Money.BDT && months.of(it) > now } else emptyList()
+        val spent = @Composable {
+            Spent(
+                totals, if (open) today else null, months.start(month), months.end(month),
+                listOfNotNull(
+                    ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }), Filter(When.MONTH, month = m), Secret.SALARY) { stringResource(R.string.salary_for_sum, texts.month(m, today), it) } },
+                    totals.saved.takeIf { it.minor > 0 }?.let { Apart(it, Filter(categories = setOf(data.categories.first { c -> c.builtInKey == "saved" }.id))) { sum -> stringResource(R.string.saved_sum, sum) } },
+                    totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
+                    totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
+                    if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,
+                ),
+                band = answer == null,
+            ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
+        }
         val cards = buildList<Pair<String, @Composable () -> Unit>> {
+            if (answer != null && answer.days > 0) add("afford" to { CanIAfford { affording = true } })
             if (banner != null) add("sms" to banner)
             if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
             if (open && salary.isNotEmpty()) add("salary" to { IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
                 scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
                 nav.open(SettingsPlace(SettingsPage.MONTH))
             } })
+            if (answer != null) add("spent" to spent)
             if (open && asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
@@ -172,21 +197,7 @@ fun HomeScreen(
             })
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
-            item("band") {
-                val own = lines.counted(month, months).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }
-                // Already here, but next month's
-                val ahead = if (open) data.lines.filter { it.hiddenAt == null && it.currency == Money.BDT && months.of(it) > now } else emptyList()
-                Spent(
-                    totals, if (open) today else null, months.start(month), months.end(month),
-                    listOfNotNull(
-                        ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }), Filter(When.MONTH, month = m), Secret.SALARY) { stringResource(R.string.salary_for_sum, texts.month(m, today), it) } },
-                        totals.saved.takeIf { it.minor > 0 }?.let { Apart(it, Filter(categories = setOf(data.categories.first { c -> c.builtInKey == "saved" }.id))) { sum -> stringResource(R.string.saved_sum, sum) } },
-                        totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
-                        totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
-                        if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,
-                    ),
-                ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
-            }
+            item("band") { if (answer == null) spent() else PaydayBand(answer, data.held(), texts) { how = true } }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
                 Box((if (i == 0) Modifier.drawBehind { drawRect(Band.back, size = Size(size.width, 28.dp.toPx())) } else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { card() }
@@ -195,6 +206,8 @@ fun HomeScreen(
         PlusCash(data, senders, db, scope, nav)
     }
 
+    if (how && answer != null) HowSheet(answer, data, texts, today, nav) { how = false }
+    if (affording && answer != null) AffordSheet(answer) { affording = false }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
     tagging?.let { key ->
         CategorySheet(data, texts, db, null, onClose = { tagging = null }) { category ->
@@ -207,22 +220,26 @@ fun HomeScreen(
 /** A sum the band names under its two, with its list. */
 private class Apart(val money: Money, val filter: Filter, val secret: Secret? = null, val text: @Composable (String) -> String)
 
-/** The band's figure: what the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle, and [end] until the next payday comes. */
+/** What the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle, and [end] until the next payday comes. It's the [band] itself, or a card under the payday answer. */
 @Composable
-private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Apart>, onOpen: (Filter) -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)) {
-    Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = Band.ink2, style = MaterialTheme.typography.bodyMedium)
-    MoneyFigure(totals.spent, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = 64.sp, exact = false)
+private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Apart>, band: Boolean, onOpen: (Filter) -> Unit) = Column(
+    if (band) Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)
+    else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colours.card).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (apart.isNotEmpty()) 4.dp else 16.dp),
+) {
+    val (ink, ink2) = if (band) Band.ink to Band.ink2 else colours.ink to colours.ink2
+    Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = ink2, style = MaterialTheme.typography.bodyMedium)
+    MoneyFigure(totals.spent, Modifier.padding(top = 4.dp), colour = ink, unit = ink2, size = if (band) 64.sp else 40.sp, exact = false)
     FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
-        VeilText(Secret.SALARY, Modifier.padding(end = 16.dp), Band.ink, MaterialTheme.typography.bodyMedium) { stringResource(R.string.came_in_sum, it.of(totals.inflow.text(lang))) }
+        VeilText(Secret.SALARY, Modifier.padding(end = 16.dp), ink, MaterialTheme.typography.bodyMedium) { stringResource(R.string.came_in_sum, it.of(totals.inflow.text(lang))) }
         if (today != null) Text(
-            (ChronoUnit.DAYS.between(start, today) + 1).lakh(lang).let { day -> if (end == null) stringResource(R.string.day_n, day) else stringResource(R.string.day_of, day, (ChronoUnit.DAYS.between(start, end) + 1).lakh(lang)) }, color = Band.ink2, style = MaterialTheme.typography.bodyMedium,
+            (ChronoUnit.DAYS.between(start, today) + 1).lakh(lang).let { day -> if (end == null) stringResource(R.string.day_n, day) else stringResource(R.string.day_of, day, (ChronoUnit.DAYS.between(start, end) + 1).lakh(lang)) }, color = ink2, style = MaterialTheme.typography.bodyMedium,
         )
     }
     apart.forEach { a -> Row(
         Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onOpen(a.filter) }.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
-        VeilText(a.secret, Modifier.weight(1f, fill = false), Band.ink2, MaterialTheme.typography.bodyMedium) { a.text(it.of(a.money.text(lang))) }
-        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
+        VeilText(a.secret, Modifier.weight(1f, fill = false), ink2, MaterialTheme.typography.bodyMedium) { a.text(it.of(a.money.text(lang))) }
+        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), ink2)
     } }
 }
 

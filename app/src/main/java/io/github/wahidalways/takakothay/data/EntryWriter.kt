@@ -616,13 +616,14 @@ suspend fun AppDb.setCard(id: Long, accountId: Long?) = withTransaction {
 fun AppDb.checks(now: () -> Long = System::currentTimeMillis): Flow<Checks> = combine(dao().cards(), dao().accounts(), dao().balanceEntries(), dao().untoldSms()) { cards, accounts, rows, untold ->
     val sender = accounts.associate { it.id to it.senderId }
     val left = rows.filter { it.amountCheck == "confirmed" }.map { it.id }.toSet()
-    val gaps = rows.groupBy { it.accountId }.values.flatMap { its -> its.map { it.toCore() }.gaps() }.filter { gap ->
+    val by = rows.groupBy({ it.accountId }) { it.toCore() }
+    val gaps = by.values.flatMap { it.gaps() }.filter { gap ->
         val between = gap.from.toEpochMilli()..gap.to.toEpochMilli()
         gap.entryId !in left && now() - between.last >= GAP_WAITS && untold.none { it.senderId == sender[gap.accountId] && it.sentAt in between }
     }
     // Every one, however old: until it's answered, that cycle's Spent and In may both be too high
     val moves = possibleMoves(rows.map { it.toCore() }, accounts.filter { it.isOwn }.map { it.id }.toSet(), -1)
-    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt })
+    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt }, by.mapNotNull { (id, its) -> its.balance()?.let { id to it } }.toMap(), cashHeld().minor)
 }
 
 private const val GAP_WAITS = 24 * 60 * 60_000L

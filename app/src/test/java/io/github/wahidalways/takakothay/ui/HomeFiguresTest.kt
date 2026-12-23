@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import io.github.wahidalways.takakothay.core.Balance
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
@@ -8,11 +9,15 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.defaultCountAs
+import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
+import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HomeFiguresTest {
@@ -111,6 +116,24 @@ class HomeFiguresTest {
         assertEquals(listOf("Shwapno", "Ammu", "Foodpanda", "Star Kabab", "Gift shop"), five.map { it.name })
         assertEquals("Shwapno's December one isn't tagged yet", listOf("Shwapno"), five.filter { it.newest != null }.map { it.name })
         assertEquals(Money(764_000), five[0].money)
+    }
+
+    @Test fun `R29 the payday answer counts the balances for daily spending, at this month's pace without Bills`() {
+        val bank = AccountRow(1, "bank", "dbbl", currency = Money.BDT)
+        val savings = bank.copy(id = 2, forSpending = false)
+        fun held(taka: Long, on: String) = Instant.parse("${on}T06:00:00Z").let { Balance(Money(taka * 100), it, Money(taka * 100), it) }
+        val bills = CategoryRow(7, "bills", colour = "bills")
+        val all = lines + line("2026-12-13", 3000, "DESCO", 7) + line("2026-11-24", 45000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val data = EntriesData(all, listOf(bank, savings), rows + bills, emptyList(), Checks(emptyList(), emptyList(), 0, balances = mapOf(1L to held(6_000, "2026-12-08"), 2L to held(90_000, "2026-12-19")), cashMinor = 5_000), MonthWay.CALENDAR)
+        val a = data.paydayAnswer(today)!!
+        assertEquals(Money(605_000), a.free)
+        assertEquals("Tk 10,127 in 20 days", 1_012_700L / 20, a.pace.minor)
+        assertEquals(LocalDate.of(2026, 12, 24) to 4L, a.until to a.days)
+        assertEquals(listOf(12L, null), data.held().map { it.stale(today) })
+        val noSalary = data.copy(lines = lines).paydayAnswer(today)!!
+        assertEquals(LocalDate.of(2027, 1, 1) to false, noSalary.until to noSalary.salary)
+        assertNull("no balance and no cash", data.copy(checks = Checks(emptyList(), emptyList(), 0)).paydayAnswer(today))
+        assertEquals("one big shop on the 1st isn't a pace", Money((50_000L + 700_000L) / 2), lines.pace(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), 7))
     }
 
     @Test fun `whole percents`() {

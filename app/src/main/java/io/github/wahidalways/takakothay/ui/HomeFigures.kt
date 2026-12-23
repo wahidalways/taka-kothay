@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import io.github.wahidalways.takakothay.core.Balance
 import io.github.wahidalways.takakothay.core.Categories
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.Cycle
@@ -7,15 +8,20 @@ import io.github.wahidalways.takakothay.core.Entry
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.Months
+import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
+import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.hasCategory
+import io.github.wahidalways.takakothay.core.nextPayday
 import io.github.wahidalways.takakothay.core.owed
 import io.github.wahidalways.takakothay.core.totals
+import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 // What Home and a category's page show, worked out from the Entries list's own lines without any Android, so both
 // always say the same and the PC tests cover it.
@@ -73,6 +79,40 @@ fun List<EntryLine>.biggest(): List<ToTag> = filter { it.hiddenAt == null && it.
     .groupBy { it.receiverKey.orEmpty() }
     .map { (key, on) -> ToTag(key, on.first().who ?: key, Money(on.sumOf { it.amountMinor }), on.size, on.firstOrNull { it.categoryId == null }) }
     .sortedByDescending { it.money.minor }.take(5)
+
+/** The account kinds whose balance is money you have. A credit card's is what you can still borrow. */
+val HOLDS_MONEY = setOf("wallet", "bank")
+
+/** One of your accounts with its balance, or null when no SMS gave one. */
+data class Held(val account: AccountRow, val balance: Balance?) {
+    /** How many days old the balance is, once that's over a week (R30). */
+    fun stale(today: LocalDate): Long? = balance?.let { ChronoUnit.DAYS.between(it.at.dhakaDate(), today) }?.takeIf { it > 7 }
+}
+
+/** Your accounts in taka: what the payday answer can count (R29). shortcut: taka only, until other currencies come with their rates (R63, M3). */
+fun EntriesData.held(): List<Held> = accounts.filter { it.isOwn && it.kind in HOLDS_MONEY && it.currency == Money.BDT }.map { Held(it, checks.balances[it.id]) }
+
+/** The payday answer (R29), or null while no SMS gave a balance and you have no cash. shortcut: no bills or loans held back until they have due dates (M2.4). */
+fun EntriesData.paydayAnswer(today: LocalDate): PaydayAnswer? {
+    val counted = held().filter { it.account.forSpending }.mapNotNull { it.balance }
+    if (counted.isEmpty() && checks.cashMinor <= 0) return null
+    val payday = nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today)
+    return PaydayAnswer(
+        Money(counted.sumOf { it.now.minor } + checks.cashMinor.coerceAtLeast(0)), lines.pace(months.start(months.of(today)), today, categories.firstOrNull { it.builtInKey == "bills" }?.id),
+        today, payday ?: YearMonth.from(today).plusMonths(1).atDay(1), salary = payday != null,
+    )
+}
+
+/**
+ * What you spend a day, without Bills (R29). Since the month's [start], or while that's under a week ago over the last 30
+ * days, as one big shop on the 1st says little (my call).
+ */
+fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, bills: Long?): Money {
+    val first = minOfOrNull { it.day } ?: return Money(0)
+    val from = if (ChronoUnit.DAYS.between(start, today) >= 6) start else maxOf(first, today.minusDays(29))
+    val out = filter { it.hiddenAt == null && it.day in from..today && (it.categoryId == null || it.categoryId != bills) }.sums().out
+    return Money(out.minor / (ChronoUnit.DAYS.between(from, today) + 1))
+}
 
 /** Whole percent of [all], never 0 for something. */
 fun Money.percentOf(all: Money): Long = if (all.minor == 0L || minor == 0L) 0 else ((minor * 100 + all.minor / 2) / all.minor).coerceAtLeast(1)

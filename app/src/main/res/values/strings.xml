@@ -378,6 +378,54 @@
     <string name="cycle_sums">Spent %1$s, earned %2$s</string>
     <string name="came_in_sum">Earned %1$s</string>
     <string name="day_of">Day %1$s of %2$s</string>
+
+    <!-- The payday answer (home-b-instrument: track, short; 06-home-more: yes, short) -->
+    <string name="safe_today">Safe to spend today</string>
+    <string name="a_day">a day</string>
+    <string name="free_to_spend">Free to spend</string>
+    <string name="on_track">On track</string>
+    <string name="running_short">Running short</string>
+    <string name="payday_today">Payday is today</string>
+    <string name="salary_late">Salary not arrived yet. Expected %1$s</string>
+    <string name="left_payday">About %1$s left on payday</string>
+    <string name="left_end">About %1$s left at the end of the month</string>
+    <string name="short_by">About %1$s short, from around %2$s</string>
+    <string name="old_balances">%1$s balances are over a week old</string>
+    <string name="no_bills_yet">Bills aren\'t counted yet</string>
+    <string name="how_worked">How it\'s worked out</string>
+    <string name="afford">Can I afford it?</string>
+    <string name="afford_type">Type what it costs</string>
+    <string name="afford_yes">Yes. You\'d still have about %1$s on payday</string>
+    <string name="afford_yes_end">Yes. You\'d still have about %1$s at the end of the month</string>
+    <string name="afford_short">You\'d run short by about %1$s, from around %2$s</string>
+    <string name="afford_note">Nothing is saved</string>
+    <string name="no_balance_yet">No SMS gave its balance yet, so it isn\'t counted</string>
+    <string name="your_pace">What you usually spend a day</string>
+    <string name="pace_detail">This month so far, without Bills</string>
+    <string name="left_out">Not for daily spending</string>
+    <string name="how_note">Bills and loans to pay back aren\'t taken off yet. Tap an account to leave it out, like one for savings.</string>
+    <string name="for_spending">Use for daily spending</string>
+    <string name="for_spending_detail">Counted in what\'s safe to spend. Turn it off for savings</string>
+    <plurals name="days_to_payday">
+        <item quantity="one">%1$s day to payday, %2$s</item>
+        <item quantity="other">%1$s days to payday, %2$s</item>
+    </plurals>
+    <plurals name="days_to_end">
+        <item quantity="one">%1$s day left this month</item>
+        <item quantity="other">%1$s days left this month</item>
+    </plurals>
+    <plurals name="old_balance">
+        <item quantity="one">%1$s balance from %2$s day ago</item>
+        <item quantity="other">%1$s balance from %2$s days ago</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="one">From %1$s day ago</item>
+        <item quantity="other">From %1$s days ago</item>
+    </plurals>
+    <plurals name="over_days">
+        <item quantity="one">Over %1$s day</item>
+        <item quantity="other">Over %1$s days</item>
+    </plurals>
     <plurals name="things_look">
         <item quantity="one">%1$s thing needs a look</item>
         <item quantity="other">%1$s things need a look</item>

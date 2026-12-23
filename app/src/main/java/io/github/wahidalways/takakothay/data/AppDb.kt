@@ -140,7 +140,11 @@ data class RuleLine(val receiverId: Long, val key: String, val who: String, val 
  * What the cards and balances ask (R25, R60): every card, the gaps nobody settled yet, and when setup ended. Gaps from
  * before that wait on their account's page, as months of them at once would bury what's new (my call).
  */
-data class Checks(val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: Long, val moves: List<Move> = emptyList()) {
+data class Checks(
+    val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: Long, val moves: List<Move> = emptyList(),
+    /** What each of your banks and wallets holds, as far as its SMS say, and your cash (R29). */
+    val balances: Map<Long, Balance> = emptyMap(), val cashMinor: Long = 0,
+) {
     val newGaps: List<Gap> get() = gaps.filter { it.to.toEpochMilli() >= startedAt }
 }
 
@@ -359,6 +363,9 @@ interface MoneyDao {
 
     @Query("SELECT id FROM sms_message WHERE body LIKE '%salary%' OR body LIKE '%বেতন%'")
     suspend fun smsSayingSalary(): List<Long>
+
+    @Query("UPDATE account SET forSpending = :on WHERE id = :id")
+    suspend fun setForSpending(id: Long, on: Boolean)
 
     @Query("UPDATE account SET noSalaryQuestion = 1 WHERE id = :id")
     suspend fun noSalaryQuestion(id: Long)
