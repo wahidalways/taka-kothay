@@ -206,6 +206,29 @@ class EntryWriterTest {
         assertEquals(listOf(move), asked())
     }
 
+    @Test fun `R24 one you pick joins, and what the bank kept on the way is a fee`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("5,000.00", "4,450.00", sat19))
+        w.write(brac("4,990.00", "31,200.50", sat19 + day))
+        val apart = rows()
+        assertEquals("not by itself", listOf(null, null), apart.map { it.pairEntryId })
+        assertEquals(listOf(apart[1]), db.ownMatches(apart[0].id))
+        val before = db.joinOwn(apart[0].id, apart[1].id)
+        val line = dao.entryLines().first().single()
+        assertEquals(499_000L to 1_000L, line.amountMinor to line.feeMinor)
+        assertEquals("only the charge is spent", 1_000L, listOf(line).sums().out.minor)
+        db.unjoin(before)
+        assertEquals(apart, rows())
+
+        // From the side that received it, and with none of them
+        db.joinOwn(apart[1].id, apart[0].id)
+        assertEquals(1, dao.entryLines().first().size)
+        db.setTransfer(apart[0].id, false)
+        assertEquals("apart, the SMS's own amounts are back", listOf(499_000L, 500_000L), dao.entryLines().first().map { it.amountMinor })
+        db.unjoin(db.joinOwn(apart[0].id, null).also { assertEquals(0, spent()) })
+        assertEquals(500_000, spent())
+    }
+
     @Test fun `R16 a named number keeps its name for the next SMS`() = runBlocking {
         val w = writer()
         val received = { trx: String, at: Long -> Sms("bKash", "You have received Tk 500.00 from 01711000482. Fee Tk 0.00. Balance Tk 5,240.00. TrxID $trx at 21/12/2026 10:05", at) }

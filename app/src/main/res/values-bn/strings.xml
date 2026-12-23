@@ -222,6 +222,13 @@
     <string name="between_own">নিজের দুই অ্যাকাউন্টের মধ্যে</string>
     <string name="between_own_small">খরচ বা আয়ে ধরা হবে না</string>
     <string name="between_own_alone">খরচ বা আয়ে ধরা হবে না। অন্য অ্যাকাউন্টেরও এসএমএস এলে সেটিতেও এটি চালু করুন।</string>
+    <string name="own_joined">%1$s, %2$s-এর সঙ্গে মেলানো হলো</string>
+    <string name="own_where">কোন অ্যাকাউন্টে গেল?</string>
+    <string name="own_from">কোন অ্যাকাউন্ট থেকে এল?</string>
+    <string name="own_which_body">আপনার অন্য অ্যাকাউন্টের এগুলো একই টাকা হতে পারে।</string>
+    <string name="own_charge">%1$s। %2$s কম পৌঁছেছে, ফি হিসেবে ধরা হবে</string>
+    <string name="own_none">এগুলোর কোনোটি নয়</string>
+    <string name="own_sum">নিজের অ্যাকাউন্টে ট্রান্সফার %1$s</string>
     <string name="name_number">নম্বরটির নাম দিন</string>
     <string name="name_missing">আগে নাম লিখুন</string>
     <string name="most_used">বেশি ব্যবহৃতগুলো আগে</string>

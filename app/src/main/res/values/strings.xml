@@ -254,6 +254,13 @@
     <string name="between_own">Between my own accounts</string>
     <string name="between_own_small">Left out of Spent and In</string>
     <string name="between_own_alone">Left out of Spent and In. If your other account sent an SMS too, turn this on there as well</string>
+    <string name="own_joined">Joined with %1$s, %2$s</string>
+    <string name="own_where">Where did it go?</string>
+    <string name="own_from">Where did it come from?</string>
+    <string name="own_which_body">These in your other accounts can be the same money.</string>
+    <string name="own_charge">%1$s. %2$s less arrived, counted as a fee</string>
+    <string name="own_none">None of these</string>
+    <string name="own_sum">Your own transfers %1$s</string>
     <string name="name_number">Name this number</string>
     <string name="name_missing">Type the name first</string>
     <string name="most_used">Most used first</string>

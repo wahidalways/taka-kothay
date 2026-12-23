@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.defaultCountAs
@@ -65,16 +66,22 @@ import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryParts
+import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.data.earlierToTag
+import io.github.wahidalways.takakothay.data.joinOwn
 import io.github.wahidalways.takakothay.data.nameNumber
+import io.github.wahidalways.takakothay.data.ownMatches
 import io.github.wahidalways.takakothay.data.pick
 import io.github.wahidalways.takakothay.data.setDeleted
 import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.setTransfer
 import io.github.wahidalways.takakothay.data.tag
+import io.github.wahidalways.takakothay.data.unjoin
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -83,7 +90,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN }
 
 /**
  * design/mockups/04-entry-detail.html. Later steps add the rest of what's drawn: Event tag, Note, Receipt photo and
@@ -113,7 +120,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
     // While a question is open, a new SMS can make this half of a pair
-    LaunchedEffect(spent) { if (!spent && ask != Ask.NAME && ask != Ask.EDIT) ask = null }
+    LaunchedEffect(spent) { if (!spent && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN) ask = null }
     val closing by justChanged(ask)
     fun pick(category: Long) {
         ask = null
@@ -123,6 +130,21 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             scope.launch { db.pick(e.id, category) }
             // Also when the rule says so already but this one was untagged: No to the earlier ones once isn't No for good
             if (receiver != null && (rule == null || e.categoryId == null)) ask = Ask.EARLIER
+        }
+    }
+
+    val alone = stringResource(R.string.move_done)
+    val joined = stringResource(R.string.own_joined)
+    fun join(other: EntryRow?) {
+        var before = emptyList<EntryRow>()
+        nav.undoable(other?.let { joined.format(texts.account(it.accountId), texts.at(it.occurredAt, today)) } ?: alone, { before = db.joinOwn(e.id, other?.id) }) { db.unjoin(before) }
+    }
+    // One that fits joins at once, and anything less sure is yours to pick
+    fun own() {
+        page.launch {
+            val matches = db.ownMatches(e.id)
+            val same = matches.filter { it.amountMinor == e.amountMinor }
+            if (matches.isEmpty() || same.size == 1) join(same.singleOrNull()) else ask = Ask.OWN
         }
     }
 
@@ -145,7 +167,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             if (spent && !asking) add { TapRow(R.string.category, e.categoryId?.let(texts::category), e.categoryId?.let(texts::colour)) { ask = Ask.CATEGORY } }
             if (number) add { TapRow(R.string.name_number, e.who.takeIf { receiver?.personId != null }) { ask = Ask.NAME } }
             if (!asking && canSwitch(e)) add {
-                OwnSwitch(e.countAs == CountAs.TRANSFER, alone = !e.paired && e.type.defaultCountAs() != CountAs.TRANSFER) { on -> scope.launch { db.setTransfer(e.id, on) } }
+                OwnSwitch(e.countAs == CountAs.TRANSFER, alone = !e.paired && e.type.defaultCountAs() != CountAs.TRANSFER) { on -> if (on) own() else scope.launch { db.setTransfer(e.id, false) } }
             }
         }
         if (asking || rows(false).isNotEmpty()) Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
@@ -153,7 +175,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             AnimatedContent(asking, transitionSpec = { fade() }) { question ->
                 Column(Modifier.settled(this), Arrangement.spacedBy(4.dp)) {
                     if (question) WhatWasThis(onSpending = { ask = Ask.CATEGORY }, onFamily = data.offered.firstOrNull { it.builtInKey == "family" }?.let { { pick(it.id) } }) {
-                        scope.launch { db.setTransfer(e.id, true) }
+                        own()
                     }
                     rows(question).let { if (it.isNotEmpty()) Rows(it) }
                     if (!question && spent && shown && receiver != null) Rows(listOf<@Composable () -> Unit>({
@@ -221,8 +243,30 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             scope.launch { db.nameNumber(receiver.id, name) }
         }
         Ask.EDIT -> CashSheet(data, texts, db, scope, main.entry) { ask = null }
+        Ask.OWN -> produceState<List<EntryRow>?>(null, e.id) { value = db.ownMatches(e.id) }.value?.let { matches ->
+            OwnSheet(e, matches, texts, today, onClose = { if (ask == Ask.OWN) ask = null }) { ask = null; join(it) }
+        }
         null -> {}
     }
+}
+
+/** "Which one is it?" (R24, flow E2): what can be the other side of your own transfer, or none of them. */
+@Composable
+private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (EntryRow?) -> Unit) = Sheet(onClose) { answer ->
+    val out = e.direction == Direction.OUT
+    SheetTitle(stringResource(if (out) R.string.own_where else R.string.own_from))
+    Text(stringResource(R.string.own_which_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    Rows(matches.map<EntryRow, @Composable () -> Unit> { m ->
+        {
+            val charge = abs(e.amountMinor - m.amountMinor)
+            val at = texts.at(m.occurredAt, today)
+            Line(
+                texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)),
+                onTap = { answer { onPick(m) } },
+            ) { Text(Money(m.amountMinor, m.currency).exact(lang)) }
+        }
+    })
+    QuietButton(stringResource(R.string.own_none), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { onPick(null) } }
 }
 
 /** A phone or account number, which a name reads better than. A shop or the bank's own words have one already. */

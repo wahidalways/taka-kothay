@@ -201,6 +201,19 @@ class MoneyRulesTest {
     }
 
     @Test
+    fun `R24 what can be the other side, the same amount first, and a charge only offered`() {
+        val out = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 5000, "2026-12-17T15:23")
+        val less = entry(card, Direction.IN, EntryKind.RECEIVED, 4990, "2026-12-17T15:24")
+        val late = entry(card, Direction.IN, EntryKind.RECEIVED, 5000, "2026-12-19T15:23")
+        val soon = entry(bkash, Direction.IN, EntryKind.RECEIVED, 5000, "2026-12-18T15:23")
+        val no = listOf(less.copy(id = 91, amount = tk(4899)), less.copy(id = 92, amount = tk(5010)))
+        assertEquals(listOf(soon, late, less), ownMatches(out, no + less + late + soon, own, cash))
+        assertEquals(listOf(out), ownMatches(less, listOf(out), own, cash))
+        assertEquals(emptyList<Move>(), possibleMoves(listOf(out, less), own, cash), "never by itself")
+        assertEquals(listOf(out.copy(countAs = CountAs.TRANSFER)), ownTransfer(out, true, listOf(out, less), own, cash))
+    }
+
+    @Test
     fun `R24 more than one match is asked about, and so is send money`() {
         val out = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 500, "2026-12-17T15:23")
         val out2 = entry(bkash, Direction.OUT, EntryKind.TRANSFER, 500, "2026-12-18T15:23")
