@@ -65,7 +65,7 @@ Rows marked *(my call)* are proposals; the rest follow the shared contract with 
 | `bill`, `bill_payment` | A bill, installment or DPS, and the answer for each due date | M2 |
 | `daily_cost`, `daily_cost_part`, `daily_cost_day`, `day_off`, `holiday_choice` | A daily cost, its parts and its days, and the days off | M2 |
 | `person` | Someone you know: a named number (R16), family (R40) or someone with a loan | M1 (names, R16); `isFamily` used from M3 |
-| `loan` | Money lent or borrowed | M3 |
+| `loan` | Money lent or borrowed | M1 (what is owed), M3 (due dates) |
 | `event_tag`, `entry_tag` | An event tag, and which entries carry it | M3 |
 | `exchange_rate` | A fetched rate | M3 |
 | `budget` | A category's limit per cycle | M4 |
@@ -180,6 +180,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `amountCheck` | R60: confirmed when you chose "Leave it" for the gap before this entry; otherwise empty. Gaps are worked out, not stored | empty |
 | `cardId` | The card its SMS named (`card`) | empty |
 | `apart` | 1 when you said it isn't between your own accounts, so it isn't joined or asked about again (R24) | 0 |
+| `known` | 1 once you called what came in income, so it counts | 0 |
 | `pairEntryId` | The other side of a transfer between your own accounts (R24) | empty (Add money, Sat 19 Dec: the DBBL debit) |
 | `loanId` | The loan this money gave, took or paid back (R37) | empty (Send money, Sat 19 Dec: Rafi's loan) |
 | `noRepaymentQuestion` | 1 after "No, it's other money" on "Is Sumi paying back?", so the question isn't asked again for this entry (flow E4 step 3, People mockup) *(my call)* | 0 |
@@ -224,6 +225,7 @@ Serves R21, R55, R57.
 | `key` | What the SMS calls it, cleaned up by `:sms`; unique | SHWAPNO (a number is kept in full) |
 | `name` | How the app shows a shop | Shwapno |
 | `personId` | For a number with a name, the person (R16). A name is a person even without a loan (People mockup) | empty (01711•••482: Rafi) |
+| `income` | 1 once you called money from here income: the next one counts by itself, unless that person owes you then | 0 |
 | `noBillSuggestion` | 1 after Not a bill (flow D1) or Not now on Family's bill offer (flow E5) *(my call: both stop the offer)* | 0 |
 
 For now `:sms` cleans a key only by putting it in capitals with single spaces, and a number in its 11-digit form, so a shop's branches stay apart (SHWAPNO-MIRPUR 10) until the samples show which part is the branch *(my call, M1.5)*.
@@ -280,12 +282,13 @@ Serves R13, R15, R17, R19, R35, R40, R66.
 | --- | --- | --- |
 | `id` | Key | |
 | `personId` | | Rafi |
-| `direction` | lent or borrowed | lent |
-| `dueOn` | The optional due date (R37) | 2026-12-31 |
-| `remind` | The due-date reminder (R39); on unless switched off | 1 |
-| `settledAt` | When you marked it Settled: closed without more money (People mockup) | empty |
+| `side` | lent or borrowed | lent |
+| `dueOn` | *(M3)* The optional due date (R37) | 2026-12-31 |
+| `remind` | *(M3)* The due-date reminder (R39); on unless switched off | 1 |
+| `settledAt` | *(M3)* When you marked it Settled: closed without more money (People mockup) | empty |
 
 - A loan's money is its entries (`entry.loanId`, counted as loan): what was given or taken, and every repayment, whole or partial (R37). What's owed is given minus paid back, and nothing once it's settled; Settled makes no entry, so the unpaid part never becomes spending (People mockup). Sumi's loan in the People mockup: Tk 3,000 sent Mon 2 Nov, Tk 1,000 back Fri 20 Nov, so she owes Tk 2,000.
+- Built early, in M1 *(owner, 23 Dec)*: one running loan each way for a person, in the order the money moved. More back than was given, as for a loan from before the app, leaves nothing owed and never turns the loan round *(my call)*.
 - **Index:** `loan.personId`: a person's page and the People totals.
 
 Serves R16, R37–R40.
@@ -511,10 +514,12 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Movement | Counts as | Example |
 | --- | --- | --- |
 | Payment, bill pay, mobile recharge, card purchase (R25) | Spent, in its category | Shwapno Tk 640, Groceries |
-| Send money | Spent, until you say it was a loan, family support or your own account (Entry detail mockup) | 01711•••482 Tk 500, then "A loan I gave" |
+| Send money, or a bank transfer that finds no pair | Nothing yet, but its fee: it waits until you say it was spending, family, a loan or your own account *(owner, 23 Dec)*. Home shows it as "Sent to people, not sorted" | 01711•••482 Tk 500, then "A loan I gave" |
 | Money to family (R40) | Spent, in Family support, shown on its own line | Ammu Tk 6,000 by Nagad, Fri 11 Dec |
 | Any fee (R17) | Spent, under Fees, whatever the entry itself counts as | the cash out's Tk 37 |
-| Received, cash got | In | Salary Tk 45,000, Wed 25 Nov |
+| Received from a named sender | Nothing yet: it waits until you say it was income, a loan or something else *(owner, 23 Dec)*. Income is remembered for that sender | 01552•••907 Tk 1,000 |
+| Received with no sender named, cash got | In *(my call: most salaries come like that)* | Salary Tk 45,000, Wed 25 Nov |
+| Received, and "Something else" | None, such as money you only pass on | |
 | Cash out, ATM withdrawal (R22) | Transfer into the Cash wallet | Tk 2,000, Fri 18 Dec: the wallet goes up Tk 2,000 |
 | Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)*. Marked as not yours, it's In and the wallet keeps its cash | |
 | Cash spend you add (R23) | Spent, out of the Cash wallet | Rickshaw Tk 60 |
@@ -522,7 +527,6 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Cash from elsewhere (a count found more, or setup's cash) | None: the wallet goes up, In doesn't | |
 | Between your own accounts (R24), card bill payment (R25) | Transfer | DBBL to bKash Tk 2,000 |
 | Add money that finds no pair (a bank that sends no SMS, flow E2) | Transfer, since Add Money comes from a bank or card in your name *(my call)* | |
-| A bank transfer that finds no pair | Spent, like send money, until it pairs or you mark it (flow E2) *(my call)* | |
 | Loan given or taken, and repayments (R37, R38) | Loan | Rafi Tk 500 |
 | An account that isn't yours | Nothing | a parent's bank SMS |
 
@@ -534,7 +538,7 @@ For one cycle, over entries on your own accounts that aren't hidden or deleted:
 
 Hidden and deleted entries count for nothing anywhere: not in totals, the Cash wallet or the pace, and not as a bill payment, a loan movement or a goal saving *(my call for the last three: R20 and R66 speak of totals)*. An account's balance is the one exception: it comes from the SMS text, which is still true, and so do the SMS entries it adds up when an account's SMS carry no balance (A3): a hidden one still moved the money.
 
-**Pairing your own transfers (R24).** Two kinds pair by themselves. An Add Money and a debit of the same amount from another of your own accounts, within 30 minutes. And a bank transfer out and the same amount received by another own account up to 3 days later, when neither fits anything else *(owner, 23 Dec: transfers between the owner's banks took up to 3 days, and counted as both spent and in)*. When you pick one that got slightly less, both entries keep their SMS's amounts; the pair shows what arrived, and the difference counts as its fee. More than one match, or send money, is asked about; a payment or a debit with a category never joins. Marking one by hand also joins the money another of your banks received or sent, if the amount matches in the same time and it has no category or mark of its own (never from an Add Money's own page), and a pair you take apart stays apart until you mark it again *(my calls, M1.10)*. An edited amount or date can find its other half, an edited name can't; half of a pair can't be edited until Between my own accounts is switched off *(my calls, M1.11)*. On Sat 19 Dec, DBBL savings sent Tk 2,000 at 11:19 am and bKash got Add Money Tk 2,000 at 11:20 am. Both accounts are yours, the amounts match and they're a minute apart, inside 30 minutes, so both entries count as transfer and point at each other through `pairEntryId`. Entries shows them once, and Spent doesn't change (R24 Check). When two debits fit, the closest in time pairs, and each pairs once; the Cash wallet never pairs, since Add Money comes from a bank or card; Entries shows a pair as its debit, "DBBL to bKash Tk 2,000" *(my calls, M1.4)*.
+**Pairing your own transfers (R24).** Two kinds pair by themselves. An Add Money and a debit of the same amount from another of your own accounts, within 30 minutes. And a bank transfer out and the same amount received by another own account up to 3 days later, when neither fits anything else *(owner, 23 Dec: transfers between the owner's banks took up to 3 days, and counted as both spent and in)*. When you pick one that got slightly less, both entries keep their SMS's amounts; the pair shows what arrived, and the difference counts as its fee. More than one match, send money, or money to or from a mobile number is asked about; a payment or a debit with a category never joins. Marking one by hand also joins the money another of your banks received or sent, if the amount matches in the same time and it has no category or mark of its own (never from an Add Money's own page), and a pair you take apart stays apart until you mark it again *(my calls, M1.10)*. An edited amount or date can find its other half, an edited name can't; half of a pair can't be edited until Between my own accounts is switched off *(my calls, M1.11)*. On Sat 19 Dec, DBBL savings sent Tk 2,000 at 11:19 am and bKash got Add Money Tk 2,000 at 11:20 am. Both accounts are yours, the amounts match and they're a minute apart, inside 30 minutes, so both entries count as transfer and point at each other through `pairEntryId`. Entries shows them once, and Spent doesn't change (R24 Check). When two debits fit, the closest in time pairs, and each pairs once; the Cash wallet never pairs, since Add Money comes from a bank or card; Entries shows a pair as its debit, "DBBL to bKash Tk 2,000" *(my calls, M1.4)*.
 
 **The Checks:**
 

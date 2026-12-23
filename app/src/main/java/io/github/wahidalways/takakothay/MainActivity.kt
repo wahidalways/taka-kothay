@@ -77,6 +77,7 @@ import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Panel
+import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsScreen
@@ -246,6 +247,7 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
+            people = { nav -> if (data != null) PeopleScreen(data, nav) },
             settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)

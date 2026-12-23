@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalResources
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
@@ -77,6 +78,18 @@ class EntryTexts(
     /** Whether [e] goes by who it was with. The others go by what happened, whoever the agent or the machine was. */
     fun byWho(e: EntryLine) = !e.paired && e.type !in NAMED_BY_KIND
 
+    /** What you said money to or from a person was. */
+    fun answer(e: EntryLine): String = res.getString(
+        when (e.countAs) {
+            CountAs.SPENT -> R.string.spending
+            CountAs.IN -> R.string.income
+            CountAs.TRANSFER -> R.string.transfer
+            CountAs.NONE -> R.string.not_counted
+            CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid)
+            else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+        },
+    )
+
     /** What happened. Money a wallet moves isn't a bank transfer. */
     private fun kind(e: EntryLine): String = res.getString(if (e.type == EntryKind.TRANSFER && accountById[e.accountId]?.kind == "bank") R.string.kind_transfer else kind(e.type))
 
@@ -92,7 +105,7 @@ class EntryTexts(
             e.feeMinor.takeIf { it > 0 }?.let { res.getString(R.string.fee, Money(it, e.currency).text(lang)) },
             res.getString(R.string.own_money).takeIf { e.paired },
             res.getString(R.string.from_count).takeIf { e.type.fromCount },
-            res.getString(R.string.not_tagged).takeIf { hasCategory(e.countAs, e.type) && e.categoryId == null },
+            if (e.waits) res.getString(R.string.not_sorted) else res.getString(R.string.not_tagged).takeIf { hasCategory(e.countAs, e.type) && e.categoryId == null },
         ).joinToString(", ")
     }
 
@@ -113,7 +126,7 @@ class EntryTexts(
         return SlipText(
             title = title(e),
             under = listOfNotNull(
-                if (hasCategory(e.countAs, e.type)) e.categoryId?.let(::category) ?: res.getString(R.string.not_tagged_yet) else null,
+                if (e.waits) res.getString(R.string.not_sorted_yet) else if (e.countAs == CountAs.LOAN || uncounted(e)) answer(e) else if (hasCategory(e.countAs, e.type)) e.categoryId?.let(::category) ?: res.getString(R.string.not_tagged_yet) else null,
                 accounts(e),
                 res.getString(R.string.from_count).takeIf { e.type.fromCount },
             ).joinToString(", "),
@@ -187,3 +200,6 @@ fun rememberTexts(accounts: List<AccountRow>, senders: Map<String, Sender>, cate
     val lang = lang
     return remember(res, lang, accounts, senders, categories) { EntryTexts(res, lang, accounts, senders, categories) }
 }
+
+/** You said it's something else, so it's in no total. A count's "Cash from elsewhere" says so itself. */
+internal fun uncounted(e: EntryLine) = e.countAs == CountAs.NONE && !e.type.fromCount

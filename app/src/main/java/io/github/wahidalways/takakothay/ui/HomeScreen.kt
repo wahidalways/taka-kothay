@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.Totals
@@ -160,8 +161,14 @@ fun HomeScreen(
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
             item("band") {
-                val transfers = Filter(kinds = setOf(CountAs.TRANSFER)).let { if (open) it else it.copy(time = When.DATES, from = month.atDay(1), to = month.atEndOfMonth()) }
-                Spent(totals, lines.counted(month).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }, if (open) today else null) { nav.entries(EntriesView(filter = transfers)) }
+                val own = lines.counted(month).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }
+                Spent(
+                    totals, if (open) today else null,
+                    listOf(
+                        Triple(R.string.sent_waiting_sum, totals.sentWaiting, Filter(waiting = Direction.OUT)), Triple(R.string.got_waiting_sum, totals.gotWaiting, Filter(waiting = Direction.IN)),
+                        Triple(R.string.own_sum, Money(own), Filter(kinds = setOf(CountAs.TRANSFER))),
+                    ).filter { it.second.minor > 0 },
+                ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.DATES, from = month.atDay(1), to = month.atEndOfMonth()))) }
             }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
@@ -180,9 +187,9 @@ fun HomeScreen(
     }
 }
 
-/** The band's figure: what the cycle spent, what came in, and what only moved between your accounts ([own], R24). [today] is empty for a past cycle. */
+/** The band's figure: what the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle. */
 @Composable
-private fun Spent(totals: Totals, own: Long, today: LocalDate?, onOwn: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (own > 0) 12.dp else 24.dp)) {
+private fun Spent(totals: Totals, today: LocalDate?, apart: List<Triple<Int, Money, Filter>>, onOpen: (Filter) -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)) {
     Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = Band.ink2, style = MaterialTheme.typography.bodyMedium)
     MoneyFigure(totals.spent, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = 64.sp, exact = false)
     FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
@@ -191,12 +198,12 @@ private fun Spent(totals: Totals, own: Long, today: LocalDate?, onOwn: () -> Uni
             stringResource(R.string.day_of, today.dayOfMonth.toLong().lakh(lang), today.lengthOfMonth().toLong().lakh(lang)), color = Band.ink2, style = MaterialTheme.typography.bodyMedium,
         )
     }
-    if (own > 0) Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOwn).heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+    apart.forEach { (text, money, filter) -> Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onOpen(filter) }.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.own_sum, Money(own).text(lang)), Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(text, money.text(lang)), Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
         Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
-    }
+    } }
 }
 
 /** `.look` (R9, R25, R60, flow F1). Overdue bills join in M3. */

@@ -4,9 +4,11 @@ import io.github.wahidalways.takakothay.core.Categories
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.Cycle
 import io.github.wahidalways.takakothay.core.Entry
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.hasCategory
+import io.github.wahidalways.takakothay.core.owed
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
@@ -26,7 +28,7 @@ fun List<EntryLine>.totals(month: YearMonth, categories: Categories): Totals {
     val entries = counted(month).map {
         Entry(
             it.id, it.accountId, it.direction, it.type, Money(it.amountMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
-            fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId,
+            fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, receiverId = 0L.takeIf { _ -> it.receiverKey != null }, known = it.known,
         )
     }
     return totals(entries, Cycle.calendarMonth(month.atDay(1)), entries.map { it.accountId }.toSet(), categories)
@@ -34,7 +36,7 @@ fun List<EntryLine>.totals(month: YearMonth, categories: Categories): Totals {
 
 /** What an entry adds to a category in [totals]: its amount, and under Fees its fee (R17). Null is what isn't tagged yet. */
 fun EntryLine.addsTo(category: Long?, categories: Categories): Long =
-    (if (hasCategory(countAs, type) && categories.countedAs(categoryId) == category) amountMinor else 0) + (if (category == categories.fees) feeMinor else 0)
+    (if (hasCategory(countAs, type) && !waits && categories.countedAs(categoryId) == category) amountMinor else 0) + (if (category == categories.fees) feeMinor else 0)
 
 /** One receiver with what it got, and the category most of that is under. */
 data class Rank(val name: String, val money: Money, val count: Int, val categoryId: Long?)
@@ -46,7 +48,17 @@ fun List<EntryLine>.ranked(name: (EntryLine) -> String?, minor: (EntryLine) -> L
     }.sortedByDescending { it.money.minor }
 
 /** Who got the most (R18). A name you typed for cash counts too, and fees don't: the receiver never got them. */
-fun List<EntryLine>.receivers(): List<Rank> = ranked({ it.who }) { if (hasCategory(it.countAs, it.type)) it.amountMinor else 0 }
+fun List<EntryLine>.receivers(): List<Rank> = ranked({ it.who }) { if (hasCategory(it.countAs, it.type) && !it.waits) it.amountMinor else 0 }
+
+/** What's still owed between you and someone, on one [side] (R37). */
+data class Owed(val who: String, val side: LoanSide, val money: Money)
+
+/** Every open loan, the biggest first. */
+fun List<EntryLine>.owed(): List<Owed> = filter { it.loanSide != null && it.hiddenAt == null && it.currency == Money.BDT }.groupBy { it.loanId }.values.mapNotNull { on ->
+    val side = on.first().loanSide ?: return@mapNotNull null
+    val left = side.owed(on.sortedWith(compareBy({ it.occurredAt }, { it.id })).map { it.direction to it.amountMinor })
+    Owed(on.first().who.orEmpty(), side, Money(left)).takeIf { left > 0 }
+}.sortedByDescending { it.money.minor }
 
 /** A receiver on Home's first-time card. [newest] is its newest entry that isn't tagged, empty once all are. */
 data class ToTag(val key: String, val name: String, val money: Money, val count: Int, val newest: EntryLine?)

@@ -180,6 +180,9 @@ Check: Food budget Tk 6,000, spend Tk 4,800 → the 80% notification arrives.
 **R38 Loans aren't spending.** Loans and repayments are left out of Spent and In. The payday answer subtracts what you must repay before payday.
 Check: send Tk 2,000 to a friend and mark it as a loan → Spent doesn't change; the friend shows "owes you Tk 2,000".
 
+**R67 Money to and from people waits [M1].** *(Owner, 23 Dec.)* No SMS says why money went to a person or came from one, so it's in neither Spent nor In until you say. Home shows both sums on their own lines. An entry's page asks once: spending, family, a loan, a loan paid back or your own account; and for money that came in, income, a loan paid back, a loan or something else. Spending, family and income are remembered for that person; a loan is asked about each time, and so is the next money while something is owed.
+Check: Tk 10,000 sent to Rafi as a loan, then Tk 9,000 back → "Rafi owes you Tk 1,000", and Spent and In don't change.
+
 **R39 Loan reminders.** A notification arrives on the due date, for money you owe and for money owed to you.
 
 **R40 Family support.** People can be marked as family. Money sent to them shows on its own **Family support** line, apart from your own spending, and still counts in total money out. A regular monthly amount can be set up as a bill, so the payday answer counts it.

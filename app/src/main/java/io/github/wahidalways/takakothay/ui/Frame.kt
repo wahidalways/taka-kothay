@@ -151,7 +151,7 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
@@ -187,7 +187,7 @@ fun Frame(
         entry<MakePlace> { make(it, nav) }
         entry<CountPlace> { count(nav) }
         entry<PlanPlace> { page(Tab.PLAN) { Later() } }
-        entry<PeoplePlace> { page(Tab.PEOPLE) { Later() } }
+        entry<PeoplePlace> { people(nav) }
         entry<SettingsPlace> { settings(it, nav) }
     }
     val shown = stacks.mapValues { (_, s) -> rememberDecoratedNavEntries(s, listOf(rememberSaveableStateHolderNavEntryDecorator(), Settled), places) }
