@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.data
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -28,8 +29,8 @@ enum class Theme { LIGHT, DARK, SYSTEM }
 enum class Secret { SALARY, BALANCE }
 
 /** The app's single values, in DataStore (08 "Settings in DataStore"). */
-class Settings(context: Context) {
-    private val store = context.applicationContext.store
+class Settings(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.applicationContext.store)
 
     val theme: Flow<Theme> = store.data.map { p -> Theme.entries.firstOrNull { it.name.lowercase() == p[THEME] } ?: Theme.SYSTEM }.distinctUntilChanged()
 
@@ -106,6 +107,21 @@ class Settings(context: Context) {
     val lastBackup: Flow<Long> = store.data.map { it[LAST_BACKUP_AT] ?: 0 }.distinctUntilChanged()
 
     suspend fun setLastBackup(at: Long) = store.edit { it[LAST_BACKUP_AT] = at }
+
+    /** The nightly copy (R62). On from the start, and it begins with the first password. */
+    val backupDaily: Flow<Boolean> = store.data.map { it[BACKUP_DAILY] ?: true }.distinctUntilChanged()
+
+    suspend fun setBackupDaily(on: Boolean) = store.edit { it[BACKUP_DAILY] = on }
+
+    /** Where it goes on Android 8 and 9, which ask you. */
+    val backupFolder: Flow<String?> = store.data.map { it[BACKUP_FOLDER] }.distinctUntilChanged()
+
+    suspend fun setBackupFolder(folder: String) = store.edit { it[BACKUP_FOLDER] = folder }
+
+    /** When "Back up now?" was last shown, or when its count began (R61). */
+    val lastBackupReminder: Flow<Long> = store.data.map { it[LAST_BACKUP_REMINDER_AT] ?: 0 }.distinctUntilChanged()
+
+    suspend fun setLastBackupReminder(at: Long) = store.edit { it[LAST_BACKUP_REMINDER_AT] = at }
 
     /** What goes into a backup made [at] (08 "What goes into a backup"): never the lock, or what belongs to this phone. */
     suspend fun forBackup(language: String, at: Long): String = JSONObject().also { json ->
@@ -200,9 +216,12 @@ class Settings(context: Context) {
         val SENDERS_READ = stringSetPreferencesKey("sendersRead")
         val BACKUP_KEY = stringPreferencesKey("backupKey")
         val LAST_BACKUP_AT = longPreferencesKey("lastBackupAt")
+        val BACKUP_DAILY = booleanPreferencesKey("backupDaily")
+        val BACKUP_FOLDER = stringPreferencesKey("backupFolder")
+        val LAST_BACKUP_REMINDER_AT = longPreferencesKey("lastBackupReminderAt")
         val LANGUAGE = stringPreferencesKey("language")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY)
         val WORDS = listOf(MONTH_WAY, THEME, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ)

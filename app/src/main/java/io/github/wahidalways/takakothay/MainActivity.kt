@@ -94,6 +94,9 @@ import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
 import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
+import io.github.wahidalways.takakothay.ui.BackupSetupStep
+import io.github.wahidalways.takakothay.ui.SettingsPage
+import io.github.wahidalways.takakothay.ui.SettingsPlace
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -102,7 +105,7 @@ import kotlinx.coroutines.withContext
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
+    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, MONTH, CASH, LOCK, BACKUP, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
@@ -112,6 +115,7 @@ class MainActivity : AppCompatActivity() {
     private var fromBanner by mutableStateOf(false)
     private var onHome by mutableStateOf(false)
     private var filled = false
+    private var openBackup by mutableStateOf(false)
 
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         // Allow was tapped twice: Android answers the second tap with nothing while its popup is still open
@@ -136,6 +140,8 @@ class MainActivity : AppCompatActivity() {
         // A new language or a turned phone makes a new screen; it carries on at the same step
         step = savedInstanceState?.getString(STEP)?.let(Step::valueOf)
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
+        // Not when the screen turns: the notification asked once
+        if (savedInstanceState == null) openBackup = intent.getBooleanExtra(OPEN_BACKUP, false)
         // Made each time, so an answer still reaches the app when the screen turned while Android asked
         fingerprint = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { box?.lock?.open() }
@@ -215,7 +221,11 @@ class MainActivity : AppCompatActivity() {
                                     Step.LOCK
                                 }
                             }
-                            Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
+                            Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.BACKUP }
+                            Step.BACKUP -> BackupSetupStep(c.backups, c.settings) { made ->
+                                step = Step.MAIN
+                                if (made) c.scope.launch { c.nightly.run(again = true) }
+                            }
                             Step.MAIN -> Main(c)
                             null -> {}
                         } } }
@@ -223,6 +233,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(OPEN_BACKUP, false)) openBackup = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -271,12 +286,13 @@ class MainActivity : AppCompatActivity() {
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
             people = { nav -> if (data != null) PeopleScreen(data, nav) },
-            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
+            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)
                 }
             } },
+            asked = if (openBackup) SettingsPlace(SettingsPage.BACKUP) else null, onAsked = { openBackup = false },
         )
     }
 
@@ -312,6 +328,7 @@ class MainActivity : AppCompatActivity() {
         c.scope.launch {
             planMidnight()
             c.db.cleanUp()
+            c.nightly.run()
         }
         hasSms = canReadSms()
         val asked = c.settings.smsAsked()
@@ -355,10 +372,11 @@ class MainActivity : AppCompatActivity() {
         stopped = it == null
     }
 
-    private companion object {
-        const val STEP = "step"
-        const val FROM_BANNER = "fromBanner"
-        val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.MAIN)
+    companion object {
+        const val OPEN_BACKUP = "openBackup"
+        private const val STEP = "step"
+        private const val FROM_BANNER = "fromBanner"
+        private val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.BACKUP, Step.MAIN)
     }
 
     private fun openAppInfo() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))

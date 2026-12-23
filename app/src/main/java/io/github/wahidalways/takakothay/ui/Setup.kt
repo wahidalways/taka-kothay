@@ -87,11 +87,12 @@ import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.YearMonth
 
-// First open, flow A1 steps 1 to 6 (design/mockups/02-first-open.html). Payday, lock and backup join in M1.14 to M2.7.
+// First open, flow A1 steps 1 to 6 (design/mockups/02-first-open.html). Payday joins in M2.4.
 
 /** Your SMS, Reading and what it found, Your accounts, Cash on you. */
-private const val STEPS = 6L
+private const val STEPS = 7L
 internal const val LOCK_STEP = 6L
+internal const val BACKUP_STEP = 7L
 
 fun Sender.name(lang: Lang) = if (lang == Lang.BN) nameBn else name
 

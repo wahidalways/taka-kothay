@@ -54,6 +54,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.data.Backups
+import io.github.wahidalways.takakothay.data.Nightly
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.lakh
@@ -77,7 +78,7 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 
 @Composable
 fun SettingsScreen(
-    data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, scope: CoroutineScope,
+    data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, scope: CoroutineScope,
     hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
@@ -91,7 +92,7 @@ fun SettingsScreen(
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.RULES -> RulesPage(data, texts, db, scope, nav)
         SettingsPage.DELETED -> DeletedPage(data, texts, db, nav)
-        SettingsPage.BACKUP -> BackupPage(backups, store, texts, scope, nav)
+        SettingsPage.BACKUP -> BackupPage(backups, nightly, store, texts, scope, nav)
         SettingsPage.LOCK -> LockPage(store, scope, nav)
         SettingsPage.PIN -> PinPage(store, onOpen, nav)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
