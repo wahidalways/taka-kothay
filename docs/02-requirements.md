@@ -143,11 +143,13 @@ Check: two months of salary SMS around the 25th → the question appears, and Ye
 With no fixed day (R27), a cycle runs from one arrival of money to the next *(owner decision, 21 Dec)*. Changing the way also changes past months.
 Check: a salary of Tk 45,000 on 25 Nov → December's Earned has it and November's doesn't; payday to payday, a month starts on 25 Nov.
 
-**R29 The payday answer [M2].** At the top of the main screen:
+**R29 The payday answer [M2].** *(Built 23 Dec without bills, loans, savings and daily costs: Home says "Bills aren't counted yet" until they come.)* At the top of the main screen:
 
 - **Free to spend** = the latest balances of your own accounts (R12) + the Cash wallet − bills due before payday − loans you must repay before payday − savings set aside before payday − daily costs on the days left before payday that haven't been added yet (R64).
 - **Days to payday**, and **safe to spend per day** = free to spend ÷ days left.
-- **Forecast at your current pace**: "On track, about Tk X left on payday", or "You'll run short by about Tk X around the Nth". The pace is your average daily spending this cycle, leaving out bills, transfers and loans *(my call)*, and daily costs (R64, the user's decision).
+- **Forecast at your current pace**: "On track, about Tk X left on payday", or "You'll run short by about Tk X around the Nth". The pace is your average daily spending this cycle, leaving out bills, transfers and loans *(my call)*, and daily costs (R64, the user's decision). While the month is under a week old, the pace is the last 30 days' *(my call)*.
+- Every account of yours counts, with a switch on its page, **Use for daily spending**, to leave a savings account out *(owner, 23 Dec)*. A credit card never counts.
+- With no salary marked, or none for over 45 days, the answer counts to the end of the calendar month *(my call)*.
 
 Check: balances Tk 12,000, Tk 3,500 of bills due before payday, 10 days left, spending Tk 700 a day → "Tk 850 a day is safe" and "On track, about Tk 1,500 left on payday".
 

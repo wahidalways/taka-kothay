@@ -361,6 +361,53 @@
     <string name="cycle_sums">খরচ %1$s, আয় %2$s</string>
     <string name="came_in_sum">আয় %1$s</string>
     <string name="day_of">%2$s দিনের %1$s দিন গেছে</string>
+
+    <string name="safe_today">আজ খরচ করতে পারেন</string>
+    <string name="a_day">দিনে</string>
+    <string name="free_to_spend">খরচ করার মতো আছে</string>
+    <string name="on_track">ঠিকঠাক চলছে</string>
+    <string name="running_short">টান পড়বে</string>
+    <string name="payday_today">আজ বেতনের দিন</string>
+    <string name="salary_late">বেতন এখনো আসেনি। আসার কথা %1$s</string>
+    <string name="left_payday">বেতনের দিন প্রায় %1$s থাকবে</string>
+    <string name="left_end">মাসের শেষে প্রায় %1$s থাকবে</string>
+    <string name="short_by">প্রায় %1$s কম পড়বে, %2$s নাগাদ থেকে</string>
+    <string name="old_balances">%1$sটি ব্যালেন্স এক সপ্তাহের বেশি পুরোনো</string>
+    <string name="no_bills_yet">বিল এখনো হিসাবে ধরা হয়নি</string>
+    <string name="how_worked">যেভাবে হিসাব হলো</string>
+    <string name="afford">কিনতে পারব?</string>
+    <string name="afford_type">কত লাগবে লিখুন</string>
+    <string name="afford_yes">হ্যাঁ। কিনলেও বেতনের দিন প্রায় %1$s থাকবে</string>
+    <string name="afford_yes_end">হ্যাঁ। কিনলেও মাসের শেষে প্রায় %1$s থাকবে</string>
+    <string name="afford_short">কিনলে প্রায় %1$s কম পড়বে, %2$s নাগাদ থেকে</string>
+    <string name="afford_note">কিছুই সেভ হবে না</string>
+    <string name="no_balance_yet">কোনো এসএমএসে ব্যালেন্স আসেনি, তাই ধরা হয়নি</string>
+    <string name="your_pace">দিনে সাধারণত যত খরচ করেন</string>
+    <string name="pace_detail">এই মাসে এ পর্যন্ত, বিল বাদে</string>
+    <string name="left_out">রোজকার খরচের জন্য নয়</string>
+    <string name="how_note">বিল আর শোধ করার ধার এখনো বাদ দেওয়া হয়নি। সঞ্চয়ের অ্যাকাউন্ট বাদ দিতে সেটিতে চাপ দিন।</string>
+    <string name="for_spending">রোজকার খরচে ব্যবহার করি</string>
+    <string name="for_spending_detail">কত খরচ করতে পারেন সেই হিসাবে ধরা হবে। সঞ্চয়ের অ্যাকাউন্টে বন্ধ রাখুন</string>
+    <plurals name="days_to_payday">
+        <item quantity="one">বেতনের আর %1$s দিন বাকি, %2$s</item>
+        <item quantity="other">বেতনের আর %1$s দিন বাকি, %2$s</item>
+    </plurals>
+    <plurals name="days_to_end">
+        <item quantity="one">মাসের আর %1$s দিন বাকি</item>
+        <item quantity="other">মাসের আর %1$s দিন বাকি</item>
+    </plurals>
+    <plurals name="old_balance">
+        <item quantity="one">%1$s-এর ব্যালেন্স %2$s দিন আগের</item>
+        <item quantity="other">%1$s-এর ব্যালেন্স %2$s দিন আগের</item>
+    </plurals>
+    <plurals name="days_old">
+        <item quantity="one">%1$s দিন আগের</item>
+        <item quantity="other">%1$s দিন আগের</item>
+    </plurals>
+    <plurals name="over_days">
+        <item quantity="one">%1$s দিনে ভাগ করলে</item>
+        <item quantity="other">%1$s দিনে ভাগ করলে</item>
+    </plurals>
     <plurals name="things_look">
         <item quantity="one">%1$sটি বিষয় দেখে নিন</item>
         <item quantity="other">%1$sটি বিষয় দেখে নিন</item>

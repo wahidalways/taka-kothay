@@ -601,7 +601,7 @@ Every input is read from the tables when the answer is worked out, so each bring
 
 | Term | Where it comes from | R29's Check | Home, Sun 20 Dec |
 | --- | --- | --- | --- |
-| Balances of your own accounts (R12) | `latestBalanceMinor` of your own wallets and banks, not cards, plus entries since (A3) | Tk 12,000 (one figure in the Check) | Tk 8,840: bKash 3,240 + DBBL savings 4,450 + Nagad 1,150 |
+| Balances of your own accounts (R12) | The newest balance of your own wallets and banks with `forSpending` on, not cards, plus entries since (A3) | Tk 12,000 (one figure in the Check) | Tk 8,840: bKash 3,240 + DBBL savings 4,450 + Nagad 1,150 |
 | + Cash wallet (R22) | Its entries | | Tk 760 |
 | − Bills due before payday (R31, R52) | Due dates from today to the day before payday with no `bill_payment` row; an overdue bill isn't held back (Plan mockup) | Tk 3,500 | Tk 3,550: Link3 1,050 (Tue 22) + Phone EMI 2,500 (Wed 23) |
 | − Loans you must repay before payday (R38) | Borrowed loans due before payday and not settled: taken minus paid back | 0 | 0: Tanvir Bhai's Tk 3,000 is due 5 Jan, after payday |
