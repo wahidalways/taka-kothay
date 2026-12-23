@@ -13,6 +13,7 @@ import io.github.wahidalways.takakothay.core.MonthMoney
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
+import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.hasCategory
@@ -132,6 +133,10 @@ fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? {
         today, until(today), duesBy(today).filter { !it.bill.saving },
     )
 }
+
+/** How much you'd go over by the end of this month at your pace, or null when it lasts or [told] says you know (R46). */
+fun EntriesData.overBy(today: LocalDate, told: YearMonth?): Money? =
+    if (told == months.of(today)) null else monthAnswer(today)?.left?.takeIf { it.minor < 0 }?.about()
 
 /**
  * What you spend a day, without Bills and what [paid] a bill (R29). Since the month's [start], or while that's under a week ago over the last 30

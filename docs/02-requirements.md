@@ -223,7 +223,7 @@ Check: Hide salary on → the DBBL salary entry shows Tk ••••, the year'
 **R45 Payment notification [M3].** After each captured payment, a notification shows the amount and receiver, with buttons for the 3 most likely categories. Tapping one tags the entry without opening the app.
 Check: pay a new shop → tap "Food" in the notification → the entry is tagged Food.
 
-**R46 Other notifications [M2–M4].** Bill due, budget at 80% or 100%, loan due, and "you'll run short" when the forecast flips from on track *(my call)*. Each type has its own off switch.
+**R46 Other notifications [M2–M4].** Bill due, budget at 80% or 100%, loan due, and "You may overspend" at 9 am, once a month, when your pace says so *(my call)*. Each type has its own off switch: Settings › Notifications opens Android's page for the app, which has one for each *(my call, 23 Dec: no second set in the app)*.
 
 **R58 Weekly summary [M4].** Every Friday morning *(my call)*: "Last week Tk 4,300, most on Food (Tk 1,900)." It shows spending only, so Hide salary doesn't change it, and it has its own off switch.
 
