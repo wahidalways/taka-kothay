@@ -113,6 +113,11 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setBackupDaily(on: Boolean) = store.edit { it[BACKUP_DAILY] = on }
 
+    /** Whether Android also carries the latest one to your Google account (R62). */
+    val googleCopy: Flow<Boolean> = store.data.map { it[GOOGLE_COPY] ?: false }.distinctUntilChanged()
+
+    suspend fun setGoogleCopy(on: Boolean) = store.edit { it[GOOGLE_COPY] = on }
+
     /** Where it goes on Android 8 and 9, which ask you. */
     val backupFolder: Flow<String?> = store.data.map { it[BACKUP_FOLDER] }.distinctUntilChanged()
 
@@ -217,11 +222,12 @@ class Settings(private val store: DataStore<Preferences>) {
         val BACKUP_KEY = stringPreferencesKey("backupKey")
         val LAST_BACKUP_AT = longPreferencesKey("lastBackupAt")
         val BACKUP_DAILY = booleanPreferencesKey("backupDaily")
+        val GOOGLE_COPY = booleanPreferencesKey("backupGoogleCopy")
         val BACKUP_FOLDER = stringPreferencesKey("backupFolder")
         val LAST_BACKUP_REMINDER_AT = longPreferencesKey("lastBackupReminderAt")
         val LANGUAGE = stringPreferencesKey("language")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)
         val WORDS = listOf(MONTH_WAY, THEME, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ)

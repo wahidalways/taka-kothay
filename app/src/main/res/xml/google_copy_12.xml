@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: the same. Without its own part, a move to a new phone would take everything. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="google-copy/latest" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="google-copy/latest" />
+    </device-transfer>
+</data-extraction-rules>

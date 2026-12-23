@@ -12,6 +12,7 @@ import java.time.Instant
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,7 +45,7 @@ class NightlyTest {
         val db = AppDb.open(app)
         val backups = Backups(app, db, settings) { SecretKeySpec(ByteArray(32) { 3 }, "AES") }
         val drawer = Drawer()
-        val nightly = Nightly(settings, backups) { drawer }
+        val nightly = Nightly(settings, backups, app.filesDir) { drawer }
         // A copy is stamped with the real clock, so the days start now
         val now = Instant.now()
         fun day(n: Long) = now.plus(Duration.ofDays(n))
@@ -64,10 +65,20 @@ class NightlyTest {
         for (n in 1L..8) assertTrue(nightly.run(now = day(n)))
         assertEquals((2L..8).map { Backups.fileName(day(it)).replace("TakaKothay-", "TakaKothay-nightly-") }, drawer.files.map { it.first.name })
 
+        // Only on your yes does one stand where Android's own backup takes it, and off takes it away
+        val google = Nightly.googleCopy(app.filesDir)
+        assertFalse(google.exists())
+        nightly.setGoogleCopy(true)
+        assertTrue(nightly.run(again = true, now = day(8)))
+        assertArrayEquals(drawer.files.last().second, google.readBytes())
+        nightly.setGoogleCopy(false)
+        assertFalse(google.exists())
+        assertFalse(File(app.filesDir, "nightly.part").exists())
+
         // The clock was 3 days ahead, and is right again
         settings.setLastBackup(day(11).toEpochMilli())
         assertTrue(nightly.run(now = day(8)))
-        assertEquals(7, drawer.files.map { it.first.name }.toSet().size)
+        assertEquals(7, drawer.files.size)
         assertTrue(settings.lastBackup.first() < day(1).toEpochMilli())
 
         // A copy that fails takes no older one with it, and doesn't count as a backup
@@ -86,7 +97,7 @@ class NightlyTest {
         val app = RuntimeEnvironment.getApplication()
         val settings = ownSettings()
         val db = AppDb.open(app)
-        val nightly = Nightly(settings, Backups(app, db, settings)) { null }
+        val nightly = Nightly(settings, Backups(app, db, settings), app.filesDir) { null }
         val day = 24 * 60 * 60_000L
         val start = 1_800_000_000_000
         assertFalse("the count starts", nightly.reminderDue(start))

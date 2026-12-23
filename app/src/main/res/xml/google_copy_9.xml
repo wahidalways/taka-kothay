@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9 to 11: only the locked backup, never the database or settings (R62). -->
+<full-backup-content>
+    <include domain="file" path="google-copy/latest" requireFlags="clientSideEncryption" />
+</full-backup-content>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 8 can't lock its backups with the screen lock, so it makes none (07 section 7). -->
+    <bool name="google_copy">false</bool>
+</resources>

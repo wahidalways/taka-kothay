@@ -95,6 +95,7 @@ import io.github.wahidalways.takakothay.ui.name
 import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
 import io.github.wahidalways.takakothay.ui.BackupSetupStep
+import io.github.wahidalways.takakothay.data.Nightly
 import io.github.wahidalways.takakothay.ui.SettingsPage
 import io.github.wahidalways.takakothay.ui.SettingsPlace
 import java.time.Instant
@@ -183,7 +184,7 @@ class MainActivity : AppCompatActivity() {
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides) { when (step) {
-                            Step.WELCOME -> Welcome(restorePicker(c.backups)) { chosen ->
+                            Step.WELCOME -> Welcome(restorePicker(c.backups, Nightly.googleCopy(filesDir))) { chosen ->
                                 step = Step.ASK
                                 // The phone's own language stays "the phone's language" in Settings
                                 if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen))
@@ -222,7 +223,7 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                             Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.BACKUP }
-                            Step.BACKUP -> BackupSetupStep(c.backups, c.settings) { made ->
+                            Step.BACKUP -> BackupSetupStep(c.backups, c.nightly, c.settings) { made ->
                                 step = Step.MAIN
                                 if (made) c.scope.launch { c.nightly.run(again = true) }
                             }

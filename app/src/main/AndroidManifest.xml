@@ -8,10 +8,12 @@
     <!-- Not required: on a phone or tablet without SMS the app still opens, and entries added by hand work (R1). -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
-    <!-- allowBackup stays off until the Google copy (R62) sets its own backup rules (07 section 7). -->
+    <!-- Android's own backup carries one file, the locked copy (R62, 07 section 7). -->
     <application
         android:name=".App"
-        android:allowBackup="false"
+        android:allowBackup="@bool/google_copy"
+        android:dataExtractionRules="@xml/google_copy_12"
+        android:fullBackupContent="@xml/google_copy_9"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
