@@ -41,29 +41,31 @@ fun nextPayday(salaries: List<LocalDate>, today: LocalDate): LocalDate? {
 }
 
 /**
- * The payday answer (R29): what's [free] to spend from [today] until the day before [until], at the [pace] you spend a day. [until] is
- * payday, or with no salary to go by (not [salary]) the next month's first day.
+ * The payday answer (R29): the [money] you have from [today] until the day before [until], less the [dues] still to pay
+ * by then, at the [pace] you spend a day. [until] is payday, or with no salary to go by (not [salary]) the next month's
+ * first day.
  */
-data class PaydayAnswer(val free: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val salary: Boolean = true) {
+data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val salary: Boolean = true, val dues: List<Due> = emptyList()) {
     /** 0 from payday on, until the salary comes. */
     val days: Long = ChronoUnit.DAYS.between(today, until).coerceAtLeast(0)
     val late: Boolean get() = today > until
 
+    val free: Money get() = Money(money.minor - dues.sumOf { it.bill.amount.minor }, money.currency)
+
     /** Safe to spend a day, in whole taka. */
-    val perDay: Money get() = Money(if (days == 0L) 0 else free.minor.coerceAtLeast(0) / days / 100 * 100, free.currency)
+    val perDay: Money get() = Money(if (days == 0L) 0 else free.minor.coerceAtLeast(0) / days / 100 * 100, money.currency)
 
     /** Below zero, you'd run short. */
-    val left: Money get() = Money(free.minor - pace.minor * days, free.currency)
+    val left: Money get() = Money(free.minor - pace.minor * days, money.currency)
 
-    /** The day the money runs out, or null when it lasts. */
-    val shortOn: LocalDate? get() = when {
-        left.minor >= 0 -> null
-        free.minor < 0 -> today
-        else -> today.plusDays(free.minor / pace.minor)
-    }
+    /** What's left [after] so many days at your pace, with the bills due up to the [paid]th day from today. */
+    fun left(after: Long, paid: Long): Long = money.minor - pace.minor * after - dues.sumOf { if (it.on <= today.plusDays(paid)) it.bill.amount.minor else 0 }
+
+    /** The day the money runs out, each bill on its own day, or null when it lasts. */
+    val shortOn: LocalDate? get() = if (left.minor >= 0) null else (0L..days).firstOrNull { left(it + 1, it) < 0 }?.let(today::plusDays) ?: today
 
     /** As if you'd spent [money] today (R51). */
-    fun after(money: Money) = copy(free = Money(free.minor - money.minor, free.currency))
+    fun after(money: Money) = copy(money = Money(this.money.minor - money.minor, money.currency))
 }
 
 /** To the nearest Tk 50, for "about", without its sign. */

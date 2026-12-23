@@ -13,9 +13,11 @@ class PaydayTest {
 
     @Test
     fun `R29 what's safe a day and what's left on payday`() {
-        val a = PaydayAnswer(tk(12_000 - 3_500), tk(700), today, today.plusDays(10))
+        fun bill(taka: Long, on: Long) = Due(Bill(on, "", tk(taka), false, today.plusDays(on)), today.plusDays(on))
+        val a = PaydayAnswer(tk(12_000), tk(700), today, today.plusDays(10), dues = listOf(bill(1_000, -3), bill(2_500, 8)))
         assertEquals(listOf(tk(850), tk(1_500)), listOf(a.perDay, a.left))
         assertNull(a.shortOn)
+        assertEquals(today.plusDays(8), a.after(tk(3_000)).shortOn, "Tk 5,600 went in 8 days, and the bill is due on the 9th")
         val home = PaydayAnswer(tk(6_050), tk(1_336), day("2026-12-20"), day("2026-12-24"))
         assertEquals(listOf(tk(1_512), tk(700)), listOf(home.perDay, home.left.about()))
     }

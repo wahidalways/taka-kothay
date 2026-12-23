@@ -11,6 +11,7 @@ import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.nextPayday
 import io.github.wahidalways.takakothay.core.owed
@@ -92,25 +93,26 @@ data class Held(val account: AccountRow, val balance: Balance?) {
 /** Your accounts in taka: what the payday answer can count (R29). shortcut: taka only, until other currencies come with their rates (R63, M3). */
 fun EntriesData.held(): List<Held> = accounts.filter { it.isOwn && it.kind in HOLDS_MONEY && it.currency == Money.BDT }.map { Held(it, checks.balances[it.id]) }
 
-/** The payday answer (R29), or null while no SMS gave a balance and you have no cash. shortcut: no bills or loans held back until they have due dates (M2.4). */
+/** The payday answer (R29), or null while no SMS gave a balance and you have no cash. A late bill is still to pay, so it's taken off too (my call). shortcut: no loans held back until they have due dates (M3). */
 fun EntriesData.paydayAnswer(today: LocalDate): PaydayAnswer? {
     val counted = held().filter { it.account.forSpending }.mapNotNull { it.balance }
     if (counted.isEmpty() && checks.cashMinor <= 0) return null
     val payday = nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today)
+    val until = payday ?: YearMonth.from(today).plusMonths(1).atDay(1)
     return PaydayAnswer(
-        Money(counted.sumOf { it.now.minor } + checks.cashMinor.coerceAtLeast(0)), lines.pace(months.start(months.of(today)), today, categories.firstOrNull { it.builtInKey == "bills" }?.id),
-        today, payday ?: YearMonth.from(today).plusMonths(1).atDay(1), salary = payday != null,
+        Money(counted.sumOf { it.now.minor } + checks.cashMinor.coerceAtLeast(0)), lines.pace(months.start(months.of(today)), today, categories.firstOrNull { it.builtInKey == "bills" }?.id, bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()),
+        today, until, salary = payday != null, dues = bills.dues(maxOf(today, until.minusDays(1))),
     )
 }
 
 /**
- * What you spend a day, without Bills (R29). Since the month's [start], or while that's under a week ago over the last 30
+ * What you spend a day, without Bills and what [paid] a bill (R29). Since the month's [start], or while that's under a week ago over the last 30
  * days, as one big shop on the 1st says little (my call).
  */
-fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, bills: Long?): Money {
+fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, bills: Long?, paid: Set<Long> = emptySet()): Money {
     val first = minOfOrNull { it.day } ?: return Money(0)
     val from = if (ChronoUnit.DAYS.between(start, today) >= 6) start else maxOf(first, today.minusDays(29))
-    val out = filter { it.hiddenAt == null && it.day in from..today && (it.categoryId == null || it.categoryId != bills) }.sums().out
+    val out = filter { it.hiddenAt == null && it.day in from..today && it.id !in paid && (it.categoryId == null || it.categoryId != bills) }.sums().out
     return Money(out.minor / (ChronoUnit.DAYS.between(from, today) + 1))
 }
 

@@ -9,7 +9,6 @@
     <string name="tab_people">People</string>
     <string name="settings">Settings</string>
     <string name="back">Back</string>
-    <string name="page_later">This page comes in a later version.</string>
     <string name="language">Language</string>
     <string name="language_other">ভাষা</string>
     <string name="language_english" translatable="false">English</string>
@@ -391,7 +390,7 @@
     <string name="left_end">About %1$s left at the end of the month</string>
     <string name="short_by">About %1$s short, from around %2$s</string>
     <string name="old_balances">%1$s balances are over a week old</string>
-    <string name="no_bills_yet">Bills aren\'t counted yet</string>
+    <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
     <string name="how_worked">How it\'s worked out</string>
     <string name="afford">Can I afford it?</string>
     <string name="afford_type">Type what it costs</string>
@@ -403,7 +402,7 @@
     <string name="your_pace">What you usually spend a day</string>
     <string name="pace_detail">This month so far, without Bills</string>
     <string name="left_out">Not for daily spending</string>
-    <string name="how_note">Bills and loans to pay back aren\'t taken off yet. Tap an account to leave it out, like one for savings.</string>
+    <string name="how_note">Loans to pay back aren\'t taken off yet. Tap an account to leave it out, like one for savings.</string>
     <string name="for_spending">Use for daily spending</string>
     <string name="for_spending_detail">Counted in what\'s safe to spend. Turn it off for savings</string>
     <plurals name="days_to_payday">
@@ -704,4 +703,64 @@
         <item quantity="one">%1$s entry you added by hand isn\'t in this backup, and will be gone.</item>
         <item quantity="other">%1$s entries you added by hand aren\'t in this backup, and will be gone.</item>
     </plurals>
+
+    <!-- Bills (07-plan: bills, billpage, bill, add) -->
+    <plurals name="kept_for_bills">
+        <item quantity="one">%1$s is kept for %2$s bill payment</item>
+        <item quantity="other">%1$s is kept for %2$s bill payments</item>
+    </plurals>
+    <string name="due_on">Due %1$s</string>
+    <string name="was_due">Was due %1$s</string>
+    <string name="n_of_paid">%1$s of %2$s paid</string>
+    <string name="about_amount">About %1$s</string>
+    <string name="bills_none">No bills yet</string>
+    <string name="bills_none_body">Add rent, internet, electricity, an installment or a DPS. The app keeps the money aside, and marks a bill paid when its SMS comes.</string>
+    <string name="coming_bills">Coming up</string>
+    <string name="ended_bills">Finished</string>
+    <string name="add_bill">Add a bill</string>
+    <string name="change_bill">Change this bill</string>
+    <string name="late_title">%1$s was due %2$s</string>
+    <string name="late_body">%1$s, and no payment found</string>
+    <string name="bill_paid">Paid</string>
+    <string name="bill_skip">Skip this time</string>
+    <string name="bill_skipped">Skipped</string>
+    <string name="bill_paid_done">%1$s is marked paid</string>
+    <string name="bill_skipped_done">%1$s is skipped this time</string>
+    <string name="bill_open_done">%1$s is back to not paid</string>
+    <string name="paid_how">How did you pay it?</string>
+    <string name="paid_cash">With cash</string>
+    <string name="paid_cash_small">Adds %1$s to your cash spending</string>
+    <string name="paid_other">Another way</string>
+    <string name="paid_other_small">Only marks it paid</string>
+    <string name="likely_bill">Is %1$s a monthly bill?</string>
+    <string name="likely_bill_body">You pay it once a month. %1$s last time.</string>
+    <string name="not_bill">Not a bill</string>
+    <string name="not_bill_done">%1$s won\'t be asked about again</string>
+    <string name="all_paid">All paid</string>
+    <string name="bill_payments">Payments</string>
+    <string name="see_payment">See the payment</string>
+    <string name="bill_not_paid">It isn\'t paid</string>
+    <string name="bill_not_skipped">Don\'t skip it</string>
+    <string name="bill_open_small">The bill is due again for this day</string>
+    <string name="delete_bill_note">Its payments stay in Entries.</string>
+    <string name="deleted_bill">Bill: %1$s</string>
+    <string name="restore_bill">Restore puts it back on Plan, with its payments.</string>
+    <string name="every_month">Every month</string>
+    <string name="every_months">Every %1$s months</string>
+    <string name="every_year">Every year</string>
+    <string name="bill_name">What is it?</string>
+    <string name="bill_name_hint">Like Rent or DESCO</string>
+    <string name="next_due">Next due</string>
+    <string name="pick_day">Pick a day</string>
+    <string name="repeats">Repeats</string>
+    <string name="amount_changes">The amount changes</string>
+    <string name="amount_changes_small">For electricity and the like. Type what\'s usual</string>
+    <string name="bill_ends">Ends after some payments</string>
+    <string name="bill_ends_small">For an installment or a DPS</string>
+    <string name="payments_in_all">Payments in all</string>
+    <string name="payments_made">Paid so far</string>
+    <string name="bill_name_missing">Say what the bill is for</string>
+    <string name="due_missing">Pick the day it\'s due</string>
+    <string name="total_missing">Type how many payments there are in all</string>
+    <string name="total_small">More are paid than there are in all</string>
 </resources>

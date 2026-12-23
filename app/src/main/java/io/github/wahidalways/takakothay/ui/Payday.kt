@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,9 +52,9 @@ import java.time.LocalDate
 // The payday answer (R29, R30, R50, R51): Home's top half (design/mockups/home-b-instrument: track, short) and what it
 // opens. "Can I afford it?" is a sheet with the pad, where the mockup redraws the band under it (my call).
 
-/** "Safe to spend today", how long the money lasts, and what the figures leave out. */
+/** "Safe to spend today", how long the money lasts, and what the figures leave out. [onBills] while you have no bills yet. */
 @Composable
-fun PaydayBand(a: PaydayAnswer, held: List<Held>, texts: EntryTexts, onHow: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 16.dp)) {
+fun PaydayBand(a: PaydayAnswer, held: List<Held>, texts: EntryTexts, onBills: (() -> Unit)?, onHow: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 16.dp)) {
     val body = MaterialTheme.typography.bodyMedium
     Text(stringResource(if (a.days > 0) R.string.safe_today else R.string.free_to_spend), color = Band.ink2, style = body)
     FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.Bottom) {
@@ -89,11 +90,19 @@ fun PaydayBand(a: PaydayAnswer, held: List<Held>, texts: EntryTexts, onHow: () -
         else -> stringResource(R.string.old_balances, old.size.toLong().lakh(lang))
     }
     if (note != null) Text(note, Modifier.padding(top = 12.dp), Band.ink2, style = body)
-    Text(stringResource(R.string.no_bills_yet), Modifier.padding(top = if (note == null) 12.dp else 2.dp), Band.ink2, style = body)
-    Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onHow).heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Text(stringResource(R.string.how_worked), color = Band.ink, style = body)
-        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
-    }
+    if (a.dues.isNotEmpty()) Text(
+        pluralStringResource(R.plurals.kept_for_bills, a.dues.size, Money(a.dues.sumOf { it.bill.amount.minor }).text(lang), a.dues.size.toLong().lakh(lang)), Modifier.padding(top = if (note == null) 12.dp else 2.dp), Band.ink2, style = body,
+    )
+    BandLink(R.string.how_worked, onHow)
+    if (onBills != null) BandLink(R.string.no_bills_yet, onBills)
+}
+
+@Composable
+private fun BandLink(@StringRes text: Int, onTap: () -> Unit) = Row(
+    Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+) {
+    Text(stringResource(text), Modifier.weight(1f, fill = false), Band.ink, style = MaterialTheme.typography.bodyMedium)
+    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
 }
 
 /** "4 days to payday, Thu 24 Dec", or with [nameFirst] a name before the number. */
@@ -101,26 +110,34 @@ fun PaydayBand(a: PaydayAnswer, held: List<Held>, texts: EntryTexts, onHow: () -
 private fun days(@PluralsRes text: Int, n: Long, other: String, nameFirst: Boolean = false): String =
     n.lakh(lang).let { if (nameFirst) pluralStringResource(text, n.toInt(), other, it) else pluralStringResource(text, n.toInt(), it, other) }
 
-/** `.run`: the money from today to payday at your pace, a tick a day. Where it runs out the line turns red. The words above say it, so TalkBack skips this. */
+/** `.run`: the money from today to payday at your pace, a tick a day and a step down where a bill is due. Where it runs out the line turns red. The words above say it, so TalkBack skips this. */
 @Composable
 private fun MoneyLine(a: PaydayAnswer) = Canvas(Modifier.fillMaxWidth().padding(top = 8.dp).height(88.dp)) {
     val dot = 4.dp.toPx()
     val foot = size.height - 8.dp.toPx()
     val top = dot
     fun x(day: Float) = dot + (size.width - 2 * dot) * day / a.days
-    val start = a.free.minor.coerceAtLeast(0)
-    val lasts = if (a.left.minor >= 0) a.days.toFloat() else start.toFloat() / a.pace.minor
-    val end = Offset(x(lasts), if (a.left.minor <= 0 || start == 0L) foot else foot - (foot - top) * a.left.minor / start)
-    val from = Offset(x(0f), if (start == 0L) foot else top)
+    // What's late is as good as gone
+    val start = a.left(0, -1).coerceAtLeast(0)
+    fun y(minor: Long) = if (start == 0L) foot else foot - (foot - top) * minor.coerceAtLeast(0) / start
     drawLine(Band.ink2.copy(alpha = 0.6f), Offset(x(0f), foot), Offset(x(a.days.toFloat()), foot), 1.dp.toPx())
     for (d in 0..a.days) {
         val ends = d == 0L || d == a.days
         drawLine(if (ends) Band.acc else Band.ink2.copy(alpha = 0.6f), Offset(x(d.toFloat()), foot), Offset(x(d.toFloat()), foot + (if (ends) 8.dp else 4.dp).toPx()), (if (ends) 2.dp else 1.dp).toPx())
     }
-    drawLine(Band.acc, from, end, 2.dp.toPx())
-    drawCircle(Band.acc, dot, from)
-    if (a.left.minor < 0) drawLine(Band.short, end, Offset(x(a.days.toFloat()), foot), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
-    drawCircle(if (a.left.minor < 0) Band.short else Band.acc, dot, end)
+    var at = Offset(x(0f), y(start))
+    fun to(day: Float, minor: Long) = Offset(x(day), y(minor)).also { drawLine(Band.acc, at, it, 2.dp.toPx()); at = it }
+    drawCircle(Band.acc, dot, at)
+    if (start > 0) for (d in 0 until a.days) {
+        val now = a.left(d, d)
+        to(d.toFloat(), now)
+        val next = a.left(d + 1, d)
+        if (now < 0) break
+        if (next < 0) { to(d + now.toFloat() / (now - next), 0); break }
+        to(d + 1f, next)
+    }
+    if (a.left.minor < 0) drawLine(Band.short, at, Offset(x(a.days.toFloat()), foot), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
+    drawCircle(if (a.left.minor < 0) Band.short else Band.acc, dot, at)
 }
 
 /** `.afford` (R51) */
@@ -156,7 +173,7 @@ fun AffordSheet(a: PaydayAnswer, onClose: () -> Unit) {
     }
 }
 
-/** "How it's worked out" (R29): each account it counts, then what's done with the sum. A tap on an account opens its page, which has the switch. */
+/** "How it's worked out" (R29): each account it counts, the bills it keeps money for, then what's done with the sum. A tap on an account opens its page, which has the switch. */
 @Composable
 fun HowSheet(a: PaydayAnswer, data: EntriesData, texts: EntryTexts, today: LocalDate, nav: Nav, onClose: () -> Unit) = Sheet(onClose) { answer ->
     val (counted, out) = data.held().partition { it.account.forSpending }
@@ -167,6 +184,7 @@ fun HowSheet(a: PaydayAnswer, data: EntriesData, texts: EntryTexts, today: Local
         Sum(texts.account(h.account.id), h.balance?.now, if (h.balance == null) stringResource(R.string.no_balance_yet) else old?.let { days(R.plurals.days_old, it, "") }, Secret.BALANCE) { open(h) }
     }
     if (data.accounts.any { it.kind == "cash" }) Sum(stringResource(R.string.cash_wallet), Money(data.checks.cashMinor.coerceAtLeast(0)), secret = Secret.BALANCE)
+    a.dues.forEach { due -> Sum(due.bill.name, Money(-due.bill.amount.minor), dueText(due, today)) { answer { onClose(); nav.open(BillPlace(due.bill.id)) } } }
     HorizontalDivider(color = colours.rule)
     Sum(stringResource(R.string.free_to_spend), a.free, strong = true)
     if (a.days > 0) {

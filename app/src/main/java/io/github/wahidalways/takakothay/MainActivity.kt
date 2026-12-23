@@ -83,7 +83,10 @@ import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.Panel
+import io.github.wahidalways.takakothay.ui.BillForm
+import io.github.wahidalways.takakothay.ui.BillScreen
 import io.github.wahidalways.takakothay.ui.PeopleScreen
+import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsScreen
@@ -286,6 +289,9 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
+            plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav) },
+            bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
+            billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },
             people = { nav -> if (data != null) PeopleScreen(data, nav) },
             settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {

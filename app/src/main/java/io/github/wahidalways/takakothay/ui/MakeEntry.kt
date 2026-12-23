@@ -174,7 +174,7 @@ internal fun PadSheet(minor: Long?, onType: (Long?) -> Unit, onClose: () -> Unit
 /** This time of day on [day]; on its own day, this very moment. Never later than now. shortcut: no time picker, add one if someone misses it. */
 internal fun Instant.on(day: LocalDate): Instant = if (day == dhakaDate()) this else minOf(day.atTime(dhakaTime()).atZone(DHAKA).toInstant(), Instant.now())
 
-/** A day up to today, and not before [from]. */
+/** A day up to [today], or the last one that can be, and not before [from]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DayDialog(day: LocalDate, today: LocalDate, onClose: () -> Unit, from: LocalDate? = null, onPick: (LocalDate) -> Unit) {
@@ -199,7 +199,7 @@ internal fun Field(@StringRes label: Int, content: @Composable () -> Unit) = Col
 
 /** `.well.sel`: one of a few, from a menu. */
 @Composable
-private fun <T> Choice(shown: String?, @StringRes hint: Int, options: List<Pair<T, String>>, onChoose: (T) -> Unit) {
+internal fun <T> Choice(shown: String?, @StringRes hint: Int, options: List<Pair<T, String>>, onChoose: (T) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
         Well(Modifier.clickable(role = Role.DropdownList) { open = true }) {

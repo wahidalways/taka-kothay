@@ -28,16 +28,17 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 7
+internal const val VERSION = 8
 
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class,
+        BillRow::class, BillPaymentRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -123,6 +124,7 @@ data class EntryLine(
     val saysSalary: Boolean = false,
     /** Put into savings, a DPS or an investment, so not Spent. */
     val saved: Boolean = false,
+    val receiverId: Long? = null,
 ) {
     val paired: Boolean get() = otherType != null
 
@@ -193,7 +195,7 @@ interface MoneyDao {
            CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt,
            e.known, l.id AS loanId, l.side AS loanSide, e.isSalary AND e.countAs = 'in' AS isSalary, e.salaryFor,
            e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary,
-           e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved
+           e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId
@@ -486,6 +488,52 @@ interface MoneyDao {
 
     @Query("SELECT id FROM category WHERE builtInKey = :key")
     suspend fun builtInCategory(key: String): Long?
+
+    @Query("SELECT * FROM bill ORDER BY id")
+    fun bills(): Flow<List<BillRow>>
+
+    @Query("SELECT * FROM bill WHERE id = :id")
+    suspend fun bill(id: Long): BillRow?
+
+    /** Without the ones whose entry is hidden or deleted: that due date is still to pay (R20, R66). The amount is what the entry says now. */
+    @Query(
+        """SELECT p.billId, p.dueOn, p.status, p.entryId, COALESCE(e.amountMinor, p.amountMinor) AS amountMinor, p.answeredAt
+           FROM bill_payment p LEFT JOIN entry e ON e.id = p.entryId
+           WHERE p.entryId IS NULL OR p.status = 'open' OR (e.id IS NOT NULL AND e.hiddenAt IS NULL AND e.deletedAt IS NULL)""",
+    )
+    fun billPayments(): Flow<List<BillPaymentRow>>
+
+    @Upsert
+    suspend fun saveBill(row: BillRow): Long
+
+    @Upsert
+    suspend fun saveBillPayment(row: BillPaymentRow)
+
+    @Query("SELECT * FROM bill_payment WHERE billId = :billId AND dueOn = :dueOn")
+    suspend fun billPayment(billId: Long, dueOn: String): BillPaymentRow?
+
+    @Query("DELETE FROM bill_payment WHERE billId = :billId AND dueOn = :dueOn")
+    suspend fun removeBillPayment(billId: Long, dueOn: String)
+
+    @Query("UPDATE bill SET deletedAt = :at WHERE id = :id")
+    suspend fun setBillDeleted(id: Long, at: Long?)
+
+    /** For good. Its payments stay as entries. */
+    @Query("DELETE FROM bill WHERE id = :id AND deletedAt IS NOT NULL")
+    suspend fun removeBill(id: Long)
+
+    @Query("DELETE FROM bill WHERE deletedAt < :before")
+    suspend fun removeBillsDeleted(before: Long)
+
+    @Query("DELETE FROM bill_payment WHERE billId NOT IN (SELECT id FROM bill)")
+    suspend fun removeBillPaymentsLeft()
+
+    /** Not a bill (flow D1): its receiver isn't suggested again, or is once more. */
+    @Query("UPDATE receiver SET noBillSuggestion = :no WHERE id = :receiverId")
+    suspend fun setNoBill(receiverId: Long, no: Boolean)
+
+    @Query("SELECT id FROM receiver WHERE noBillSuggestion = 1")
+    fun noBills(): Flow<List<Long>>
 
     @Query("SELECT * FROM person ORDER BY name")
     suspend fun people(): List<PersonRow>

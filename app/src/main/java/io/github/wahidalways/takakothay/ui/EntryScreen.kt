@@ -381,7 +381,7 @@ private fun HiddenBanner(onShow: () -> Unit) = Row(
 
 /** `.card.list` in a `.group`: rows with a line between them. */
 @Composable
-private fun Rows(rows: List<@Composable () -> Unit>) = GroupCard(padding = PaddingValues(vertical = 4.dp)) {
+internal fun Rows(rows: List<@Composable () -> Unit>) = GroupCard(padding = PaddingValues(vertical = 4.dp)) {
     rows.forEachIndexed { i, row ->
         if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
         row()

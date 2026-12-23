@@ -30,7 +30,7 @@ import kotlin.math.abs
 
 /** One question in a card: what it is, why, and its answers. */
 @Composable
-private fun Ask(title: String, body: String, answers: @Composable () -> Unit) = Panel {
+internal fun Ask(title: String, body: String, answers: @Composable () -> Unit) = Panel {
     Text(title, Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     Text(body, Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) { answers() }

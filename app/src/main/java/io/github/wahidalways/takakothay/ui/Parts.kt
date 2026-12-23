@@ -149,10 +149,6 @@ fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(
 fun GroupCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.fillMaxWidth().background(colours.card, RoundedCornerShape(4.dp)).padding(padding), content = content)
 
-/** Stands in for a page whose step hasn't come yet. */
-@Composable
-fun Later() = Text(stringResource(R.string.page_later), Modifier.padding(horizontal = 20.dp), colours.ink2)
-
 /** `.btn.fill` */
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
@@ -302,13 +298,13 @@ fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content:
 
 /** Text you type, inside a [Well], with [hint] while it's empty. */
 @Composable
-fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false, password: Boolean = false) {
+fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false, password: Boolean = false, digits: Boolean = false) {
     // Given only a String, the cursor would start before it, and go back there when the phone turns
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     BasicTextField(
         field.copy(text = value), { field = it; onChange(it.text) }, modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colours.ink), cursorBrush = SolidColor(colours.accText),
-        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else KeyboardType.Text, imeAction = if (search) ImeAction.Search else ImeAction.Done),
+        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else if (digits) KeyboardType.Number else KeyboardType.Text, imeAction = if (search) ImeAction.Search else ImeAction.Done),
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
     ) { text ->
         Box(contentAlignment = Alignment.CenterStart) {

@@ -152,7 +152,7 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, plan: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, people: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
 ) {
@@ -177,11 +177,6 @@ fun Frame(
 
     LaunchedEffect(asked) { if (asked != null) { stack.open(asked); onAsked() } }
 
-    @Composable
-    fun page(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {
-        TopBar(stringResource(tab.title)) { SettingsButton(nav) }
-        content()
-    }
     val places = entryProvider<NavKey> {
         entry<HomePlace> { home(nav) }
         entry<CategoryPlace> { category(it, nav) }
@@ -191,7 +186,9 @@ fun Frame(
         entry<HiddenPlace> { hidden(it, nav) }
         entry<MakePlace> { make(it, nav) }
         entry<CountPlace> { count(nav) }
-        entry<PlanPlace> { page(Tab.PLAN) { Later() } }
+        entry<PlanPlace> { plan(nav) }
+        entry<BillPlace> { bill(it, nav) }
+        entry<BillFormPlace> { billForm(it, nav) }
         entry<PeoplePlace> { people(nav) }
         entry<SettingsPlace> { settings(it, nav) }
     }

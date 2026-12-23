@@ -143,13 +143,14 @@ Check: two months of salary SMS around the 25th → the question appears, and Ye
 With no fixed day (R27), a cycle runs from one arrival of money to the next *(owner decision, 21 Dec)*. Changing the way also changes past months.
 Check: a salary of Tk 45,000 on 25 Nov → December's Earned has it and November's doesn't; payday to payday, a month starts on 25 Nov.
 
-**R29 The payday answer [M2].** *(Built 23 Dec without bills, loans, savings and daily costs: Home says "Bills aren't counted yet" until they come.)* At the top of the main screen:
+**R29 The payday answer [M2].** *(Built 23 Dec, with bills; loans, savings and daily costs come with their own steps. Until you add a bill, Home offers to.)* At the top of the main screen:
 
 - **Free to spend** = the latest balances of your own accounts (R12) + the Cash wallet − bills due before payday − loans you must repay before payday − savings set aside before payday − daily costs on the days left before payday that haven't been added yet (R64).
 - **Days to payday**, and **safe to spend per day** = free to spend ÷ days left.
 - **Forecast at your current pace**: "On track, about Tk X left on payday", or "You'll run short by about Tk X around the Nth". The pace is your average daily spending this cycle, leaving out bills, transfers and loans *(my call)*, and daily costs (R64, the user's decision). While the month is under a week old, the pace is the last 30 days' *(my call)*.
 - Every account of yours counts, with a switch on its page, **Use for daily spending**, to leave a savings account out *(owner, 23 Dec)*. A credit card never counts.
 - With no salary marked, or none for over 45 days, the answer counts to the end of the calendar month *(my call)*.
+- A bill whose day has passed unpaid is still taken off, until it's paid or skipped *(my call: the mockup left it out, which made the figure jump up the day after)*.
 
 Check: balances Tk 12,000, Tk 3,500 of bills due before payday, 10 days left, spending Tk 700 a day → "Tk 850 a day is safe" and "On track, about Tk 1,500 left on payday".
 
@@ -163,16 +164,16 @@ Check: same numbers as R29, test Tk 3,000 → "You'd run short by about Tk 1,500
 
 ## 5. Bills and subscriptions [M2]
 
-**R31 Add a bill.** Fields: name, amount (fixed, or "about" for ones that vary, like electricity), due day, repeat (monthly, every N months or yearly), the account it's paid from (optional), and a reminder N days before (default 2).
+**R31 Add a bill.** Fields: name, amount (fixed, or "about" for ones that vary, like electricity), due day, repeat (monthly, every N months or yearly), the account it's paid from (optional), and a reminder N days before (default 2). *(Built 23 Dec without the account, which nothing uses yet, and the reminder, which comes next: my calls.)*
 
-**R32 Spot repeating payments.** When the same receiver is paid in 2 cycles running *(my call)*, the app suggests: "Looks like a monthly bill: Link3, Tk 1,050. Add it as a bill?"
+**R32 Spot repeating payments.** When the same receiver is paid in 2 cycles running *(my call)*, the app suggests: "Looks like a monthly bill: Link3, Tk 1,050. Add it as a bill?" Paid once each month, about the same amount (a bill payment may change more); a shop you go to more often, or a recharge, isn't suggested *(my call)*.
 
-**R33 Marked paid by SMS.** A payment to the bill's receiver near the due date, with an amount within 20% *(my call)*, marks the bill as paid. Bills can also be marked paid by hand.
+**R33 Marked paid by SMS.** A payment to the bill's receiver near the due date, with an amount within 20% *(my call)*, marks the bill as paid. For a bill whose amount changes each time, any amount does *(my call)*. Bills can also be marked paid by hand: by a payment the app has, with cash, which it then adds, or another way *(my call)*.
 Check: a DESCO bill-pay SMS through bKash marks the DESCO bill paid.
 
 **R34 Due and overdue.** A reminder arrives N days before the due date. Overdue bills show on the main screen until they're paid or skipped.
 
-**R52 Installments and DPS.** A bill can have an end: a number of payments, such as a phone EMI or a loan installment, or a monthly DPS deposit until a date. It shows progress ("Phone EMI, 7 of 12 paid") and stops by itself after the last payment. The payday answer counts the ones due before payday.
+**R52 Installments and DPS.** A bill can have an end: a number of payments, such as a phone EMI or a loan installment, or a monthly DPS deposit until a date. It shows progress ("Phone EMI, 7 of 12 paid") and stops by itself after the last payment. The payday answer counts the ones due before payday. *(Built as one form for all: a bill that "Ends after some payments", so a DPS gives its number of payments, not its last date: my call.)*
 Check: an EMI of 12 payments with 7 paid → "7 of 12 paid"; after payment 12 it disappears from upcoming bills.
 
 ## 6. Budgets and savings goals [M4]
