@@ -196,6 +196,12 @@
     <string name="gap_add">Add what it was</string>
     <string name="gap_leave">Leave it</string>
     <string name="gap_kept">Left as it is</string>
+    <string name="move_title">Did this %1$s in %2$s come from your own account?</string>
+    <string name="move_body">It came on %1$s. The same amount left your other account shortly before. Your own money isn\'t counted as spent or as coming in.</string>
+    <string name="move_from">From %1$s, %2$s</string>
+    <string name="move_other">No, someone sent it</string>
+    <string name="move_done">Marked as your own money</string>
+    <string name="move_other_done">Counted as money that came in</string>
     <string name="from_sms">From this SMS</string>
     <string name="amount">Amount</string>
     <string name="name">Name</string>

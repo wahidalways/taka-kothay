@@ -152,17 +152,17 @@ class MoneyRulesTest {
     fun `R24 marked by hand, a bank transfer finds what your other bank received, from either side`() {
         val out = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 2000, "2026-12-19T11:19")
         val into = entry(card, Direction.IN, EntryKind.RECEIVED, 2000, "2026-12-19T11:21")
-        assertTrue(pairOwnTransfers(listOf(out, into), own, cash).none { it.pairEntryId != null }, "never by itself: it may be someone paying you")
+        assertTrue(pairOwnTransfers(listOf(out, into), own, cash).none { it.pairEntryId != null }, "only joinMoves does that by itself")
         for ((e, other) in listOf(out to into, into to out)) {
             val joined = ownTransfer(e, true, listOf(out, into), own, cash)
             assertEquals(listOf(e.id to other.id, other.id to e.id), joined.map { it.id to it.pairEntryId })
             assertTrue(joined.all { it.countAs == CountAs.TRANSFER })
-            assertEquals(setOf(out, into), ownTransfer(joined[0], false, joined, own, cash).toSet(), "off again gives both back")
+            assertEquals(setOf(out.copy(apart = true), into.copy(apart = true)), ownTransfer(joined[0], false, joined, own, cash).toSet(), "off again gives both back, and they stay apart")
         }
 
         val alone = listOf(
             "another amount" to into.copy(amount = tk(2001)),
-            "31 minutes later" to into.copy(occurredAt = at("2026-12-19T11:50")),
+            "over 3 days later" to into.copy(occurredAt = at("2026-12-22T11:20")),
             "an account that isn't yours" to into.copy(accountId = parentsBank),
             "the same account" to into.copy(accountId = dbbl),
             "the Cash wallet" to into.copy(accountId = cash),
@@ -173,6 +173,43 @@ class MoneyRulesTest {
         for ((why, o) in alone) assertEquals(listOf(out.copy(countAs = CountAs.TRANSFER)), ownTransfer(out, true, listOf(out, o), own, cash), why)
         val tagged = out.copy(categoryId = family)
         assertEquals(listOf(into.copy(countAs = CountAs.TRANSFER)), ownTransfer(into, true, listOf(tagged, into), own, cash), "a tagged debit was spending")
+    }
+
+    @Test
+    fun `R24 a transfer between your banks joins days later, when only one match is possible`() {
+        val out = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 2000, "2026-12-17T15:23")
+        val into = entry(card, Direction.IN, EntryKind.RECEIVED, 2000, "2026-12-19T14:18")
+        val joined = joinMoves(listOf(out, into), own, cash)
+        assertEquals(listOf(out.id to into.id, into.id to out.id), joined.map { it.id to it.pairEntryId })
+        assertEquals(tk(0) to tk(0), totals(joined, cycle, own, categories).let { it.spent to it.inflow })
+
+        val apart = ownTransfer(joined[0], false, joined, own, cash)
+        assertEquals(emptyList<Entry>(), joinMoves(apart, own, cash), "taken apart, it stays apart")
+        assertEquals(emptyList<Move>(), possibleMoves(apart, own, cash), "and isn't asked about")
+
+        val none = listOf(
+            "too long after" to into.copy(occurredAt = at("2026-12-20T15:24")),
+            "it came first" to into.copy(occurredAt = at("2026-12-17T14:52")),
+            "another amount" to into.copy(amount = tk(2001)),
+            "the same account" to into.copy(accountId = dbbl),
+            "an account that isn't yours" to into.copy(accountId = parentsBank),
+            "hidden" to into.copy(hiddenAt = at("2026-12-20T09:00")),
+        )
+        for ((why, o) in none) assertEquals(emptyList<Move>(), possibleMoves(listOf(out, o), own, cash), why)
+        assertEquals(emptyList<Move>(), possibleMoves(listOf(out.copy(categoryId = family), into), own, cash), "a tagged debit was spending")
+        assertEquals(emptyList<Move>(), possibleMoves(listOf(out.copy(kind = EntryKind.PAYMENT), into), own, cash), "a payment was too")
+    }
+
+    @Test
+    fun `R24 more than one match is asked about, and so is send money`() {
+        val out = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 500, "2026-12-17T15:23")
+        val out2 = entry(bkash, Direction.OUT, EntryKind.TRANSFER, 500, "2026-12-18T15:23")
+        val into = entry(card, Direction.IN, EntryKind.RECEIVED, 500, "2026-12-19T14:18")
+        val into2 = entry(card, Direction.IN, EntryKind.RECEIVED, 500, "2026-12-19T16:18")
+        for (all in listOf(listOf(out, out2, into), listOf(out, into, into2), listOf(out.copy(kind = EntryKind.SEND_MONEY), into))) {
+            assertEquals(emptyList<Entry>(), joinMoves(all, own, cash))
+            assertEquals(all.filter { it.direction == Direction.IN }.map { it.id }, possibleMoves(all, own, cash).map { it.into.id })
+        }
     }
 
     @Test

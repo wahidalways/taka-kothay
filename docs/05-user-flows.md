@@ -198,8 +198,8 @@ Branches:
 
 ### E2. Moving money between your own accounts
 
-1. A bank debit and a bKash "Add Money" of the same amount within 30 minutes are paired and shown once, as a **Transfer** (R24).
-2. If only one side is seen (for example, a bank that sends no SMS), the entry can be marked by hand with the switch "Between my own accounts" on its page. If both accounts sent an SMS, marking one joins the other when the amounts match within 30 minutes and the money out has no category yet; otherwise mark both *(my call)*.
+1. A bank debit and a bKash "Add Money" of the same amount within 30 minutes are paired and shown once, as a **Transfer** (R24). So is a transfer from one bank that another of your banks received within 3 days, when only one match is possible. When more than one is, Needs a look asks "Did this Tk 500 in BRAC come from your own account?", with each debit it can be and "No, someone sent it" *(owner, 23 Dec)*.
+2. If only one side is seen (for example, a bank that sends no SMS), the entry can be marked by hand with the switch "Between my own accounts" on its page. If both accounts sent an SMS, marking one joins the other when the amounts match (within 30 minutes for an Add Money, 3 days between banks) and the money out has no category yet; otherwise mark both *(my call)*.
 
 ### E3. Paying a credit card bill
 

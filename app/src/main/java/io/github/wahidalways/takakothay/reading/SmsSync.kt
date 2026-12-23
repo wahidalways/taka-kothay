@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.reading
 
 import io.github.wahidalways.takakothay.core.DHAKA
+import io.github.wahidalways.takakothay.data.joinMoves
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
@@ -61,6 +62,7 @@ class SmsSync(
             val found = found()
             _import.update { it.copy(done = it.done + batch.size, found = found) }
         }
+        db.joinMoves()
         settings.firstImportDone(position(all, now) ?: now, senders.keys)
         _import.update { it.copy(finished = true) }
     }
@@ -81,6 +83,7 @@ class SmsSync(
         val late = sms.chunked(BATCH).flatMap { it.zip(writer.writeAll(it, onFake)) }
             .filter { (it, done) -> (done == Written.ENTRY || done == Written.UNREAD) && it.receivedAt < now - MINUTE }.maxOfOrNull { it.first.receivedAt }
         if (late != null) settings.cameLate(late)
+        db.joinMoves()
         // Only catch-up moves the position, and only after its batches are saved (07 section 4)
         position(sms, now)?.let { settings.caughtUpTo(it) }
     }

@@ -176,6 +176,36 @@ class EntryWriterTest {
         assertTrue(listOf(debit, add).all { it.countAs == CountAs.TRANSFER })
     }
 
+    private fun brac(taka: String, balance: String, at: Long) = Sms("BRAC BANK", "Your BRAC Bank A/C#00000**0001 has been credited by TK $taka by EFT from other bank. A/C balance is TK $balance. Query:16221.", at)
+
+    @Test fun `R24 a bank transfer that arrives a day later joins, and two that fit are asked about`() = runBlocking {
+        val w = writer()
+        w.write(dbbl("20,000.00", "4,450.00", sat19))
+        assertEquals(2_000_000, spent())
+        w.write(brac("20,000.00", "31,200.50", sat19 + day))
+        assertEquals("your own money isn't spent", 0, spent())
+        assertTrue(rows().all { it.pairEntryId != null && it.countAs == CountAs.TRANSFER })
+        db.setTransfer(rows()[0].id, false)
+        db.joinMoves()
+        assertTrue("taken apart, it stays apart", rows().all { it.pairEntryId == null })
+
+        w.write(dbbl("500.00", "3,950.00", sat19 + 2 * day))
+        w.write(dbbl("500.00", "3,450.00", sat19 + 2 * day + 60 * minute))
+        w.write(brac("500.00", "31,508.84", sat19 + 3 * day))
+        suspend fun asked() = db.checks().first().moves
+        val move = asked().single()
+        assertEquals(2, move.from.size)
+        db.answerMove(move.into.id, null)
+        assertEquals("someone else's isn't asked again", 0, asked().size)
+        db.unanswerMove(move.into.id)
+        assertEquals(listOf(move), asked())
+        db.answerMove(move.into.id, move.from[1].id)
+        assertEquals(move.into.id, dao.entry(move.from[1].id)!!.pairEntryId)
+        assertEquals(0, asked().size)
+        db.unanswerMove(move.into.id)
+        assertEquals(listOf(move), asked())
+    }
+
     @Test fun `R16 a named number keeps its name for the next SMS`() = runBlocking {
         val w = writer()
         val received = { trx: String, at: Long -> Sms("bKash", "You have received Tk 500.00 from 01711000482. Fee Tk 0.00. Balance Tk 5,240.00. TrxID $trx at 21/12/2026 10:05", at) }
@@ -408,11 +438,13 @@ class EntryWriterTest {
         assertEquals(listOf(EntryKind.PAYMENT to fees, EntryKind.TRANSFER to null, EntryKind.PAYMENT to fees), rows().map { it.type to it.categoryId })
     }
 
-    @Test fun `R24 two banks' SMS become one transfer when you mark either one, and come apart the same`() = runBlocking {
+    @Test fun `R24 two banks' SMS are one transfer, come apart from either one, and go back when you mark either`() = runBlocking {
         val w = writer()
         w.write(dbbl("5,000.00", "4,450.00", sat19))
         w.write(Sms("BRAC BANK", "TK 5,000.00 has been credited to your A/C# 00000**0001 on 19-12-26. Your A/C balance is TK 1,04,300.50. For Enquiry call: 16221", sat19 + minute))
         suspend fun list() = dao.entryLines().first().let { l -> Triple(l.size, l.sums().out.minor, l.sums().inflow.minor) }
+        assertEquals("joined by itself", Triple(1, 0L, 0L), list())
+        db.setTransfer(rows()[0].id, false)
         val apart = rows()
         assertEquals(Triple(2, 500_000L, 500_000L), list())
         for (e in apart) {

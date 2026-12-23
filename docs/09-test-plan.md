@@ -52,7 +52,7 @@ It's loaded twice: as plain values for the money tests, and through the entry wr
 | Left on payday | About Tk 700 |
 | Can I afford it? Tk 500, Tk 3,000 | About Tk 200 left; short by about Tk 2,300 around Wed 23 Dec |
 | Bills category, Fees | Tk 5,230, left out of the pace; the cash out's Tk 37 under Fees |
-| Own transfer (R24) | DBBL Tk 2,000 at 11:19 am and Add money at 11:20 am, Sat 19 Dec: one transfer, Spent unchanged |
+| Own transfer (R24) | DBBL Tk 2,000 at 11:19 am and Add money at 11:20 am, Sat 19 Dec: one transfer, Spent unchanged. DBBL Tk 20,000 out and BRAC Tk 20,000 in a day later: the same. Two debits of Tk 500 and one Tk 500 in: asked |
 | Cash wallet (R22) | Tk 140 + 2,000 − 60 = Tk 2,080 expected; Tk 760 counted; Tk 1,320 not itemised |
 | Balance check (R60) | 08's bKash rows: Tk 450 missing at Daraz, the rest follow; SMS in another order and two with the same balance are no gaps; one waits for an unread SMS and a day |
 | Family and people | Family support Tk 6,000 (Ammu); Rafi owes Tk 500, Sumi Tk 2,000; you owe Tanvir Bhai Tk 3,000, due 5 Jan, not held back |

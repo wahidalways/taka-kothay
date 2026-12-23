@@ -21,6 +21,7 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Gap
+import io.github.wahidalways.takakothay.core.Move
 import kotlinx.coroutines.flow.Flow
 
 @Database(
@@ -28,8 +29,8 @@ import kotlinx.coroutines.flow.Flow
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)], // category.offAt; card and entry.cardId
+    version = 4,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)], // category.offAt; card and entry.cardId; entry.apart
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -101,7 +102,7 @@ data class RuleLine(val receiverId: Long, val key: String, val who: String, val 
  * What the cards and balances ask (R25, R60): every card, the gaps nobody settled yet, and when setup ended. Gaps from
  * before that wait on their account's page, as months of them at once would bury what's new (my call).
  */
-data class Checks(val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: Long) {
+data class Checks(val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: Long, val moves: List<Move> = emptyList()) {
     val newGaps: List<Gap> get() = gaps.filter { it.to.toEpochMilli() >= startedAt }
 }
 
@@ -297,6 +298,10 @@ interface MoneyDao {
 
     @Query("SELECT * FROM entry WHERE occurredAt BETWEEN :from AND :to")
     suspend fun entriesBetween(from: Long, to: Long): List<EntryRow>
+
+    /** What a move between your own accounts can be made of (R24): the few that [possibleMoves] looks at. */
+    @Query("SELECT * FROM entry WHERE pairEntryId IS NULL AND deletedAt IS NULL AND hiddenAt IS NULL AND apart = 0 AND (type = 'received' AND countAs = 'in' OR type IN ('transfer', 'send_money') AND countAs = 'spent')")
+    suspend fun movable(): List<EntryRow>
 
     @Query("SELECT * FROM entry WHERE receiverId = :receiverId")
     suspend fun entriesOf(receiverId: Long): List<EntryRow>

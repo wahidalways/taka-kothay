@@ -18,9 +18,12 @@ import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.Move
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.CardRow
+import io.github.wahidalways.takakothay.data.answerMove
 import io.github.wahidalways.takakothay.data.setCard
+import io.github.wahidalways.takakothay.data.unanswerMove
 import kotlin.math.abs
 
 // What the balances and cards ask (R25, R60), under Needs a look and on an account's page.
@@ -46,6 +49,21 @@ internal fun GapPanel(gap: Gap, texts: EntryTexts, db: AppDb, nav: Nav) = Ask(ga
     val left = stringResource(R.string.gap_kept)
     TonalButton(stringResource(R.string.gap_add)) { nav.open(MakePlace(gap = gap.entryId)) }
     SecondButton(stringResource(R.string.gap_leave)) { nav.undoable(left, { db.dao().setAmountCheck(gap.entryId, "confirmed") }) { db.dao().setAmountCheck(gap.entryId, "") } }
+}
+
+/** "Did this come from your own account?" (R24): what it can be, each with its time, or someone else's. */
+@Composable
+internal fun MovePanel(move: Move, texts: EntryTexts, db: AppDb, nav: Nav) {
+    val into = move.into
+    val done = stringResource(R.string.move_done)
+    val other = stringResource(R.string.move_other_done)
+    fun answer(from: Long?) = nav.undoable(if (from == null) other else done, { db.answerMove(into.id, from) }) { db.unanswerMove(into.id) }
+    Ask(stringResource(R.string.move_title, into.amount.exact(lang), texts.account(into.accountId)), stringResource(R.string.move_body, texts.at(into.occurredAt.toEpochMilli()))) {
+        move.from.sortedByDescending { it.occurredAt }.forEach {
+            SecondButton(stringResource(R.string.move_from, texts.account(it.accountId), texts.at(it.occurredAt.toEpochMilli()))) { answer(it.id) }
+        }
+        SecondButton(stringResource(R.string.move_other)) { answer(null) }
+    }
 }
 
 /** "Which account is card ••1234 for?" No undo: the account's page changes it any time. */

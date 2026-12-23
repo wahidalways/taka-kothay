@@ -60,6 +60,8 @@ data class Entry(
     val deletedAt: Instant? = null,
     /** What its SMS said the account holds afterwards. */
     val balanceAfter: Money? = null,
+    /** You said it isn't between your own accounts, so it never joins by itself again (R24). */
+    val apart: Boolean = false,
 ) {
     /** Hidden and deleted entries count for nothing anywhere (R20, R66). */
     val live: Boolean get() = hiddenAt == null && deletedAt == null
@@ -83,7 +85,7 @@ fun pairOwnTransfers(entries: List<Entry>, own: Set<Long>, cashWallet: Long, cha
     for (add in entries.filter { it.kind == EntryKind.ADD_MONEY && it.countAs == CountAs.TRANSFER }.sortedBy { it.occurredAt }) {
         if (!open(byId.getValue(add.id))) continue
         val debit = byId.values
-            .filter { open(it) && it.canLoad() && it.accountId != add.accountId && it.accountId != cashWallet && it.amount == add.amount && (add.id in changed || it.id in changed) }
+            .filter { open(it) && it.canLoad() && it.accountId != add.accountId && it.accountId != cashWallet && it.amount == add.amount && (add.id in changed || it.id in changed) && Duration.between(it.occurredAt, add.occurredAt).abs() <= PAIR_WITHIN }
             .nearest(add) ?: continue
         byId[add.id] = add.copy(countAs = CountAs.TRANSFER, pairEntryId = debit.id)
         byId[debit.id] = debit.copy(countAs = CountAs.TRANSFER, pairEntryId = add.id)
@@ -91,12 +93,49 @@ fun pairOwnTransfers(entries: List<Entry>, own: Set<Long>, cashWallet: Long, cha
     return entries.map { byId.getValue(it.id) }
 }
 
+/** How long a transfer between two banks can take, over a weekend (R24, owner's word, 23 Dec). */
+val MOVE_WITHIN: Duration = Duration.ofDays(3)
+
+/** Money one of your accounts received, and what left your others that it can be. */
+data class Move(val into: Entry, val from: List<Entry>)
+
+/**
+ * What came into one of your accounts and may have come from another (R24): the same amount left it up to 3 days before.
+ * A debit with a category was spending, and one you said wasn't between your accounts is left out.
+ */
+fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<Move> {
+    fun open(e: Entry) = e.live && !e.apart && e.pairEntryId == null && e.accountId in own && e.accountId != cashWallet && e.countAs == e.kind.defaultCountAs()
+    val outs = entries.filter { open(it) && it.canMove() && it.categoryId == null }.groupBy { it.amount }
+    return entries.filter { it.kind == EntryKind.RECEIVED && open(it) }.mapNotNull { into ->
+        outs[into.amount].orEmpty().filter { it.accountId != into.accountId && it.inTimeFor(into) }.takeIf { it.isNotEmpty() }?.let { Move(into, it) }
+    }
+}
+
+/**
+ * The moves with only one match either way, joined; the rest are asked about. Send money is always asked, as it mostly
+ * goes to someone else (my call). Returns the entries that change.
+ */
+fun joinMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<Entry> {
+    val moves = possibleMoves(entries, own, cashWallet)
+    val uses = moves.flatMap { it.from }.groupingBy { it.id }.eachCount()
+    return moves.mapNotNull { m -> m.from.singleOrNull()?.takeIf { it.kind == EntryKind.TRANSFER && uses[it.id] == 1 }?.let { join(it, m.into) } }.flatten()
+}
+
+fun join(out: Entry, into: Entry): List<Entry> = listOf(
+    out.copy(countAs = CountAs.TRANSFER, pairEntryId = into.id, apart = false), into.copy(countAs = CountAs.TRANSFER, pairEntryId = out.id, apart = false),
+)
+
+private fun Entry.canMove() = direction == Direction.OUT && (kind == EntryKind.TRANSFER || kind == EntryKind.SEND_MONEY)
+
+/** The receiving bank's SMS can also come a little before the sending one's. */
+private fun Entry.inTimeFor(into: Entry) = Duration.between(occurredAt, into.occurredAt).let { it >= PAIR_WITHIN.negated() && it <= if (into.kind == EntryKind.ADD_MONEY) PAIR_WITHIN else MOVE_WITHIN }
+
 /** A debit an Add Money can come from. Cash out, ATM and card bills already say where the money went. */
 private fun Entry.canLoad() = direction == Direction.OUT && kind.defaultCountAs() == CountAs.SPENT
 
 private fun List<Entry>.nearest(to: Entry): Entry? {
     fun apart(e: Entry) = Duration.between(e.occurredAt, to.occurredAt).abs()
-    return filter { apart(it) <= PAIR_WITHIN }.minWithOrNull(compareBy(::apart).thenBy { it.id })
+    return minWithOrNull(compareBy(::apart).thenBy { it.id })
 }
 
 /**
@@ -109,18 +148,18 @@ private fun List<Entry>.nearest(to: Entry): Entry? {
  */
 fun ownTransfer(e: Entry, on: Boolean, others: List<Entry>, own: Set<Long>, cashWallet: Long): List<Entry> {
     if (!on) {
-        val other = others.firstOrNull { it.id == e.pairEntryId } ?: return listOf(e.copy(countAs = if (e.direction == Direction.OUT) CountAs.SPENT else CountAs.IN, pairEntryId = null))
-        return listOf(e, other).map { it.copy(countAs = it.kind.defaultCountAs(), pairEntryId = null) }
+        val other = others.firstOrNull { it.id == e.pairEntryId } ?: return listOf(e.copy(countAs = if (e.direction == Direction.OUT) CountAs.SPENT else CountAs.IN, pairEntryId = null, apart = true))
+        return listOf(e, other).map { it.copy(countAs = it.kind.defaultCountAs(), pairEntryId = null, apart = true) }
     }
     fun fits(o: Entry): Boolean {
         val (out, into) = if (e.direction == Direction.OUT) e to o else o to e
         return o.direction != e.direction && o.amount == e.amount && o.accountId != e.accountId && o.accountId in own && o.accountId != cashWallet &&
             o.pairEntryId == null && o.deletedAt == null && o.hiddenAt == e.hiddenAt && o.countAs == o.kind.defaultCountAs() &&
             (o.direction == Direction.IN || o.categoryId == null) &&
-            (into.kind == EntryKind.ADD_MONEY && out.canLoad() || into.kind == EntryKind.RECEIVED && (out.kind == EntryKind.TRANSFER || out.kind == EntryKind.SEND_MONEY))
+            (into.kind == EntryKind.ADD_MONEY && out.canLoad() || into.kind == EntryKind.RECEIVED && out.canMove()) && out.inTimeFor(into)
     }
     val other = if (e.kind == EntryKind.ADD_MONEY) null else others.filter(::fits).nearest(e)
-    return listOfNotNull(e.copy(countAs = CountAs.TRANSFER, pairEntryId = other?.id), other?.copy(countAs = CountAs.TRANSFER, pairEntryId = e.id))
+    return if (other == null) listOf(e.copy(countAs = CountAs.TRANSFER, apart = false)) else join(e, other)
 }
 
 /** The Entries list shows a pair once, as its debit: "DBBL to bKash Tk 2,000" (R24). */

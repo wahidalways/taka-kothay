@@ -166,6 +166,12 @@
     <string name="gap_add">কী ছিল যোগ করুন</string>
     <string name="gap_leave">এভাবেই থাক</string>
     <string name="gap_kept">আগের মতোই রইল</string>
+    <string name="move_title">%2$s-এ আসা এই %1$s কি আপনারই অন্য অ্যাকাউন্ট থেকে?</string>
+    <string name="move_body">এসেছে %1$s। তার কিছু আগে আপনার অন্য অ্যাকাউন্ট থেকেও একই পরিমাণ টাকা গেছে। নিজের টাকা এক অ্যাকাউন্ট থেকে আরেকটিতে গেলে তা খরচ বা আয়ে ধরা হয় না।</string>
+    <string name="move_from">%1$s থেকে, %2$s</string>
+    <string name="move_other">না, অন্য কেউ পাঠিয়েছে</string>
+    <string name="move_done">নিজের টাকা হিসেবে ধরা হলো</string>
+    <string name="move_other_done">আয় হিসেবে ধরা হলো</string>
     <string name="from_sms">এই এসএমএস থেকে</string>
     <string name="amount">টাকার অঙ্ক</string>
     <string name="name">নাম</string>
