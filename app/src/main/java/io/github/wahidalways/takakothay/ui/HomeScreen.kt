@@ -127,7 +127,7 @@ fun HomeScreen(
         val open = past == null
         val cards = buildList<Pair<String, @Composable () -> Unit>> {
             if (banner != null) add("sms" to banner)
-            if (open && data.unread.isNotEmpty()) add("look" to { NeedsLook(data.unread.size) { nav.entries(EntriesView(looking = true)) } })
+            if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
             if (open && asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
@@ -189,14 +189,14 @@ private fun Spent(totals: Totals, today: LocalDate?) = Column(Modifier.fillMaxWi
     }
 }
 
-/** `.look` (R9, flow F1). Overdue bills join in M3, and entries that don't match the balance in M2 (R60). */
+/** `.look` (R9, R25, R60, flow F1). Overdue bills join in M3. */
 @Composable
-private fun NeedsLook(n: Int, onTap: () -> Unit) = Row(
+private fun NeedsLook(n: Int, onlySms: Boolean, onTap: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colours.card).clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Glyph(R.drawable.ic_message, null, Modifier.size(20.dp))
-    Text(pluralStringResource(R.plurals.sms_look, n, n.toLong().lakh(lang)), Modifier.weight(1f))
+    Text(pluralStringResource(if (onlySms) R.plurals.sms_look else R.plurals.things_look, n, n.toLong().lakh(lang)), Modifier.weight(1f))
     Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
 }
 

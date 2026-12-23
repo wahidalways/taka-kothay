@@ -266,6 +266,56 @@ class MoneyRulesTest {
     }
 
     @Test
+    fun `R60 a gap is money that moved with no SMS, not SMS in another order or with the same balance`() {
+        var list = listOf<Entry>()
+        fun sms(dir: Direction, taka: Long, time: String, after: Long?, fee: Long? = null) =
+            entry(dbbl, dir, EntryKind.TRANSFER, taka, time) { it.copy(balanceAfter = after?.let(::tk), fee = fee?.let(::tk)) }.also { list += it }
+        fun gaps() = list.gaps().map { Triple(it.moved, it.from, it.to) }
+
+        sms(Direction.IN, 1000, "2026-07-01T10:00", 5000)
+        sms(Direction.OUT, 2000, "2026-07-02T10:00", 2963, fee = 37)
+        // Made by hand from an SMS nobody could read, or sent by the bank's app: no balance
+        sms(Direction.OUT, 63, "2026-07-03T10:00", null)
+        // Sent together, the last one first
+        sms(Direction.IN, 100, "2026-07-04T10:00", 3100)
+        sms(Direction.IN, 100, "2026-07-04T10:01", 3000)
+        // Both say what's left after both
+        sms(Direction.OUT, 300, "2026-07-05T10:00", 2500)
+        sms(Direction.OUT, 300, "2026-07-05T10:20", 2500)
+        assertEquals(emptyList<Any>(), gaps())
+        assertEquals(tk(2500), list.balance()!!.now)
+
+        val after = sms(Direction.OUT, 100, "2026-07-08T10:00", 900)
+        assertEquals(listOf(Triple(tk(-1500), at("2026-07-05T10:20"), at("2026-07-08T10:00"))), gaps())
+        assertEquals(after.id, list.gaps().single().entryId)
+        sms(Direction.OUT, 100, "2026-07-20T10:00", 1300)
+        assertEquals(listOf(tk(-1500), tk(500)), gaps().map { it.first })
+        // Adding a part of it leaves the rest, and adding the rest closes it
+        sms(Direction.OUT, 1000, "2026-07-06T10:00", null)
+        assertEquals(listOf(tk(-500), tk(500)), gaps().map { it.first })
+        sms(Direction.OUT, 500, "2026-07-06T11:00", null)
+        assertEquals(listOf(tk(500)), gaps().map { it.first })
+        // Hidden, its money still moved; deleted, it never did
+        list = list.map { if (it.amount == tk(1000)) it.copy(hiddenAt = at("2026-07-21T10:00")) else it }
+        assertEquals(listOf(tk(500)), gaps().map { it.first })
+        list = list.map { if (it.amount == tk(500)) it.copy(deletedAt = at("2026-07-21T10:00")) else it }
+        assertEquals(listOf(tk(-500), tk(500)), gaps().map { it.first })
+    }
+
+    @Test
+    fun `R60 the bKash SMS of 08's table, with Daraz read as Tk 50`() {
+        fun chain(daraz: Long) = listOf(
+            entry(bkash, Direction.IN, EntryKind.RECEIVED, 721, "2026-12-16T10:00") { it.copy(balanceAfter = tk(5721)) },
+            entry(bkash, Direction.OUT, EntryKind.PAYMENT, daraz, "2026-12-17T16:12") { it.copy(balanceAfter = tk(5221)) },
+            entry(bkash, Direction.OUT, EntryKind.PAYMENT, 199, "2026-12-18T10:05") { it.copy(balanceAfter = tk(5022)) },
+            entry(bkash, Direction.OUT, EntryKind.CASH_OUT, 2000, "2026-12-18T17:40") { it.copy(balanceAfter = tk(2985), fee = tk(37)) },
+            entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20") { it.copy(balanceAfter = tk(4985)) },
+        )
+        assertEquals(listOf(tk(-450)), chain(50).gaps().map { it.moved })
+        assertEquals(emptyList<Gap>(), chain(500).gaps())
+    }
+
+    @Test
     fun `R14 tag Shwapno as Groceries once, and the next Shwapno payment arrives as Groceries`() {
         val shwapno = 7L
         val rules = emptyList<ReceiverRule>().tag(shwapno, groceries)

@@ -156,6 +156,16 @@
     <string name="make_entry">লেনদেন যোগ করুন</string>
     <string name="dismiss">বাদ দিন</string>
     <string name="dismissed">এসএমএস বাদ দেওয়া হলো</string>
+    <string name="card_which">%1$s কার্ডটি কোন অ্যাকাউন্টের?</string>
+    <string name="card_which_body">আপনার %1$s অ্যাকাউন্ট একটির বেশি, আর এই কার্ডের এসএমএসে লেখা থাকে না টাকা কোনটি থেকে যায়।</string>
+    <string name="card_credit">এটি ক্রেডিট কার্ড</string>
+    <string name="card_done">সেভ হলো। সেটিংসের অ্যাকাউন্ট পাতা থেকে যেকোনো সময় বদলাতে পারবেন</string>
+    <string name="gap_left">%2$s থেকে %1$s গেছে, এসএমএস আসেনি</string>
+    <string name="gap_came">%2$s-এ %1$s এসেছে, এসএমএস আসেনি</string>
+    <string name="gap_when">%1$s থেকে %2$s-এর মধ্যে কোনো এক সময়। ওই দুই এসএমএসের ব্যালেন্স থেকে বোঝা যায়।</string>
+    <string name="gap_add">কী ছিল যোগ করুন</string>
+    <string name="gap_leave">এভাবেই থাক</string>
+    <string name="gap_kept">আগের মতোই রইল</string>
     <string name="from_sms">এই এসএমএস থেকে</string>
     <string name="amount">টাকার অঙ্ক</string>
     <string name="name">নাম</string>
@@ -219,6 +229,7 @@
     <string name="added_from_sms">আপনি নিজে</string>
     <string name="delete_out">%1$s হাতের ক্যাশ থেকে বাদ যাবে। \"সম্প্রতি মুছে ফেলা\"-তে লেনদেনটি ৬০ দিন থাকবে।</string>
     <string name="delete_same">হাতের ক্যাশ একই থাকবে। \"সম্প্রতি মুছে ফেলা\"-তে লেনদেনটি ৬০ দিন থাকবে।</string>
+    <string name="delete_gap">টাকাটি আবার এসএমএস ছাড়া লেনদেন হিসেবে দেখাবে। \"সম্প্রতি মুছে ফেলা\"-তে লেনদেনটি ৬০ দিন থাকবে।</string>
     <string name="count_why">হাতের ক্যাশ গোনা থেকে এসেছে, তাই লুকানো বা মোছা যায় না।</string>
     <string name="who_this_cycle">%1$s, এই মাসে</string>
     <string name="who_in_month">%1$s, %2$s</string>
@@ -294,6 +305,10 @@
     <string name="cycle_sums">খরচ %1$s, আয় %2$s</string>
     <string name="came_in_sum">আয় %1$s</string>
     <string name="day_of">%2$s দিনের %1$s দিন গেছে</string>
+    <plurals name="things_look">
+        <item quantity="one">%1$sটি বিষয় দেখে নিন</item>
+        <item quantity="other">%1$sটি বিষয় দেখে নিন</item>
+    </plurals>
     <plurals name="sms_look">
         <item quantity="one">%1$sটি এসএমএস দেখে নিন</item>
         <item quantity="other">%1$sটি এসএমএস দেখে নিন</item>
@@ -357,6 +372,13 @@
     <string name="yours">আপনার</string>
     <string name="yours_detail">সব মোট হিসাবে ধরা হয়। অ্যাকাউন্টটি আপনার না হলে বন্ধ করুন, যেমন মা-বাবার</string>
     <string name="its_entries">এর লেনদেন</string>
+    <string name="gaps">এসএমএস ছাড়া লেনদেন</string>
+    <string name="gaps_left">%1$s গেছে</string>
+    <string name="gaps_came">%1$s এসেছে</string>
+    <string name="gaps_note">এই অ্যাকাউন্টের এসএমএসের ব্যালেন্স থেকে বোঝা যায়, টাকার লেনদেন হয়েছে কিন্তু এসএমএস আসেনি। কী ছিল যোগ করলে সেটি অন্য সব লেনদেনের মতোই ধরা হবে। যা যোগ করবেন না, তা কোথাও ধরা হয় না।</string>
+    <string name="gaps_none">নেই। প্রতিটি ব্যালেন্স আগেরটির সঙ্গে মেলে।</string>
+    <string name="cards">কার্ড</string>
+    <string name="cards_note">এসব কার্ডের খরচ এই অ্যাকাউন্ট থেকে যায়। কোনোটি অন্য অ্যাকাউন্টের হলে তাতে ট্যাপ করুন।</string>
 
     <string name="banks">ব্যাংক আর মোবাইল ব্যাংকিং</string>
     <string name="banks_detail">টাকা কোথায় অ্যাপ কোনগুলো পড়তে পারে</string>

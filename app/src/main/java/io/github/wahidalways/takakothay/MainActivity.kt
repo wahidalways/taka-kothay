@@ -47,6 +47,7 @@ import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
 import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.setOwn
+import io.github.wahidalways.takakothay.data.fillGap
 import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
@@ -206,7 +207,8 @@ class MainActivity : AppCompatActivity() {
             hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
             make = { place, nav ->
                 if (data != null) MakeEntryScreen(data, place, c.senders, c.db, nav.back) { made ->
-                    c.scope.launch { if (place.entryId == null) c.writer.make(place.smsId, made) else c.db.edit(place.entryId, made) }
+                    val gap = data.checks.gaps.firstOrNull { it.entryId == place.gap }
+                    c.scope.launch { if (place.entryId != null) c.db.edit(place.entryId, made) else if (place.smsId != null) c.writer.make(place.smsId, made) else if (gap != null) c.db.fillGap(gap, made) }
                     nav.back()
                 }
             },

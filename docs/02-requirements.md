@@ -58,6 +58,7 @@ Check: a "received Tk 5,000" SMS from 01800000000 → no entry, and the warning 
 
 **R60 Balance check [M2].** When two SMS from the same account both show a balance, the change between them must equal the amount plus any fee. If it doesn't, the entry is flagged "Check this amount" and listed with the Unread SMS until it's confirmed or fixed.
 Check: a bKash SMS whose amount was misread as Tk 50 instead of Tk 500 → flagged, because the balance moved by Tk 500.
+Built as *(my calls, 22 Dec)*: what doesn't add up is shown as money that "left" or "came in with no SMS", because the usual cause is an SMS that never came. You add what it was, or leave it. Fixing a misread amount in one tap comes later.
 
 ## 2. Where did my money go
 
@@ -123,7 +124,7 @@ Check: from the home screen, a Tk 60 rickshaw fare is saved in two taps plus the
 **R24 Own transfers [M1].** You mark which accounts are yours. Money moving between them, such as a bank → bKash "Add Money" or bKash → bank, is a **Transfer** and is left out of Spent and In. A bank debit and an add-money of the same amount within 30 minutes *(my call)* are paired into one transfer. Any entry can be marked or unmarked as a transfer by hand.
 Check: a Tk 2,000 bank → bKash top-up shows once, as a transfer, and Spent doesn't change.
 
-**R25 Credit cards [M1].** A card purchase is spending at the moment of the swipe. Paying the card bill later, from a bank or bKash, is a transfer, not spending.
+**R25 Credit cards [M1].** A card purchase is spending at the moment of the swipe. Paying the card bill later, from a bank or bKash, is a transfer, not spending. A debit card isn't one of these: its purchases come out of its bank's account. The balances say which account that is, and when they can't, the app asks once, with "It's a credit card" as an answer *(owner decision, 22 Dec)*.
 Check: Tk 10,000 of card purchases plus a Tk 10,000 card bill payment → Spent is Tk 10,000.
 
 ## 4. Will I make it to payday

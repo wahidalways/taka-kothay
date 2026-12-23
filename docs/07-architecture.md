@@ -31,7 +31,7 @@ How the app is built: its parts, how an SMS becomes an entry, what runs in the b
 
 1. Android hands each new SMS to the app; if the phone blocks that, catch-up finds the SMS in the inbox later (R3, R4).
 2. The app asks `:sms` what the SMS is: an entry, ignored, unread, a fake, or not a money SMS (R6–R9, R59).
-3. One piece of code, the entry writer, saves every entry, from SMS, quick add or a screen, so the same checks always run: the duplicate check for SMS entries, transfer pairing and the balance check (R11, R24, R60).
+3. One piece of code, the entry writer, saves every entry, from SMS, quick add or a screen, so the same checks always run: the duplicate check for SMS entries, transfer pairing and whose card it is (R11, R24, R25).
 4. `:core` does every sum: cycle totals, the payday answer, the Cash wallet, budgets. The database only stores and finds rows.
 5. The database tells open screens when rows change, and they redraw.
 6. Each screen's ViewModel (the Android class that holds a screen's data while it's open) turns rows and settings into what's shown, including dots for hidden figures (R42, R65).
@@ -156,7 +156,7 @@ Sources: [TOML 1.0](https://toml.io/en/v1.0.0), [ktoml](https://github.com/orche
    - the duplicate check: transaction ID, or sender, amount and time when there's no ID (R11);
    - the account's balance from the SMS (R12);
    - transfer pairing: an Add Money into one of your wallets and a debit of the same amount from another of your own accounts within 30 minutes become one Transfer (R24). Nothing else pairs by itself: a Tk 500 payment from bKash and an unrelated Tk 500 received into Nagad stay Spent and In; other moves between your accounts are marked by hand (flow E2);
-   - the balance check against the account's previous and next SMS entries with a balance, waiting while an Unread SMS from that sender sits between them (R60; 08);
+   - whose card it is, when the SMS names only a card: the account whose balance it goes on from (R25; 08 `card`). The balance check (R60) isn't part of saving: it's worked out from the entries each time they change, so an SMS read late needs nothing checked again *(my call, 22 Dec)*;
    - bill matching: a payment to the bill's receiver near the due date, within 20% (R33);
    - the salary: a credit recognised as the salary (08, owner decision 12) is marked as salary; with payday cycles it ends the open cycle the day before and starts the next (R26, R28, R50). When that month's payday fell on a Friday or Saturday, the day the salary came sets the learned weekend rule, unless it was set by hand (R26; 08 `paydayWeekendBy`). With no payday yet, `:core` looks for R26's pattern and Home asks once;
    - receiver rules and names for numbers (R14, R16);
@@ -166,7 +166,7 @@ Sources: [TOML 1.0](https://toml.io/en/v1.0.0), [ktoml](https://github.com/orche
 
 Every step is local. The slowest is starting the app's process when it isn't running, so app start-up does no heavy work *(my call)*; spike part 2 times the whole path on the OnePlus 9RT. If anything fails, or the phone kills the app, nothing is lost: catch-up finds the SMS later. A tap on a category button in the notification goes to a private receiver that tags the entry and updates the notification in place, without opening the app (R45).
 
-The balance check on the project's data: bKash balances chain from SMS to SMS, Tk 5,221.00 after Daraz on Thu, Tk 4,065.00 after the Tk 500 send on Sat, Tk 3,240.00 after Shwapno today. The Daraz payment was read as Tk 50, but the balance fell by Tk 500, from Tk 5,721.00 to Tk 5,221.00, so the entry is flagged "Check this amount" and listed with Unread (R60), as in the Entries mockup and 08.
+The balance check on the project's data: bKash balances chain from SMS to SMS, Tk 5,221.00 after Daraz on Thu, Tk 4,065.00 after the Tk 500 send on Sat, Tk 3,240.00 after Shwapno today. The Daraz payment was read as Tk 50, but the balance fell by Tk 500, from Tk 5,721.00 to Tk 5,221.00, so Tk 450 shows as left with no SMS, listed with Unread (R60), as in the Entries mockup and 08.
 
 ### First import (R2: 6 months in under 20 seconds on the OnePlus 9RT)
 

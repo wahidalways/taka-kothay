@@ -229,6 +229,18 @@ Branches:
    - **Dismiss:** it leaves the list, and the bar says so with **Undo** *(my call)*.
    - **Help add this:** shows the masked text, then opens a ready-made GitHub issue in the browser (R10).
 
+### F1a. Money moved with no SMS (R60)
+
+1. Two SMS from one account don't follow from each other. A day later, in case an SMS is still on its way, Home counts it and Entries → Needs a look shows it: "Tk 800 left BRAC Bank ••0002 with no SMS", and between which two SMS.
+2. **Add what it was:** a form with the amount, the account and the date filled in. Adding only a part leaves the rest.
+3. **Leave it:** it goes, with **Undo**, and counts nowhere.
+4. Gaps from before setup are only in Settings → Accounts → the account → **Moved with no SMS** *(my call)*.
+
+### F1b. Whose card is it? (R25)
+
+1. A bank has two of your accounts, and neither one's balance fits the card's SMS → Needs a look asks "Which account is card ••7777 for?"
+2. Pick an account, or **It's a credit card**. Its earlier entries go along. An account's page in Settings lists its cards, and a tap there changes it.
+
 ### F2. A fake money SMS arrives (R59)
 
 1. An ordinary phone number sends "You have received Tk 5,000…".

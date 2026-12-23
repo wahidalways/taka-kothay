@@ -178,7 +178,8 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
                     Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
                 ) {
                     Text(
-                        label, style = MaterialTheme.typography.labelMedium,
+                        // The count keeps its room beside large text
+                        label, if (full) Modifier.weight(1f, fill = false) else Modifier, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
                         color = if (on) colours.onAccCtr else colours.ink2, fontWeight = if (on) FontWeight.Medium else null,
                     )
                     count(value).takeIf { it > 0 }?.let {

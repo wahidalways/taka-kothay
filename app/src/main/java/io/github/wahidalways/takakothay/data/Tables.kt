@@ -30,6 +30,19 @@ data class AccountRow(
     val noSalaryQuestion: Boolean = false,
 )
 
+/** A card whose SMS name the card and not the account (R25). Its entries are on [accountId], with this row as their `cardId`. */
+@Entity(tableName = "card", indices = [Index(value = ["senderId", "tail"], unique = true), Index("accountId")])
+data class CardRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val senderId: String,
+    /** The last four digits, as `account.numberTail` has them. */
+    val tail: String,
+    /** The bank account it pays from, or its own account of kind card. */
+    val accountId: Long,
+    /** The balances or you said so. Until then it's a guess, and once the bank has two accounts the app asks. */
+    val settled: Boolean = false,
+)
+
 @Entity(tableName = "sms_message", indices = [Index(value = ["fingerprint"], unique = true), Index(value = ["status", "statusAt"])])
 data class SmsRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -55,7 +68,7 @@ data class SmsRow(
         Index("occurredAt"), Index(value = ["accountId", "occurredAt"]),
         Index(value = ["accountId", "trxId", "direction"], unique = true), Index(value = ["smsId"], unique = true),
         Index(value = ["receiverId", "occurredAt"]), Index(value = ["categoryId", "occurredAt"]),
-        Index("loanId"), Index("counterAccountId"), Index("pairEntryId"), Index("deletedAt"),
+        Index("loanId"), Index("counterAccountId"), Index("pairEntryId"), Index("deletedAt"), Index("cardId"),
     ],
 )
 data class EntryRow(
@@ -86,13 +99,15 @@ data class EntryRow(
     /** sms, hand, quick add, daily cost or count */
     val source: String,
     val isSalary: Boolean = false,
-    /** empty, flagged, confirmed or fixed (R60) */
+    /** confirmed when you left the balance gap before it as it is (R60); gaps themselves are worked out, not stored */
     val amountCheck: String = "",
     val pairEntryId: Long? = null,
     val loanId: Long? = null,
     val noRepaymentQuestion: Boolean = false,
     val hiddenAt: Long? = null,
     val deletedAt: Long? = null,
+    /** The card its SMS named. */
+    val cardId: Long? = null,
 )
 
 @Entity(tableName = "receiver", indices = [Index(value = ["key"], unique = true), Index("personId")])
