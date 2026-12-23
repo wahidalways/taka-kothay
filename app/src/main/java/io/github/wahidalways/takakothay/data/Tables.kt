@@ -5,10 +5,12 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
+import io.github.wahidalways.takakothay.core.BillStatus
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.LoanSide
+import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.defaultCountAs
 
 // The M1 tables of docs/08-data-model.md, column for column. Moments are epoch milliseconds (…At), days are text (…On),
@@ -187,6 +189,38 @@ data class LoanRow(
     val side: LoanSide,
 )
 
+/** A bill, or one that ends after [total] payments: an installment or a DPS (R31, R52). */
+@Entity(tableName = "bill", indices = [Index("receiverId")])
+data class BillRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val amountMinor: Long,
+    val currency: String = Money.BDT,
+    /** Its amount changes each time, as electricity does. */
+    val isAbout: Boolean = false,
+    /** The first due date it goes by; the others follow every [everyMonths]. */
+    val firstDueOn: String,
+    val everyMonths: Int = 1,
+    val total: Int? = null,
+    /** How many were paid before it was added. */
+    val paidBefore: Int = 0,
+    /** Who it's paid to, once known: the payments to them pay it (R33). */
+    val receiverId: Long? = null,
+    val deletedAt: Long? = null,
+)
+
+/** The answer for one due date. With none it's still to pay. */
+@Entity(tableName = "bill_payment", primaryKeys = ["billId", "dueOn"], indices = [Index("entryId")])
+data class BillPaymentRow(
+    val billId: Long,
+    val dueOn: String,
+    val status: BillStatus,
+    /** Empty when you said it's paid and the app has no entry for it. */
+    val entryId: Long? = null,
+    val amountMinor: Long,
+    val answeredAt: Long,
+)
+
 /** Kinds are stored as lowercase words (08), never as enum positions. */
 class Words {
     @TypeConverter fun fromDirection(d: Direction): String = d.name.lowercase()
@@ -195,6 +229,8 @@ class Words {
     @TypeConverter fun toKind(s: String): EntryKind = EntryKind.of(s)
     @TypeConverter fun fromSide(s: LoanSide): String = s.name.lowercase()
     @TypeConverter fun toSide(s: String): LoanSide = LoanSide.valueOf(s.uppercase())
+    @TypeConverter fun fromBill(s: BillStatus): String = s.name.lowercase()
+    @TypeConverter fun toBill(s: String): BillStatus = BillStatus.valueOf(s.uppercase())
     @TypeConverter fun fromCountAs(c: CountAs): String = c.name.lowercase()
     @TypeConverter fun toCountAs(s: String): CountAs = CountAs.valueOf(s.uppercase())
 }

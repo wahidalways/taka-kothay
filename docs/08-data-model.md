@@ -303,32 +303,28 @@ Serves R16, R37–R40.
 | Column | What it holds | Example |
 | --- | --- | --- |
 | `id` | Key | |
-| `kind` | bill, installment or DPS (R31, R52) | bill |
 | `name` | | Link3 internet |
 | `amountMinor`, `currency` | | 105000, BDT |
 | `isAbout` | 1 for an "about" amount that varies, like electricity (R31) | 0 (DESCO: 1) |
-| `dueDay` | Day of the month, 1 to 31; in a shorter month, its last day *(my call)* | 22 |
-| `repeatMonths` | 1 for monthly; 2, 3 or 6; 12 for yearly (R31) | 1 |
-| `firstDueOn` | The first due date the app tracks; it fixes which months an "every N months" bill falls in | 2026-01-22 |
-| `paymentsTotal`, `paidBefore` | Installments and DPS: how many in all, and how many were paid before it was added (R52). A DPS's total is `paidBefore` plus its due dates up to `endsOn`, so Bills can say "22nd of 60" *(my call; the Add a DPS form has no Already paid field yet, a prototype gap)* | empty (Phone EMI: 12, 7; DPS: empty, 20) |
-| `endsOn` | DPS: the last due date (R52) | empty (DPS: 2030-03-16) |
-| `accountId` | Paid from, optional (R31) | bKash |
-| `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1) or by the first payment matched | Link3 |
-| `remindDaysBefore` | Default 2 (R31) | 2 |
+| `firstDueOn` | The first due date it goes by; it fixes the day and which months an "every N months" bill falls in. The 31st is a shorter month's last day *(my call)*. Changing the next due date moves it | 2026-01-22 |
+| `everyMonths` | 1 for monthly; 2, 3 or 6; 12 for yearly (R31) | 1 |
+| `total`, `paidBefore` | An installment or DPS: how many in all, and how many were paid before it was added (R52). Empty and 0 for a bill that goes on. There is no separate kind *(my call)* | empty (Phone EMI: 12, 7) |
+| `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1), by the first payment matched, or by the one you pick | Link3 |
+| `deletedAt` | When it went to Recently deleted (R66) | empty |
 
 ### `bill_payment`
 
 | Column | What it holds | Example |
 | --- | --- | --- |
 | `billId`, `dueOn` | The bill and the due date this answers; the pair is the key | Link3, 2026-11-22 |
-| `status` | paid or skipped (R33, R34) | paid |
-| `entryId` | The entry that paid it; empty when marked paid by hand | the bKash payment, Sun 22 Nov |
-| `amountMinor`, `currency` | What was paid: the entry's amount, or the bill's when marked by hand | 105000, BDT |
+| `status` | paid, skipped, or open: you said it isn't paid after all, so no payment is matched to it by itself (R33, R34) | paid |
+| `entryId` | The entry that paid it; empty when marked paid another way | the bKash payment, Sun 22 Nov |
+| `amountMinor` | What was paid, in the bill's currency: the entry's amount, or the bill's when marked by hand | 105000 |
 | `answeredAt` | When it was paid, skipped or marked | Sun 22 Nov 2026 |
 
-- Nothing is stored for a due date not yet answered. Overdue is worked out (a due date before today with no row) and shows until it's paid or skipped (R34). A paid row whose entry is hidden or deleted counts as no row here, in the payday answer and in matching, and a new matching payment takes the row over *(my call: R20 and R66 say hidden and deleted entries leave every total)*.
-- "7 of 12 paid" is `paidBefore` plus the paid rows. After the 12th there are no more due dates, so the bill leaves upcoming bills (R52 Check).
-- **Matching (R33):** an entry to the bill's receiver, within 20% of its amount, pays the earliest unpaid due date that is at most 10 days after the payment *(my call: R33 says "near the due date")*. A bill with no receiver yet is matched by its name *(my call)*.
+- Nothing is stored for a due date not yet answered. Late is worked out (a due date before today with no answer) and shows until it's paid or skipped (R34). A paid row whose entry is hidden or deleted counts as no row here, in the payday answer and in matching, and a new matching payment takes the row over *(my call: R20 and R66 say hidden and deleted entries leave every total)*.
+- "7 of 12 paid" is `paidBefore` plus the paid rows. After the 12th there are no more due dates, so the bill leaves upcoming bills (R52 Check). A skipped payment comes after the others.
+- **Matching (R33):** an entry to the bill's receiver, within 20% of its amount or any for an "about" one, pays the last due date up to 10 days after the payment, if that one isn't answered. So each payment is for one due date, and one you never answered doesn't shift the rest *(my call: R33 says "near the due date")*. A bill with no receiver yet is matched by its name, in whole words *(my call)*. It runs after each SMS and each time the app opens, and when a bill is saved.
 - **A bill's payment history (R49)** is its paid rows in the period, each with its entry's transaction ID. Link3 in 2026: 11 rows, 22 Jan to 22 Nov, Tk 11,550 (11 × Tk 1,050).
 - **Keys and indexes:** `billId` with `dueOn`, the key: one answer per due date, and the history in date order. `bill_payment.entryId`: the pace leaves bill payments out, as it does the Bills category (R29). `bill.receiverId`: matching a new entry to its bill (R33).
 
@@ -603,7 +599,7 @@ Every input is read from the tables when the answer is worked out, so each bring
 | --- | --- | --- | --- |
 | Balances of your own accounts (R12) | The newest balance of your own wallets and banks with `forSpending` on, not cards, plus entries since (A3) | Tk 12,000 (one figure in the Check) | Tk 8,840: bKash 3,240 + DBBL savings 4,450 + Nagad 1,150 |
 | + Cash wallet (R22) | Its entries | | Tk 760 |
-| − Bills due before payday (R31, R52) | Due dates from today to the day before payday with no `bill_payment` row; an overdue bill isn't held back (Plan mockup) | Tk 3,500 | Tk 3,550: Link3 1,050 (Tue 22) + Phone EMI 2,500 (Wed 23) |
+| − Bills due before payday (R31, R52) | Due dates from today to the day before payday not paid or skipped, and any late one *(my call; the Plan mockup left late ones out)* | Tk 3,500 | Tk 3,550: Link3 1,050 (Tue 22) + Phone EMI 2,500 (Wed 23) |
 | − Loans you must repay before payday (R38) | Borrowed loans due before payday and not settled: taken minus paid back | 0 | 0: Tanvir Bhai's Tk 3,000 is due 5 Jan, after payday |
 | − Savings set aside (R36) | Goals with `setAside` on: what this cycle still needs | 0 | 0: neither goal sets aside |
 | − Daily costs not added yet (R64) | See "Daily costs" below | 0 | 0 (Office transport would hold back Tk 600) |

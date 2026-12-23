@@ -108,6 +108,11 @@ import io.github.wahidalways.takakothay.data.categorise
 import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.uncategorise
 import io.github.wahidalways.takakothay.sms.Sender
+import io.github.wahidalways.takakothay.core.Bill
+import io.github.wahidalways.takakothay.core.LikelyBill
+import io.github.wahidalways.takakothay.core.likelyBills
+import io.github.wahidalways.takakothay.core.sameName
+import io.github.wahidalways.takakothay.data.paying
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -119,7 +124,11 @@ import kotlinx.serialization.Serializable
 // this in M4.
 
 /** Everything the tab shows, read together so the parts always agree. */
-data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>, val checks: Checks, val way: MonthWay) {
+data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>, val checks: Checks, val way: MonthWay,
+    val bills: List<Bill> = emptyList(),
+    /** Receivers you said aren't a bill. */
+    val noBills: Set<Long> = emptySet(),
+) {
     val months: Months = way.months(lines)
 
     /** The categories you can pick. */
@@ -127,6 +136,10 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
 
     /** The cards whose account nothing told: only a bank with more than one leaves a doubt. */
     val cardsToAsk: List<CardRow> get() = checks.cards.filter { c -> !c.settled && accounts.count { it.senderId == c.senderId && it.kind == "bank" } > 1 }
+
+    /** What looks like a monthly bill and isn't one of yours yet (R32). */
+    fun likelyBills(today: LocalDate): List<LikelyBill> = lines.mapNotNull { it.paying() }.likelyBills(today)
+        .filter { l -> l.receiverId !in noBills && bills.none { it.receiverId == l.receiverId || sameName(it.name, l.name) } }
 
     /** How many things need a look. */
     val look: Int get() = unread.size + cardsToAsk.size + checks.moves.size + checks.newGaps.size

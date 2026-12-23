@@ -295,8 +295,9 @@ internal fun AppDb.deleted(data: EntriesData, texts: EntryTexts): List<Deleted>?
     val res = LocalResources.current
     val entries = read { deletedEntries() } ?: return null
     val rules = read { rules() } ?: return null
+    val bills = read { bills() } ?: return null
     val db = this
-    return remember(entries, rules, data.categories, texts) {
+    return remember(entries, rules, bills, data.categories, texts) {
         val dao = db.dao()
         val ofEntries = entries.map { e ->
             val spent = e.countAs == CountAs.SPENT
@@ -312,7 +313,10 @@ internal fun AppDb.deleted(data: EntriesData, texts: EntryTexts): List<Deleted>?
             val after = res.getString(R.string.restore_rule, r.categoryId?.let(texts::category).orEmpty())
             Deleted("rule ${r.receiverId}", res.getString(R.string.deleted_rule, r.who), r.deletedAt ?: 0, after, restore = { dao.setRuleDeleted(r.receiverId, null) }, remove = { dao.removeRule(r.receiverId) })
         }
-        (ofEntries + ofCategories + ofRules).sortedByDescending { it.at }
+        val ofBills = bills.filter { it.deletedAt != null }.map { b ->
+            Deleted("bill ${b.id}", res.getString(R.string.deleted_bill, b.name), b.deletedAt ?: 0, res.getString(R.string.restore_bill), restore = { dao.setBillDeleted(b.id, null) }, remove = { dao.removeBill(b.id) })
+        }
+        (ofEntries + ofCategories + ofRules + ofBills).sortedByDescending { it.at }
     }
 }
 

@@ -1,6 +1,9 @@
 package io.github.wahidalways.takakothay.ui
 
 import io.github.wahidalways.takakothay.core.Balance
+import io.github.wahidalways.takakothay.core.Bill
+import io.github.wahidalways.takakothay.core.BillAnswer
+import io.github.wahidalways.takakothay.core.BillStatus
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
@@ -130,6 +133,10 @@ class HomeFiguresTest {
         assertEquals("Tk 10,127 in 20 days", 1_012_700L / 20, a.pace.minor)
         assertEquals(LocalDate.of(2026, 12, 24) to 4L, a.until to a.days)
         assertEquals(listOf(12L, null), data.held().map { it.stale(today) })
+        val before = all.first { it.who == "DESCO" }
+        val rent = Bill(1, "Rent", Money(100_000), false, LocalDate.of(2026, 12, 10), answers = mapOf(LocalDate.of(2026, 11, 10) to BillAnswer(BillStatus.PAID, Money(1), before.id)))
+        val withBills = data.copy(bills = listOf(rent, rent.copy(id = 2, firstDue = LocalDate.of(2026, 12, 23)), rent.copy(id = 3, firstDue = LocalDate.of(2026, 12, 24)))).paydayAnswer(today)!!
+        assertEquals("a late one and one before payday are kept, not payday's own", Money(605_000 - 200_000), withBills.free)
         val noSalary = data.copy(lines = lines).paydayAnswer(today)!!
         assertEquals(LocalDate.of(2027, 1, 1) to false, noSalary.until to noSalary.salary)
         assertNull("no balance and no cash", data.copy(checks = Checks(emptyList(), emptyList(), 0)).paydayAnswer(today))

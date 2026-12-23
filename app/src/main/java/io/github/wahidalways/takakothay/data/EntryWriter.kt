@@ -69,7 +69,7 @@ class EntryWriter(
     private val dao = db.dao()
 
     /** Writes one SMS; [onFake] gets the brand a fake pretends to be, after the SMS is saved (R59). */
-    suspend fun write(sms: Sms, onFake: ((Sender, Sms) -> Unit)? = null): Written = writeAll(listOf(sms), onFake).single().also { if (it == Written.ENTRY) { db.joinMoves(); db.findSalaries() } }
+    suspend fun write(sms: Sms, onFake: ((Sender, Sms) -> Unit)? = null): Written = writeAll(listOf(sms), onFake).single().also { if (it == Written.ENTRY) { db.joinMoves(); db.findSalaries(); db.payBills() } }
 
     /**
      * Writes [batch] in one transaction, as the import does a few hundred at a time (07 section 4). Ignored and fake
@@ -649,16 +649,17 @@ suspend fun AppDb.startCashWallet(at: Long): Long = withTransaction {
 
 /**
  * + Cash (R23), saved at [now]. [onYou] is what's on you after paying, when it was more than the wallet had (flow B3):
- * a count at the same moment, in one transaction, so there's never a spend without its count.
+ * a count at the same moment, in one transaction, so there's never a spend without its count. Returns its entry.
  */
-suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null) = withTransaction {
+suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null): Long = withTransaction {
     val dao = dao()
     // Just before it, or the wallet's first spend would be from before it started
     val wallet = startCashWallet(now - 1)
     val row = EntryRow(accountId = wallet, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 0, currency = Money.BDT, occurredAt = 0, source = "hand").with(made, cash = true)
-    dao.insertEntry(row)
+    val id = dao.insertEntry(row)
     dao.fitCount(row)
     if (onYou != null) countCash(onYou, now)
+    id
 }
 
 /** What the Cash wallet holds (R22), and when it was last counted. With none yet that's now, as the first cash you add starts it. */

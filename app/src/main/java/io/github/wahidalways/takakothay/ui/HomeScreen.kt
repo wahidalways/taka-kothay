@@ -68,6 +68,7 @@ import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
@@ -113,6 +114,8 @@ fun HomeScreen(
     val answer = remember(data, today, past) { if (past == null) data.paydayAnswer(today) else null }
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
+    val late = remember(data, today) { data.bills.dues(today.minusDays(1)) }
+    val likely = remember(data, today) { data.likelyBills(today).firstOrNull() }
     val biggest = remember(data.lines) { data.lines.biggest() }
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
@@ -162,11 +165,15 @@ fun HomeScreen(
             if (answer != null && answer.days > 0) add("afford" to { CanIAfford { affording = true } })
             if (banner != null) add("sms" to banner)
             if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
+            // The rest are on Plan
+            if (open) late.take(2).forEach { add("bill ${it.bill.id} ${it.on}" to { LateBill(it, data, texts, db, nav) }) }
             if (open && salary.isNotEmpty()) add("salary" to { IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
                 scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
                 nav.open(SettingsPlace(SettingsPage.MONTH))
             } })
             if (answer != null) add("spent" to spent)
+            // One question at a time
+            if (open && likely != null && salary.isEmpty()) add("likely" to { MaybeBill(likely, db, nav) })
             if (open && asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
@@ -197,7 +204,7 @@ fun HomeScreen(
             })
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
-            item("band") { if (answer == null) spent() else PaydayBand(answer, data.held(), texts) { how = true } }
+            item("band") { if (answer == null) spent() else PaydayBand(answer, data.held(), texts, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = true } }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
                 Box((if (i == 0) Modifier.drawBehind { drawRect(Band.back, size = Size(size.width, 28.dp.toPx())) } else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { card() }
@@ -243,7 +250,7 @@ private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: Loca
     } }
 }
 
-/** `.look` (R9, R25, R60, flow F1). Overdue bills join in M3. */
+/** `.look` (R9, R25, R60, flow F1). Late bills have cards of their own. */
 @Composable
 private fun NeedsLook(n: Int, onlySms: Boolean, onTap: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colours.card).clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),

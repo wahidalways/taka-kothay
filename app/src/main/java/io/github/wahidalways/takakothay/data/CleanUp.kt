@@ -20,6 +20,8 @@ suspend fun AppDb.cleanUp(now: Long = System.currentTimeMillis()) = withTransact
     val before = lastDay.plusDays(1).atStartOfDay(DHAKA).toInstant().toEpochMilli()
     dao.removeEntriesDeleted(before)
     dao.removeRulesDeleted(before)
+    dao.removeBillsDeleted(before)
+    dao.removeBillPaymentsLeft()
     dao.categoriesDeleted(before).forEach { dao.removeCategory(it) }
 
     // You dismissed an SMS about money, which settled its balance gap (R60): without the SMS the app would ask about it

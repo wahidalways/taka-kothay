@@ -1,10 +1,13 @@
 package io.github.wahidalways.takakothay.data
 
 import android.database.sqlite.SQLiteDatabase
+import io.github.wahidalways.takakothay.core.BillAnswer
+import io.github.wahidalways.takakothay.core.BillStatus
 import io.github.wahidalways.takakothay.core.Categories
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Cycle
+import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.LoanSide
@@ -809,16 +812,60 @@ class EntryWriterTest {
         val file = app.getDatabasePath("stuck.db")
         AppDb.open(app, "stuck.db").close()
         fun sql(run: (SQLiteDatabase) -> Unit) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use(run)
-        // Says it's the version before but already has what the last one added, so the step fails
-        sql { it.version = VERSION - 1 }
+        // Says it's version 6 but already has the column 7 added, so that step fails
+        sql { it.version = 6 }
         repeat(2) { assertTrue(runCatching { AppDb.open(app, "stuck.db") }.isFailure) }
-        SQLiteDatabase.openDatabase(File(upgradeCopy(file), "stuck.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { assertEquals(VERSION - 1, it.version) }
+        SQLiteDatabase.openDatabase(File(upgradeCopy(file), "stuck.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { assertEquals(6, it.version) }
         sql {
-            assertEquals(VERSION - 1, it.version)
+            assertEquals(6, it.version)
             it.version = VERSION
         }
         AppDb.open(app, "stuck.db").close()
         assertFalse(upgradeCopy(file).exists())
+    }
+
+    private fun LocalDate.noon() = atTime(12, 0).atZone(DHAKA).toInstant().toEpochMilli()
+    private suspend fun bill() = db.bills().first().single()
+
+    @Test fun `R33 a payment's SMS marks the bill paid, and hiding the entry opens it again`() = runBlocking {
+        val w = writer()
+        w.write(shwapno("BLK8M2Q7RX", sat19 - 31 * day))
+        val on = LocalDate.of(2026, 12, 20)
+        dao.saveBill(BillRow(name = "Shwapno", amountMinor = 64_000, firstDueOn = "$on"))
+        db.payBills()
+        assertEquals("November's isn't December's", on, bill().next)
+
+        w.write(shwapno("BLK8M2Q7RY", sat19))
+        val e = dao.entryLines().first().first()
+        assertEquals(BillAnswer(BillStatus.PAID, Money(e.amountMinor), e.id), bill().answers[on])
+        assertEquals("it learned who it's paid to", e.receiverId, bill().receiverId)
+        assertEquals(on.plusMonths(1), bill().next)
+
+        db.setHidden(setOf(e.id), sat19)
+        assertEquals("a hidden payment pays nothing", on, bill().next)
+        db.setHidden(setOf(e.id), null)
+        db.answerBill(bill(), on, BillStatus.OPEN)
+        db.payBills()
+        assertEquals("you said it isn't paid", on, bill().next)
+        db.answerBill(bill(), on, BillStatus.PAID, e)
+        assertEquals(1, bill().paid)
+    }
+
+    @Test fun `R33 a bill paid in cash adds the spend, and Undo takes both back`() = runBlocking {
+        val on = LocalDate.of(2026, 12, 10)
+        dao.saveBill(BillRow(name = "Rent", amountMinor = 900_000, firstDueOn = "$on", total = 1))
+        val before = db.answerBill(bill(), on, BillStatus.PAID, cash = true, now = LocalDate.of(2026, 12, 12).noon())!!
+        val e = dao.entryLines().first().single()
+        assertEquals(listOf("Rent", 900_000L, EntryKind.CASH_SPEND, dao.builtInCategory("bills")), listOf(e.who, e.amountMinor, e.type, e.categoryId))
+        assertNull("the only payment", bill().next)
+        db.unanswerBill(before)
+        assertEquals(on, bill().next)
+        assertTrue(dao.entryLines().first().isEmpty())
+
+        dao.setBillDeleted(bill().id, 1)
+        assertTrue(db.bills().first().isEmpty())
+        db.cleanUp()
+        assertTrue(dao.bills().first().isEmpty())
     }
 
     @Test fun `R26 one salary marked finds the others`() = runBlocking {
