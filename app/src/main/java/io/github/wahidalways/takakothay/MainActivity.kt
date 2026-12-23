@@ -307,7 +307,7 @@ class MainActivity : AppCompatActivity() {
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
             billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },
             people = { nav -> if (data != null) PeopleScreen(data, nav) },
-            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, nav, onOpen = c.lock::open) { bank, on ->
+            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, { c.alerts.openSwitches(this) }, nav, onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)

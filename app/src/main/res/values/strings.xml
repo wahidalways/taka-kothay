@@ -698,6 +698,10 @@
     <string name="keep_on">Turn on backup</string>
     <string name="channel_bill">Bill reminders</string>
     <string name="remind_bill">%1$s is due %2$s</string>
+    <string name="channel_over">Going over this month</string>
+    <string name="remind_over">You may overspend</string>
+    <string name="notifications">Notifications</string>
+    <string name="notifications_detail">Choose which ones you get</string>
     <string name="channel_backup">Backup reminders</string>
     <string name="remind_title">Back up now?</string>
     <string name="remind_never">There\'s no backup yet. If this phone is lost, everything in the app goes with it.</string>

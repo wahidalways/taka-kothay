@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -12,6 +13,7 @@ import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Lang
+import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.shortText
@@ -20,7 +22,7 @@ import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.ui.exact
 import java.time.Instant
 
-/** The fake-SMS warning (R59), a bill that's due (R34) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
+/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
 class Alerts(private val appContext: Context) {
     private val manager = NotificationManagerCompat.from(appContext)
 
@@ -33,6 +35,9 @@ class Alerts(private val appContext: Context) {
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(BILL, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_bill)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(OVER, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_over)).build(),
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(BACKUP, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_backup)).build(),
@@ -96,6 +101,23 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** You'd go over this month by about [by] (R46). A tap opens the app. The amount stays off a lock screen that hides content. */
+    @SuppressLint("MissingPermission")
+    fun goingOver(by: Money) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        val body = context.getString(R.string.over_end, by.exact(context.lang))
+        fun notice() = NotificationCompat.Builder(context, OVER).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.remind_over))
+        manager.notify(
+            OVER.hashCode(),
+            notice().setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(opening(2) {})
+                .setPublicVersion(notice().build()).setAutoCancel(true).build(),
+        )
+    }
+
+    /** Android's page for the app's notifications, with a switch for each kind (R46). */
+    fun openSwitches(from: Context) = from.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName))
+
     private val Context.lang get() = if (resources.configuration.locales[0].language == "bn") Lang.BN else Lang.EN
 
     /** To the open screen, if there is one, which would otherwise only come to the front. */
@@ -106,6 +128,7 @@ class Alerts(private val appContext: Context) {
 
     private companion object {
         const val BILL = "bill"
+        const val OVER = "over"
         const val FIRST_BILL = 100
         const val BACKUP = "backup"
         const val FAKE = "fake"

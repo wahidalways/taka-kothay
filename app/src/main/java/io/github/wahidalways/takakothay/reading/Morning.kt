@@ -12,15 +12,17 @@ import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.reminders
 import io.github.wahidalways.takakothay.data.bills
+import io.github.wahidalways.takakothay.ui.overBy
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * The 9 am reminders (07 section 6): bills due soon (R34) and "Back up now?" (R61). Its alarm calls it, and so does Android
+ * The 9 am reminders (07 section 6): bills due soon (R34), "Back up now?" (R61) and going over this month (R46). Its alarm calls it, and so does Android
  * after a restart or an update, only to set the alarm again. goAsync() gives 10 seconds.
  */
 class Morning : BroadcastReceiver() {
@@ -56,6 +58,11 @@ private suspend fun AppContainer.remind() {
         settings.setLastBackupReminder(now.toEpochMilli())
     }
     settings.setMorningPassOn(today)
+    val data = entries.filterNotNull().first()
+    data.overBy(today, settings.overToldIn())?.let {
+        alerts.goingOver(it)
+        settings.setOverToldIn(data.months.of(today))
+    }
 }
 
 /** Sets the next 9 am alarm. One that this morning missed comes at once. */

@@ -139,6 +139,11 @@ class HomeFiguresTest {
         assertEquals("came, so nothing is expected", 0L, base.copy(lines = base.lines + pay("2026-12-19")).monthMoney(december, today).expected)
         assertEquals("next month's is no reason to expect this one", 0L, EntriesData(listOf(pay("2026-12-20")), base.accounts, base.categories, emptyList(), base.checks, MonthWay.SALARY_NEXT).monthMoney(december, today).expected)
 
+        val tight = base.copy(plan = MonthPlan(save = false, 15_000_00))
+        assertNull("on track", base.overBy(today, null))
+        assertEquals("Tk 1,873 left, 12 days at Tk 506", Money(4_200_00), tight.overBy(today, YearMonth.of(2026, 11)))
+        assertNull("said once a month", tight.overBy(today, december))
+
         val plan = base.copy(plan = MonthPlan(save = true, 8_000_00))
         assertEquals(23_873L, plan.left())
         val rent = Bill(1, "Rent", Money(100_000), false, LocalDate.of(2026, 12, 10), answers = mapOf(LocalDate.of(2026, 11, 10) to BillAnswer(BillStatus.PAID, Money(1), desco.id)))

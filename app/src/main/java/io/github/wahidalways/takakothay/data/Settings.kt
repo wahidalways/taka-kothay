@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -142,6 +143,11 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setMorningPassOn(day: LocalDate) = store.edit { it[MORNING_PASS_ON] = day.toString() }
 
+    /** The last month you were told you'd go over, so each month says it once (R46). */
+    suspend fun overToldIn(): YearMonth? = store.data.first()[OVER_TOLD_IN]?.let(YearMonth::parse)
+
+    suspend fun setOverToldIn(month: YearMonth) = store.edit { it[OVER_TOLD_IN] = month.toString() }
+
     /** What goes into a backup made [at] (08 "What goes into a backup"): never the lock, or what belongs to this phone. */
     suspend fun forBackup(language: String, at: Long): String = JSONObject().also { json ->
         val all = prefs()
@@ -241,6 +247,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val BACKUP_FOLDER = stringPreferencesKey("backupFolder")
         val LAST_BACKUP_REMINDER_AT = longPreferencesKey("lastBackupReminderAt")
         val MORNING_PASS_ON = stringPreferencesKey("morningPassOn")
+        val OVER_TOLD_IN = stringPreferencesKey("overToldIn")
         val LANGUAGE = stringPreferencesKey("language")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)

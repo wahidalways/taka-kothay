@@ -679,6 +679,10 @@
     <string name="keep_on">ব্যাকআপ চালু করুন</string>
     <string name="channel_bill">বিলের রিমাইন্ডার</string>
     <string name="remind_bill">%1$s দিতে হবে %2$s</string>
+    <string name="channel_over">মাসের টাকা কম পড়ার সতর্কতা</string>
+    <string name="remind_over">এ মাসে টাকা কম পড়তে পারে</string>
+    <string name="notifications">নোটিফিকেশন</string>
+    <string name="notifications_detail">কোনগুলো পাবেন, বেছে নিন</string>
     <string name="channel_backup">ব্যাকআপের রিমাইন্ডার</string>
     <string name="remind_title">এখন ব্যাকআপ নেবেন?</string>
     <string name="remind_never">এখনো কোনো ব্যাকআপ নেই। ফোন হারালে অ্যাপের সবকিছু হারিয়ে যাবে।</string>

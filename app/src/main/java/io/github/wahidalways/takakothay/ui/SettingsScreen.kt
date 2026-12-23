@@ -68,7 +68,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-// design/mockups/09-settings. Later steps add the rows for what they bring: Payday, Notifications and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
+// design/mockups/09-settings. Later steps add the rows for what they bring: Payday and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
 
 enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, BACKUP, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
 
@@ -79,11 +79,11 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 @Composable
 fun SettingsScreen(
     data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, scope: CoroutineScope,
-    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
+    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
     when (place.page) {
-        SettingsPage.MAIN -> MainPage(data, texts, db, store, scope, hasSms, onAskSms, onAppInfo, nav)
+        SettingsPage.MAIN -> MainPage(data, texts, db, store, scope, hasSms, onAskSms, onAppInfo, onNotifications, nav)
         SettingsPage.ACCOUNTS -> AccountsPage(data, texts, db, nav)
         SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, scope, nav)
         SettingsPage.GAPS -> GapsPage(data, place.arg.toLong(), texts, db, nav)
@@ -112,7 +112,7 @@ private const val WEEK = 7 * 24 * 60 * 60_000L
 
 @Composable
 private fun MainPage(
-    data: EntriesData, texts: EntryTexts, db: AppDb, store: Settings, scope: CoroutineScope, hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav,
+    data: EntriesData, texts: EntryTexts, db: AppDb, store: Settings, scope: CoroutineScope, hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav,
 ) {
     var language by rememberSaveable { mutableStateOf(false) }
     var background by rememberSaveable { mutableStateOf(false) }
@@ -157,6 +157,7 @@ private fun MainPage(
                     reads.pill?.let { Pill(stringResource(it), good = reads == Reads.OK) }
                 }
             },
+            { Line(stringResource(R.string.notifications), stringResource(R.string.notifications_detail), onTap = onNotifications) },
             {
                 // The switch drops under its name when the words or the font are too big for one line (Q8)
                 FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {

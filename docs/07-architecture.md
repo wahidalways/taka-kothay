@@ -220,7 +220,7 @@ Nothing stays running. Three daily wakes do the timed work: inexact alarms at ab
 | Daily costs | Inexact alarm *(my call)* | About 9 pm (R64) | Adds the day's daily costs or asks, as each is set, skipping holidays and days off (R64) |
 | Midnight job | WorkManager | Just after midnight | Widget refresh (R44), catch-up (R4), phone-folder backup and Google copy file (R62), closing a calendar-month cycle at the month's end (R28, 08 `cycle`), removing items deleted 60 days ago (R66) and Ignored and fake SMS older than 30 days (08) |
 
-Not wakes: the tile, the widget's + Cash and notification buttons run only when tapped. Budget alerts and the "you'll run short" check (R46) also run when an entry is saved (flow B1); the morning pass catches a flip that comes from time passing. Rates are fetched only while the app is open (section 8).
+Not wakes: the tile, the widget's + Cash and notification buttons run only when tapped. Budget alerts also run when an entry is saved (flow B1). The "You may overspend" check (R46) runs only in the morning pass *(my call)*, so one purchase never sets it off. Rates are fetched only while the app is open (section 8).
 
 - Each job knows which day it's for and catches up missed days, so a phone that was off doesn't skip a daily cost or a backup. Running a job twice changes nothing.
 - Times are approximate. Android can run a job late, more so when the phone has sat idle (Doze, Android's deep-sleep mode). The midnight widget refresh may wait until the phone wakes; opening the app refreshes it too.
