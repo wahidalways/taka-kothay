@@ -361,43 +361,66 @@
     <string name="came_in_sum">আয় %1$s</string>
     <string name="day_of">%2$s দিনের %1$s দিন গেছে</string>
 
-    <string name="safe_today">আজ খরচ করতে পারেন</string>
-    <string name="a_day">দিনে</string>
-    <string name="free_to_spend">খরচ করার মতো আছে</string>
-    <string name="on_track">ঠিকঠাক চলছে</string>
-    <string name="running_short">টান পড়বে</string>
     <string name="payday_today">আজ বেতনের দিন</string>
     <string name="salary_late">বেতন এখনো আসেনি। আসার কথা %1$s</string>
-    <string name="left_payday">বেতনের দিন প্রায় %1$s থাকবে</string>
-    <string name="left_end">মাসের শেষে প্রায় %1$s থাকবে</string>
-    <string name="short_by">প্রায় %1$s কম পড়বে, %2$s নাগাদ থেকে</string>
-    <string name="old_balances">%1$sটি ব্যালেন্স এক সপ্তাহের বেশি পুরোনো</string>
+    <string name="left_end">এভাবে চললে মাসের শেষে প্রায় %1$s থাকবে</string>
+    <string name="short_by">এভাবে চললে মাসের শেষে প্রায় %1$s বেশি খরচ হবে, %2$s নাগাদ থেকে</string>
     <string name="no_bills_yet">বিলগুলো যোগ করুন, তাহলে সেগুলোও হিসাবে আসবে</string>
+    <string name="left_to_spend">এ মাসে আর খরচ করতে পারেন</string>
+    <string name="over_by">এ মাসে বেশি খরচ হয়েছে</string>
+    <string name="earned">আয়</string>
+    <string name="earned_expected">আয়, বেতন আসবে ধরে</string>
+    <string name="month_limit">এ মাসে খরচের জন্য</string>
+    <string name="to_save">জমানোর জন্য</string>
+    <string name="bills_left">বিল দেওয়া বাকি</string>
+    <string name="sent_not_sorted">লোকজনকে পাঠানো, বাছাই হয়নি</string>
+    <string name="sent_not_sorted_detail">নিজের অ্যাকাউন্টে গেলে এটা আবার যোগ হবে</string>
+    <string name="lent_out">ধার দেওয়া বা শোধ করা</string>
+    <string name="lent_back">ফেরত পাওয়া ধার</string>
+    <string name="left_end_saved">এভাবে চললে মাসের শেষে প্রায় %1$s থাকবে, সাথে জমানোর %2$s</string>
+    <string name="earned_detail">বেতন, আর যেটা আয় বলেছেন</string>
+    <string name="salary_expected">বেতন, আসার কথা</string>
+    <string name="salary_expected_detail">আসার আগে পর্যন্ত গতবারের সমান ধরা</string>
+    <string name="saved_of_it">এর মধ্যে %1$s জমা হয়েছে বা জমা দিতে হবে</string>
+    <string name="plan_month">মাসের প্ল্যান</string>
+    <string name="plan_save">কত জমাবেন বলুন</string>
+    <string name="plan_save_small">বাকিটা বিল আর খরচের জন্য</string>
+    <string name="plan_spend">কত খরচ করবেন বলুন</string>
+    <string name="plan_spend_small">বিলও এর মধ্যে, বাকিটা জমবে</string>
+    <string name="plan_note">না বদলানো পর্যন্ত প্রতি মাসে এটাই থাকবে</string>
+    <string name="plan_too_much">এটা এ মাসের %1$s-এর চেয়ে বেশি</string>
+    <string name="plan_leaves_spend">বিল আর খরচের জন্য থাকবে %1$s</string>
+    <string name="plan_leaves_save">জমানোর জন্য থাকবে %1$s</string>
+    <string name="plan_ask">প্রতি মাসে কত জমাতে চান?</string>
+    <string name="plan_ask_body">হোম তখন এই টাকা খরচের হিসাবের বাইরে রাখবে। চাইলে কত খরচ করবেন সেটাও ঠিক করতে পারেন।</string>
+    <string name="plan_saves">মাসে %1$s জমাবেন</string>
+    <string name="plan_spends">মাসে %1$s পর্যন্ত খরচ করবেন</string>
+    <string name="my_money">আমার টাকা</string>
+    <string name="in_all">সব অ্যাকাউন্ট আর ক্যাশ মিলিয়ে</string>
+    <string name="left_each_month">প্রতি মাসে যা থেকেছে</string>
+    <string name="left_each_month_note">আয় থেকে খরচ, পাঠানো আর ধার দেওয়া টাকা বাদ দিয়ে। জমানো টাকাও এর মধ্যে আছে।</string>
+    <string name="so_far">%1$s, এ পর্যন্ত</string>
+    <string name="earned_spent">আয় %1$s, খরচ %2$s</string>
+    <string name="bill_saving">এটা সঞ্চয়</string>
+    <string name="bill_saving_small">ডিপিএস, এফডিআর বা জমার জন্য। খরচ নয়, জমা ধরা হবে</string>
+    <plurals name="a_day_for">
+        <item quantity="one">দিনে %2$s, আরও %1$s দিন</item>
+        <item quantity="other">দিনে %2$s, আরও %1$s দিন</item>
+    </plurals>
+    <string name="over_end">এভাবে চললে মাসের শেষে প্রায় %1$s বেশি খরচ হবে</string>
     <string name="how_worked">যেভাবে হিসাব হলো</string>
     <string name="afford">কিনতে পারব?</string>
     <string name="afford_type">কত লাগবে লিখুন</string>
-    <string name="afford_yes">হ্যাঁ। কিনলেও বেতনের দিন প্রায় %1$s থাকবে</string>
     <string name="afford_yes_end">হ্যাঁ। কিনলেও মাসের শেষে প্রায় %1$s থাকবে</string>
-    <string name="afford_short">কিনলে প্রায় %1$s কম পড়বে, %2$s নাগাদ থেকে</string>
+    <string name="afford_short">কিনলে প্রায় %1$s বেশি খরচ হবে, %2$s নাগাদ থেকে</string>
     <string name="afford_note">কিছুই সেভ হবে না</string>
-    <string name="no_balance_yet">কোনো এসএমএসে ব্যালেন্স আসেনি, তাই ধরা হয়নি</string>
+    <string name="no_balance_yet">কোনো এসএমএসে ব্যালেন্স আসেনি</string>
     <string name="your_pace">দিনে সাধারণত যত খরচ করেন</string>
     <string name="pace_detail">এই মাসে এ পর্যন্ত, বিল বাদে</string>
-    <string name="left_out">রোজকার খরচের জন্য নয়</string>
-    <string name="how_note">শোধ করার ধার এখনো বাদ দেওয়া হয়নি। সঞ্চয়ের অ্যাকাউন্ট বাদ দিতে সেটিতে চাপ দিন।</string>
-    <string name="for_spending">রোজকার খরচে ব্যবহার করি</string>
-    <string name="for_spending_detail">কত খরচ করতে পারেন সেই হিসাবে ধরা হবে। সঞ্চয়ের অ্যাকাউন্টে বন্ধ রাখুন</string>
-    <plurals name="days_to_payday">
-        <item quantity="one">বেতনের আর %1$s দিন বাকি, %2$s</item>
-        <item quantity="other">বেতনের আর %1$s দিন বাকি, %2$s</item>
-    </plurals>
+    <string name="how_note">আগে থেকে থাকা টাকা এখানে ধরা হয়নি। সেটা আছে \"আমার টাকা\" পাতায়।</string>
     <plurals name="days_to_end">
         <item quantity="one">মাসের আর %1$s দিন বাকি</item>
         <item quantity="other">মাসের আর %1$s দিন বাকি</item>
-    </plurals>
-    <plurals name="old_balance">
-        <item quantity="one">%1$s-এর ব্যালেন্স %2$s দিন আগের</item>
-        <item quantity="other">%1$s-এর ব্যালেন্স %2$s দিন আগের</item>
     </plurals>
     <plurals name="days_old">
         <item quantity="one">%1$s দিন আগের</item>
@@ -687,10 +710,6 @@
         <item quantity="other">আপনার যোগ করা %1$sটি লেনদেন এই ব্যাকআপে নেই, তাই মুছে যাবে।</item>
     </plurals>
 
-    <plurals name="kept_for_bills">
-        <item quantity="one">বিলের %2$sটি পেমেন্টের জন্য %1$s আলাদা রাখা</item>
-        <item quantity="other">বিলের %2$sটি পেমেন্টের জন্য %1$s আলাদা রাখা</item>
-    </plurals>
     <string name="due_on">দিতে হবে %1$s</string>
     <string name="was_due">দেওয়ার কথা ছিল %1$s</string>
     <string name="n_of_paid">%2$sটির মধ্যে %1$sটি দেওয়া হয়েছে</string>

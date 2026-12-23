@@ -143,18 +143,22 @@ Check: two months of salary SMS around the 25th → the question appears, and Ye
 With no fixed day (R27), a cycle runs from one arrival of money to the next *(owner decision, 21 Dec)*. Changing the way also changes past months.
 Check: a salary of Tk 45,000 on 25 Nov → December's Earned has it and November's doesn't; payday to payday, a month starts on 25 Nov.
 
-**R29 The payday answer [M2].** *(Built 23 Dec, with bills; loans, savings and daily costs come with their own steps. Until you add a bill, Home offers to.)* At the top of the main screen:
+**R29 What's left to spend [M2].** *(Changed by the owner, 23 Dec, from an answer that went by account balances: savings aren't money to spend.)* At the top of the main screen, for this month (R28):
 
-- **Free to spend** = the latest balances of your own accounts (R12) + the Cash wallet − bills due before payday − loans you must repay before payday − savings set aside before payday − daily costs on the days left before payday that haven't been added yet (R64).
-- **Days to payday**, and **safe to spend per day** = free to spend ÷ days left.
-- **Forecast at your current pace**: "On track, about Tk X left on payday", or "You'll run short by about Tk X around the Nth". The pace is your average daily spending this cycle, leaving out bills, transfers and loans *(my call)*, and daily costs (R64, the user's decision). While the month is under a week old, the pace is the last 30 days' *(my call)*.
-- Every account of yours counts, with a switch on its page, **Use for daily spending**, to leave a savings account out *(owner, 23 Dec)*. A credit card never counts.
-- With no salary marked, or none for over 45 days, the answer counts to the end of the calendar month *(my call)*.
-- A bill whose day has passed unpaid is still taken off, until it's paid or skipped *(my call: the mockup left it out, which made the figure jump up the day after)*.
+- **Left to spend** = what you earned this month (R68) − what you plan to save − bills still due by the month's end − what you spent − money sent to people and not sorted (R67) − what you lent. Old balances and savings never count; they're under **My money** (R69).
+- **The plan** is one amount for every month: either how much to save, or how much to spend, bills included, with the rest saved. A limit above what you earned gives what you earned.
+- **Before the salary comes**, the last one is expected again and marked so, until it's 45 days old *(the age is my call)*.
+- **A deposit** (DPS, FDR, savings) fills the amount to save and isn't taken off twice. Saving more than planned takes off what you saved.
+- **Lending** takes from the month and a repayment gives back. Borrowed money is never income, and paying it back takes from the month, unless it was borrowed in the same one *(my call)*.
+- **A day** = left to spend ÷ days left. **At your pace**: "about Tk X left at the end of the month, plus Tk Y to save", or "about Tk X over, from around the Nth". The pace is your average daily spending this month without bills, transfers and loans *(my call)*. While the month is under a week old, it's the last 30 days' *(my call)*.
+- With nothing earned, a spending limit works on its own. With neither, Home shows what you spent.
+- A bill whose day has passed unpaid is still taken off, until it's paid or skipped *(my call)*. Daily costs (R64) and savings goals (R36) come with their own steps.
 
-Check: balances Tk 12,000, Tk 3,500 of bills due before payday, 10 days left, spending Tk 700 a day → "Tk 850 a day is safe" and "On track, about Tk 1,500 left on payday".
+Check: earned Tk 40,000, Tk 8,000 to save, Tk 10,000 of bills due, Tk 12,000 spent, 10 days left → "Tk 10,000 left, Tk 1,000 a day".
 
-**R30 Stale balances [M2].** If an account's latest balance SMS is more than 7 days old *(my call)*, or it never sent one, the answer says so ("bKash balance from 12 days ago"). Money owed to you isn't counted until it arrives *(my call)*.
+**R69 My money [M2].** *(Owner, 23 Dec.)* A page from Home, with no amount on the row that opens it: all your accounts and cash together, each balance with its age once that's over 7 days (R30), and what each month left: earned less spent, sent and lent, with savings inside it.
+
+**R30 Stale balances [M2].** A balance from an SMS more than 7 days old *(my call)*, or an account that never sent one, says so under My money.
 
 **R50 Late salary [M2].** If payday passes and no salary SMS has arrived, the cycle stays open and the answer says "Salary not arrived yet", instead of starting a new cycle at zero. The new cycle starts when the salary SMS arrives, or when you start it by hand.
 Check: payday is the 25th and no salary SMS has arrived by the 26th → the main screen says "Salary not arrived yet" and the old cycle continues.

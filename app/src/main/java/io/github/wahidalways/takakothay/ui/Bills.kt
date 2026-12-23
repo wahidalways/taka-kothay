@@ -39,10 +39,13 @@ import io.github.wahidalways.takakothay.core.BillStatus
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.LikelyBill
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
+import io.github.wahidalways.takakothay.core.soundsLikeSaving
+import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.core.toAsciiDigits
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.BillBefore
@@ -53,12 +56,12 @@ import io.github.wahidalways.takakothay.data.payBills
 import io.github.wahidalways.takakothay.data.paying
 import io.github.wahidalways.takakothay.data.unanswerBill
 import io.github.wahidalways.takakothay.sms.Sender
-import java.time.Instant
-import java.time.LocalDate
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.math.abs
 
 // Bills (R31 to R34, R52; design/mockups/07-plan). One form makes them all: an installment or a DPS is a bill that ends
 // after some payments (my call). Budgets, goals and daily costs join the Plan tab later.
@@ -82,14 +85,24 @@ private fun progress(b: Bill): String? = b.total?.let { stringResource(R.string.
 private fun amountOf(b: Bill): String = b.amount.exact(lang).let { if (b.isAbout) stringResource(R.string.about_amount, it) else it }
 
 @Composable
-fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
+fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan) -> Unit) = Column(Modifier.fillMaxSize()) {
     TopBar(stringResource(R.string.tab_plan)) { SettingsButton(nav) }
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val late = remember(data, today) { data.bills.dues(today.minusDays(1)) }
     val likely = remember(data, today) { data.likelyBills(today).take(3) }
     val (going, ended) = data.bills.partition { it.next != null }
+    var planning by rememberSaveable { mutableStateOf(false) }
+    if (planning) PlanSheet(data.plan, remember(data, today) { data.monthMoney(data.months.of(today), today) }.income, { planning = false }, onPlan)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
+        item("month") {
+            Column(Modifier.padding(bottom = 12.dp)) {
+                Rows(listOf {
+                    val plan = data.plan
+                    Line(stringResource(R.string.plan_month), plan?.let { Money(it.minor).text(lang).let { sum -> stringResource(if (plan.save) R.string.plan_saves else R.string.plan_spends, sum) } } ?: stringResource(R.string.plan_ask), onTap = { planning = true })
+                })
+            }
+        }
         late.forEach { item("late ${it.bill.id} ${it.on}") { Column(Modifier.padding(bottom = 12.dp)) { LateBill(it, data, texts, db, nav) } } }
         if (data.bills.isEmpty()) item("none") {
             Panel(Modifier.padding(bottom = 12.dp)) {
@@ -229,6 +242,8 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
     var ends by rememberSaveable { mutableStateOf(was?.total != null) }
     var total by rememberSaveable { mutableStateOf(was?.total?.toString().orEmpty()) }
     var paid by rememberSaveable { mutableStateOf(was?.takeIf { it.total != null }?.paid?.toString().orEmpty()) }
+    // By its name until you say
+    var saving by rememberSaveable { mutableStateOf(was?.saving) }
     var pad by rememberSaveable { mutableStateOf(false) }
     var dates by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -251,6 +266,8 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
             SwitchRow(stringResource(R.string.amount_changes), stringResource(R.string.amount_changes_small), about) { about = it }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
             SwitchRow(stringResource(R.string.bill_ends), stringResource(R.string.bill_ends_small), ends) { ends = it }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
+            SwitchRow(stringResource(R.string.bill_saving), stringResource(R.string.bill_saving_small), saving ?: soundsLikeSaving(name)) { saving = it }
         }
         if (ends) Panel {
             fun count(s: String) = s.toAsciiDigits().filter { it in '0'..'9' }.take(3)
@@ -281,6 +298,7 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
                     db.dao().saveBill(row.copy(
                         name = name.trim(), amountMinor = minor, isAbout = about, firstDueOn = if (moved) on.toString() else row.firstDueOn, everyMonths = every,
                         total = all.takeIf { ends }, paidBefore = if (ends) made - (was?.let { it.paid - it.paidBefore } ?: 0) else 0,
+                        saving = saving ?: soundsLikeSaving(name),
                     ))
                     db.payBills()
                 }

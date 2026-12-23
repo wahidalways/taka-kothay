@@ -24,6 +24,7 @@ fun AppDb.bills(): Flow<List<Bill>> = combine(dao().bills(), dao().billPayments(
         Bill(
             b.id, b.name, Money(b.amountMinor, b.currency), b.isAbout, LocalDate.parse(b.firstDueOn), b.everyMonths, b.total, b.paidBefore, b.receiverId,
             by[b.id].orEmpty().associate { LocalDate.parse(it.dueOn) to BillAnswer(it.status, Money(it.amountMinor, b.currency), it.entryId) },
+            b.saving,
         )
     }
 }
@@ -36,14 +37,19 @@ fun EntryLine.paying(): Paying? =
 /** Marks the bills your payments have paid (R33). The whole list each time, as [joinMoves] does, so one added late finds its payment too. */
 suspend fun AppDb.payBills(now: Long = System.currentTimeMillis()) = withTransaction {
     val bills = bills().first().ifEmpty { return@withTransaction }
-    bills.matched(dao().entryLines().first().mapNotNull { it.paying() }).forEach { (due, p) ->
+    val lines = dao().entryLines().first()
+    bills.matched(lines.mapNotNull { it.paying() }).forEach { (due, p) ->
+        if (due.bill.saving) lines.first { it.id == p.id }.let { saveInto(it) }
         dao().saveBillPayment(BillPaymentRow(due.bill.id, due.on.toString(), BillStatus.PAID, p.id, p.minor, now))
         if (due.bill.receiverId == null && p.receiverId != null) dao().bill(due.bill.id)?.let { dao().saveBill(it.copy(receiverId = p.receiverId)) }
     }
 }
 
+/** What pays a deposit is saved, unless you put it somewhere else. Whether it changed anything. */
+private suspend fun AppDb.saveInto(line: EntryLine): Boolean = (line.categoryId == null).also { if (it) dao().setCategory(line.id, dao().builtInCategory("saved"), oneOff = false) }
+
 /** What [answerBill] changed, as it was, for [unanswerBill]. */
-data class BillBefore(val bill: BillRow, val dueOn: String, val payment: BillPaymentRow?, val cash: Long?)
+data class BillBefore(val bill: BillRow, val dueOn: String, val payment: BillPaymentRow?, val cash: Long?, val sorted: Long? = null)
 
 /**
  * What you say about one due date (R33, R34): paid, by [entry] if it's one the app has or with [cash] by one this adds,
@@ -53,16 +59,17 @@ suspend fun AppDb.answerBill(bill: Bill, on: LocalDate, status: BillStatus, entr
     val dao = dao()
     val row = dao.bill(bill.id) ?: return@withTransaction null
     val was = dao.billPayment(bill.id, on.toString())
-    val spent = if (cash) addCash(MadeEntry(CountAs.SPENT, bill.amount.minor, bill.name, dao.builtInCategory("bills"), null, now), now) else null
+    val spent = if (cash) addCash(MadeEntry(CountAs.SPENT, bill.amount.minor, bill.name, dao.builtInCategory(if (bill.saving) "saved" else "bills"), null, now), now) else null
     // One that isn't paid after all keeps its entry, so that doesn't pay another by itself
     val its = entry?.id ?: spent ?: was?.entryId?.takeIf { status == BillStatus.OPEN }
     dao.saveBillPayment(BillPaymentRow(bill.id, on.toString(), status, its, entry?.amountMinor ?: bill.amount.minor, now))
     if (entry?.receiverId != null) dao.saveBill(row.copy(receiverId = entry.receiverId))
-    BillBefore(row, on.toString(), was, spent)
+    BillBefore(row, on.toString(), was, spent, entry?.takeIf { bill.saving && saveInto(it) }?.id)
 }
 
 suspend fun AppDb.unanswerBill(before: BillBefore) = withTransaction {
     before.cash?.let { setDeleted(it, System.currentTimeMillis()) }
+    before.sorted?.let { dao().setCategory(it, null, oneOff = false) }
     if (before.payment == null) dao().removeBillPayment(before.bill.id, before.dueOn) else dao().saveBillPayment(before.payment)
     dao().bill(before.bill.id)?.let { dao().saveBill(it.copy(receiverId = before.bill.receiverId)) }
 }

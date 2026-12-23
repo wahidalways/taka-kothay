@@ -28,7 +28,7 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 8
+internal const val VERSION = 9
 
 @Database(
     entities = [
@@ -37,8 +37,8 @@ internal const val VERSION = 8
         BillRow::class, BillPaymentRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -365,9 +365,6 @@ interface MoneyDao {
 
     @Query("SELECT id FROM sms_message WHERE body LIKE '%salary%' OR body LIKE '%বেতন%'")
     suspend fun smsSayingSalary(): List<Long>
-
-    @Query("UPDATE account SET forSpending = :on WHERE id = :id")
-    suspend fun setForSpending(id: Long, on: Boolean)
 
     @Query("UPDATE account SET noSalaryQuestion = 1 WHERE id = :id")
     suspend fun noSalaryQuestion(id: Long)

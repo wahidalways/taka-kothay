@@ -849,6 +849,16 @@ class EntryWriterTest {
         assertEquals("you said it isn't paid", on, bill().next)
         db.answerBill(bill(), on, BillStatus.PAID, e)
         assertEquals(1, bill().paid)
+
+        // A deposit's payment is saved, not spent, and Undo puts it back
+        dao.saveBill(BillRow(name = "Shwapno", amountMinor = 64_000, firstDueOn = "$on", saving = true))
+        val dps = db.bills().first().last()
+        val sort = suspend { dao.entryLines().first().first { it.id == e.id }.saved }
+        assertFalse(sort())
+        val done = db.answerBill(dps, on, BillStatus.PAID, e)!!
+        assertTrue(sort())
+        db.unanswerBill(done)
+        assertFalse(sort())
     }
 
     @Test fun `R33 a bill paid in cash adds the spend, and Undo takes both back`() = runBlocking {

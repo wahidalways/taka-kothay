@@ -4,9 +4,12 @@ import io.github.wahidalways.takakothay.core.Balance
 import io.github.wahidalways.takakothay.core.Categories
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.Cycle
+import io.github.wahidalways.takakothay.core.Direction
+import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Entry
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthMoney
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
@@ -90,18 +93,43 @@ data class Held(val account: AccountRow, val balance: Balance?) {
     fun stale(today: LocalDate): Long? = balance?.let { ChronoUnit.DAYS.between(it.at.dhakaDate(), today) }?.takeIf { it > 7 }
 }
 
-/** Your accounts in taka: what the payday answer can count (R29). shortcut: taka only, until other currencies come with their rates (R63, M3). */
+/** Your accounts in taka. shortcut: taka only, until other currencies come with their rates (R63, M3). */
 fun EntriesData.held(): List<Held> = accounts.filter { it.isOwn && it.kind in HOLDS_MONEY && it.currency == Money.BDT }.map { Held(it, checks.balances[it.id]) }
 
-/** The payday answer (R29), or null while no SMS gave a balance and you have no cash. A late bill is still to pay, so it's taken off too (my call). shortcut: no loans held back until they have due dates (M3). */
-fun EntriesData.paydayAnswer(today: LocalDate): PaydayAnswer? {
-    val counted = held().filter { it.account.forSpending }.mapNotNull { it.balance }
-    if (counted.isEmpty() && checks.cashMinor <= 0) return null
-    val payday = nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today)
-    val until = payday ?: YearMonth.from(today).plusMonths(1).atDay(1)
+/**
+ * What [month] earned and where that went (R29, owner 23 Dec). In the month of [today], until its salary comes, the last
+ * one is expected again. Paying back what you borrowed takes from the month, unless you borrowed it in the same one; the
+ * borrowed money itself is never income.
+ */
+fun EntriesData.monthMoney(month: YearMonth, today: LocalDate): MonthMoney {
+    val totals = lines.totals(month, months, categories.toCore())
+    val pays = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT }
+    val open = month == months.of(today)
+    val last = pays.maxByOrNull { it.occurredAt }?.takeIf { open && months.of(it) < month && ChronoUnit.DAYS.between(it.day, today) <= 45 && pays.none { p -> months.of(p) == month } }
+    fun out(side: LoanSide) = lines.counted(month, months).filter { it.loanSide == side }.sumOf { if (it.direction == Direction.OUT) it.amountMinor else -it.amountMinor }
+    return MonthMoney(
+        totals.inflow.minor, last?.amountMinor ?: 0, totals.spent.minor, totals.sentWaiting.minor, out(LoanSide.LENT) + out(LoanSide.BORROWED).coerceAtLeast(0),
+        totals.saved.minor + if (open) duesBy(today).filter { it.bill.saving }.sumOf { it.bill.amount.minor } else 0,
+    )
+}
+
+/** The day after this month's last one. Payday to payday, the month is open until the salary comes. */
+private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).let { m ->
+    months.end(m)?.plusDays(1) ?: nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today) ?: YearMonth.from(today).plusMonths(1).atDay(1)
+}
+
+/** The due dates left in this month, late ones too: those are still to pay (my call). */
+private fun EntriesData.duesBy(today: LocalDate): List<Due> = bills.dues(maxOf(today, until(today).minusDays(1)))
+
+/** What's left to spend this month (R29), or null with nothing to start from: no income, and no limit you set. */
+fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? {
+    val month = months.of(today)
+    val m = monthMoney(month, today)
+    if (m.income == 0L && plan?.save != false) return null
     return PaydayAnswer(
-        Money(counted.sumOf { it.now.minor } + checks.cashMinor.coerceAtLeast(0)), lines.pace(months.start(months.of(today)), today, categories.firstOrNull { it.builtInKey == "bills" }?.id, bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()),
-        today, until, salary = payday != null, dues = bills.dues(maxOf(today, until.minusDays(1))),
+        Money(m.toUse(plan) - m.spent - m.sent - m.lent),
+        lines.pace(months.start(month), today, categories.firstOrNull { it.builtInKey == "bills" }?.id, bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()),
+        today, until(today), duesBy(today).filter { !it.bill.saving },
     )
 }
 

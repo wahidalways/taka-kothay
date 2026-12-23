@@ -52,6 +52,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import androidx.navigation3.runtime.NavKey
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
@@ -89,6 +90,7 @@ import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.BillForm
 import io.github.wahidalways.takakothay.ui.BillScreen
 import io.github.wahidalways.takakothay.ui.PeopleScreen
+import io.github.wahidalways.takakothay.ui.MyMoneyScreen
 import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
@@ -276,6 +278,7 @@ class MainActivity : AppCompatActivity() {
         val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
         val data = c.entries.collectAsState().value
         val asking = c.settings.tagCard.collectAsState(null).value
+        val savePlan = { plan: MonthPlan -> c.scope.launch { c.settings.setMonthPlan(plan) }; Unit }
         if (data != null && asking != null) SideEffect { filled = true }
         Frame(
             c.undo,
@@ -284,7 +287,7 @@ class MainActivity : AppCompatActivity() {
                     onHome = true
                     onDispose { onHome = false }
                 }
-                if (data != null && asking != null) HomeScreen(data, asking, c.senders, c.db, c.scope, nav, banner) { c.scope.launch { c.settings.closeTagCard() } }
+                if (data != null && asking != null) HomeScreen(data, asking, c.senders, c.db, c.scope, nav, banner, savePlan) { c.scope.launch { c.settings.closeTagCard() } }
             },
             category = { place, nav -> if (data != null) CategoryScreen(data, place, c.senders, nav) },
             entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner) },
@@ -299,7 +302,8 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav) },
+            money = { nav -> if (data != null) MyMoneyScreen(data, c.senders, nav) },
+            plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
             billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },
             people = { nav -> if (data != null) PeopleScreen(data, nav) },

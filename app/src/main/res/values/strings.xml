@@ -379,43 +379,66 @@
     <string name="day_of">Day %1$s of %2$s</string>
 
     <!-- The payday answer (home-b-instrument: track, short; 06-home-more: yes, short) -->
-    <string name="safe_today">Safe to spend today</string>
-    <string name="a_day">a day</string>
-    <string name="free_to_spend">Free to spend</string>
-    <string name="on_track">On track</string>
-    <string name="running_short">Running short</string>
     <string name="payday_today">Payday is today</string>
     <string name="salary_late">Salary not arrived yet. Expected %1$s</string>
-    <string name="left_payday">About %1$s left on payday</string>
-    <string name="left_end">About %1$s left at the end of the month</string>
-    <string name="short_by">About %1$s short, from around %2$s</string>
-    <string name="old_balances">%1$s balances are over a week old</string>
+    <string name="left_end">At your pace, about %1$s left at the end of the month</string>
+    <string name="short_by">At your pace, about %1$s over by the end of the month, from around %2$s</string>
     <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
+    <string name="left_to_spend">Left to spend this month</string>
+    <string name="over_by">Over this month by</string>
+    <string name="earned">Earned</string>
+    <string name="earned_expected">Earned, with the salary expected</string>
+    <string name="month_limit">To spend this month</string>
+    <string name="to_save">To save</string>
+    <string name="bills_left">Bills to pay</string>
+    <string name="sent_not_sorted">Sent to people, not sorted</string>
+    <string name="sent_not_sorted_detail">Comes back if it turns out to be your own</string>
+    <string name="lent_out">Lent or paid back</string>
+    <string name="lent_back">Paid back to you</string>
+    <string name="left_end_saved">At your pace, about %1$s left at the end of the month, plus %2$s to save</string>
+    <string name="earned_detail">Your salary and what you said you earned</string>
+    <string name="salary_expected">Salary, expected</string>
+    <string name="salary_expected_detail">As much as last time, until it comes</string>
+    <string name="saved_of_it">%1$s of it is saved, or due as a deposit</string>
+    <string name="plan_month">Plan my month</string>
+    <string name="plan_save">Say how much to save</string>
+    <string name="plan_save_small">The rest is for bills and spending</string>
+    <string name="plan_spend">Say how much to spend</string>
+    <string name="plan_spend_small">Bills are part of it, and the rest is saved</string>
+    <string name="plan_note">It stays for every month until you change it</string>
+    <string name="plan_too_much">That\'s more than the %1$s of this month</string>
+    <string name="plan_leaves_spend">Leaves %1$s for bills and spending</string>
+    <string name="plan_leaves_save">Leaves %1$s to save</string>
+    <string name="plan_ask">How much do you want to save each month?</string>
+    <string name="plan_ask_body">Home then keeps it out of what\'s left to spend. Or set how much to spend instead.</string>
+    <string name="plan_saves">Save %1$s a month</string>
+    <string name="plan_spends">Spend up to %1$s a month</string>
+    <string name="my_money">My money</string>
+    <string name="in_all">In all your accounts and cash</string>
+    <string name="left_each_month">Left each month</string>
+    <string name="left_each_month_note">What you earned less what you spent, sent and lent. What you put into savings is part of it.</string>
+    <string name="so_far">%1$s so far</string>
+    <string name="earned_spent">Earned %1$s, spent %2$s</string>
+    <string name="bill_saving">It\'s savings</string>
+    <string name="bill_saving_small">For a DPS, FDR or any deposit. Counts as saved, not spent</string>
+    <plurals name="a_day_for">
+        <item quantity="one">%2$s a day, for %1$s more day</item>
+        <item quantity="other">%2$s a day, for %1$s more days</item>
+    </plurals>
+    <string name="over_end">At your pace, about %1$s over by the end of the month</string>
     <string name="how_worked">How it\'s worked out</string>
     <string name="afford">Can I afford it?</string>
     <string name="afford_type">Type what it costs</string>
-    <string name="afford_yes">Yes. You\'d still have about %1$s on payday</string>
     <string name="afford_yes_end">Yes. You\'d still have about %1$s at the end of the month</string>
-    <string name="afford_short">You\'d run short by about %1$s, from around %2$s</string>
+    <string name="afford_short">You\'d go over by about %1$s, from around %2$s</string>
     <string name="afford_note">Nothing is saved</string>
-    <string name="no_balance_yet">No SMS gave its balance yet, so it isn\'t counted</string>
+    <string name="no_balance_yet">No SMS gave its balance yet</string>
     <string name="your_pace">What you usually spend a day</string>
     <string name="pace_detail">This month so far, without Bills</string>
-    <string name="left_out">Not for daily spending</string>
-    <string name="how_note">Loans to pay back aren\'t taken off yet. Tap an account to leave it out, like one for savings.</string>
-    <string name="for_spending">Use for daily spending</string>
-    <string name="for_spending_detail">Counted in what\'s safe to spend. Turn it off for savings</string>
-    <plurals name="days_to_payday">
-        <item quantity="one">%1$s day to payday, %2$s</item>
-        <item quantity="other">%1$s days to payday, %2$s</item>
-    </plurals>
+    <string name="how_note">Money you already had isn\'t counted. It\'s under My money.</string>
     <plurals name="days_to_end">
         <item quantity="one">%1$s day left this month</item>
         <item quantity="other">%1$s days left this month</item>
-    </plurals>
-    <plurals name="old_balance">
-        <item quantity="one">%1$s balance from %2$s day ago</item>
-        <item quantity="other">%1$s balance from %2$s days ago</item>
     </plurals>
     <plurals name="days_old">
         <item quantity="one">From %1$s day ago</item>
@@ -707,10 +730,6 @@
     </plurals>
 
     <!-- Bills (07-plan: bills, billpage, bill, add) -->
-    <plurals name="kept_for_bills">
-        <item quantity="one">%1$s is kept for %2$s bill payment</item>
-        <item quantity="other">%1$s is kept for %2$s bill payments</item>
-    </plurals>
     <string name="due_on">Due %1$s</string>
     <string name="was_due">Was due %1$s</string>
     <string name="n_of_paid">%1$s of %2$s paid</string>
