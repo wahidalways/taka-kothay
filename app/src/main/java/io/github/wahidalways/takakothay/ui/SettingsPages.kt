@@ -46,6 +46,7 @@ import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.data.AccountLine
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.CashHeld
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.RuleLine
@@ -371,7 +372,7 @@ internal enum class IgnoredKind(@param:StringRes val title: Int, private vararg 
 /** The last 30 days', as they're kept (08). */
 @Composable
 internal fun AppDb.ignored(): List<SmsRow>? {
-    val from = remember { System.currentTimeMillis() - 30 * 24 * 60 * 60_000L }
+    val from = remember { System.currentTimeMillis() - KEEP_IGNORED }
     return read { ignoredSms(from) }
 }
 

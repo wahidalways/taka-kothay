@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.reading
 
 import io.github.wahidalways.takakothay.core.DHAKA
+import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.joinMoves
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.AppDb
@@ -104,9 +105,6 @@ class SmsSync(
         const val BATCH = 200
         const val MINUTE = 60_000L
         const val DAY = 24 * 60 * 60 * 1000L
-
-        /** 08: SMS that would be Ignored and are older than 30 days aren't kept by an import. */
-        const val KEEP_IGNORED = 30 * DAY
 
         fun sixMonthsBefore(now: Long): Long = Instant.ofEpochMilli(now).atZone(DHAKA).minusMonths(6).toInstant().toEpochMilli()
     }
