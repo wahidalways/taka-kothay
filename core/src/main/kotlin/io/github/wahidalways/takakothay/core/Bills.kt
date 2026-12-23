@@ -54,6 +54,18 @@ data class Due(val bill: Bill, val on: LocalDate)
 /** The due dates that aren't answered, up to [to], the oldest first. */
 fun List<Bill>.dues(to: LocalDate): List<Due> = flatMap { b -> b.open(to).map { Due(b, it) } }.sortedBy { it.on }
 
+/**
+ * The bills to remind you of on [today]: due in [REMIND_BEFORE] days (R34), and what a day without a reminder since
+ * [last], the last one that sent them, would have named. The first time that's everything due from today on.
+ */
+fun List<Bill>.reminders(today: LocalDate, last: LocalDate?): List<Due> {
+    val to = today.plusDays(REMIND_BEFORE)
+    val from = maxOf(today, minOf(last?.plusDays(REMIND_BEFORE + 1) ?: today, to))
+    return dues(to).filter { it.on >= from }
+}
+
+private const val REMIND_BEFORE = 2L
+
 /** Money that left you, as far as a bill can tell: who got it, by [receiverId] or by the name [who]. */
 data class Paying(val id: Long, val receiverId: Long?, val who: String, val day: LocalDate, val minor: Long, val kind: EntryKind = EntryKind.PAYMENT)
 

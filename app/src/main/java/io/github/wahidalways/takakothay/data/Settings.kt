@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.wahidalways.takakothay.core.MonthWay
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -128,6 +129,11 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setLastBackupReminder(at: Long) = store.edit { it[LAST_BACKUP_REMINDER_AT] = at }
 
+    /** The last day the 9 am reminders went out, so a day the phone was off is caught up and none comes twice (07 section 6). */
+    suspend fun morningPassOn(): LocalDate? = store.data.first()[MORNING_PASS_ON]?.let(LocalDate::parse)
+
+    suspend fun setMorningPassOn(day: LocalDate) = store.edit { it[MORNING_PASS_ON] = day.toString() }
+
     /** What goes into a backup made [at] (08 "What goes into a backup"): never the lock, or what belongs to this phone. */
     suspend fun forBackup(language: String, at: Long): String = JSONObject().also { json ->
         val all = prefs()
@@ -225,6 +231,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val GOOGLE_COPY = booleanPreferencesKey("backupGoogleCopy")
         val BACKUP_FOLDER = stringPreferencesKey("backupFolder")
         val LAST_BACKUP_REMINDER_AT = longPreferencesKey("lastBackupReminderAt")
+        val MORNING_PASS_ON = stringPreferencesKey("morningPassOn")
         val LANGUAGE = stringPreferencesKey("language")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)

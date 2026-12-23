@@ -216,7 +216,7 @@ Nothing stays running. Three daily wakes do the timed work: inexact alarms at ab
 | Wake | Started by | When | What it does |
 | --- | --- | --- | --- |
 | SMS | Android's SMS broadcast | Each SMS | Section 4 |
-| Morning pass | Inexact alarm *(my call)* | About 9 am *(my call)* | Bill reminders N days before (R34), loans due (R39), the Friday summary (R58), "Back up now?" after 30 days (R61; until this alarm is built, WorkManager shows it at about 9 am, my call), the "you'll run short" check (R46) |
+| Morning pass | Inexact alarm *(my call)* | About 9 am *(my call)* | Bill reminders N days before (R34), loans due (R39), the Friday summary (R58), "Back up now?" after 30 days (R61), the "you'll run short" check (R46) |
 | Daily costs | Inexact alarm *(my call)* | About 9 pm (R64) | Adds the day's daily costs or asks, as each is set, skipping holidays and days off (R64) |
 | Midnight job | WorkManager | Just after midnight | Widget refresh (R44), catch-up (R4), phone-folder backup and Google copy file (R62), closing a calendar-month cycle at the month's end (R28, 08 `cycle`), removing items deleted 60 days ago (R66) and Ignored and fake SMS older than 30 days (08) |
 
@@ -226,7 +226,7 @@ Not wakes: the tile, the widget's + Cash and notification buttons run only when 
 - Times are approximate. Android can run a job late, more so when the phone has sat idle (Doze, Android's deep-sleep mode). The midnight widget refresh may wait until the phone wakes; opening the app refreshes it too.
 - If a phone maker's battery manager blocks the jobs (risk 3), the next app open runs catch-up and any missed work.
 
-Why the 9 am and 9 pm wakes are alarms *(my call)*: they show you something at a time of day, and Android's advice for that is an inexact alarm allowed to fire while the phone sleeps (`setAndAllowWhileIdle`). It fires even in Doze and needs no permission. Its receiver does the work itself, within the 10 seconds `goAsync()` allows, as the SMS receiver does. WorkManager jobs wait for Doze's short wake-ups and, from Android 9, for the app's standby group (how recently you used it), so a 9 pm question could come hours late. Alarms are cleared when the phone restarts, so the app sets them again at start-up, with the restart permission WorkManager already adds. Exact alarms aren't used: they need a special permission that new installs don't get on Android 14 and newer, and Google Play allows the auto-granted one only for alarm and calendar apps.
+Why the 9 am and 9 pm wakes are alarms *(my call)*: they show you something at a time of day, and Android's advice for that is an inexact alarm allowed to fire while the phone sleeps (`setAndAllowWhileIdle`). It fires even in Doze and needs no permission. Its receiver does the work itself, within the 10 seconds `goAsync()` allows, as the SMS receiver does. WorkManager jobs wait for Doze's short wake-ups and, from Android 9, for the app's standby group (how recently you used it), so a 9 pm question could come hours late. Alarms are cleared when the phone restarts, so the app sets them again then and after an update, with the restart permission WorkManager also uses, and at each open and midnight job. Exact alarms aren't used: they need a special permission that new installs don't get on Android 14 and newer, and Google Play allows the auto-granted one only for alarm and calendar apps.
 
 Sources: [Schedule alarms](https://developer.android.com/develop/background-work/services/alarms/schedule).
 

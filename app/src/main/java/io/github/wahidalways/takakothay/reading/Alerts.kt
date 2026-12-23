@@ -10,14 +10,17 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.sms.Sender
+import io.github.wahidalways.takakothay.ui.exact
 import java.time.Instant
 
-/** The fake-SMS warning (R59) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
+/** The fake-SMS warning (R59), a bill that's due (R34) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
 class Alerts(private val appContext: Context) {
     private val manager = NotificationManagerCompat.from(appContext)
 
@@ -27,6 +30,9 @@ class Alerts(private val appContext: Context) {
     init {
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(FAKE, NotificationManagerCompat.IMPORTANCE_HIGH).setName(context.getString(R.string.channel_fake)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(BILL, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_bill)).build(),
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(BACKUP, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_backup)).build(),
@@ -64,11 +70,9 @@ class Alerts(private val appContext: Context) {
     fun backUp(last: Long) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
-        val lang = if (context.resources.configuration.locales[0].language == "bn") Lang.BN else Lang.EN
+        val lang = context.lang
         val body = if (last == 0L) context.getString(R.string.remind_never) else context.getString(R.string.backup_last, Instant.ofEpochMilli(last).dhakaDate().dayMonth(lang))
-        val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java).putExtra(MainActivity.OPEN_BACKUP, true)
-            // To the open screen, if there is one, which would otherwise only come to the front
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val open = opening(1) { putExtra(MainActivity.OPEN_BACKUP, true) }
         manager.notify(
             BACKUP.hashCode(),
             NotificationCompat.Builder(context, BACKUP).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.remind_title)).setContentText(body)
@@ -76,7 +80,33 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** A tap opens the bill. The amount stays off a lock screen that hides content (07 section 9). */
+    @SuppressLint("MissingPermission")
+    fun billDue(due: Due) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        val amount = due.bill.amount.exact(context.lang)
+        fun notice() = NotificationCompat.Builder(context, BILL).setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(context.getString(R.string.remind_bill, due.bill.name, due.on.shortText(context.lang)))
+        manager.notify(
+            "bill ${due.bill.id}".hashCode(),
+            notice().setContentText(if (due.bill.isAbout) context.getString(R.string.about_amount, amount) else amount)
+                .setContentIntent(opening(FIRST_BILL + due.bill.id.toInt()) { putExtra(MainActivity.OPEN_BILL, due.bill.id) })
+                .setPublicVersion(notice().build()).setAutoCancel(true).build(),
+        )
+    }
+
+    private val Context.lang get() = if (resources.configuration.locales[0].language == "bn") Lang.BN else Lang.EN
+
+    /** To the open screen, if there is one, which would otherwise only come to the front. */
+    private fun opening(code: Int, what: Intent.() -> Unit) = PendingIntent.getActivity(
+        appContext, code, Intent(appContext, MainActivity::class.java).apply(what).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     private companion object {
+        const val BILL = "bill"
+        const val FIRST_BILL = 100
         const val BACKUP = "backup"
         const val FAKE = "fake"
         const val EXCERPT = 40

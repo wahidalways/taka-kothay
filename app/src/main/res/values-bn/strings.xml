@@ -654,6 +654,8 @@
     <string name="keep_body">প্রতি রাতে লক করা একটা কপি এই ফোনের Documents/Taka Kothay ফোল্ডারে যাবে। অ্যাপ মুছে ফেললেও সেটা থেকে যায়।</string>
     <string name="keep_body_chosen">প্রতি রাতে লক করা একটা কপি এই ফোনে আপনার বেছে নেওয়া ফোল্ডারে যাবে। অ্যাপ মুছে ফেললেও সেটা থেকে যায়।</string>
     <string name="keep_on">ব্যাকআপ চালু করুন</string>
+    <string name="channel_bill">বিলের রিমাইন্ডার</string>
+    <string name="remind_bill">%1$s দিতে হবে %2$s</string>
     <string name="channel_backup">ব্যাকআপের রিমাইন্ডার</string>
     <string name="remind_title">এখন ব্যাকআপ নেবেন?</string>
     <string name="remind_never">এখনো কোনো ব্যাকআপ নেই। ফোন হারালে অ্যাপের সবকিছু হারিয়ে যাবে।</string>

@@ -171,7 +171,7 @@ Check: same numbers as R29, test Tk 3,000 → "You'd run short by about Tk 1,500
 **R33 Marked paid by SMS.** A payment to the bill's receiver near the due date, with an amount within 20% *(my call)*, marks the bill as paid. For a bill whose amount changes each time, any amount does *(my call)*. Bills can also be marked paid by hand: by a payment the app has, with cash, which it then adds, or another way *(my call)*.
 Check: a DESCO bill-pay SMS through bKash marks the DESCO bill paid.
 
-**R34 Due and overdue.** A reminder arrives N days before the due date. Overdue bills show on the main screen until they're paid or skipped.
+**R34 Due and overdue.** A reminder arrives N days before the due date, about 9 am. *(Built as 2 days for every bill, my call; a choice for each bill can come if somebody asks.)* Overdue bills show on the main screen until they're paid or skipped.
 
 **R52 Installments and DPS.** A bill can have an end: a number of payments, such as a phone EMI or a loan installment, or a monthly DPS deposit until a date. It shows progress ("Phone EMI, 7 of 12 paid") and stops by itself after the last payment. The payday answer counts the ones due before payday. *(Built as one form for all: a bill that "Ends after some payments", so a DPS gives its number of payments, not its last date: my call.)*
 Check: an EMI of 12 payments with 7 paid → "7 of 12 paid"; after payment 12 it disappears from upcoming bills.
