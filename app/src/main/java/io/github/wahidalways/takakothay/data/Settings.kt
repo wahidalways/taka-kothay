@@ -3,14 +3,17 @@ package io.github.wahidalways.takakothay.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 private val Context.store by preferencesDataStore("settings")
 
@@ -75,7 +78,58 @@ class Settings(context: Context) {
 
     suspend fun sendersRead(senders: Set<String>) = store.edit { it[SENDERS_READ] = (it[SENDERS_READ] ?: emptySet()) + senders }
 
+    /** R43. */
+    val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 60) }.distinctUntilChanged()
+
+    /** A new PIN, or empty to turn the lock and its fingerprint off. */
+    suspend fun setPin(pin: String?) {
+        val hash = pin?.let { withContext(Dispatchers.Default) { Pin.hash(it) } }
+        store.edit {
+            if (hash != null) it[PIN] = hash else { it -= PIN; it -= FINGERPRINT }
+            it -= WRONG_PINS
+            it -= PIN_WAIT
+        }
+    }
+
+    suspend fun setFingerprint(on: Boolean) = store.edit { it[FINGERPRINT] = on }
+
+    suspend fun setLockAfter(seconds: Int) = store.edit { it[LOCK_AFTER] = seconds }
+
+    /** When the next PIN can be tried. Kept on the phone, so closing the app doesn't skip the wait. */
+    val pinWait: Flow<Long> = store.data.map { it[PIN_WAIT] ?: 0 }.distinctUntilChanged()
+
+    /**
+     * Whether [pin] opens the app. The try is written down before it's checked, so stopping the app doesn't get it for
+     * free. From the 5th wrong one on, each costs 30 seconds (my call).
+     * shortcut: the phone's own clock, so changing the date skips the wait; count from the phone's start if that matters.
+     */
+    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean {
+        val hash = prefs()[PIN] ?: return true
+        var free = false
+        store.edit {
+            free = !waiting(it[PIN_WAIT] ?: 0, now)
+            if (free) {
+                val n = (it[WRONG_PINS] ?: 0) + 1
+                it[WRONG_PINS] = n
+                if (n >= FREE_TRIES) it[PIN_WAIT] = now + PIN_WAITS
+            }
+        }
+        if (!free || !withContext(Dispatchers.Default) { Pin.matches(pin, hash) }) return false
+        store.edit { it -= WRONG_PINS; it -= PIN_WAIT }
+        return true
+    }
+
+    /** One further off than the wait itself is from a clock that was set back, and would lock you out. */
+    fun waiting(until: Long, now: Long = System.currentTimeMillis()): Boolean = until - now in 1..PIN_WAITS
+
     private companion object {
+        const val FREE_TRIES = 5
+        const val PIN_WAITS = 30_000L
+        val PIN = stringPreferencesKey("pinHash")
+        val FINGERPRINT = booleanPreferencesKey("fingerprintUnlock")
+        val LOCK_AFTER = intPreferencesKey("lockAfterSeconds")
+        val WRONG_PINS = intPreferencesKey("wrongPins")
+        val PIN_WAIT = longPreferencesKey("pinWaitUntil")
         val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val CAME_LATE = longPreferencesKey("cameLate")

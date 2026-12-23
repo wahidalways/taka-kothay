@@ -460,4 +460,39 @@
     <string name="does_not_body">সাইন আপ লাগে না, বিজ্ঞাপন নেই, ব্যবহারের তথ্য বা ক্র্যাশ রিপোর্ট নেয় না। অনলাইনে যায় শুধু রেট আনতে, আর কখনো এসএমএস পাঠায় না।</string>
     <string name="not_connected">বিকাশ, নগদ বা কোনো ব্যাংক এটি বানায়নি, তাদের সঙ্গে কোনো যোগও নেই। তাদের নাম আছে শুধু তাদের এসএমএস পড়ার জন্য।</string>
     <string name="open_it">খুলুন</string>
+
+    <!-- App lock (02-first-open: lock, locked, forgot; 09-settings: lock) -->
+    <string name="lock_title">অ্যাপ লক করুন</string>
+    <string name="lock_body">৪ সংখ্যার একটি পিন দিন।</string>
+    <string name="lock_body_finger">৪ সংখ্যার একটি পিন দিন। এরপর ফিঙ্গারপ্রিন্টও যোগ করতে পারবেন।</string>
+    <string name="pin_again">একই পিন আবার দিন</string>
+    <string name="pin_differ">পিন দুটি মেলেনি। আবার একটি পিন দিন।</string>
+    <string name="lock_note">পিন ভুলে গেলে রিসেট করা যায় না, কারণ কোনো সার্ভার নেই। তখন অ্যাপের ডেটা মুছতে হবে। এসএমএস আবার পড়া হবে, কিন্তু আপনি নিজে যা যোগ করেছেন তা থাকবে না।</string>
+    <string name="pin_dots">%2$s সংখ্যার %1$sটি দেওয়া হয়েছে</string>
+    <string name="pin_enter">আপনার পিন দিন</string>
+    <string name="pin_wrong">পিন ভুল হয়েছে। আবার দিন</string>
+    <string name="pin_wait">অনেকবার ভুল পিন দেওয়া হয়েছে। %1$s সেকেন্ড পর আবার দিন</string>
+    <string name="pin_or_finger">অথবা ফিঙ্গারপ্রিন্ট সেন্সরে আঙুল রাখুন</string>
+    <string name="pin_forgot">পিন ভুলে গেছেন?</string>
+    <string name="pin_forgot_title">পিন ভুলে গেছেন?</string>
+    <string name="pin_forgot_body">পিন ফেরত পাওয়া যায় না, কারণ কোনো সার্ভার নেই।\n\nফিঙ্গারপ্রিন্ট চালু করে থাকলে, তা দিয়ে অ্যাপ ঠিকই খুলবে, তারপর সেটিংসে পিন বদলে নিতে পারবেন।\n\nনা থাকলে, অ্যান্ড্রয়েডের সেটিংসে টাকা কোথায়-এর ডেটা মুছুন। এসএমএস আবার পড়া হবে, কিন্তু আপনি নিজে যা যোগ করেছেন তা থাকবে না।</string>
+    <string name="pin_use">পিন দিন</string>
+    <string name="fingerprint_touch">ফিঙ্গারপ্রিন্ট সেন্সরে আঙুল রাখুন</string>
+    <string name="fingerprint">ফিঙ্গারপ্রিন্ট</string>
+    <string name="fingerprint_detail">পিন ছাড়াই টাকা কোথায় অ্যাপ খোলে</string>
+    <string name="fingerprint_ask">ফিঙ্গারপ্রিন্ট দিয়েও খুলবেন?</string>
+    <string name="fingerprint_ask_body">এই ফোনে সেভ করা যেকোনো ফিঙ্গারপ্রিন্টে টাকা কোথায় খুলবে। পিনও কাজ করবে।</string>
+    <string name="lock">লক</string>
+    <string name="lock_detail">পিন আর ফিঙ্গারপ্রিন্ট</string>
+    <string name="on">চালু</string>
+    <string name="off">বন্ধ</string>
+    <string name="pin_lock">পিন লক</string>
+    <string name="pin_lock_detail">ফিরে এলে পিন চায়</string>
+    <string name="pin_change">পিন বদলান</string>
+    <string name="pin_new">নতুন পিন</string>
+    <string name="lock_after">কতক্ষণ বাইরে থাকলে লক হবে</string>
+    <string name="lock_30">৩০ সেকেন্ড</string>
+    <string name="lock_60">১ মিনিট</string>
+    <string name="lock_300">৫ মিনিট</string>
+    <string name="lock_page_note">সাম্প্রতিক অ্যাপের তালিকায় আপনার হিসাব দেখা যায় না, শুধু একটা ফাঁকা কভার। পিন ভুলে গেলে রিসেট করা যায় না, কারণ কোনো সার্ভার নেই। তখন অ্যাপের ডেটা মুছতে হবে, আর আপনি নিজে যা যোগ করেছেন তা থাকবে না।</string>
 </resources>

@@ -236,6 +236,14 @@ fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRe
     shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, textContentColor = colours.ink2, properties = DialogProperties(dismissOnClickOutside = false),
 )
 
+/** Something to know, with one OK. */
+@Composable
+internal fun Notice(@StringRes title: Int, body: String, onClose: () -> Unit) = AlertDialog(
+    onClose, { QuietButton(stringResource(R.string.ok), onClick = onClose) },
+    title = { Text(stringResource(title), style = MaterialTheme.typography.titleLarge) }, text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
+    shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, textContentColor = colours.ink2,
+)
+
 /** "Name this number" (R16). */
 @Composable
 fun NameSheet(number: String, name: String, onClose: () -> Unit, onSave: (String) -> Unit) = Sheet(onClose) { answer ->

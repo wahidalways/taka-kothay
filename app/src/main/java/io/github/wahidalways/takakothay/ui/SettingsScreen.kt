@@ -68,7 +68,7 @@ import kotlinx.serialization.Serializable
 // design/mockups/09-settings. Later steps add the rows for what they bring: Lock (M1.14), Backup and Payday (M2),
 // Notifications, Hide salary, Hide balances and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, BANKS, CATEGORIES, RULES, DELETED, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, BANKS, CATEGORIES, RULES, DELETED, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
 
 /** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
 @Serializable
@@ -77,7 +77,7 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 @Composable
 fun SettingsScreen(
     data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, scope: CoroutineScope,
-    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onBank: (String, Boolean) -> Unit,
+    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data.accounts, senders, data.categories)
     when (place.page) {
@@ -89,6 +89,8 @@ fun SettingsScreen(
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.RULES -> RulesPage(data, texts, db, scope, nav)
         SettingsPage.DELETED -> DeletedPage(data, texts, db, nav)
+        SettingsPage.LOCK -> LockPage(store, scope, nav)
+        SettingsPage.PIN -> PinPage(store, onOpen, nav)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
         SettingsPage.ABOUT -> AboutPage(nav)
@@ -114,6 +116,7 @@ private fun MainPage(
     val deleted = db.deleted(data, texts)?.size
     val ignored = db.ignored()?.size
     val theme = store.theme.collectAsState(null).value
+    val locks = store.lock.collectAsState(null).value
     val cameLate = store.cameLate.collectAsState(0).value
     val reads = if (!hasSms) Reads.OFF else if (cameLate > System.currentTimeMillis() - WEEK) Reads.LATE else Reads.OK
     val version = version()
@@ -134,7 +137,10 @@ private fun MainPage(
             { Line(stringResource(R.string.categories), onTap = open(SettingsPage.CATEGORIES)) { Count(data.offered.size) } },
             { Line(stringResource(R.string.rules), stringResource(R.string.rules_detail), onTap = open(SettingsPage.RULES)) { Count(rules) } },
         ))
-        card("safety", R.string.safety, rows = listOf { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } })
+        card("safety", R.string.safety, rows = listOf(
+            { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = open(SettingsPage.LOCK)) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
+            { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } },
+        ))
         card("phone", R.string.this_phone, rows = listOf(
             {
                 Line(stringResource(R.string.background), stringResource(reads.small), onTap = { if (hasSms) background = true else onAskSms() }) {

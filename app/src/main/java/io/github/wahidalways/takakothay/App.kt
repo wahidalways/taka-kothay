@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.data.Lock
 import io.github.wahidalways.takakothay.data.checks
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.reading.Alerts
@@ -48,4 +49,5 @@ class AppContainer(context: Context) {
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)
     val alerts by lazy { Alerts(context) }
     val undo = UndoBar(scope)
+    val lock = Lock()
 }

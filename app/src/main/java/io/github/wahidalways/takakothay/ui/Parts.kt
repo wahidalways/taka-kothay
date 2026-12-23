@@ -199,20 +199,21 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
 fun SecondButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.rule2)) { Text(text, color = colours.ink, textAlign = TextAlign.Center) }
 
-/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. */
+/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. */
 @Composable
-fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit) {
+fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false) {
     val lang = lang
     Column(
-        Modifier.fillMaxWidth().background(colours.top, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().then(if (pin) Modifier else Modifier.background(colours.top, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
         Arrangement.spacedBy(8.dp),
     ) {
         listOf("123", "456", "789", " 0<").forEach { row ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
+                    if (pin && key == ' ') return@forEach Spacer(Modifier.weight(1f))
                     val bare = key == ' ' || key == '<'
                     Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (bare) Color.Transparent else colours.raised)
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (bare) Color.Transparent else if (pin) colours.card else colours.raised)
                             .clickable(role = Role.Button) { if (key == '<') onDelete() else onType(if (key == ' ') "000" else key.toString()) }.heightIn(min = 52.dp),
                         Alignment.Center,
                     ) {
