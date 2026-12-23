@@ -151,16 +151,29 @@ fun ownTransfer(e: Entry, on: Boolean, others: List<Entry>, own: Set<Long>, cash
         val other = others.firstOrNull { it.id == e.pairEntryId } ?: return listOf(e.copy(countAs = if (e.direction == Direction.OUT) CountAs.SPENT else CountAs.IN, pairEntryId = null, apart = true))
         return listOf(e, other).map { it.copy(countAs = it.kind.defaultCountAs(), pairEntryId = null, apart = true) }
     }
-    fun fits(o: Entry): Boolean {
-        val (out, into) = if (e.direction == Direction.OUT) e to o else o to e
-        return o.direction != e.direction && o.amount == e.amount && o.accountId != e.accountId && o.accountId in own && o.accountId != cashWallet &&
-            o.pairEntryId == null && o.deletedAt == null && o.hiddenAt == e.hiddenAt && o.countAs == o.kind.defaultCountAs() &&
-            (o.direction == Direction.IN || o.categoryId == null) &&
-            (into.kind == EntryKind.ADD_MONEY && out.canLoad() || into.kind == EntryKind.RECEIVED && out.canMove()) && out.inTimeFor(into)
-    }
-    val other = if (e.kind == EntryKind.ADD_MONEY) null else others.filter(::fits).nearest(e)
+    val other = ownMatches(e, others, own, cashWallet).firstOrNull { it.amount == e.amount }
     return if (other == null) listOf(e.copy(countAs = CountAs.TRANSFER, apart = false)) else join(e, other)
 }
+
+/**
+ * What the other side of [e] can be when you mark it as your own (R24), the same amount first and then the nearest. Less
+ * can arrive than left, when the bank took its charge on the way: such a one is only ever offered, never joined by itself.
+ */
+fun ownMatches(e: Entry, others: List<Entry>, own: Set<Long>, cashWallet: Long): List<Entry> {
+    fun fits(o: Entry): Boolean {
+        val (out, into) = if (e.direction == Direction.OUT) e to o else o to e
+        return o.direction != e.direction && o.accountId != e.accountId && o.accountId in own && o.accountId != cashWallet &&
+            o.pairEntryId == null && o.deletedAt == null && o.hiddenAt == e.hiddenAt && o.countAs == o.kind.defaultCountAs() &&
+            (o.direction == Direction.IN || o.categoryId == null) &&
+            (into.kind == EntryKind.ADD_MONEY && out.canLoad() || into.kind == EntryKind.RECEIVED && out.canMove()) && out.inTimeFor(into) &&
+            out.amount.currency == into.amount.currency && out.amount.minor - into.amount.minor in 0..maxOf(MOVE_CHARGE, out.amount.minor / 50)
+    }
+    if (e.kind == EntryKind.ADD_MONEY) return emptyList()
+    return others.filter(::fits).sortedWith(compareBy({ it.amount != e.amount }, { Duration.between(it.occurredAt, e.occurredAt).abs() }, { it.id }))
+}
+
+/** What a bank may take on the way: Tk 10, or 2% of a larger amount (my call). */
+private const val MOVE_CHARGE = 10_00L
 
 /** The Entries list shows a pair once, as its debit: "DBBL to bKash Tk 2,000" (R24). */
 fun List<Entry>.pairsOnce(): List<Entry> = filterNot { it.pairEntryId != null && it.direction == Direction.IN }

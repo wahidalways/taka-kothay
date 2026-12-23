@@ -20,6 +20,7 @@ import io.github.wahidalways.takakothay.core.gaps
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.join
 import io.github.wahidalways.takakothay.core.joinMoves
+import io.github.wahidalways.takakothay.core.ownMatches
 import io.github.wahidalways.takakothay.core.ownTransfer
 import io.github.wahidalways.takakothay.core.pairOwnTransfers
 import io.github.wahidalways.takakothay.core.possibleMoves
@@ -359,6 +360,34 @@ suspend fun AppDb.setTransfer(id: Long, on: Boolean) = refit(setOf(id)) {
     val others = if (on) dao.entriesBetween(e.occurredAt - MOVE_WITHIN.toMillis(), e.occurredAt + MOVE_WITHIN.toMillis()) else listOfNotNull(e.pairEntryId?.let { dao.entry(it) })
     val changed = ownTransfer(e.toCore(), on, others.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1).associateBy { it.id }
     dao.updateEntries((others + e).distinctBy { it.id }.mapNotNull { row -> changed[row.id]?.let(row::joinedAs) })
+}
+
+/** What can be the other side of [id] when you mark it as your own (R24): see [io.github.wahidalways.takakothay.core.ownMatches]. */
+suspend fun AppDb.ownMatches(id: Long): List<EntryRow> = withTransaction {
+    val dao = dao()
+    val e = dao.entry(id) ?: return@withTransaction emptyList()
+    val near = dao.entriesBetween(e.occurredAt - MOVE_WITHIN.toMillis(), e.occurredAt + MOVE_WITHIN.toMillis()).associateBy { it.id }
+    ownMatches(e.toCore(), near.values.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1).map { near.getValue(it.id) }
+}
+
+/** Marks [id] as your own money, joined with [other], or alone. Returns what changed as it was, for [unjoin]. */
+suspend fun AppDb.joinOwn(id: Long, other: Long?): List<EntryRow> = refit(setOf(id)) {
+    val dao = dao()
+    // An SMS may have joined either one while you were choosing
+    val rows = listOfNotNull(id, other).map { dao.entry(it)?.takeIf { e -> e.pairEntryId == null } ?: return@refit emptyList() }
+    val joined = if (other == null) rows.map { it.copy(countAs = CountAs.TRANSFER, apart = false) } else {
+        val (out, into) = rows.sortedByDescending { it.direction }.map { it.toCore() }
+        val both = join(out, into).associateBy { it.id }
+        rows.map { it.joinedAs(both.getValue(it.id)) }
+    }
+    dao.updateEntries(joined)
+    rows
+}
+
+/** Undo for [joinOwn]: only what it changed goes back. */
+suspend fun AppDb.unjoin(before: List<EntryRow>) = refit(before.map { it.id }.toSet()) {
+    val dao = dao()
+    dao.updateEntries(before.mapNotNull { was -> dao.entry(was.id)?.joinedAs(was.toCore()) })
 }
 
 /** Hides entries (R20), or shows them again with [at] empty. */

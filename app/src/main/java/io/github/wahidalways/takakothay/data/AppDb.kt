@@ -66,7 +66,7 @@ data class EntryParts(
     @Relation(parentColumn = "receiverId", entityColumn = "receiverId") val rule: ReceiverRuleRow?,
 )
 
-/** One row of the Entries list. A pair (R24) is one row, its debit, with both fees and the account the money reached. */
+/** One row of the Entries list. A pair (R24) is one row, its debit, with what arrived, both fees and what went missing on the way as one, and the account the money reached. */
 data class EntryLine(
     val id: Long,
     val direction: Direction,
@@ -138,7 +138,8 @@ interface MoneyDao {
      * shortcut: reads every cycle at once, fine for a few thousand entries; page it if a phone with many years gets slow.
      */
     @Query(
-        """SELECT e.id, e.direction, e.type, e.countAs, e.amountMinor, e.currency, COALESCE(e.feeMinor, 0) + COALESCE(o.feeMinor, 0) AS feeMinor,
+        """SELECT e.id, e.direction, e.type, e.countAs, COALESCE(o.amountMinor, e.amountMinor) AS amountMinor, e.currency,
+           COALESCE(e.feeMinor, 0) + COALESCE(o.feeMinor, 0) + e.amountMinor - COALESCE(o.amountMinor, e.amountMinor) AS feeMinor,
            e.occurredAt, e.accountId, CASE WHEN e.countAs = 'transfer' THEN COALESCE(e.counterAccountId, o.accountId) END AS otherAccountId, o.type AS otherType,
            COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
            CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt

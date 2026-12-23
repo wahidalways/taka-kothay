@@ -124,7 +124,7 @@ class EntryTexts(
             at = at(e.occurredAt, today),
             rows = buildList {
                 add(res.getString(R.string.type) to if (e.otherType == EntryKind.ADD_MONEY) res.getString(R.string.kind_add_money) else kind(e))
-                if (sides.any { it.feeMinor != null }) add(res.getString(R.string.fee_label) to money(e.feeMinor))
+                if (e.feeMinor > 0 || sides.any { it.feeMinor != null }) add(res.getString(R.string.fee_label) to money(e.feeMinor))
                 // The account the money reached comes first
                 sides.sortedBy { it.direction }.forEach { s -> s.balanceAfterMinor?.let { add(res.getString(R.string.balance_after, accountShort(s.accountId)) to money(it, s.currency)) } }
                 sides.mapNotNull { it.trxId }.let { if (it.isNotEmpty()) add(res.getString(R.string.trx_id) to it.joinToString(", ")) }
