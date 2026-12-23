@@ -596,4 +596,39 @@
     <string name="hide_salary_setup">Hide my salary in the app</string>
     <string name="hide_salary_small">Shows as dots. A tap shows it for 5 seconds</string>
     <string name="show_figure">show</string>
+    <!-- Backup and restore (R48, R56) -->
+    <string name="backup">Backup and restore</string>
+    <string name="backup_never">No backup yet</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_what">Everything in the app, in one file locked with your password. Save it in Drive, Downloads or anywhere.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_saving">Saving…</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">The backup wasn\'t saved. Try another place</string>
+    <string name="password">Backup password</string>
+    <string name="password_choose">Choose a backup password</string>
+    <string name="password_change">Change backup password</string>
+    <string name="password_older">Older backups still open with the old one</string>
+    <string name="password_changed">Password changed. Make a new backup</string>
+    <string name="password_warning">Nobody can reset this password, not even us. Without it, a backup can\'t be opened.</string>
+    <string name="password_new">New password</string>
+    <string name="password_least">At least 8 letters or numbers</string>
+    <string name="password_again">Type it again</string>
+    <string name="password_short">Use at least 8 letters or numbers</string>
+    <string name="password_differs">The two aren\'t the same</string>
+    <string name="wait">One moment…</string>
+    <string name="restore_title">Restore a backup</string>
+    <string name="restore_from_backup">Restore from a backup</string>
+    <string name="restore_from">Backup from %1$s</string>
+    <string name="restore_body">It takes the place of everything in the app now. SMS that came after it are read again, and nothing is counted twice.</string>
+    <string name="restore_anyway">Restore anyway</string>
+    <string name="restore_not_one">This isn\'t a Taka Kothay backup. Its name ends in .tkb</string>
+    <string name="restore_newer">This backup is from a newer Taka Kothay. Update the app first</string>
+    <string name="restore_wrong">That password doesn\'t open this backup</string>
+    <string name="restore_damaged">This file is damaged. Try an older backup</string>
+    <string name="restore_unread">The file couldn\'t be read. Try again</string>
+    <plurals name="restore_lost">
+        <item quantity="one">%1$s entry you added by hand isn\'t in this backup, and will be gone.</item>
+        <item quantity="other">%1$s entries you added by hand aren\'t in this backup, and will be gone.</item>
+    </plurals>
 </resources>

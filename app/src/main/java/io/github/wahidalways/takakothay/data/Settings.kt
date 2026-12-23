@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val Context.store by preferencesDataStore("settings")
 
@@ -94,6 +97,42 @@ class Settings(context: Context) {
 
     suspend fun sendersRead(senders: Set<String>) = store.edit { it[SENDERS_READ] = (it[SENDERS_READ] ?: emptySet()) + senders }
 
+    /** The backup password as a key only this phone can use (R56). */
+    val backupKey: Flow<String?> = store.data.map { it[BACKUP_KEY] }.distinctUntilChanged()
+
+    suspend fun setBackupKey(key: String) = store.edit { it[BACKUP_KEY] = key }
+
+    /** When the last backup was saved, or 0 (R61). */
+    val lastBackup: Flow<Long> = store.data.map { it[LAST_BACKUP_AT] ?: 0 }.distinctUntilChanged()
+
+    suspend fun setLastBackup(at: Long) = store.edit { it[LAST_BACKUP_AT] = at }
+
+    /** What goes into a backup made [at] (08 "What goes into a backup"): never the lock, or what belongs to this phone. */
+    suspend fun forBackup(language: String, at: Long): String = JSONObject().also { json ->
+        val all = prefs()
+        IN_BACKUP.forEach { key -> all[key]?.let { json.put(key.name, if (it is Set<*>) JSONArray(it) else it) } }
+        json.put(LAST_BACKUP_AT.name, at)
+        json.put(LANGUAGE.name, language)
+    }.toString()
+
+    /** What [forBackup] wrote; a key this version doesn't know is left out. */
+    internal fun read(backup: String): List<Preferences.Pair<*>> = JSONObject(backup).let { json ->
+        FLAGS.filter { json.has(it.name) }.map { it to json.getBoolean(it.name) } +
+            WORDS.filter { json.has(it.name) }.map { it to json.getString(it.name) } +
+            MOMENTS.filter { json.has(it.name) }.map { it to json.getLong(it.name) } +
+            SETS.filter { json.has(it.name) }.map { key -> key to json.getJSONArray(key.name).let { a -> (0 until a.length()).map(a::getString).toSet() } }
+    }
+
+    /** In place of this phone's. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
+    suspend fun fromBackup(backup: String) = store.edit {
+        IN_BACKUP.forEach { key -> it -= key }
+        it.putAll(*read(backup).toTypedArray())
+        it[CAUGHT_UP_TO]?.let { at -> it[CAUGHT_UP_TO] = at - DAY }
+    }
+
+    /** The language a restored backup had, once: the next screen sets it (R47). */
+    suspend fun takeLanguage(): String? = prefs()[LANGUAGE]?.also { _ -> store.edit { it -= LANGUAGE } }
+
     /** R43. */
     val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 60) }.distinctUntilChanged()
 
@@ -141,6 +180,7 @@ class Settings(context: Context) {
     private companion object {
         const val FREE_TRIES = 5
         const val PIN_WAITS = 30_000L
+        const val DAY = 24 * 60 * 60_000L
         val PIN = stringPreferencesKey("pinHash")
         val FINGERPRINT = booleanPreferencesKey("fingerprintUnlock")
         val LOCK_AFTER = intPreferencesKey("lockAfterSeconds")
@@ -158,5 +198,14 @@ class Settings(context: Context) {
         val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
         val BANKS_OFF = stringSetPreferencesKey("banksOff")
         val SENDERS_READ = stringSetPreferencesKey("sendersRead")
+        val BACKUP_KEY = stringPreferencesKey("backupKey")
+        val LAST_BACKUP_AT = longPreferencesKey("lastBackupAt")
+        val LANGUAGE = stringPreferencesKey("language")
+
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED)
+        val WORDS = listOf(MONTH_WAY, THEME, LANGUAGE)
+        val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
+        val SETS = listOf(BANKS_OFF, SENDERS_READ)
+        val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS
     }
 }

@@ -142,11 +142,11 @@ internal fun SetupPage(
 
 /** Home's band before there are any numbers: one cycle drawn payday to today to payday, with the two questions on it. */
 @Composable
-fun Welcome(onLanguage: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
+fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.weight(1f).background(Band.back).statusBarsPadding()) {
         val width = min(maxWidth, 480.dp)
         // Flatter on a short screen, so both facts under it still show
-        val height = (maxHeight - 304.dp).coerceIn(width * 0.7f, max(width * 0.7f, width * 336 / 360))
+        val height = (maxHeight - 304.dp).coerceIn(width * 0.55f, max(width * 0.55f, width * 336 / 360))
         Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
             Column(Modifier.padding(top = 36.dp, bottom = 12.dp)) {
                 Column(Modifier.padding(horizontal = 28.dp).semantics { heading() }) {
@@ -162,7 +162,7 @@ fun Welcome(onLanguage: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
                 Box(Modifier.padding(top = 16.dp).width(width).align(Alignment.CenterHorizontally)) {
                     CycleDrawing(width, height)
                     if (!roomy) {
-                        Question(R.string.ask_went, R.string.ask_went_other, Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 52.dp))
+                        Question(R.string.ask_went, R.string.ask_went_other, Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 42.dp))
                         Question(R.string.ask_last, R.string.ask_last_other, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 28.dp), TextAlign.End)
                     }
                 }
@@ -182,6 +182,7 @@ fun Welcome(onLanguage: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.padding(12.dp).navigationBarsPadding(), Arrangement.spacedBy(8.dp)) {
         MainButton(stringResource(languages[0].second), Modifier.fillMaxWidth()) { onLanguage(languages[0].first) }
         SecondButton(stringResource(languages[1].second), Modifier.fillMaxWidth()) { onLanguage(languages[1].first) }
+        QuietButton(stringResource(R.string.restore_from_backup), Modifier.fillMaxWidth(), onRestore)
     }
 }
 

@@ -137,6 +137,8 @@ data class Checks(val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: 
     val newGaps: List<Gap> get() = gaps.filter { it.to.toEpochMilli() >= startedAt }
 }
 
+data class ByHand(val id: Long, val occurredAt: Long, val amountMinor: Long)
+
 /** When a SIM's first and last SMS for an account were sent. */
 data class SimSpan(val subId: Int, val first: Long, val last: Long)
 
@@ -147,6 +149,10 @@ interface MoneyDao {
 
     @Insert
     suspend fun insertSms(row: SmsRow): Long
+
+    /** The entries only you know of, to tell which a backup hasn't got. */
+    @Query("SELECT id, occurredAt, amountMinor FROM entry WHERE source = 'hand' AND smsId IS NULL AND deletedAt IS NULL")
+    suspend fun byHand(): List<ByHand>
 
     @Query("SELECT COUNT(*) FROM sms_message")
     suspend fun smsCount(): Int

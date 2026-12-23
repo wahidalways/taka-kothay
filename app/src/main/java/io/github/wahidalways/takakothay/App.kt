@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.data.Lock
 import io.github.wahidalways.takakothay.data.checks
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.runBlocking
 
 class App : Application() {
     val container by lazy { AppContainer(this) }
@@ -40,9 +42,11 @@ class AppContainer(context: Context) {
     val files = SmsReader.bundled()
     /** The senders by their rule file's name, as `account.senderId` keeps it. */
     val senders = files.entries.mapNotNull { (file, rules) -> rules.sender?.let { file.removeSuffix(".toml") to it } }.toMap()
-    val db = AppDb.open(context)
-
     val settings = Settings(context)
+
+    // A restored backup first: nothing has the database open yet
+    val db = runBlocking { Backups.takeRestored(context, settings) }.let { AppDb.open(context) }
+    val backups = Backups(context, db, settings)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
     val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay -> EntriesData(lines, accounts, categories, unread, checks, way) } } }
