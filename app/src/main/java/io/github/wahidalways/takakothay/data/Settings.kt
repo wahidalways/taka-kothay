@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,13 @@ class Settings(private val store: DataStore<Preferences>) {
     val monthWay: Flow<MonthWay> = store.data.map { p -> MonthWay.entries.firstOrNull { it.name.lowercase() == p[MONTH_WAY] } ?: MonthWay.SALARY_NEXT }.distinctUntilChanged()
 
     suspend fun setMonthWay(way: MonthWay) = store.edit { it[MONTH_WAY] = way.name.lowercase() }
+
+    /** What you plan to save or spend each month (R29), empty until you say. Kept as "save 800000". */
+    val monthPlan: Flow<MonthPlan?> = store.data.map { p ->
+        p[MONTH_PLAN]?.split(' ')?.let { (way, minor) -> minor.toLongOrNull()?.let { MonthPlan(way == "save", it) } }
+    }.distinctUntilChanged()
+
+    suspend fun setMonthPlan(plan: MonthPlan) = store.edit { it[MONTH_PLAN] = "${if (plan.save) "save" else "spend"} ${plan.minor}" }
 
     /** What shows as dots (R42, R65). */
     val hides: Flow<Set<Secret>> = store.data.map { p -> Secret.entries.filter { p[it.key] ?: false }.toSet() }.distinctUntilChanged()
@@ -214,6 +222,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val WRONG_PINS = intPreferencesKey("wrongPins")
         val PIN_WAIT = longPreferencesKey("pinWaitUntil")
         val MONTH_WAY = stringPreferencesKey("monthWay")
+        val MONTH_PLAN = stringPreferencesKey("monthPlan")
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val THEME = stringPreferencesKey("theme")
@@ -235,7 +244,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val LANGUAGE = stringPreferencesKey("language")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)
-        val WORDS = listOf(MONTH_WAY, THEME, LANGUAGE)
+        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS

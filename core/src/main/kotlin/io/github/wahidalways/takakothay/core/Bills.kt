@@ -16,6 +16,8 @@ data class BillAnswer(val status: BillStatus, val amount: Money, val entryId: Lo
 data class Bill(
     val id: Long, val name: String, val amount: Money, val isAbout: Boolean, val firstDue: LocalDate, val everyMonths: Int = 1,
     val total: Int? = null, val paidBefore: Int = 0, val receiverId: Long? = null, val answers: Map<LocalDate, BillAnswer> = emptyMap(),
+    /** A DPS or another deposit: it fills what you plan to save, and isn't Spent. */
+    val saving: Boolean = false,
 ) {
     val paid: Int get() = paidBefore + answers.values.count { it.status == BillStatus.PAID }
 
@@ -91,6 +93,11 @@ fun sameName(a: String, b: String): Boolean {
     val (x, y) = words(a) to words(b)
     return x.isNotEmpty() && y.isNotEmpty() && (x.containsAll(y) || y.containsAll(x))
 }
+
+/** Whether a bill's [name] says it's a deposit, to fill in its switch. */
+fun soundsLikeSaving(name: String): Boolean = SAVING.containsMatchIn(name.lowercase())
+
+private val SAVING = Regex("""(?<![a-z])(dps|fdr)(?![a-z])|ডিপিএস|এফডিআর|সঞ্চয়|সঞ্চয়""")
 
 private val WORD = Regex("""[\p{L}\p{M}\p{N}]+""")
 

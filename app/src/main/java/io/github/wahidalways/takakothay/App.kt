@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import io.github.wahidalways.takakothay.core.Bill
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.Backups
@@ -53,8 +54,8 @@ class AppContainer(context: Context) {
     val nightly = Nightly(context, settings, backups)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
-    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: List<Long> -> EntriesData(lines, accounts, categories, unread, checks, way, bills, no.toSet()) } } }
-        .let { combine(it, settings.monthWay, db.bills(), db.dao().noBills()) { data, way, bills, no -> data(way, bills, no) } }
+    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: List<Long>, plan: MonthPlan? -> EntriesData(lines, accounts, categories, unread, checks, way, bills, no.toSet(), plan) } } }
+        .let { combine(it, settings.monthWay, db.bills(), db.dao().noBills(), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files, off = { settings.banksOff.first() })
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)

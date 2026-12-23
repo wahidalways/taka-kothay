@@ -40,22 +40,46 @@ fun nextPayday(salaries: List<LocalDate>, today: LocalDate): LocalDate? {
     return (0L..2L).map { rule.on(YearMonth.from(newest).plusMonths(it)) }.first { ChronoUnit.DAYS.between(newest, it) >= 15 }
 }
 
+/** What you plan for every month: to put [minor] aside ([save]), or to spend no more than that (owner, 23 Dec). */
+data class MonthPlan(val save: Boolean, val minor: Long)
+
 /**
- * The payday answer (R29): the [money] you have from [today] until the day before [until], less the [dues] still to pay
- * by then, at the [pace] you spend a day. [until] is payday, or with no salary to go by (not [salary]) the next month's
- * first day.
+ * A month's own money (R29, owner 23 Dec): what you [earned] in it, never what your accounts hold. [expected] is the
+ * salary that hasn't come yet. [sent] to people isn't sorted, [lent] is still out, and [saved] is what you put into
+ * savings, with the deposits still due this month.
  */
-data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val salary: Boolean = true, val dues: List<Due> = emptyList()) {
-    /** 0 from payday on, until the salary comes. */
+data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long = 0, val sent: Long = 0, val lent: Long = 0, val saved: Long = 0) {
+    val income: Long get() = earned + expected
+
+    /** What isn't gone, with what you saved. */
+    val left: Long get() = income - spent - sent - lent
+
+    /** What the month has for bills and spending. A deposit fills the plan, so it isn't taken off twice. With no income known, a limit stands on its own. */
+    fun toUse(plan: MonthPlan?): Long = when {
+        plan == null || plan.save -> income - maxOf(plan?.minor ?: 0, saved)
+        income == 0L -> plan.minor
+        else -> minOf(plan.minor, income - saved)
+    }
+
+    /** What stays aside at the end of the month by [plan]. */
+    fun aside(plan: MonthPlan?): Long = if (income == 0L) 0 else income - toUse(plan)
+}
+
+/**
+ * The month's answer (R29): the [money] still yours to use from [today] until the day before [until], less the [dues]
+ * still to pay by then, at the [pace] you spend a day.
+ */
+data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val dues: List<Due> = emptyList()) {
+    /** 0 only from payday on, when your months go from payday to payday and the salary hasn't come. */
     val days: Long = ChronoUnit.DAYS.between(today, until).coerceAtLeast(0)
     val late: Boolean get() = today > until
 
     val free: Money get() = Money(money.minor - dues.sumOf { it.bill.amount.minor }, money.currency)
 
-    /** Safe to spend a day, in whole taka. */
+    /** What that is a day, in whole taka. */
     val perDay: Money get() = Money(if (days == 0L) 0 else free.minor.coerceAtLeast(0) / days / 100 * 100, money.currency)
 
-    /** Below zero, you'd run short. */
+    /** At the end, at your pace. Below zero, you'd go over. */
     val left: Money get() = Money(free.minor - pace.minor * days, money.currency)
 
     /** What's left [after] so many days at your pace, with the bills due up to the [paid]th day from today. */

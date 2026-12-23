@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Lang
@@ -47,10 +46,11 @@ import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.data.AccountLine
 import io.github.wahidalways.takakothay.data.AppDb
-import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.CashHeld
 import io.github.wahidalways.takakothay.data.CategoryRow
+import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.RuleLine
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.cashHeld
@@ -59,9 +59,9 @@ import io.github.wahidalways.takakothay.data.setDeleted
 import io.github.wahidalways.takakothay.data.setOwn
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.sms.Sender
-import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 // The pages behind Settings' rows (design/mockups/09-settings), in the order they're listed there.
 
@@ -128,7 +128,6 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
         val own = line.account.isOwn
         card("account", rows = listOfNotNull(
             { SwitchRow(stringResource(R.string.yours), stringResource(R.string.yours_detail), own) { on -> scope.launch { db.setOwn(db.dao().ownAccountIds().toSet().let { if (on) it + id else it - id }) } } },
-            if (own && line.account.kind in HOLDS_MONEY) ({ SwitchRow(stringResource(R.string.for_spending), stringResource(R.string.for_spending_detail), line.account.forSpending) { on -> scope.launch { db.dao().setForSpending(id, on) } } }) else null,
             // Entries leaves out the ones that aren't yours
             if (own) ({ Line(stringResource(R.string.its_entries), stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), onTap = { nav.entries(EntriesView(filter = Filter(accounts = setOf(id)))) }) }) else null,
             if (gaps.isEmpty()) null else ({

@@ -23,6 +23,24 @@ class PaydayTest {
     }
 
     @Test
+    fun `R29 a month starts from what you earned, not from what you have`() {
+        fun left(m: MonthMoney, plan: MonthPlan?) = (m.toUse(plan) - m.spent - m.sent - m.lent) / 100
+        val month = MonthMoney(earned = 40_000_00, spent = 12_000_00)
+        assertEquals(20_000, left(month, MonthPlan(save = true, 8_000_00)))
+        assertEquals(28_000, left(month, null))
+        assertEquals(18_000, left(month, MonthPlan(save = false, 30_000_00)))
+        assertEquals(10_000_00, month.aside(MonthPlan(save = false, 30_000_00)))
+        assertEquals(28_000, left(month, MonthPlan(save = false, 50_000_00)), "never more than you earned")
+        assertEquals(20_000, left(month.copy(saved = 3_000_00), MonthPlan(save = true, 8_000_00)), "a DPS is part of the 8,000")
+        assertEquals(19_000, left(month.copy(saved = 9_000_00), MonthPlan(save = true, 8_000_00)), "saved more than planned")
+        assertEquals(13_000, left(month.copy(sent = 2_000_00, lent = 5_000_00), MonthPlan(save = true, 8_000_00)))
+        assertEquals(20_000, left(month.copy(earned = 0, expected = 40_000_00), MonthPlan(save = true, 8_000_00)), "the salary is still to come")
+        assertEquals(3_000, left(MonthMoney(0, spent = 2_000_00), MonthPlan(save = false, 5_000_00)), "a limit works with no income")
+        assertEquals(28_000_00, month.copy(saved = 3_000_00).left, "savings aren't gone")
+        assertEquals(listOf(true, true, false), listOf("City Bank DPS", "ডিপিএস", "Adpsa").map(::soundsLikeSaving))
+    }
+
+    @Test
     fun `R51 Can I afford it`() {
         val a = PaydayAnswer(tk(8_500), tk(700), today, today.plusDays(10)).after(tk(3_000))
         assertEquals(tk(1_500), a.left.about())

@@ -89,7 +89,7 @@ The stages are the build stages in section 13 of the requirements. A table arriv
 | `isOwn` | 1 for yours. 0 leaves it out of every total, like a parent's bank SMS (R24, flow A1 step 5) | 1 |
 | `latestBalanceMinor`, `latestBalanceAt` | The newest balance its SMS gave, and that SMS's time (R12, R30). Empty for a card, whose purchases are spending (R25), and for the Cash wallet, whose balance is added up | 324000, Sun 20 Dec, 1:30 pm (Nagad: 115000, Fri 11 Dec) |
 | `noSalaryQuestion` | 1 after "No, it's other income", so the salary question isn't asked again for this account (flow C1) | 0 |
-| `forSpending` | 1 while the payday answer counts its balance (R29); 0 for a savings account *(owner, 23 Dec)* | 1 |
+| `forSpending` | Not used since R29 went from balances to what you earn *(owner, 23 Dec)*; kept for old backups | 1 |
 
 - R12's Check: a bKash SMS saying "Balance Tk 4,210.50" sets `latestBalanceMinor` 421050 and `latestBalanceAt` to that SMS's time.
 - A balance only moves forward: an SMS read late, by the catch-up, never replaces a newer balance.
@@ -309,6 +309,7 @@ Serves R16, R37–R40.
 | `firstDueOn` | The first due date it goes by; it fixes the day and which months an "every N months" bill falls in. The 31st is a shorter month's last day *(my call)*. Changing the next due date moves it | 2026-01-22 |
 | `everyMonths` | 1 for monthly; 2, 3 or 6; 12 for yearly (R31) | 1 |
 | `total`, `paidBefore` | An installment or DPS: how many in all, and how many were paid before it was added (R52). Empty and 0 for a bill that goes on. There is no separate kind *(my call)* | empty (Phone EMI: 12, 7) |
+| `saving` | 1 for a DPS or another deposit: what pays it is Saved or invested, not Spent, and it fills the amount to save (R29). Its switch starts on when the name says so *(my call)* | 0 |
 | `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1), by the first payment matched, or by the one you pick | Link3 |
 | `deletedAt` | When it went to Recently deleted (R66) | empty |
 
@@ -477,6 +478,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `theme` | system, light or dark | system | Q11 |
 | `hideSalary`, `hideBalances` | on or off | off, off | R42, R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
+| `monthPlan` | What to save or spend each month, "save" or "spend" and the amount in paisa; empty until you say | save 800000 | R29 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
 | `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
@@ -592,6 +594,8 @@ bKash, Thu 17 to Sun 20 Dec. The balances 5,221.00, 2,985.00, 4,985.00, 4,065.00
 Making a misread amount right in one tap ("Make it Tk 500") comes later *(my call)*. Until then, adding the missing Tk 450 gives the same totals.
 
 ### The payday answer's inputs (R29)
+
+*(23 Dec: the owner changed R29 to go by what you earned this month, not by balances. `monthMoney` and `monthAnswer` in the app's `HomeFigures.kt`, with `MonthMoney` in `:core`, are what's built. The table and the late-salary notes below are the first version, kept for the sample month's figures until the mockups follow.)*
 
 Every input is read from the tables when the answer is worked out, so each brings its age with it: Nagad's balance is from Fri 11 Dec, more than 7 days old, so Home says so (R30).
 

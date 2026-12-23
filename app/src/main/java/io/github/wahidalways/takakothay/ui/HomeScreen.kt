@@ -61,30 +61,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.setSalaries
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.sms.Sender
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 
 // Home (design/mockups/home-b-instrument: track) and a category's page (06-home-more: cycles, category). The
-// payday answer on top is in Payday.kt. Pace and the changes from last cycle come later.
+// month's answer on top is in Payday.kt. Pace and the changes from last cycle come later.
 
 /** A category in one cycle, "2026-12" (R19). An empty [category] is what isn't tagged yet. */
 @Serializable
@@ -94,7 +95,7 @@ data class CategoryPlace(val category: Long?, val month: String) : NavKey
 @Composable
 fun HomeScreen(
     data: EntriesData, asking: Boolean, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
-    banner: (@Composable () -> Unit)?, onAsked: () -> Unit,
+    banner: (@Composable () -> Unit)?, onPlan: (MonthPlan) -> Unit, onAsked: () -> Unit,
 ) = Column(Modifier.fillMaxSize()) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
@@ -110,8 +111,10 @@ fun HomeScreen(
     val latest = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it.day) == month }.take(5) }
     val totals = remember(lines, data.categories) { lines.totals(month, months, data.categories.toCore()) }
     val salary = remember(data, today) { data.lines.likelySalary(data.accounts, today) }
-    // Only this month can still last or not; without a balance the band keeps what you spent
-    val answer = remember(data, today, past) { if (past == null) data.paydayAnswer(today) else null }
+    // Only this month can still last or not; with nothing earned and no limit the band keeps what you spent
+    val answer = remember(data, today, past) { if (past == null) data.monthAnswer(today) else null }
+    val money = remember(data, today) { data.monthMoney(now, today) }
+    var planning by rememberSaveable { mutableStateOf(false) }
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
     val late = remember(data, today) { data.bills.dues(today.minusDays(1)) }
@@ -135,8 +138,7 @@ fun HomeScreen(
             // Large text leaves no room beside the cycle (Q8)
             if (LocalDensity.current.fontScale <= 1.4f) this@Column.AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MoneyText(answer?.let { if (it.days > 0) it.perDay else it.free } ?: totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
-                    if (answer != null && answer.days > 0) Text(stringResource(R.string.a_day), Modifier.alignByBaseline(), Band.ink2, style = MaterialTheme.typography.bodySmall)
+                    MoneyText(answer?.free ?: totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
                 }
             }
         }
@@ -162,7 +164,7 @@ fun HomeScreen(
             ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
         }
         val cards = buildList<Pair<String, @Composable () -> Unit>> {
-            if (answer != null && answer.days > 0) add("afford" to { CanIAfford { affording = true } })
+            if (answer != null && answer.days > 0) add("afford" to { HomeRow(R.drawable.ic_calc, R.string.afford) { affording = true } })
             if (banner != null) add("sms" to banner)
             if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
             // The rest are on Plan
@@ -171,9 +173,11 @@ fun HomeScreen(
                 scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
                 nav.open(SettingsPlace(SettingsPage.MONTH))
             } })
+            if (open && data.plan == null && salary.isEmpty()) add("plan" to { Ask(stringResource(R.string.plan_ask), stringResource(R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month)) { planning = true } } })
             if (answer != null) add("spent" to spent)
+            if (open) add("money" to { HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) } })
             // One question at a time
-            if (open && likely != null && salary.isEmpty()) add("likely" to { MaybeBill(likely, db, nav) })
+            if (open && likely != null && salary.isEmpty() && data.plan != null) add("likely" to { MaybeBill(likely, db, nav) })
             if (open && asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
@@ -204,7 +208,7 @@ fun HomeScreen(
             })
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
-            item("band") { if (answer == null) spent() else PaydayBand(answer, data.held(), texts, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = true } }
+            item("band") { if (answer == null) spent() else PaydayBand(answer, money, data.plan, { planning = true }, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = true } }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
                 Box((if (i == 0) Modifier.drawBehind { drawRect(Band.back, size = Size(size.width, 28.dp.toPx())) } else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { card() }
@@ -213,7 +217,8 @@ fun HomeScreen(
         PlusCash(data, senders, db, scope, nav)
     }
 
-    if (how && answer != null) HowSheet(answer, data, texts, today, nav) { how = false }
+    if (how && answer != null) HowSheet(answer, money, data.plan, today, nav) { how = false }
+    if (planning) PlanSheet(data.plan, money.income, { planning = false }, onPlan)
     if (affording && answer != null) AffordSheet(answer) { affording = false }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
     tagging?.let { key ->
@@ -227,7 +232,7 @@ fun HomeScreen(
 /** A sum the band names under its two, with its list. */
 private class Apart(val money: Money, val filter: Filter, val secret: Secret? = null, val text: @Composable (String) -> String)
 
-/** What the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle, and [end] until the next payday comes. It's the [band] itself, or a card under the payday answer. */
+/** What the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle, and [end] until the next payday comes. It's the [band] itself, or a card under the month's answer. */
 @Composable
 private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Apart>, band: Boolean, onOpen: (Filter) -> Unit) = Column(
     if (band) Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)

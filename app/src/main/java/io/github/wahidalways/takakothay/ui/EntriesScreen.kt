@@ -85,6 +85,7 @@ import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.dayMonth
@@ -128,6 +129,7 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val bills: List<Bill> = emptyList(),
     /** Receivers you said aren't a bill. */
     val noBills: Set<Long> = emptySet(),
+    val plan: MonthPlan? = null,
 ) {
     val months: Months = way.months(lines)
 

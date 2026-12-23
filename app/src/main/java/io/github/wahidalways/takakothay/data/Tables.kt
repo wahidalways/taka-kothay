@@ -32,7 +32,7 @@ data class AccountRow(
     val latestBalanceMinor: Long? = null,
     val latestBalanceAt: Long? = null,
     val noSalaryQuestion: Boolean = false,
-    /** Its balance is for daily spending, so the payday answer counts it. Off for a savings account. */
+    /** Not used since the answer goes by what you earn (R29); kept, as an old backup has it. */
     @ColumnInfo(defaultValue = "1") val forSpending: Boolean = true,
 )
 
@@ -207,6 +207,8 @@ data class BillRow(
     /** Who it's paid to, once known: the payments to them pay it (R33). */
     val receiverId: Long? = null,
     val deletedAt: Long? = null,
+    /** A DPS or another deposit, so it counts as saved and not as spent. */
+    @ColumnInfo(defaultValue = "0") val saving: Boolean = false,
 )
 
 /** The answer for one due date. With none it's still to pay. */

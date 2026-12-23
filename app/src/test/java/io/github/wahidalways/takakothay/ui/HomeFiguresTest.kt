@@ -9,6 +9,8 @@ import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.LoanSide
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.defaultCountAs
@@ -121,25 +123,41 @@ class HomeFiguresTest {
         assertEquals(Money(764_000), five[0].money)
     }
 
-    @Test fun `R29 the payday answer counts the balances for daily spending, at this month's pace without Bills`() {
-        val bank = AccountRow(1, "bank", "dbbl", currency = Money.BDT)
-        val savings = bank.copy(id = 2, forSpending = false)
-        fun held(taka: Long, on: String) = Instant.parse("${on}T06:00:00Z").let { Balance(Money(taka * 100), it, Money(taka * 100), it) }
+    @Test fun `R29 the month's answer goes by what you earned, not by your balances`() {
         val bills = CategoryRow(7, "bills", colour = "bills")
-        val all = lines + line("2026-12-13", 3000, "DESCO", 7) + line("2026-11-24", 45000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
-        val data = EntriesData(all, listOf(bank, savings), rows + bills, emptyList(), Checks(emptyList(), emptyList(), 0, balances = mapOf(1L to held(6_000, "2026-12-08"), 2L to held(90_000, "2026-12-19")), cashMinor = 5_000), MonthWay.CALENDAR)
-        val a = data.paydayAnswer(today)!!
-        assertEquals(Money(605_000), a.free)
+        fun pay(on: String) = line(on, 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val desco = line("2026-12-13", 3000, "DESCO", 7)
+        val rich = Balance(Money(9_000_000), Instant.EPOCH, Money(9_000_000), Instant.EPOCH)
+        val base = EntriesData(lines + desco + pay("2026-11-24"), listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows + bills, emptyList(), Checks(emptyList(), emptyList(), 0, balances = mapOf(1L to rich)), MonthWay.CALENDAR)
+        fun EntriesData.left() = monthAnswer(today)!!.free.minor / 100
+
+        val a = base.monthAnswer(today)!!
+        assertEquals("December's salary isn't here yet, so November's again; Tk 13,127 is spent", 45_000L - 13_127, base.left())
+        assertEquals(4_500_000L to 0L, base.monthMoney(december, today).let { it.expected to it.earned })
         assertEquals("Tk 10,127 in 20 days", 1_012_700L / 20, a.pace.minor)
-        assertEquals(LocalDate.of(2026, 12, 24) to 4L, a.until to a.days)
-        assertEquals(listOf(12L, null), data.held().map { it.stale(today) })
-        val before = all.first { it.who == "DESCO" }
-        val rent = Bill(1, "Rent", Money(100_000), false, LocalDate.of(2026, 12, 10), answers = mapOf(LocalDate.of(2026, 11, 10) to BillAnswer(BillStatus.PAID, Money(1), before.id)))
-        val withBills = data.copy(bills = listOf(rent, rent.copy(id = 2, firstDue = LocalDate.of(2026, 12, 23)), rent.copy(id = 3, firstDue = LocalDate.of(2026, 12, 24)))).paydayAnswer(today)!!
-        assertEquals("a late one and one before payday are kept, not payday's own", Money(605_000 - 200_000), withBills.free)
-        val noSalary = data.copy(lines = lines).paydayAnswer(today)!!
-        assertEquals(LocalDate.of(2027, 1, 1) to false, noSalary.until to noSalary.salary)
-        assertNull("no balance and no cash", data.copy(checks = Checks(emptyList(), emptyList(), 0)).paydayAnswer(today))
+        assertEquals("to the month's end", LocalDate.of(2027, 1, 1) to 12L, a.until to a.days)
+        assertEquals("came, so nothing is expected", 0L, base.copy(lines = base.lines + pay("2026-12-19")).monthMoney(december, today).expected)
+        assertEquals("next month's is no reason to expect this one", 0L, EntriesData(listOf(pay("2026-12-20")), base.accounts, base.categories, emptyList(), base.checks, MonthWay.SALARY_NEXT).monthMoney(december, today).expected)
+
+        val plan = base.copy(plan = MonthPlan(save = true, 8_000_00))
+        assertEquals(23_873L, plan.left())
+        val rent = Bill(1, "Rent", Money(100_000), false, LocalDate.of(2026, 12, 10), answers = mapOf(LocalDate.of(2026, 11, 10) to BillAnswer(BillStatus.PAID, Money(1), desco.id)))
+        assertEquals("a late one and one by the 31st, not next month's", 21_873L, plan.copy(bills = listOf(rent, rent.copy(id = 2, firstDue = LocalDate.of(2026, 12, 31)), rent.copy(id = 3, firstDue = LocalDate.of(2027, 1, 1)))).left())
+        val dps = rent.copy(id = 4, amount = Money(300_000), firstDue = LocalDate.of(2026, 12, 28), saving = true)
+        assertEquals("a deposit is part of the 8,000", 23_873L, plan.copy(bills = listOf(dps)).left())
+        assertEquals("with no plan it's kept on its own", 28_873L, base.copy(bills = listOf(dps)).left())
+
+        fun loan(on: String, taka: Long, side: LoanSide, back: Boolean) = line(on, taka, "Rafi", kind = if ((side == LoanSide.LENT) == back) EntryKind.RECEIVED else EntryKind.SEND_MONEY, countAs = CountAs.LOAN).copy(loanId = 1, loanSide = side)
+        fun with(vararg on: EntryLine) = plan.copy(lines = plan.lines + on).left()
+        assertEquals(18_873L, with(loan("2026-12-05", 5000, LoanSide.LENT, back = false)))
+        assertEquals(20_873L, with(loan("2026-12-05", 5000, LoanSide.LENT, back = false), loan("2026-12-09", 2000, LoanSide.LENT, back = true)))
+        assertEquals("borrowed money is no income", 23_873L, with(loan("2026-12-05", 5000, LoanSide.BORROWED, back = false)))
+        assertEquals("borrowed and paid back in one month", 23_873L, with(loan("2026-12-05", 5000, LoanSide.BORROWED, back = false), loan("2026-12-09", 5000, LoanSide.BORROWED, back = true)))
+        assertEquals("sent and not sorted", 21_873L, with(line("2026-12-11", 2000, "Karim", kind = EntryKind.SEND_MONEY)))
+
+        val none = base.copy(lines = lines)
+        assertNull("nothing earned and no limit", none.monthAnswer(today))
+        assertEquals("a limit on its own", 15_000L - 10_127, none.copy(plan = MonthPlan(save = false, 15_000_00)).left())
         assertEquals("one big shop on the 1st isn't a pace", Money((50_000L + 700_000L) / 2), lines.pace(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), 7))
     }
 
