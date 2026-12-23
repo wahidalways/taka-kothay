@@ -57,7 +57,9 @@ import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.cleanUp
 import io.github.wahidalways.takakothay.reading.canReadSms
 import io.github.wahidalways.takakothay.reading.planMidnight
+import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.setOwn
+import io.github.wahidalways.takakothay.data.setSalaries
 import io.github.wahidalways.takakothay.data.fillGap
 import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.ui.Accounts
@@ -76,6 +78,7 @@ import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
+import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.Reading
@@ -84,7 +87,10 @@ import io.github.wahidalways.takakothay.ui.SettingsScreen
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.isDark
+import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
+import io.github.wahidalways.takakothay.ui.rememberTexts
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -92,7 +98,7 @@ import kotlinx.coroutines.withContext
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, CASH, LOCK, MAIN }
+    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
@@ -180,11 +186,21 @@ class MainActivity : AppCompatActivity() {
                                 LaunchedEffect(state.finished) { if (state.finished) step = Step.FOUND }
                                 Reading(state) { c.scope.launch { c.sync.firstImport() } }
                             }
-                            Step.FOUND -> loaded { c.sync.found() }?.let { found -> FoundSms(found) { go { if (c.db.accountLines().isEmpty()) Step.CASH else Step.ACCOUNTS } } }
+                            Step.FOUND -> loaded { c.sync.found() }?.let { found -> FoundSms(found) { go { if (c.db.accountLines().isEmpty()) Step.MONTH else Step.ACCOUNTS } } }
                             Step.ACCOUNTS -> loaded { c.db.accountLines() }?.let { lines ->
-                                Accounts(lines, c.senders, onBack = { step = Step.FOUND }) { own -> go { c.db.setOwn(own); Step.CASH } }
+                                Accounts(lines, c.senders, onBack = { step = Step.FOUND }) { own -> go { c.db.setOwn(own); Step.MONTH } }
                             }
-                            Step.CASH -> CashNow(onBack = { go { if (c.db.accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { taka ->
+                            Step.MONTH -> loaded { c.db.dao().run { accounts().first() to entryLines().first() } }?.let { (accounts, lines) ->
+                                val salary = lines.likelySalary(accounts, Instant.now().dhakaDate())
+                                MonthStep(salary, rememberTexts(accounts, c.senders), onBack = { go { if (c.db.accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { way, isSalary ->
+                                    go {
+                                        c.settings.setMonthWay(way)
+                                        if (salary.isNotEmpty()) if (isSalary) c.db.setSalaries(salary.map { it.id }.toSet()) else c.db.dao().noSalaryQuestion(salary.first().accountId)
+                                        Step.CASH
+                                    }
+                                }
+                            }
+                            Step.CASH -> CashNow(onBack = { step = Step.MONTH }) { taka ->
                                 go {
                                     val now = System.currentTimeMillis()
                                     if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
@@ -331,7 +347,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val STEP = "step"
         const val FROM_BANNER = "fromBanner"
-        val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.CASH, Step.LOCK, Step.MAIN)
+        val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.MAIN)
     }
 
     private fun openAppInfo() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -57,6 +58,8 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.salaryMonth
+import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.core.dhakaDate
@@ -79,7 +82,9 @@ import io.github.wahidalways.takakothay.data.putBack
 import io.github.wahidalways.takakothay.data.setDeleted
 import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.setIncome
+import io.github.wahidalways.takakothay.data.notSalary
 import io.github.wahidalways.takakothay.data.setLoan
+import io.github.wahidalways.takakothay.data.setSalary
 import io.github.wahidalways.takakothay.data.setUncounted
 import io.github.wahidalways.takakothay.data.setTransfer
 import io.github.wahidalways.takakothay.data.tag
@@ -97,7 +102,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, LENT, BORROWED }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, LENT, BORROWED, SALARY }
 
 /**
  * design/mockups/04-entry-detail.html. Later steps add the rest of what's drawn: Event tag, Note and Receipt photo
@@ -118,7 +123,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val main = sides.first { it.entry.id == e.id }
     val receiver = main.receiver
     val rule = main.rule?.takeIf { it.deletedAt == null }
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val page = rememberCoroutineScope()
 
@@ -132,7 +137,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     var again by rememberSaveable { mutableStateOf(false) }
     val asking = personal && (e.waits || again)
     // While a question is open, a new SMS can make this half of a pair
-    LaunchedEffect(spent, personal) { if (!spent && !personal && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN) ask = null }
+    LaunchedEffect(spent, personal) { if (!spent && !personal && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN && ask != Ask.SALARY) ask = null }
     val owed = remember(lines) { lines.owed() }
     val closing by justChanged(ask)
     fun pick(category: Long) {
@@ -150,6 +155,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val loanSaved = stringResource(R.string.loan_saved)
     val incomeSaved = receiver?.let { stringResource(R.string.income_saved, e.who.orEmpty()) } ?: stringResource(R.string.income_saved_one)
     val uncounted = stringResource(R.string.uncounted_saved)
+    val salarySaved = stringResource(R.string.salary_saved)
+    val salaryOff = stringResource(R.string.salary_off)
     fun answer(done: String, save: suspend () -> Answered) {
         again = false
         var before = Answered(emptyList())
@@ -193,6 +200,11 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             if (spent && !asking) add { TapRow(R.string.category, e.categoryId?.let(texts::category), e.categoryId?.let(texts::colour)) { ask = Ask.CATEGORY } }
             if (number) add { TapRow(R.string.name_number, e.who.takeIf { receiver?.personId != null }) { ask = Ask.NAME } }
             if (!asking && personal) add { TapRow(R.string.what_was_this, texts.answer(e)) { again = true } }
+            if (!asking && personal && e.countAs == CountAs.IN) add {
+                SwitchRow(stringResource(R.string.is_salary), null, e.isSalary) { on -> if (on) answer(salarySaved) { db.setSalary(e.id) } else answer(salaryOff) { db.notSalary(e.id) } }
+            }
+            val salaryFor = e.salaryMonth
+            if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add { TapRow(R.string.counts_for, texts.month(salaryFor, today)) { ask = Ask.SALARY } }
             if (!asking && !personal && canSwitch(e)) add {
                 OwnSwitch(e.countAs == CountAs.TRANSFER, alone = !e.paired && e.type.defaultCountAs() != CountAs.TRANSFER) { on -> if (on) own() else scope.launch { db.setTransfer(e.id, false) } }
             }
@@ -211,6 +223,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                             Reply(R.string.to_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
                         ) else listOfNotNull(
                             Reply(R.string.income, stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { answer(incomeSaved) { db.setIncome(e.id) } },
+                            Reply(R.string.my_salary, stringResource(R.string.my_salary_small)) { answer(salarySaved) { db.setSalary(e.id) } },
                             Reply(R.string.they_repaid_me, debt(LoanSide.LENT)?.let { stringResource(R.string.they_owe_you, it.who, it.money.text(lang)) } ?: stringResource(R.string.they_repaid_small)) { loan(LoanSide.LENT) },
                             Reply(R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { loan(LoanSide.BORROWED) },
                             Reply(R.string.from_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
@@ -219,11 +232,12 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                     }
                     rows(question).let { if (it.isNotEmpty()) Rows(it) }
                     if (!question && spent && shown && receiver != null) Rows(listOf<@Composable () -> Unit>({
+                        val month = data.months.of(e.day)
                         // By name, as the line says: someone's two numbers add up
-                        val all = remember(lines, e) { lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && it.month == e.month && it.who == e.who }.sums() }
+                        val all = remember(lines, e) { lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && data.months.of(it.day) == month && it.who == e.who }.sums() }
                         TapRow(
-                            if (e.month == YearMonth.from(today)) stringResource(R.string.who_this_cycle, e.who.orEmpty())
-                            else stringResource(R.string.who_in_month, e.who.orEmpty(), texts.month(e.month, today)),
+                            if (month == data.months.of(today)) stringResource(R.string.who_this_cycle, e.who.orEmpty())
+                            else stringResource(R.string.who_in_month, e.who.orEmpty(), texts.month(month, today)),
                             pluralStringResource(R.plurals.payments, all.count, all.count.toLong().lakh(lang), all.out.text(lang)), stringResource(R.string.see_all),
                         ) { nav.open(SearchPlace(e.who.orEmpty(), System.nanoTime())) }
                     }))
@@ -286,6 +300,16 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val side = if (ask == Ask.LENT) LoanSide.LENT else LoanSide.BORROWED
             ask = null
             answer(loanSaved) { db.setLoan(e.id, side, name) }
+        }
+        Ask.SALARY -> Sheet({ if (ask == Ask.SALARY) ask = null }) { close ->
+            SheetTitle(stringResource(R.string.salary_which))
+            Column(Modifier.selectableGroup()) {
+                YearMonth.from(e.day).let { listOf(it, it.plusMonths(1)) }.forEach { m ->
+                    Answer(texts.month(m, today), stringResource(if (m == salaryMonth(e.day)) R.string.salary_by_day else R.string.salary_by_you), m == e.salaryMonth) {
+                        close { ask = null; scope.launch { db.dao().setSalaryFor(e.id, m.toString()) } }
+                    }
+                }
+            }
         }
         Ask.EDIT -> CashSheet(data, texts, db, scope, main.entry) { ask = null }
         Ask.OWN -> produceState<List<EntryRow>?>(null, e.id) { value = db.ownMatches(e.id) }.value?.let { matches ->

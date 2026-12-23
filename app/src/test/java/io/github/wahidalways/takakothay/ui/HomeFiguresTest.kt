@@ -5,6 +5,8 @@ import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
@@ -53,27 +55,48 @@ class HomeFiguresTest {
     )
 
     @Test fun `R18 Home's totals are the Entries list's for the same month`() {
-        val list = lines.filter { it.hiddenAt == null && Filter().counts(it, today) }.sums()
-        val home = lines.totals(december, categories)
+        val list = lines.filter { it.hiddenAt == null && Filter().counts(it, today, Months()) }.sums()
+        val home = lines.totals(december, Months(), categories)
         assertEquals(list.out, home.spent)
         assertEquals(list.inflow, home.inflow)
         assertEquals(Money(1_012_700), home.spent)
         assertEquals("the donut's parts are all of it", home.spent.minor, home.byCategory.values.sumOf { it.minor } + home.notItemised.minor)
     }
 
+    @Test fun `R28 a salary moves to the month it is for and stays on its day in the list`() {
+        val pay = line("2026-11-25", 45000, null, kind = EntryKind.RECEIVED).copy(isSalary = true)
+        val all = (lines + pay).sortedByDescending { it.occurredAt }
+        fun came(way: MonthWay, month: YearMonth, e: List<EntryLine> = all) = way.months(e).let { m ->
+            val home = e.totals(month, m, categories).inflow
+            assertEquals("the list says the same", home, e.filter { it.hiddenAt == null && Filter(When.MONTH, month = month).counts(it, today, m) }.sums().inflow)
+            home.minor / 100
+        }
+        val november = december.minusMonths(1)
+        assertEquals(listOf(45_000L, 0L), listOf(december, november).map { came(MonthWay.SALARY_NEXT, it) })
+        assertEquals(listOf(0L, 45_000L), listOf(december, november).map { came(MonthWay.CALENDAR, it) })
+        assertEquals(listOf(45_000L, 0L), listOf(december, november).map { came(MonthWay.PAYDAY, it) })
+        val said = all.map { if (it.isSalary) it.copy(salaryFor = "2026-11") else it }
+        assertEquals(listOf(0L, 45_000L), listOf(december, november).map { came(MonthWay.SALARY_NEXT, it, said) })
+
+        val rows = listRows(all, Filter(), today, MonthWay.SALARY_NEXT.months(all))
+        assertEquals("days stay in order", rows.filterIsInstance<ListRow.Day>().map { it.day }.sortedDescending(), rows.filterIsInstance<ListRow.Day>().map { it.day })
+        assertEquals(LocalDate.of(2026, 11, 25), (listRows(all, Filter(), today, MonthWay.PAYDAY.months(all)).filterIsInstance<ListRow.Day>()).last().day)
+        assertEquals("spending on 30 Nov is December's from payday to payday", 700_000L + 1_012_700L, all.totals(december, MonthWay.PAYDAY.months(all), categories).spent.minor)
+    }
+
     @Test fun `R19 a category's page adds up to its row on Home`() {
-        val home = lines.totals(december, categories)
-        for (id in listOf(food, family, fees, other, null)) assertEquals("$id", home.byCategory[id]?.minor ?: 0, lines.counted(december).sumOf { it.addsTo(id, categories) })
+        val home = lines.totals(december, Months(), categories)
+        for (id in listOf(food, family, fees, other, null)) assertEquals("$id", home.byCategory[id]?.minor ?: 0, lines.counted(december, Months()).sumOf { it.addsTo(id, categories) })
         assertEquals("every fee is under Fees (R17)", 4700L, home.byCategory[fees]?.minor)
         assertEquals("a deleted category counts as Other (R66)", 30_000L, home.byCategory[other]?.minor)
-        val where = lines.counted(december).ranked({ it.who }) { it.addsTo(food, categories) }
+        val where = lines.counted(december, Months()).ranked({ it.who }) { it.addsTo(food, categories) }
         assertEquals(listOf("Foodpanda 92000 2", "Star Kabab 90000 1"), where.map { "${it.name} ${it.money.minor} ${it.count}" })
     }
 
     @Test fun `who got the most leaves out cash counts, cash outs and fees`() {
         assertEquals(
             listOf("Ammu 600000 2", "Foodpanda 92000 1", "Star Kabab 90000 1", "Shwapno 64000 null", "Gift shop 30000 5"),
-            lines.counted(december).receivers().map { "${it.name} ${it.money.minor} ${it.categoryId}" },
+            lines.counted(december, Months()).receivers().map { "${it.name} ${it.money.minor} ${it.categoryId}" },
         )
     }
 

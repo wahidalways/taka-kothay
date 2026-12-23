@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.wahidalways.takakothay.core.MonthWay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -53,6 +54,11 @@ class Settings(context: Context) {
     val cameLate: Flow<Long> = store.data.map { it[CAME_LATE] ?: 0 }.distinctUntilChanged()
 
     suspend fun cameLate(at: Long) = store.edit { it[CAME_LATE] = maxOf(it[CAME_LATE] ?: 0, at) }
+
+    /** How a month is counted (R28). Until a salary is marked, the first way is the calendar's month (owner, 23 Dec). */
+    val monthWay: Flow<MonthWay> = store.data.map { p -> MonthWay.entries.firstOrNull { it.name.lowercase() == p[MONTH_WAY] } ?: MonthWay.SALARY_NEXT }.distinctUntilChanged()
+
+    suspend fun setMonthWay(way: MonthWay) = store.edit { it[MONTH_WAY] = way.name.lowercase() }
 
     /** The banks and wallets you turned off, by rule file. */
     val banksOff: Flow<Set<String>> = store.data.map { it[BANKS_OFF] ?: emptySet() }.distinctUntilChanged()
@@ -130,6 +136,7 @@ class Settings(context: Context) {
         val LOCK_AFTER = intPreferencesKey("lockAfterSeconds")
         val WRONG_PINS = intPreferencesKey("wrongPins")
         val PIN_WAIT = longPreferencesKey("pinWaitUntil")
+        val MONTH_WAY = stringPreferencesKey("monthWay")
         val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val CAME_LATE = longPreferencesKey("cameLate")

@@ -819,6 +819,30 @@ class EntryWriterTest {
         assertFalse(upgradeCopy(file).exists())
     }
 
+    @Test fun `R26 one salary marked finds the others`() = runBlocking {
+        suspend fun put(on: Long, taka: Long) = dao.insertEntry(EntryRow(accountId = 1, direction = Direction.IN, type = EntryKind.RECEIVED, amountMinor = taka * 100, currency = Money.BDT, occurredAt = on, source = "sms"))
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val (old, other, now) = listOf(put(sat19 - 60 * day, 42_000), put(sat19 - 40 * day, 9_000), put(sat19 - 30 * day, 45_000))
+        suspend fun marked() = dao.entryLines().first().filter { it.isSalary }.map { it.id }.toSet()
+
+        val undo = db.setSalary(now)
+        assertEquals(setOf(old, now), marked())
+        db.putBack(undo)
+        assertEquals(emptySet<Long>(), marked())
+        db.findSalaries()
+        assertEquals("nothing by itself before you said so", emptySet<Long>(), marked())
+
+        db.setSalary(now)
+        val next = put(sat19, 46_000)
+        val bonus = put(sat19 + day, 20_000)
+        db.findSalaries()
+        assertEquals(setOf(old, now, next), marked())
+        db.notSalary(next)
+        db.findSalaries()
+        assertEquals("a no stays a no", setOf(old, now), marked())
+        assertTrue(listOf(other, bonus).none { it in marked() })
+    }
+
     @Test fun `R38 money to and from people waits, and a loan comes back in parts`() = runBlocking {
         var n = 0
         fun got(taka: String, at: Long) = Sms("bKash", "You have received Tk $taka from 01800000321. Fee Tk 0.00. Balance Tk 1,275.50. TrxID BKX50TEST${n++} at 19/12/2026 15:20", at)

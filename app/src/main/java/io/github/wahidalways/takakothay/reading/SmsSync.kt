@@ -2,6 +2,7 @@ package io.github.wahidalways.takakothay.reading
 
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.data.KEEP_IGNORED
+import io.github.wahidalways.takakothay.data.findSalaries
 import io.github.wahidalways.takakothay.data.joinMoves
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.AppDb
@@ -64,6 +65,7 @@ class SmsSync(
             _import.update { it.copy(done = it.done + batch.size, found = found) }
         }
         db.joinMoves()
+        db.findSalaries()
         settings.firstImportDone(position(all, now) ?: now, senders.keys)
         _import.update { it.copy(finished = true) }
     }
@@ -85,6 +87,7 @@ class SmsSync(
             .filter { (it, done) -> (done == Written.ENTRY || done == Written.UNREAD) && it.receivedAt < now - MINUTE }.maxOfOrNull { it.first.receivedAt }
         if (late != null) settings.cameLate(late)
         db.joinMoves()
+        db.findSalaries()
         // Only catch-up moves the position, and only after its batches are saved (07 section 4)
         position(sms, now)?.let { settings.caughtUpTo(it) }
     }

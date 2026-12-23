@@ -74,7 +74,7 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
     val sms = parts?.sms ?: data.unread.firstOrNull { it.id == place.smsId }
     val gap = data.checks.gaps.firstOrNull { it.entryId == place.gap }
     if (was == null && sms == null && gap == null) return@Column // saved, or read by now
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     // A gap's closes just before the SMS that shows it
     val sent = (was?.occurredAt ?: sms?.sentAt)?.let(Instant::ofEpochMilli) ?: gap?.to?.minusMillis(1) ?: return@Column

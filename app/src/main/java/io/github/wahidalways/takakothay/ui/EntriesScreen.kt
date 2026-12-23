@@ -84,6 +84,8 @@ import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
@@ -116,7 +118,9 @@ import kotlinx.serialization.Serializable
 // this in M4.
 
 /** Everything the tab shows, read together so the parts always agree. */
-data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>, val checks: Checks) {
+data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>, val checks: Checks, val way: MonthWay) {
+    val months: Months = way.months(lines)
+
     /** The categories you can pick. */
     val offered: List<CategoryRow> get() = categories.filter { it.deletedAt == null && it.offAt == null }
 
@@ -131,11 +135,11 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
 @Serializable
 data class HiddenPlace(
     val time: When = When.THIS, val from: String? = null, val to: String? = null,
-    val kinds: Set<CountAs> = emptySet(), val accounts: Set<Long> = emptySet(), val categories: Set<Long> = emptySet(),
+    val kinds: Set<CountAs> = emptySet(), val accounts: Set<Long> = emptySet(), val categories: Set<Long> = emptySet(), val month: String? = null,
 ) : NavKey {
-    constructor(f: Filter) : this(f.time, f.from?.toString(), f.to?.toString(), f.kinds, f.accounts, f.categories)
+    constructor(f: Filter) : this(f.time, f.from?.toString(), f.to?.toString(), f.kinds, f.accounts, f.categories, f.month?.toString())
 
-    val filter: Filter get() = Filter(time, from?.let(LocalDate::parse), to?.let(LocalDate::parse), kinds, accounts, categories)
+    val filter: Filter get() = Filter(time, from?.let(LocalDate::parse), to?.let(LocalDate::parse), kinds, accounts, categories, month = month?.let(YearMonth::parse))
 }
 
 /** Search across every cycle (R21), empty from Entries, or filled in by an entry's See all. A new [id] opens it afresh, not with what you typed over it. */
@@ -148,7 +152,7 @@ fun EntriesScreen(
     banner: (@Composable () -> Unit)?,
 ) {
     val (looking, filter) = view
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     var picked by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
     var sheet by rememberSaveable { mutableStateOf(false) }
@@ -184,8 +188,8 @@ fun EntriesScreen(
                         db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis())
                     }
                 } else {
-                    FilterChips(filter, texts) { picked = emptySet(); sheet = true }
-                    EntryList(data.lines, filter, texts, today, list, if (selecting) picked else emptySet(), { picked = it }, nav.open)
+                    FilterChips(filter, texts, today) { picked = emptySet(); sheet = true }
+                    EntryList(data.lines, data.months, filter, texts, today, list, if (selecting) picked else emptySet(), { picked = it }, nav.open)
                 }
             }
             if (!selecting && !looking) PlusCash(data, senders, db, scope, nav)
@@ -244,11 +248,12 @@ private fun RowScope.Action(@DrawableRes icon: Int, text: String, onTap: () -> U
 
 @Composable
 private fun EntryList(
-    lines: List<EntryLine>, filter: Filter, texts: EntryTexts, today: LocalDate, state: LazyListState,
+    lines: List<EntryLine>, months: Months, filter: Filter, texts: EntryTexts, today: LocalDate, state: LazyListState,
     picked: Set<Long>, onPick: (Set<Long>) -> Unit, open: (NavKey) -> Unit,
 ) {
-    val rows = remember(lines, filter, today) { listRows(lines, filter, today) }
-    val counted = remember(lines, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today) } }
+    val rows = remember(lines, months, filter, today) { listRows(lines, filter, today, months) }
+    val counted = remember(lines, months, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } }
+    val now = months.of(today)
     val sums = remember(counted) { counted.sums() }
     LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears + Cash
         item("summary") {
@@ -291,8 +296,8 @@ private fun EntryList(
                     }
                 }
                 is ListRow.CycleStart -> CycleLine(
-                    row.month.atDay(1).shortText(lang),
-                    if (row.month == YearMonth.from(today)) stringResource(R.string.this_cycle_starts) else stringResource(R.string.month_starts, texts.month(row.month, today)),
+                    months.start(row.month).shortText(lang),
+                    if (row.month == now) stringResource(R.string.this_cycle_starts) else stringResource(R.string.month_starts, texts.month(row.month, today)),
                 )
                 is ListRow.Hidden -> Row(
                     Modifier.fillMaxWidth().clickable(role = Role.Button) { open(HiddenPlace()) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
@@ -301,7 +306,7 @@ private fun EntryList(
                     Glyph(R.drawable.ic_hide, null, Modifier.size(16.dp), colours.ink3)
                     val n = row.n.toLong().lakh(lang)
                     Text(
-                        if (row.month == YearMonth.from(today)) pluralStringResource(R.plurals.hidden_this_cycle, row.n, n)
+                        if (row.month == now) pluralStringResource(R.plurals.hidden_this_cycle, row.n, n)
                         else pluralStringResource(R.plurals.hidden_in_month, row.n, n, texts.month(row.month, today)),
                         Modifier.weight(1f), colours.ink3, style = MaterialTheme.typography.labelMedium,
                     )
@@ -419,10 +424,10 @@ internal fun MoreRow(text: String, inset: Dp = 16.dp, onTap: () -> Unit) = Row(
 
 @Composable
 fun HiddenScreen(data: EntriesData, place: HiddenPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     var picked by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
-    val hidden = remember(data.lines, place, today) { data.lines.filter { it.hiddenAt != null && place.filter.shows(it, today) } }
+    val hidden = remember(data, place, today) { data.lines.filter { it.hiddenAt != null && place.filter.shows(it, today, data.months) } }
     // Undo for Hide takes them out of this list, picked or not
     val ticked = hidden.filter { it.id in picked }
     BackHandler(ticked.isNotEmpty()) { picked = emptySet() }
@@ -433,7 +438,7 @@ fun HiddenScreen(data: EntriesData, place: HiddenPlace, senders: Map<String, Sen
             item {
                 Text(stringResource(if (hidden.isEmpty()) R.string.hidden_none else R.string.hidden_help), Modifier.padding(horizontal = 4.dp), colours.ink2, style = MaterialTheme.typography.labelMedium)
             }
-            hidden.groupBy { it.month }.forEach { (month, on) ->
+            hidden.groupBy { data.months.of(it.day) }.forEach { (month, on) ->
                 item("month $month") { GroupHead(texts.month(month, today), entries(on.size)) }
                 itemsIndexed(on, key = { _, e -> e.id }) { i, e ->
                     CardRow(i == 0, i == on.lastIndex) {
@@ -460,7 +465,7 @@ fun HiddenScreen(data: EntriesData, place: HiddenPlace, senders: Map<String, Sen
 fun SearchScreen(data: EntriesData, place: SearchPlace, senders: Map<String, Sender>, nav: Nav) = Column(Modifier.fillMaxSize()) {
     var query by rememberSaveable { mutableStateOf(place.query) }
     SearchField(query, place.query.isEmpty(), { query = it }, nav.top)
-    SearchResults(data.lines, query, rememberTexts(data.accounts, senders, data.categories), Instant.now().dhakaDate()) { nav.open(EntryPlace(it)) }
+    SearchResults(data.lines, data.months, query, rememberTexts(data, senders), Instant.now().dhakaDate()) { nav.open(EntryPlace(it)) }
 }
 
 /** [typing] opens it ready to type. */
@@ -481,15 +486,15 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
 
 /** Across all cycles (R21), grouped by cycle; each group shows 3 and opens in place, and Earlier starts closed. */
 @Composable
-private fun SearchResults(lines: List<EntryLine>, query: String, texts: EntryTexts, today: LocalDate, onOpen: (Long) -> Unit) {
+private fun SearchResults(lines: List<EntryLine>, months: Months, query: String, texts: EntryTexts, today: LocalDate, onOpen: (Long) -> Unit) {
     val found = remember(lines, query, texts) { lines.filter { it.hiddenAt == null && it.matches(query, texts.title(it)) } }
     var opened by rememberSaveable(query) { mutableStateOf<Set<String>>(emptySet()) }
-    val now = YearMonth.from(today)
-    val last = now.minusMonths(1)
+    val now = months.of(today)
+    val last = months.before(now)
     val groups = listOf(
-        stringResource(R.string.this_cycle) to found.filter { it.month >= now },
-        texts.month(last, today) to found.filter { it.month == last },
-        stringResource(R.string.earlier) to found.filter { it.month < last },
+        stringResource(R.string.this_cycle) to found.filter { months.of(it.day) >= now },
+        texts.month(last, today) to found.filter { months.of(it.day) == last },
+        stringResource(R.string.earlier) to found.filter { months.of(it.day) < last },
     ).filter { it.second.isNotEmpty() }
     val earlier = stringResource(R.string.earlier)
     LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
@@ -525,23 +530,24 @@ private fun kindName(k: CountAs) = when (k) { CountAs.SPENT -> R.string.spent; C
 private fun waitingName(w: Direction) = if (w == Direction.OUT) R.string.sent_waiting else R.string.got_waiting
 
 @Composable
-private fun timeName(f: Filter): String = when (f.time) {
+private fun timeName(f: Filter, texts: EntryTexts, today: LocalDate): String = when (f.time) {
     When.THIS -> stringResource(R.string.this_cycle)
     When.LAST -> stringResource(R.string.last_cycle)
     When.WEEK -> stringResource(R.string.last_week)
+    When.MONTH -> f.month?.let { texts.month(it, today) }.orEmpty()
     When.DATES -> if (f.from == null) stringResource(R.string.pick_dates) else if (f.to == null || f.to == f.from) f.from.dayMonth(lang)
     else stringResource(R.string.date_range, f.from.dayMonth(lang), f.to.dayMonth(lang))
 }
 
 @Composable
-private fun FilterChips(filter: Filter, texts: EntryTexts, onOpen: () -> Unit) = Row(
+private fun FilterChips(filter: Filter, texts: EntryTexts, today: LocalDate, onOpen: () -> Unit) = Row(
     Modifier.horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp),
 ) {
     // One choice shows by name, more as how many
     @Composable
     fun <T> chip(name: Int, chosen: Set<T>, one: @Composable (T) -> String) =
         Chip(chosen.singleOrNull()?.let { one(it) } ?: (stringResource(name) + if (chosen.isEmpty()) "" else " ${chosen.size.toLong().lakh(lang)}"), chosen.isNotEmpty(), R.drawable.ic_down, onClick = onOpen)
-    Chip(timeName(filter), true, R.drawable.ic_down, onClick = onOpen)
+    Chip(timeName(filter, texts, today), true, R.drawable.ic_down, onClick = onOpen)
     if (filter.waiting == null || filter.kinds.isNotEmpty()) chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
     if (filter.waiting != null) Chip(stringResource(waitingName(filter.waiting)), true, R.drawable.ic_down, onClick = onOpen)
     chip(R.string.account, filter.accounts) { texts.accountShort(it) }
@@ -555,7 +561,7 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
     var hidden by rememberSaveable { mutableStateOf(false) }
     var all by rememberSaveable { mutableStateOf(start.categories.isNotEmpty()) }
     var dates by rememberSaveable { mutableStateOf(false) }
-    val n = remember(data.lines, f, hidden, today) { data.lines.count { if (hidden) it.hiddenAt != null && f.shows(it, today) else it.hiddenAt == null && f.counts(it, today) } }
+    val n = remember(data, f, hidden, today) { data.lines.count { if (hidden) it.hiddenAt != null && f.shows(it, today, data.months) else it.hiddenAt == null && f.counts(it, today, data.months) } }
     fun <T> Set<T>.flip(x: T) = if (x in this) this - x else this + x
 
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colours.top, scrimColor = colours.scrim) {
@@ -565,9 +571,9 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
                 QuietButton(stringResource(R.string.reset)) { f = Filter(); hidden = false }
             }
             Group(R.string.time) {
-                When.entries.forEach { t ->
-                    val label = if (t == When.DATES && f.time != t) stringResource(R.string.pick_dates) else timeName(f.copy(time = t))
-                    Chip(label, f.time == t, ticks = true) { if (t == When.DATES) dates = true else f = f.copy(time = t, from = null, to = null) }
+                When.entries.filter { it != When.MONTH || start.time == it }.forEach { t ->
+                    val label = if (t == When.DATES && f.time != t) stringResource(R.string.pick_dates) else timeName(f.copy(time = t, month = start.month), texts, today)
+                    Chip(label, f.time == t, ticks = true) { if (t == When.DATES) dates = true else f = f.copy(time = t, from = null, to = null, month = start.month.takeIf { t == When.MONTH }) }
                 }
             }
             Group(R.string.kind) {

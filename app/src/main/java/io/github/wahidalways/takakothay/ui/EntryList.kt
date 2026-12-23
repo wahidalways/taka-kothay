@@ -2,9 +2,16 @@ package io.github.wahidalways.takakothay.ui
 
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
+import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.Months
+import io.github.wahidalways.takakothay.core.Pay
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.likelySalary
+import io.github.wahidalways.takakothay.core.salaryMonth
 import io.github.wahidalways.takakothay.core.toAsciiDigits
+import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import java.io.Serializable
 import java.time.Instant
@@ -12,9 +19,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 // What the Entries screen shows, worked out without any Android, so the PC tests cover it.
-// In M1 a cycle is a calendar month (R28); M2's paydays replace YearMonth here.
+// A cycle is a month by [Months] (R28), named by its YearMonth.
 
-enum class When { THIS, LAST, WEEK, DATES }
+enum class When { THIS, LAST, WEEK, DATES, MONTH }
 
 /** The filter sheet's choices (R21). Nothing picked in a group means all of it. Serializable, so it survives a restart. */
 data class Filter(
@@ -22,30 +29,33 @@ data class Filter(
     val kinds: Set<CountAs> = emptySet(), val accounts: Set<Long> = emptySet(), val categories: Set<Long> = emptySet(),
     /** Only money sent to people, or received from them, that isn't sorted yet. */
     val waiting: Direction? = null,
+    /** The one month of [When.MONTH]. */
+    val month: YearMonth? = null,
 ) : Serializable {
-    /** The days it's limited to. This cycle has no limit in the list, which scrolls on into earlier cycles. */
-    fun days(today: LocalDate): ClosedRange<LocalDate>? = when (time) {
-        When.THIS -> null
-        When.LAST -> YearMonth.from(today).minusMonths(1).let { it.atDay(1)..it.atEndOfMonth() }
-        When.WEEK -> today.minusDays(6)..today
-        When.DATES -> (from ?: today)..(to ?: from ?: today)
+    /** The time it's limited to. This cycle has no limit in the list, which scrolls on into earlier cycles. */
+    private fun holds(e: EntryLine, today: LocalDate, months: Months): Boolean = when (time) {
+        When.THIS -> true
+        When.LAST -> months.of(e) == months.before(months.of(today))
+        When.MONTH -> months.of(e) == month
+        When.WEEK -> e.day in today.minusDays(6)..today
+        When.DATES -> e.day in (from ?: today)..(to ?: from ?: today)
     }
 
-    fun shows(e: EntryLine, today: LocalDate): Boolean =
+    fun shows(e: EntryLine, today: LocalDate, months: Months): Boolean =
         (kinds.isEmpty() || e.countAs in kinds && !e.waits) &&
             (waiting == null || e.waits && e.direction == waiting) &&
             (accounts.isEmpty() || e.accountId in accounts || e.otherAccountId in accounts) &&
             (categories.isEmpty() || e.categoryId in categories) &&
-            (days(today)?.contains(e.day) ?: true)
+            holds(e, today, months)
 
     /** What the summary and the sheet's button count: the days picked, or this cycle. */
-    fun counts(e: EntryLine, today: LocalDate): Boolean = shows(e, today) && (time != When.THIS || e.month == YearMonth.from(today))
+    fun counts(e: EntryLine, today: LocalDate, months: Months): Boolean = shows(e, today, months) && (time != When.THIS || months.of(e) == months.of(today))
 
     /** Only When is picked: whole cycles, so each can end with its start line and its hidden ones. */
-    val wholeCycles: Boolean get() = kinds.isEmpty() && waiting == null && accounts.isEmpty() && categories.isEmpty() && (time == When.THIS || time == When.LAST)
+    val wholeCycles: Boolean get() = kinds.isEmpty() && waiting == null && accounts.isEmpty() && categories.isEmpty() && time in setOf(When.THIS, When.LAST, When.MONTH)
 
     private companion object {
-        const val serialVersionUID = 1L
+        const val serialVersionUID = 2L
     }
 }
 
@@ -57,7 +67,25 @@ data class EntriesView(val looking: Boolean = false, val filter: Filter = Filter
 }
 
 val EntryLine.day: LocalDate get() = Instant.ofEpochMilli(occurredAt).dhakaDate()
-val EntryLine.month: YearMonth get() = YearMonth.from(day)
+
+/** The month a salary is for: the one you said, or by its day. Null for anything else. */
+val EntryLine.salaryMonth: YearMonth? get() = if (!isSalary) null else salaryFor?.takeIf { it.isNotEmpty() }?.let(YearMonth::parse) ?: salaryMonth(day)
+
+/** The month [e] counts in. In the list it stays on its own day, which is [Months.of] its day. */
+fun Months.of(e: EntryLine): YearMonth = e.salaryMonth?.takeIf { way == MonthWay.SALARY_NEXT } ?: of(e.day)
+
+fun MonthWay.months(lines: List<EntryLine>) = Months(this, lines.mapNotNull { e -> e.salaryMonth?.takeIf { e.hiddenAt == null }?.let { e.day to it } })
+
+/** What came in and could be a salary. Money from a mobile number is from a person, so it's never guessed (R26). */
+fun List<EntryLine>.likelySalary(accounts: List<AccountRow>, today: LocalDate): List<EntryLine> {
+    if (any { it.isSalary }) return emptyList()
+    val quiet = accounts.filter { it.noSalaryQuestion }.map { it.id }
+    val could = filter { it.type == EntryKind.RECEIVED && it.countAs == CountAs.IN && !it.paired && it.hiddenAt == null && it.accountId !in quiet && it.receiverKey?.let(MOBILE::matches) != true }
+    val ids = could.map { Pay(it.id, it.accountId, it.receiverKey, it.day, it.amountMinor, it.saysSalary) }.likelySalary(today).map { it.id }.toSet()
+    return could.filter { it.id in ids }
+}
+
+private val MOBILE = Regex("""01\d{9}""")
 
 /** Spent and In as 08 counts them: spent amounts plus every fee, and in amounts. */
 data class Sums(val count: Int, val out: Money, val inflow: Money)
@@ -77,11 +105,13 @@ sealed interface ListRow {
 }
 
 /** The list under [filter]: days newest first, and after each whole cycle its start line and how many are hidden (R20). */
-fun listRows(lines: List<EntryLine>, filter: Filter, today: LocalDate): List<ListRow> {
-    val (hidden, shown) = lines.filter { filter.shows(it, today) }.partition { it.hiddenAt != null }
+fun listRows(lines: List<EntryLine>, filter: Filter, today: LocalDate, months: Months): List<ListRow> {
+    val (hidden, shown) = lines.filter { filter.shows(it, today, months) }.partition { it.hiddenAt != null }
     if (!filter.wholeCycles) return days(shown)
-    val byMonth = shown.groupBy { it.month }
-    val hiddenBy = hidden.groupingBy { it.month }.eachCount()
+    // One month alone keeps its salary, though that came before it began
+    fun of(e: EntryLine) = if (filter.time == When.THIS) months.of(e.day) else months.of(e)
+    val byMonth = shown.groupBy(::of)
+    val hiddenBy = hidden.groupingBy(::of).eachCount()
     return (byMonth.keys + hiddenBy.keys).sortedDescending().flatMap { m ->
         days(byMonth[m].orEmpty()) + ListRow.CycleStart(m) + listOfNotNull(hiddenBy[m]?.let { ListRow.Hidden(m, it) })
     }

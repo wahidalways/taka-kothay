@@ -89,8 +89,8 @@ import java.time.YearMonth
 // First open, flow A1 steps 1 to 6 (design/mockups/02-first-open.html). Payday, lock and backup join in M1.14 to M2.7.
 
 /** Your SMS, Reading and what it found, Your accounts, Cash on you. */
-private const val STEPS = 5L
-internal const val LOCK_STEP = 5L
+private const val STEPS = 6L
+internal const val LOCK_STEP = 6L
 
 fun Sender.name(lang: Lang) = if (lang == Lang.BN) nameBn else name
 
@@ -444,7 +444,7 @@ internal fun shortDay(at: Long): String = Instant.ofEpochMilli(at).dhakaDate().l
 fun CashNow(onBack: () -> Unit, onDone: (Long?) -> Unit) {
     var taka by rememberSaveable { mutableStateOf("") }
     SetupPage(
-        4, stringResource(R.string.cash_title), stringResource(R.string.cash_body), onBack,
+        5, stringResource(R.string.cash_title), stringResource(R.string.cash_body), onBack,
         foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onDone(taka.toLongOrNull()) } },
         onSkip = { onDone(null) },
         pad = { NumberPad({ if (taka.length + it.length <= 8) taka = (taka + it).trimStart('0').ifEmpty { "0" } }, { taka = taka.dropLast(1) }) },

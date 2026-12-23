@@ -129,12 +129,19 @@ Check: Tk 10,000 of card purchases plus a Tk 10,000 card bill payment → Spent 
 
 ## 4. Will I make it to payday
 
-**R26 Payday from salary SMS [M2].** The app looks for a bank credit that mentions "salary", or a similar amount arriving within 3 days of the same date for 2 months running *(my call)*. When it finds one, it asks once: "Is this your salary, paid around the 25th?" Payday and salary can also be set or changed by hand. If payday falls on a Friday or Saturday, the app does what your office did the last time that happened, as your salary SMS show (the Thursday before, or the Sunday after); with no such month yet, it expects the Sunday after. It can be changed by hand *(user decisions, 21 Dec)*.
+**R26 Payday from salary SMS [M2; finding and marking the salary built in M1].** The app looks for a bank credit that mentions "salary", or a similar amount arriving within 3 days of the same date for 2 months running *(my call)*. When it finds one, it asks once: "Is this your salary, paid around the 25th?" Payday and salary can also be set or changed by hand. If payday falls on a Friday or Saturday, the app does what your office did the last time that happened, as your salary SMS show (the Thursday before, or the Sunday after); with no such month yet, it expects the Sunday after. It can be changed by hand *(user decisions, 21 Dec)*. Any money that came in, cash too, can be marked **This is my salary** on its page, and later ones that look the same are marked by themselves *(owner, 23 Dec)*: into the same account from the same sender, 24 to 38 days on, within a fifth of the amount *(my call)*.
 Check: two months of salary SMS around the 25th → the question appears, and Yes sets the cycle.
 
 **R27 Irregular income [M2].** For anyone without a fixed salary: you set "next money expected on" (a date) and an optional amount. The payday answer counts down to that date instead.
 
-**R28 Cycle [M2].** A cycle runs payday to payday. With no fixed day (R27), it runs from one arrival of money to the next *(owner decision, 21 Dec)*. With no payday set, it's a calendar month. You can switch to calendar months in Settings.
+**R28 Cycle [M1; no fixed day in M2].** Three ways to count a month, asked at setup and changeable in Settings › Your month *(owner decision, 23 Dec)*:
+
+- **Your salary is for the next month** (the first choice): the 1st to the last day, and a salary counts as came in for the month it's for. From the 16th on that's the next month, and from the 1st to the 15th this one; it can be changed on the entry. Only a salary moves. In the list it stays on the day it came.
+- **Payday to payday**: a month starts the day the salary comes and stays open until the next one (R50).
+- **Plain calendar month**: a salary counts on the day it comes.
+
+With no fixed day (R27), a cycle runs from one arrival of money to the next *(owner decision, 21 Dec)*. Changing the way also changes past months.
+Check: a salary of Tk 45,000 on 25 Nov → December's Came in has it and November's doesn't; payday to payday, a month starts on 25 Nov.
 
 **R29 The payday answer [M2].** At the top of the main screen:
 

@@ -98,7 +98,7 @@ fun BoxScope.PlusCash(data: EntriesData, senders: Map<String, Sender>, db: AppDb
     var adding by rememberSaveable { mutableStateOf(false) }
     CashButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
     // Still open while you count, so it's there on the way back. Once this page is: a window opening halfway a back swipe ends the swipe
-    if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data.accounts, senders, data.categories), db, scope, onCount = { nav.open(CountPlace) }) { adding = false }
+    if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }) { adding = false }
 }
 
 /** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. */
@@ -229,7 +229,7 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
     var saved by remember { mutableStateOf(false) }
     // Read together, so the lines always add up; not once it's saved, while the page fades
     val (to, lines) = produceState<Pair<ToCount, List<EntryLine>>?>(null, data) { if (!saved) value = db.toCount(System.currentTimeMillis()) to data.lines }.value ?: return@Column
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     var counted by rememberSaveable { mutableStateOf<Long?>(null) }
     var pad by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }

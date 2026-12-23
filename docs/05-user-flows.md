@@ -31,9 +31,8 @@ Starts when: the app is opened for the first time.
    - If none are found: "No money SMS yet. New ones will be picked up as they arrive, and you can add entries by hand. Bank not listed? Tell us." It then goes on to step 5.
 5. **Your accounts.** Every account found (bKash, Nagad, DBBL ••1234, card ••5678), all ticked as "mine". Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*.
 6. **Cash on you now** (optional). The starting amount for the Cash wallet (R22), so the payday answer counts it. It can be skipped.
-7. **When does your money come?**
-   - If a salary pattern was found: "Is this your salary? Tk 45,000, paid around the 25th." Yes sets the payday cycle (R26, R28). A tick under it offers "Hide my salary in the app", unticked (R42).
-   - Otherwise there are three choices: a **fixed payday** (pick the day), **no fixed day** (pick the next date, R27), or **skip for now** (calendar months).
+7. **How do you count your month?** *(built 23 Dec, before the cash step)* The three ways of R28, and "This is my salary" with what was found, on unless you switch it off. No fixed day comes with R27.
+   - A tick under it offers "Hide my salary in the app", unticked (R42).
 8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43). Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
 9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later. **Not now** skips this; the monthly reminder (R61) will ask again.
 10. **Home.** A first-time card: "Tag your 5 biggest receivers", listing the untagged receivers with the most money (R14). Tagging those few makes the chart useful straight away *(my call)*. It goes once all 5 are tagged, or with its X *(my call, M1.12)*.
@@ -136,7 +135,7 @@ Branches:
 ### C1. Payday found from SMS
 
 1. After two months of salary-like credits (or one SMS that says "salary"), Home shows a card: "Is this your salary? Tk 45,000 on 25 Nov and 24 Dec." (R26)
-2. Yes switches to payday-to-payday cycles, and the payday answer appears.
+2. Yes marks them and opens Settings › Your month, where the salary already counts for the next month and the other two ways can be picked (R28). The payday answer joins in M2.
 3. "No, it's other income" keeps it as plain income and stops asking about this sender.
 
 ### C2. No fixed income

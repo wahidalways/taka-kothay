@@ -5,6 +5,8 @@ import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.data.EntryLine
 import org.junit.Assert.assertEquals
@@ -31,7 +33,7 @@ class EntryListTest {
         )
         assertEquals(
             listOf("20 64000", "line", "18 3700", "line", "start 2026-12", "2 hidden", "24 16400", "line", "start 2026-11"),
-            listRows(lines, Filter(), today).map {
+            listRows(lines, Filter(), today, Months()).map {
                 when (it) {
                     is ListRow.Day -> "${it.day.dayOfMonth} ${it.out.minor}"
                     is ListRow.Line -> "line"
@@ -43,21 +45,21 @@ class EntryListTest {
     }
 
     @Test fun `a cycle whose entries are all hidden still says so`() {
-        val rows = listRows(listOf(line("2026-11-03", 10, hidden = true)), Filter(), today)
+        val rows = listRows(listOf(line("2026-11-03", 10, hidden = true)), Filter(), today, Months())
         assertEquals(listOf(ListRow.CycleStart(YearMonth.of(2026, 11)), ListRow.Hidden(YearMonth.of(2026, 11), 1)), rows)
     }
 
     @Test fun `filters by time and kind`() {
         val lines = listOf(line("2026-12-20", 1), line("2026-12-14", 2), line("2026-12-13", 3), line("2026-11-30", 4), line("2026-11-01", 5, kind = EntryKind.RECEIVED), line("2026-10-31", 6))
-        fun taka(f: Filter) = lines.filter { f.shows(it, today) }.map { it.amountMinor / 100 }
+        fun taka(f: Filter) = lines.filter { f.shows(it, today, Months()) }.map { it.amountMinor / 100 }
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), taka(Filter()))
-        assertEquals(listOf(1L, 2L, 3L), lines.filter { Filter().counts(it, today) }.map { it.amountMinor / 100 })
+        assertEquals(listOf(1L, 2L, 3L), lines.filter { Filter().counts(it, today, Months()) }.map { it.amountMinor / 100 })
         assertEquals(listOf(4L, 5L), taka(Filter(When.LAST)))
         assertEquals(listOf(1L, 2L), taka(Filter(When.WEEK)))
         assertEquals(listOf(3L, 4L), taka(Filter(When.DATES, LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 13))))
         assertEquals("nobody said yet that 5 is income", emptyList<Long>(), taka(Filter(kinds = setOf(CountAs.IN))))
         assertEquals(listOf(5L), taka(Filter(waiting = Direction.IN)))
-        assertEquals(listOf(5L), lines.map { it.copy(known = true) }.filter { Filter(kinds = setOf(CountAs.IN)).shows(it, today) }.map { it.amountMinor / 100 })
+        assertEquals(listOf(5L), lines.map { it.copy(known = true) }.filter { Filter(kinds = setOf(CountAs.IN)).shows(it, today, Months()) }.map { it.amountMinor / 100 })
     }
 
     @Test fun `R21 search finds by name, number, amount and note`() {
