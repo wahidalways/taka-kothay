@@ -49,6 +49,8 @@
     <string name="found_unread">%1$s couldn\'t be read. They wait in Unread, so you can check them later</string>
     <string name="failed_title">Reading stopped partway</string>
     <string name="failed_body">What was read so far is saved, and your SMS are untouched. If it stops again, check that your phone has free space.</string>
+    <string name="stopped_title">Your entries can\'t be opened</string>
+    <string name="stopped_body">Nothing was deleted. Check that your phone has free space, then try again. If that doesn\'t help, install the app\'s next update when it comes.\n\nDon\'t uninstall the app: that deletes your entries.</string>
     <string name="try_again">Try again</string>
     <string name="none_title">No money SMS yet</string>
     <string name="none_body">New ones are picked up as they arrive, and you can add entries by hand.</string>

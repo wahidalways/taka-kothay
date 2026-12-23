@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
@@ -49,6 +50,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
+import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
 import io.github.wahidalways.takakothay.data.accountLines
@@ -78,6 +80,7 @@ import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsScreen
+import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.name
@@ -92,6 +95,7 @@ class MainActivity : AppCompatActivity() {
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
+    private var stopped by mutableStateOf(false)
     private var hasSms by mutableStateOf(false)
     private var canAskAgain = false
     private var fromBanner by mutableStateOf(false)
@@ -101,7 +105,7 @@ class MainActivity : AppCompatActivity() {
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         // Allow was tapped twice: Android answers the second tap with nothing while its popup is still open
         if (answers.isNotEmpty()) lifecycleScope.launch {
-            val c = container()
+            val c = container() ?: return@launch
             c.settings.setSmsAsked()
             hasSms = canReadSms()
             when {
@@ -129,12 +133,16 @@ class MainActivity : AppCompatActivity() {
         val root = findViewById<View>(android.R.id.content)
         root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                val ready = step != null && (step != Step.MAIN || filled)
+                val ready = stopped || step != null && (step != Step.MAIN || filled)
                 if (ready) root.viewTreeObserver.removeOnPreDrawListener(this)
                 return ready
             }
         })
         setContent {
+            if (stopped) {
+                Look(isDark(Theme.SYSTEM)) { Surface(Modifier.fillMaxSize()) { Stopped { lifecycleScope.launch { refresh() } } } }
+                return@setContent
+            }
             val c = box ?: return@setContent
             val theme = c.settings.theme.collectAsState(null).value ?: return@setContent
             val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
@@ -273,7 +281,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Each open: the first import once SMS is allowed, else the catch-up (R4), which also reads a new sender's 6 months (R6). */
     private suspend fun refresh(allowed: Boolean = false) {
-        val c = container()
+        val c = container() ?: return
         c.lock.back(c.settings.lock.first().afterSeconds)
         // What the midnight job does, for a phone that keeps it from running
         c.scope.launch {
@@ -305,8 +313,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // The container parses the rule files, so it's built off the main thread
-    private suspend fun container(): AppContainer = box ?: withContext(Dispatchers.IO) { applicationContext.container }.also { box = it }
+    /** Built off the main thread: it parses the rule files and upgrades the database. Null, and the page that says so, when that failed (08, Q6). */
+    private suspend fun container(): AppContainer? = box ?: withContext(Dispatchers.IO) {
+        try {
+            applicationContext.container
+        } catch (e: Exception) {
+            Log.w("TakaKothay", "not opened: ${e.javaClass.name}")
+            null
+        }
+    }.also {
+        box = it
+        stopped = it == null
+    }
 
     private companion object {
         const val STEP = "step"

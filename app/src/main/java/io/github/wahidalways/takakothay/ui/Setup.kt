@@ -289,6 +289,13 @@ fun Blocked(onOpen: () -> Unit, onLater: () -> Unit) = SetupPage(
     },
 )
 
+/** An update couldn't open the database: the app stops here instead of starting empty (08, Q6). */
+@Composable
+fun Stopped(onRetry: () -> Unit) = SetupPage(
+    null, stringResource(R.string.stopped_title), stringResource(R.string.stopped_body), null,
+    foot = { MainButton(stringResource(R.string.try_again), Modifier.fillMaxWidth(), onRetry) },
+)
+
 // ---------- 4 Reading, then what it found ----------
 
 @Composable

@@ -24,12 +24,15 @@ import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Move
 import kotlinx.coroutines.flow.Flow
 
+/** One more for each change to a table, with its migration (08). */
+private const val VERSION = 4
+
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class,
     ],
-    version = 4,
+    version = VERSION,
     autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)], // category.offAt; card and entry.cardId; entry.apart
 )
 @TypeConverters(Words::class)
@@ -37,11 +40,24 @@ abstract class AppDb : RoomDatabase() {
     abstract fun dao(): MoneyDao
 
     companion object {
-        /** The app's database; [name] null gives one in memory, for tests. Never the destructive fallback (08, Q6). */
-        fun open(context: Context, name: String? = "taka-kothay.db"): AppDb =
-            (if (name == null) Room.inMemoryDatabaseBuilder(context, AppDb::class.java) else Room.databaseBuilder(context, AppDb::class.java, name))
-                .addCallback(Starter)
-                .build()
+        /**
+         * The app's database; [name] null gives one in memory, for tests. Never the destructive fallback (08, Q6).
+         * An upgrade runs here, after a copy; if it fails, this throws and both the database and the copy stay.
+         */
+        fun open(context: Context, name: String? = "taka-kothay.db"): AppDb {
+            if (name == null) return Room.inMemoryDatabaseBuilder(context, AppDb::class.java).addCallback(Starter).build()
+            val file = context.getDatabasePath(name)
+            copyBeforeUpgrade(file, VERSION)
+            val db = Room.databaseBuilder(context, AppDb::class.java, name).addCallback(Starter).build()
+            try {
+                db.openHelper.writableDatabase
+            } catch (e: Exception) {
+                db.close()
+                throw e
+            }
+            upgradeCopy(file).deleteRecursively()
+            return db
+        }
     }
 
     /** R13's starter categories, made with the database. Colours by name; the ones without their own take Other's grey (08). */
