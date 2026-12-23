@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Lang
@@ -73,13 +74,13 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, db: AppDb, nav: 
     val (own, others) = lines.partition { it.account.isOwn }
     fun row(line: AccountLine): @Composable () -> Unit = {
         Line(texts.account(line.account.id), stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), onTap = { nav.open(SettingsPlace(SettingsPage.ACCOUNT, line.account.id.toString())) }) {
-            line.balance?.let { Amount(it.now, shortDay(it.at.toEpochMilli())) }
+            line.balance?.let { Amount(it.now, shortDay(it.at.toEpochMilli()), secret = Secret.BALANCE) }
         }
     }
     Page(title, nav) {
         card("own", R.string.accounts_yours, rows = own.map(::row) + {
             Line(stringResource(R.string.cash_wallet), stringResource(R.string.cash_wallet_detail), onTap = { nav.open(CountPlace) }) {
-                Amount(Money(cash.minor), stringResource(R.string.counted, shortDay(cash.countedAt)))
+                Amount(Money(cash.minor), stringResource(R.string.counted, shortDay(cash.countedAt)), secret = Secret.BALANCE)
             }
         })
         if (others.isEmpty()) card("others", R.string.accounts_others, rows = listOf { Quiet(R.string.accounts_none) })
@@ -90,8 +91,8 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, db: AppDb, nav: 
 
 /** What an account or an entry is worth, over what that goes by. */
 @Composable
-private fun Amount(money: Money, small: String, plus: Boolean = false) = Column(horizontalAlignment = if (largeText) Alignment.Start else Alignment.End) {
-    MoneyText(money, plus = plus, color = if (plus) colours.accText else colours.ink, style = MaterialTheme.typography.labelLarge)
+private fun Amount(money: Money, small: String, plus: Boolean = false, secret: Secret? = null) = Column(horizontalAlignment = if (largeText) Alignment.Start else Alignment.End) {
+    MoneyText(money, plus = plus, color = if (plus) colours.accText else colours.ink, style = MaterialTheme.typography.labelLarge, secret = secret)
     Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
 }
 
@@ -114,15 +115,14 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
         if (balance != null) item("balance") {
             Panel(Modifier.padding(top = 4.dp)) {
                 Text(stringResource(R.string.balance), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
-                MoneyFigure(balance.now, Modifier.padding(top = 8.dp, bottom = 4.dp), size = 32.sp)
+                MoneyFigure(balance.now, Modifier.padding(top = 8.dp, bottom = 4.dp), size = 32.sp, secret = Secret.BALANCE)
                 val day = shortDay(balance.saidAt.toEpochMilli())
-                val from = when {
+                VeilText(Secret.BALANCE.takeIf { balance.at != balance.saidAt }, color = colours.ink2, style = MaterialTheme.typography.bodyMedium) { when {
                     // The SMS since then gave no balance
-                    balance.at != balance.saidAt -> stringResource(R.string.balance_since, balance.said.exact(lang), day)
+                    balance.at != balance.saidAt -> stringResource(R.string.balance_since, it.of(balance.said.exact(lang)), day)
                     balance.saidAt.dhakaDate() == Instant.now().dhakaDate() -> stringResource(R.string.balance_today)
                     else -> stringResource(R.string.balance_from, day)
-                }
-                Text(from, color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+                } }
             }
         }
         val own = line.account.isOwn
@@ -284,7 +284,7 @@ internal fun RulesPage(data: EntriesData, texts: EntryTexts, db: AppDb, scope: C
 
 /** One thing in Recently deleted. [after] is what Restore does. */
 internal class Deleted(
-    val key: String, val title: String, val at: Long, val after: String, val amount: Money? = null, val plus: Boolean = false, val account: String = "",
+    val key: String, val title: String, val at: Long, val after: String, val amount: Money? = null, val plus: Boolean = false, val account: String = "", val secret: Secret? = null,
     val restore: suspend () -> Unit, val remove: suspend () -> Unit,
 )
 
@@ -301,7 +301,7 @@ internal fun AppDb.deleted(data: EntriesData, texts: EntryTexts): List<Deleted>?
             val spent = e.countAs == CountAs.SPENT
             Deleted(
                 "entry ${e.id}", texts.title(e), e.deletedAt ?: 0, res.getString(R.string.restore_entry), Money(if (spent) -e.amountMinor else e.amountMinor, e.currency), e.countAs == CountAs.IN,
-                texts.accountShort(e.accountId), { db.setDeleted(e.id, null) }, { dao.removeEntry(e.id) },
+                texts.accountShort(e.accountId), Secret.SALARY.takeIf { e.isSalary }, { db.setDeleted(e.id, null) }, { dao.removeEntry(e.id) },
             )
         }
         val ofCategories = data.categories.filter { it.deletedAt != null }.map { c ->
@@ -325,7 +325,7 @@ internal fun DeletedPage(data: EntriesData, texts: EntryTexts, db: AppDb, nav: N
         if (all.isEmpty()) card("none", rows = listOf { Quiet(R.string.deleted_none) }) else {
             item("help") { Note(R.string.deleted_help, Modifier.padding(bottom = 4.dp)) }
             card("deleted", rows = all.map { d ->
-                { Line(d.title, deletedWhen(d), onTap = { open = d.key; sure = false }) { if (d.amount != null) Amount(d.amount, d.account, d.plus) } }
+                { Line(d.title, deletedWhen(d), onTap = { open = d.key; sure = false }) { if (d.amount != null) Amount(d.amount, d.account, d.plus, d.secret) } }
             })
         }
     }
@@ -339,7 +339,7 @@ internal fun DeletedPage(data: EntriesData, texts: EntryTexts, db: AppDb, nav: N
     } else Sheet({ if (!sure) open = null }) { answer ->
         val restored = stringResource(R.string.restored)
         SheetTitle(d.title)
-        if (d.amount != null) Text((if (d.plus) "+" else "") + d.amount.exact(lang) + ", " + d.account, Modifier.padding(top = 8.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        if (d.amount != null) VeilText(d.secret, Modifier.padding(top = 8.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { it.of((if (d.plus) "+" else "") + d.amount.exact(lang)) + ", " + d.account }
         Text(deletedWhen(d), Modifier.padding(top = if (d.amount == null) 8.dp else 0.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
         Text(d.after, Modifier.padding(top = 8.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
         MainButton(stringResource(R.string.restore), Modifier.fillMaxWidth().padding(top = 20.dp)) { answer { open = null; nav.undoable(restored, d.restore, null) } }

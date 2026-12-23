@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -168,7 +170,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         }
         FlowRow(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
             if (cash != null) {
-                Text(stringResource(if (got) R.string.into_wallet else R.string.from_wallet, Money(cash.minor).exact(lang)), color = colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                VeilText(Secret.BALANCE, color = colours.ink3, style = MaterialTheme.typography.labelMedium.copy(textAlign = TextAlign.Center)) { stringResource(if (got) R.string.into_wallet else R.string.from_wallet, it.of(Money(cash.minor).exact(lang))) }
                 if (!got && onCount != null) QuietButton(stringResource(R.string.count_it)) { answer(onCount) }
             }
         }
@@ -205,15 +207,14 @@ private fun OverSheet(has: Long, minor: Long, leave: Boolean, onClose: () -> Uni
         NumberPad({ onYou = typeOn(onYou ?: 0L, it); missing = false }, { onYou = typeOn(onYou ?: 0L, null).takeIf { it > 0 } })
     }) {
         Text(stringResource(R.string.over_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.over_body, Money(has).exact(lang), Money(minor).exact(lang)), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        VeilText(Secret.BALANCE, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { stringResource(R.string.over_body, it.of(Money(has).exact(lang)), Money(minor).exact(lang)) }
         Field(R.string.over_now) {
             AmountWell(onYou, Modifier.border(2.dp, colours.accText, RoundedCornerShape(12.dp)).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite })
         }
-        onYou?.let {
-            Text(
-                stringResource(R.string.over_effect, Money(it).exact(lang), Money(it - (has - minor)).exact(lang)), Modifier.padding(top = 12.dp),
-                colours.ink2, style = MaterialTheme.typography.bodyMedium,
-            )
+        onYou?.let { now ->
+            VeilText(Secret.BALANCE, Modifier.padding(top = 12.dp), colours.ink2, MaterialTheme.typography.bodyMedium) {
+                stringResource(R.string.over_effect, it.of(Money(now).exact(lang)), it.of(Money(now - (has - minor)).exact(lang)))
+            }
         }
     }
 }
@@ -239,11 +240,10 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
     LaunchedEffect(counted, scroll.maxValue) { if (counted != null) scroll.animateScrollTo(scroll.maxValue) }
 
     Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-        Text(
+        VeilText(Secret.BALANCE.takeIf { to.corrects != null }, Modifier.padding(horizontal = 8.dp), colours.ink2, LocalTextStyle.current.copy(lineHeight = 24.sp)) { veil ->
             // Or what should be on you wouldn't be what the add sheet just said
-            to.corrects?.let { stringResource(R.string.count_again, Money(it.countedMinor).exact(lang)) } ?: stringResource(R.string.count_intro),
-            Modifier.padding(horizontal = 8.dp), colours.ink2, lineHeight = 24.sp,
-        )
+            to.corrects?.let { stringResource(R.string.count_again, veil.of(Money(it.countedMinor).exact(lang))) } ?: stringResource(R.string.count_intro)
+        }
         Panel { Ledger(to, lines, data.accounts.firstOrNull { it.kind == "cash" }?.id ?: -1, texts) }
         Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
             GroupCard(padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
@@ -301,17 +301,17 @@ private fun Ledger(to: ToCount, lines: List<EntryLine>, wallet: Long, texts: Ent
     }
     // Nobody counted at the wallet's start, its 0 and 0 row
     to.before?.takeIf { it.countedMinor != 0L || it.expectedMinor != 0L }?.let {
-        LedgerRow(stringResource(R.string.last_count), Instant.ofEpochMilli(it.countedAt).dhakaDate().shortText(lang), it.countedMinor)
+        LedgerRow(stringResource(R.string.last_count), Instant.ofEpochMilli(it.countedAt).dhakaDate().shortText(lang), it.countedMinor, secret = Secret.BALANCE)
     }
     moved.forEach { LedgerRow("${texts.title(it)}, ${texts.accountShort(it.accountId)}", it.day.shortText(lang), into(it), signed = true) }
-    if (got.isNotEmpty()) LedgerRow(stringResource(R.string.kind_cash_got), names(got), got.sumOf { it.amountMinor }, signed = true)
+    if (got.isNotEmpty()) LedgerRow(stringResource(R.string.kind_cash_got), names(got), got.sumOf { it.amountMinor }, signed = true, secret = Secret.SALARY.takeIf { got.any { it.isSalary } })
     if (spent.isNotEmpty()) LedgerRow(stringResource(R.string.cash_spends), names(spent), -spent.sumOf { it.amountMinor }, signed = true)
-    LedgerRow(stringResource(R.string.should_be), null, to.expectedMinor, total = true)
+    LedgerRow(stringResource(R.string.should_be), null, to.expectedMinor, total = true, secret = Secret.BALANCE)
 }
 
 /** A long label pushes its amount to the next line at large text. The [total] stands under a line, on two. */
 @Composable
-private fun LedgerRow(label: String, small: String?, minor: Long, signed: Boolean = false, total: Boolean = false) = FlowRow(
+private fun LedgerRow(label: String, small: String?, minor: Long, signed: Boolean = false, total: Boolean = false, secret: Secret? = null) = FlowRow(
     Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}, Arrangement.SpaceBetween, itemVerticalAlignment = if (total) Alignment.CenterVertically else Alignment.Top,
 ) {
     val style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight)
@@ -326,6 +326,6 @@ private fun LedgerRow(label: String, small: String?, minor: Long, signed: Boolea
             val w = 1.dp.toPx()
             for (y in listOf(w / 2, size.height - 2.5f * w, size.height - w / 2)) drawLine(line, Offset(0f, y), Offset(size.width, y), w)
         }.padding(vertical = 7.dp),
-        exact = minor % 100 != 0L, plus = signed && minor > 0, style = style.copy(fontWeight = FontWeight.Medium), color = colours.ink,
+        exact = minor % 100 != 0L, plus = signed && minor > 0, style = style.copy(fontWeight = FontWeight.Medium), color = colours.ink, secret = secret,
     )
 }

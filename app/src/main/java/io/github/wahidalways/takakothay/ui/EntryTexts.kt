@@ -127,6 +127,7 @@ class EntryTexts(
     fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate): SlipText {
         val spent = e.countAs == CountAs.SPENT
         fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang)
+        fun balanceOf(s: EntryRow) = res.getString(R.string.balance_after, accountShort(s.accountId))
         return SlipText(
             title = title(e),
             under = listOfNotNull(
@@ -143,13 +144,15 @@ class EntryTexts(
                 add(res.getString(R.string.type) to if (e.otherType == EntryKind.ADD_MONEY) res.getString(R.string.kind_add_money) else kind(e))
                 if (e.feeMinor > 0 || sides.any { it.feeMinor != null }) add(res.getString(R.string.fee_label) to money(e.feeMinor))
                 // The account the money reached comes first
-                sides.sortedBy { it.direction }.forEach { s -> s.balanceAfterMinor?.let { add(res.getString(R.string.balance_after, accountShort(s.accountId)) to money(it, s.currency)) } }
+                sides.sortedBy { it.direction }.forEach { s -> s.balanceAfterMinor?.let { add(balanceOf(s) to money(it, s.currency)) } }
                 sides.mapNotNull { it.trxId }.let { if (it.isNotEmpty()) add(res.getString(R.string.trx_id) to it.joinToString(", ")) }
                 // The title already names everyone else
                 if (e.type in NAMED_BY_KIND && !e.paired && e.receiverKey != null) add(res.getString(if (e.direction == Direction.OUT) R.string.name_out else R.string.name_in) to e.who.orEmpty())
                 if (sides.any { it.source == "hand" }) add(res.getString(R.string.added) to res.getString(if (sides.any { it.smsId != null }) R.string.added_from_sms else R.string.added_by_you))
                 if (e.type == EntryKind.CASH_SPEND) add(res.getString(R.string.paid_from) to res.getString(R.string.cash_wallet))
             },
+            salary = e.isSalary,
+            balances = sides.filter { it.balanceAfterMinor != null }.map(::balanceOf).toSet(),
         )
     }
 

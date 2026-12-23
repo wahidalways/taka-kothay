@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
@@ -409,7 +410,7 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
                         Text(stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     }
                     line.balance?.let { balance -> Column(horizontalAlignment = Alignment.End) {
-                        MoneyText(balance.now, style = MaterialTheme.typography.labelLarge)
+                        MoneyText(balance.now, style = MaterialTheme.typography.labelLarge, secret = Secret.BALANCE)
                         Text(shortDay(balance.at.toEpochMilli()), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     } }
                 }
@@ -425,7 +426,7 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
                             val px = 1.dp.toPx()
                             listOf(0f, size.height - 3 * px, size.height - px).forEach { y -> drawLine(rule, Offset(0f, y), Offset(size.width, y), px) }
                         }.padding(top = 7.dp, bottom = 7.dp),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge, secret = Secret.BALANCE,
                     )
                 }
             }

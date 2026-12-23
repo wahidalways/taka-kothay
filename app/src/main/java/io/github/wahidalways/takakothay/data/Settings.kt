@@ -21,6 +21,9 @@ private val Context.store by preferencesDataStore("settings")
 /** Q11: System follows the phone; on Android 8 and 9, which have no dark mode, it follows Battery saver. */
 enum class Theme { LIGHT, DARK, SYSTEM }
 
+/** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
+enum class Secret { SALARY, BALANCE }
+
 /** The app's single values, in DataStore (08 "Settings in DataStore"). */
 class Settings(context: Context) {
     private val store = context.applicationContext.store
@@ -59,6 +62,13 @@ class Settings(context: Context) {
     val monthWay: Flow<MonthWay> = store.data.map { p -> MonthWay.entries.firstOrNull { it.name.lowercase() == p[MONTH_WAY] } ?: MonthWay.SALARY_NEXT }.distinctUntilChanged()
 
     suspend fun setMonthWay(way: MonthWay) = store.edit { it[MONTH_WAY] = way.name.lowercase() }
+
+    /** What shows as dots (R42, R65). */
+    val hides: Flow<Set<Secret>> = store.data.map { p -> Secret.entries.filter { p[it.key] ?: false }.toSet() }.distinctUntilChanged()
+
+    suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
+
+    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES }
 
     /** The banks and wallets you turned off, by rule file. */
     val banksOff: Flow<Set<String>> = store.data.map { it[BANKS_OFF] ?: emptySet() }.distinctUntilChanged()
@@ -137,6 +147,8 @@ class Settings(context: Context) {
         val WRONG_PINS = intPreferencesKey("wrongPins")
         val PIN_WAIT = longPreferencesKey("pinWaitUntil")
         val MONTH_WAY = stringPreferencesKey("monthWay")
+        val HIDE_SALARY = booleanPreferencesKey("hideSalary")
+        val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val CAME_LATE = longPreferencesKey("cameLate")

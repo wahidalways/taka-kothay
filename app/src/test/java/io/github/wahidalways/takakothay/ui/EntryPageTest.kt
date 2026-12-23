@@ -55,7 +55,7 @@ class EntryPageTest {
         assertEquals(
             SlipText(
                 "Shwapno", "Groceries, bKash", "groceries", Money(-64_000), false, null, "Sun 20 Dec, 1:30 pm",
-                listOf("Type" to "Payment", "Fee" to "Tk 0", "bKash balance after" to "Tk 3,240", "Transaction ID" to "BLK8M2Q7RX"),
+                listOf("Type" to "Payment", "Fee" to "Tk 0", "bKash balance after" to "Tk 3,240", "Transaction ID" to "BLK8M2Q7RX"), balances = setOf("bKash balance after"),
             ),
             texts.slip(line(e, "Shwapno", 2), listOf(e), today),
         )
@@ -144,5 +144,10 @@ class EntryPageTest {
         bar.host.currentSnackbarData!!.performAction()
         wait()
         assertEquals(listOf("hide", "delete", "restore"), done)
+    }
+
+    @Test
+    fun `a hidden figure keeps only its unit`() {
+        assertEquals(listOf("Tk ••••", "+Tk ••••", "৳••••", "USD ••••"), listOf("−Tk 1,02,640.50", "+Tk 45,000", "৳৪৫,০০০", "USD 12").map(String::dotted))
     }
 }

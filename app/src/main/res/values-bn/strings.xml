@@ -570,4 +570,12 @@
     <string name="salary_none">এখনো কোনো বেতন চেনানো হয়নি। যে লেনদেনে বেতন এসেছে সেটা খুলে \"এটা আমার বেতন\" চালু করুন।</string>
     <string name="from_day">%1$s থেকে</string>
     <string name="day_n">%1$s দিন গেছে</string>
+    <!-- Hide salary and Hide balances (R42, R65). TalkBack reads show_figure after "double-tap to" -->
+    <string name="hide_salary">বেতন লুকান</string>
+    <string name="hide_salary_detail">বেতন আর মোট আয় ফোঁটা দিয়ে ঢাকা থাকবে</string>
+    <string name="hide_balances">ব্যালেন্স লুকান</string>
+    <string name="hide_balances_detail">ব্যালেন্স ফোঁটা দিয়ে ঢাকা থাকবে, এসএমএসেও</string>
+    <string name="hide_salary_setup">অ্যাপে আমার বেতন লুকান</string>
+    <string name="hide_salary_small">ফোঁটা দিয়ে ঢাকা থাকবে। চাপলে ৫ সেকেন্ড দেখা যাবে</string>
+    <string name="show_figure">দেখতে</string>
 </resources>

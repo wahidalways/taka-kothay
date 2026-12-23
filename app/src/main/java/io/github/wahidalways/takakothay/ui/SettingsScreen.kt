@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.data.AppDb
@@ -117,6 +118,7 @@ private fun MainPage(
     val deleted = db.deleted(data, texts)?.size
     val ignored = db.ignored()?.size
     val theme = store.theme.collectAsState(null).value
+    val secrets = LocalSecrets.current
     val locks = store.lock.collectAsState(null).value
     val cameLate = store.cameLate.collectAsState(0).value
     val reads = if (!hasSms) Reads.OFF else if (cameLate > System.currentTimeMillis() - WEEK) Reads.LATE else Reads.OK
@@ -141,6 +143,8 @@ private fun MainPage(
         ))
         card("safety", R.string.safety, rows = listOf(
             { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = open(SettingsPage.LOCK)) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
+            { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> scope.launch { store.setHides(Secret.SALARY, on) } } },
+            { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { on -> scope.launch { store.setHides(Secret.BALANCE, on) } } },
             { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } },
         ))
         card("phone", R.string.this_phone, rows = listOf(
