@@ -7,6 +7,7 @@ import io.github.wahidalways.takakothay.core.Entry
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MOVE_WITHIN
 import io.github.wahidalways.takakothay.core.PAIR_WITHIN
 import io.github.wahidalways.takakothay.core.ReceiverRule
 import io.github.wahidalways.takakothay.core.balance
@@ -17,8 +18,11 @@ import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.core.earlierToTag
 import io.github.wahidalways.takakothay.core.gaps
 import io.github.wahidalways.takakothay.core.hasCategory
+import io.github.wahidalways.takakothay.core.join
+import io.github.wahidalways.takakothay.core.joinMoves
 import io.github.wahidalways.takakothay.core.ownTransfer
 import io.github.wahidalways.takakothay.core.pairOwnTransfers
+import io.github.wahidalways.takakothay.core.possibleMoves
 import io.github.wahidalways.takakothay.sms.Reading
 import io.github.wahidalways.takakothay.sms.RuleFile
 import io.github.wahidalways.takakothay.sms.Sender
@@ -58,7 +62,7 @@ class EntryWriter(
     private val dao = db.dao()
 
     /** Writes one SMS; [onFake] gets the brand a fake pretends to be, after the SMS is saved (R59). */
-    suspend fun write(sms: Sms, onFake: ((Sender, Sms) -> Unit)? = null): Written = writeAll(listOf(sms), onFake).single()
+    suspend fun write(sms: Sms, onFake: ((Sender, Sms) -> Unit)? = null): Written = writeAll(listOf(sms), onFake).single().also { if (it == Written.ENTRY) db.joinMoves() }
 
     /**
      * Writes [batch] in one transaction, as the import does a few hundred at a time (07 section 4). Ignored and fake
@@ -260,8 +264,35 @@ fun EntryRow.toCore(): Entry = Entry(
     occurredAt = Instant.ofEpochMilli(occurredAt), countAs = countAs, counterAccountId = counterAccountId,
     fee = feeMinor?.let { Money(it, currency) }, receiverId = receiverId, categoryId = categoryId, categoryOneOff = categoryOneOff,
     fromSms = smsId != null, pairEntryId = pairEntryId, hiddenAt = hiddenAt?.let(Instant::ofEpochMilli), deletedAt = deletedAt?.let(Instant::ofEpochMilli),
-    balanceAfter = balanceAfterMinor?.let { Money(it, currency) },
+    balanceAfter = balanceAfterMinor?.let { Money(it, currency) }, apart = apart,
 )
+
+/** This row with what joining and taking apart change. */
+private fun EntryRow.joinedAs(e: Entry) = copy(countAs = e.countAs, pairEntryId = e.pairEntryId, apart = e.apart)
+
+/**
+ * Joins the moves between your own banks that have only one match (R24). The whole list each time, so the ones from
+ * before this rule, or from a batch read later, join too.
+ */
+suspend fun AppDb.joinMoves() = withTransaction {
+    val rows = dao().movable()
+    val joined = joinMoves(rows.map { it.toCore() }, dao().ownAccountIds().toSet(), dao().cashWalletId() ?: -1).associateBy { it.id }
+    dao().updateEntries(rows.mapNotNull { row -> joined[row.id]?.let(row::joinedAs) })
+}
+
+/** The answer to "Was this your own money?" (R24): it came [from] that debit, or with none it's someone else's. */
+suspend fun AppDb.answerMove(into: Long, from: Long?) = withTransaction {
+    val e = dao().entry(into)?.takeIf { it.pairEntryId == null } ?: return@withTransaction
+    // It may have found its other half while the question was open
+    val out = from?.let { dao().entry(it)?.takeIf { o -> o.pairEntryId == null } ?: return@withTransaction }
+    dao().updateEntries(if (out == null) listOf(e.copy(apart = true)) else listOf(out, e).zip(join(out.toCore(), e.toCore())) { row, j -> row.joinedAs(j) })
+}
+
+/** Undo for [answerMove]: the question is back. */
+suspend fun AppDb.unanswerMove(into: Long) = withTransaction {
+    val e = dao().entry(into) ?: return@withTransaction
+    dao().updateEntries(listOfNotNull(e, e.pairEntryId?.let { dao().entry(it) }).map { it.copy(countAs = it.type.defaultCountAs(), pairEntryId = null, apart = false) })
+}
 
 private suspend fun MoneyDao.near(at: Long) = entriesBetween(at - PAIR_WITHIN.toMillis(), at + PAIR_WITHIN.toMillis())
 
@@ -325,9 +356,9 @@ suspend fun AppDb.edit(id: Long, made: MadeEntry) = refit(setOf(id)) {
 suspend fun AppDb.setTransfer(id: Long, on: Boolean) = refit(setOf(id)) {
     val dao = dao()
     val e = dao.entry(id)?.takeIf { it.deletedAt == null && (it.countAs == CountAs.TRANSFER) != on } ?: return@refit
-    val others = if (on) dao.near(e.occurredAt) else listOfNotNull(e.pairEntryId?.let { dao.entry(it) })
+    val others = if (on) dao.entriesBetween(e.occurredAt - MOVE_WITHIN.toMillis(), e.occurredAt + MOVE_WITHIN.toMillis()) else listOfNotNull(e.pairEntryId?.let { dao.entry(it) })
     val changed = ownTransfer(e.toCore(), on, others.map { it.toCore() }, dao.ownAccountIds().toSet(), dao.cashWalletId() ?: -1).associateBy { it.id }
-    dao.updateEntries((others + e).distinctBy { it.id }.mapNotNull { row -> changed[row.id]?.let { row.copy(countAs = it.countAs, pairEntryId = it.pairEntryId) } })
+    dao.updateEntries((others + e).distinctBy { it.id }.mapNotNull { row -> changed[row.id]?.let(row::joinedAs) })
 }
 
 /** Hides entries (R20), or shows them again with [at] empty. */
@@ -427,6 +458,7 @@ suspend fun AppDb.setOwn(ids: Set<Long>) = withTransaction {
     val paired = pairOwnTransfers(apart.map { it.toCore() }, own, dao.cashWalletId() ?: -1, changed)
     val after = apart.zip(paired) { row, e -> row.copy(countAs = e.countAs, pairEntryId = e.pairEntryId) }
     dao.updateEntries(after.filterIndexed { i, e -> e != rows[i] })
+    joinMoves()
 }
 
 /**
@@ -453,7 +485,9 @@ fun AppDb.checks(now: () -> Long = System::currentTimeMillis): Flow<Checks> = co
         val between = gap.from.toEpochMilli()..gap.to.toEpochMilli()
         gap.entryId !in left && now() - between.last >= GAP_WAITS && untold.none { it.senderId == sender[gap.accountId] && it.sentAt in between }
     }
-    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE)
+    // Every one, however old: until it's answered, that cycle's Spent and In may both be too high
+    val moves = possibleMoves(rows.map { it.toCore() }, accounts.filter { it.isOwn }.map { it.id }.toSet(), -1)
+    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt })
 }
 
 private const val GAP_WAITS = 24 * 60 * 60_000L

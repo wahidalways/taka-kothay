@@ -122,7 +122,7 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val cardsToAsk: List<CardRow> get() = checks.cards.filter { c -> !c.settled && accounts.count { it.senderId == c.senderId && it.kind == "bank" } > 1 }
 
     /** How many things need a look. */
-    val look: Int get() = unread.size + cardsToAsk.size + checks.newGaps.size
+    val look: Int get() = unread.size + cardsToAsk.size + checks.moves.size + checks.newGaps.size
 }
 
 /** Hidden entries, narrowed by what the filter sheet had picked. */
@@ -599,7 +599,7 @@ private fun Group(@StringRes name: Int, chips: @Composable () -> Unit) {
 
 // ---------- Needs a look ----------
 
-/** The cards whose account isn't known (R25), the SMS no rule could read (R9), and the balances that don't follow (R60). */
+/** The cards whose account isn't known (R25), money that may be your own (R24), the SMS no rule could read (R9), and the balances that don't follow (R60). */
 @Composable
 private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav, onDismiss: (SmsRow) -> Unit) {
     if (data.look == 0) {
@@ -611,6 +611,7 @@ private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav, 
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(data.cardsToAsk, key = { "card ${it.id}" }) { CardPanel(it, data, texts, db, nav) }
+        items(data.checks.moves, key = { "move ${it.into.id}" }) { MovePanel(it, texts, db, nav) }
         items(data.unread, key = { it.id }) { sms ->
             Panel {
                 Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)

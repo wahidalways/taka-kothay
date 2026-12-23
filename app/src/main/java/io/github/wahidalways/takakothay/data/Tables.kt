@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -108,6 +109,8 @@ data class EntryRow(
     val deletedAt: Long? = null,
     /** The card its SMS named. */
     val cardId: Long? = null,
+    /** You said it isn't between your own accounts, so it isn't joined or asked about again (R24). */
+    @ColumnInfo(defaultValue = "0") val apart: Boolean = false,
 )
 
 @Entity(tableName = "receiver", indices = [Index(value = ["key"], unique = true), Index("personId")])
