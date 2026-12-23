@@ -11,6 +11,7 @@ import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.reminders
+import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.bills
 import io.github.wahidalways.takakothay.ui.overBy
 import java.time.Instant
@@ -37,6 +38,8 @@ class Morning : BroadcastReceiver() {
                     app.container.remind()
                 } else {
                     app.planMorning()
+                    app.planEvening()
+                    app.container.db.addDaily()
                 }
             } catch (e: Exception) {
                 Log.w("TakaKothay", "morning: ${e.javaClass.name}")

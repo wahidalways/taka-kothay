@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.DailyCost
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
@@ -21,8 +22,9 @@ import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.ui.exact
 import java.time.Instant
+import java.time.LocalDate
 
-/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
+/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46), a daily cost's question (R64) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
 class Alerts(private val appContext: Context) {
     private val manager = NotificationManagerCompat.from(appContext)
 
@@ -35,6 +37,9 @@ class Alerts(private val appContext: Context) {
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(BILL, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_bill)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(DAILY, NotificationManagerCompat.IMPORTANCE_LOW).setName(context.getString(R.string.daily_costs)).build(),
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(OVER, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_over)).build(),
@@ -115,6 +120,27 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** "Office transport, Tk 150 today?" (R64). The amount stays off a lock screen that hides content. A tap opens the app, where the question waits too. */
+    @SuppressLint("MissingPermission")
+    fun askDaily(cost: DailyCost, day: LocalDate) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        fun answer(action: String, code: Int) = PendingIntent.getBroadcast(
+            appContext, (cost.id * 2 + code).toInt(), Intent(appContext, Evening::class.java).setAction(action).putExtra(Evening.COST, cost.id).putExtra(Evening.DAY, day.toString()),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        fun notice() = NotificationCompat.Builder(context, DAILY).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.daily_ask, cost.name))
+        manager.notify(
+            daily(cost),
+            notice().setContentText(cost.amount.exact(context.lang)).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
+                .addAction(0, context.getString(R.string.daily_yes), answer(Evening.YES, 0)).addAction(0, context.getString(R.string.daily_no), answer(Evening.NO, 1)).build(),
+        )
+    }
+
+    fun answeredDaily(cost: DailyCost) = manager.cancel(daily(cost))
+
+    private fun daily(cost: DailyCost) = "daily ${cost.id}".hashCode()
+
     /** Android's page for the app's notifications, with a switch for each kind (R46). */
     fun openSwitches(from: Context) = from.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName))
 
@@ -129,6 +155,7 @@ class Alerts(private val appContext: Context) {
     private companion object {
         const val BILL = "bill"
         const val OVER = "over"
+        const val DAILY = "daily"
         const val FIRST_BILL = 100
         const val BACKUP = "backup"
         const val FAKE = "fake"

@@ -34,7 +34,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.time.Instant
+import io.github.wahidalways.takakothay.ui.day
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.regex.Pattern
 
 /** The entry writer on a real Room database, run as Android 8.0 (M1.5's Done-when in docs/10-build-plan.md). */
@@ -859,6 +861,28 @@ class EntryWriterTest {
         assertTrue(sort())
         db.unanswerBill(done)
         assertFalse(sort())
+    }
+
+    @Test fun `R64 a daily cost adds each missed day once, a deleted day stays gone, and a question waits`() = runBlocking {
+        dao.saveDailyCost(DailyCostRow(name = "Office transport", amountMinor = 150_00, categoryId = dao.builtInCategory("transport"), weekdays = "SUNDAY,MONDAY,TUESDAY", startsOn = "2026-12-20"))
+        db.addDaily(LocalDateTime.parse("2026-12-20T20:59"))
+        assertEquals(0, dao.entryLines().first().size)
+        repeat(2) { db.addDaily(LocalDateTime.parse("2026-12-21T21:00")) }
+        val on = dao.entryLines().first()
+        assertEquals(listOf("2026-12-21", "2026-12-20"), on.map { it.day.toString() })
+        assertEquals(listOf("Office transport", 150_00L, EntryKind.CASH_SPEND, dao.builtInCategory("transport")), on[0].let { listOf(it.who, it.amountMinor, it.type, it.categoryId) })
+        db.setDeleted(on[0].id, sat19)
+        db.addDaily(LocalDateTime.parse("2026-12-21T22:00"))
+        assertEquals("not today", 1, dao.entryLines().first().size)
+
+        val cost = db.daily().first().costs.single()
+        val tuesday = LocalDate.of(2026, 12, 22)
+        db.answerDaily(cost, tuesday, 300_00)
+        db.answerDaily(cost, tuesday, null)
+        assertEquals("the first answer stays", 300_00L, dao.entryLines().first().first().amountMinor)
+        db.unanswerDaily(cost, tuesday)
+        assertEquals(1, dao.entryLines().first().size)
+        assertFalse(tuesday in db.daily().first().costs.single().answered)
     }
 
     @Test fun `R33 a bill paid in cash adds the spend, and Undo takes both back`() = runBlocking {

@@ -341,13 +341,13 @@ Serves R29, R31–R34, R40 (a monthly family amount as a bill), R49, R52.
 | `name` | | Office transport |
 | `amountMinor`, `currency` | One day's amount; always cash (R64) | 15000, BDT |
 | `categoryId` | | Transport |
-| `weekdays` | The days it runs | SUN,MON,TUE,WED,THU |
-| `addMode` | auto (Add by itself) or ask (Ask me each day) | auto |
-| `startsOn`, `stoppedOn` | When it began, and when you stopped it | 2026-12-20, empty |
+| `weekdays` | The days it runs | SUNDAY,MONDAY,TUESDAY,WEDNESDAY,THURSDAY |
+| `asks` | Ask me each day (1), or added by itself (0) | 0 |
+| `startsOn`, `stoppedAt` | The first evening it goes by, moved on when its days or the way it's added change, and when you stopped it | 2026-12-20, empty |
 
 Edits apply from then on; entries already made keep their amounts, and so do they after Stop (R64).
 
-### `daily_cost_part`
+### `daily_cost_part` (not built, 23 Dec)
 
 | Column | What it holds | Example |
 | --- | --- | --- |
@@ -358,9 +358,8 @@ Edits apply from then on; entries already made keep their amounts, and so do the
 
 | Column | What it holds | Example |
 | --- | --- | --- |
-| `dailyCostId`, `day` | The key: one row per daily cost per day | Office transport, 2026-12-20 |
-| `answer` | asked (the 9 pm question is waiting), added or not today | added |
-| `entryId` | The cash entry made for that day, at the usual amount or a changed one | Office transport, −Tk 150, Sun 20 Dec, 9:00 pm |
+| `costId`, `day` | The key: one row per answered day. No row: not come yet, or still asked | Office transport, 2026-12-20 |
+| `entryId` | The cash entry made for that day, at the usual amount or a changed one; empty for not today | Office transport, −Tk 150, Sun 20 Dec, 9:00 pm |
 
 ### `day_off` and `holiday_choice`
 
@@ -371,7 +370,7 @@ Edits apply from then on; entries already made keep their amounts, and so do the
 | `holiday_choice.holidayKey` | Key: a holiday in the app's list | bd-2027-bangla-new-year |
 | `holiday_choice.counted` | 0 when you untick a holiday; 1 when you tick one that starts unticked, like Chaitra Sankranti | 0 |
 
-- **The government holiday list** isn't in the database. It's a data file inside the app, one per year from the Cabinet Division's gazette, read by `:core`'s holiday logic, so the R64 Check runs as a JVM test *(my call on where)*. Each holiday has a key, its names in English and Bangla, its first and last day, whether it "May move a day", and whether it starts ticked. Only your changes are stored, so a new year's file needs no database change.
+- **The government holiday list** isn't in the database. It's a list in `:core` (Daily.kt) from the Cabinet Division's gazette, so the R64 Check runs as a JVM test *(my call on where)*. Each holiday has a key, its names in English and Bangla, its first and last day, whether it "May move a day", and whether it starts ticked. Only your changes are stored, so a new year's file needs no database change.
 - Days off apply to every daily cost *(my call; owner decision 7)*.
 - **Index:** `daily_cost_day.entryId`, for following the link back from an entry.
 
@@ -634,8 +633,8 @@ Office transport: Tk 150, Sun to Thu, Add by itself.
 
 - **Set aside:** for each day from today to the day before payday, a running daily cost holds back its amount when the day is one of its weekdays, isn't a day off (your own, or a ticked holiday) and has no entry yet: no `daily_cost_day` row, or a row that says asked, since an asked day hasn't been added (R29). An earlier day of this cycle still waiting (asked, or with no row because the 9 pm job ran late) is held back too until it's answered *(my call)*. On Sun 20 Dec, with payday Thu 24 Dec: Sun, Mon, Tue and Wed, 4 × Tk 150 = Tk 600 (R64 Check).
 - **9 pm Sunday:** the entry is made (source daily cost) and the day's row says added. Sunday is no longer held back (Tk 450 for Mon to Wed), and the wallet is Tk 150 lower, so free to spend doesn't move.
-- **Ask me each day:** at 9 pm the row says asked. Yes or Change makes the entry (added); Not today makes none (not today). A row still asked after its day ends waits in Needs a look *(my call: R64 says "unanswered" without saying when)*.
-- **Not today on an added day** moves its entry to Recently deleted and sets the row to not today; Restore brings both back (R66).
+- **Ask me each day:** Yes or another amount makes the entry; Not today saves a row with none. A day with no answer waits on Home for a week *(my call)*.
+- **An added day you didn't go:** delete its entry. The row stays, so it isn't added again; Restore brings it back (R66).
 - **Holidays:** 2027's list has the Eid-ul-Fitr holidays from Mon 8 to Fri 12 Mar, ticked. Mon 8, Tue 9, Wed 10 and Thu 11 Mar get no entry and hold nothing back; Fri 12 isn't an office day anyway (R64 Check). Sun 7 Mar is Shab-e-Qadr, also on the list, so that day is off too.
 - **The pace** leaves out entries whose source is daily cost (R29).
 

@@ -13,6 +13,7 @@ import io.github.wahidalways.takakothay.core.MonthMoney
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
+import io.github.wahidalways.takakothay.core.WAITS
 import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dues
@@ -129,8 +130,10 @@ fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? {
     if (m.income == 0L && plan?.save != false) return null
     return PaydayAnswer(
         Money(m.toUse(plan) - m.spent - m.sent - m.lent),
-        lines.pace(months.start(month), today, categories.firstOrNull { it.builtInKey == "bills" }?.id, bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()),
+        lines.pace(months.start(month), today, categories.firstOrNull { it.builtInKey == "bills" }?.id, bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet() + daily.costs.flatMap { it.answered.values.filterNotNull() }),
         today, until(today), duesBy(today).filter { !it.bill.saving },
+        // Days still waiting for an answer too
+        daily.ahead(maxOf(months.start(month), today.minusDays(WAITS)), maxOf(today, until(today).minusDays(1))),
     )
 }
 
@@ -139,7 +142,7 @@ fun EntriesData.overBy(today: LocalDate, told: YearMonth?): Money? =
     if (told == months.of(today)) null else monthAnswer(today)?.left?.takeIf { it.minor < 0 }?.about()
 
 /**
- * What you spend a day, without Bills and what [paid] a bill (R29). Since the month's [start], or while that's under a week ago over the last 30
+ * What you spend a day, without Bills and what [paid] a bill or was a daily cost (R29, R64). Since the month's [start], or while that's under a week ago over the last 30
  * days, as one big shop on the 1st says little (my call).
  */
 fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, bills: Long?, paid: Set<Long> = emptySet()): Money {

@@ -53,6 +53,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.MonthPlan
+import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
@@ -60,6 +61,7 @@ import io.github.wahidalways.takakothay.data.edit
 import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.cleanUp
 import io.github.wahidalways.takakothay.reading.canReadSms
+import io.github.wahidalways.takakothay.reading.planEvening
 import io.github.wahidalways.takakothay.reading.planMidnight
 import io.github.wahidalways.takakothay.reading.planMorning
 import io.github.wahidalways.takakothay.core.dhakaDate
@@ -70,6 +72,8 @@ import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
 import io.github.wahidalways.takakothay.ui.BillPlace
+import io.github.wahidalways.takakothay.ui.DailyForm
+import io.github.wahidalways.takakothay.ui.DaysOffPage
 import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
 import io.github.wahidalways.takakothay.ui.CategoryScreen
@@ -306,6 +310,8 @@ class MainActivity : AppCompatActivity() {
             plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
             billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },
+            daily = { place, nav -> if (data != null) DailyForm(data, place, c.senders, c.db, c.scope, nav) },
+            daysOff = { nav -> if (data != null) DaysOffPage(data, c.db, c.scope, nav) },
             people = { nav -> if (data != null) PeopleScreen(data, nav) },
             settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, { c.alerts.openSwitches(this) }, nav, onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
@@ -349,6 +355,8 @@ class MainActivity : AppCompatActivity() {
         c.scope.launch {
             planMidnight()
             planMorning()
+            planEvening()
+            c.db.addDaily()
             c.db.cleanUp()
             c.nightly.run()
         }

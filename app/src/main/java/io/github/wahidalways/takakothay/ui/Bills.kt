@@ -36,6 +36,7 @@ import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Bill
 import io.github.wahidalways.takakothay.core.BillStatus
+import io.github.wahidalways.takakothay.core.DailyCost
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.LikelyBill
 import io.github.wahidalways.takakothay.core.Money
@@ -64,7 +65,7 @@ import java.time.LocalDate
 import kotlin.math.abs
 
 // Bills (R31 to R34, R52; design/mockups/07-plan). One form makes them all: an installment or a DPS is a bill that ends
-// after some payments (my call). Budgets, goals and daily costs join the Plan tab later.
+// after some payments (my call). Budgets and goals join the Plan tab later.
 
 @Serializable
 data class BillPlace(val id: Long) : NavKey
@@ -118,6 +119,9 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         card("bills", R.string.coming_bills, rows = going.map { b -> b to (b.open(today.plusYears(2)).firstOrNull { it >= today } ?: b.next) }.sortedBy { it.second }.map { (b, on) -> row(b, on) })
         card("ended", R.string.ended_bills, rows = ended.map { row(it, null) })
         item("add") { SecondButton(stringResource(R.string.add_bill), Modifier.fillMaxWidth().padding(top = 12.dp)) { nav.open(BillFormPlace()) } }
+        card("daily", R.string.daily_costs, R.string.daily_note.takeIf { data.daily.costs.isEmpty() }, data.daily.costs.map<DailyCost, @Composable () -> Unit> { c -> {
+            Line(c.name, listOf(daysText(c.days), stringResource(if (c.asks) R.string.daily_asks else R.string.daily_auto)).joinToString(", "), onTap = { nav.open(DailyPlace(c.id)) }) { Text(c.amount.exact(lang)) }
+        } } + { Line(stringResource(R.string.daily_add), onTap = { nav.open(DailyPlace()) }) })
     }
 }
 

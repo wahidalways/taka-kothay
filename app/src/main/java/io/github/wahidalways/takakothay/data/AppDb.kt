@@ -28,17 +28,17 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 9
+internal const val VERSION = 10
 
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class,
-        BillRow::class, BillPaymentRow::class,
+        BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -452,6 +452,45 @@ interface MoneyDao {
     @Query("UPDATE receiver_rule SET categoryId = :to WHERE categoryId = :from")
     suspend fun moveRules(from: Long, to: Long)
 
+    @Query("UPDATE daily_cost SET categoryId = :to WHERE categoryId = :from")
+    suspend fun moveDailyCosts(from: Long, to: Long)
+
+    @Query("SELECT * FROM daily_cost WHERE stoppedAt IS NULL ORDER BY id")
+    fun dailyCosts(): Flow<List<DailyCostRow>>
+
+    @Upsert
+    suspend fun saveDailyCost(row: DailyCostRow)
+
+    @Query("UPDATE daily_cost SET stoppedAt = :at WHERE id = :id")
+    suspend fun stopDailyCost(id: Long, at: Long?)
+
+    @Query("SELECT * FROM daily_cost_day")
+    fun dailyDays(): Flow<List<DailyDayRow>>
+
+    @Query("SELECT * FROM daily_cost_day WHERE costId = :costId AND day = :day")
+    suspend fun dailyDay(costId: Long, day: String): DailyDayRow?
+
+    @Upsert
+    suspend fun saveDailyDay(row: DailyDayRow)
+
+    @Query("DELETE FROM daily_cost_day WHERE costId = :costId AND day = :day")
+    suspend fun removeDailyDay(costId: Long, day: String)
+
+    @Query("SELECT * FROM day_off ORDER BY fromOn")
+    fun daysOff(): Flow<List<DayOffRow>>
+
+    @Upsert
+    suspend fun saveDayOff(row: DayOffRow)
+
+    @Query("DELETE FROM day_off WHERE id = :id")
+    suspend fun removeDayOff(id: Long)
+
+    @Query("SELECT * FROM holiday_choice")
+    fun holidayChoices(): Flow<List<HolidayChoiceRow>>
+
+    @Upsert
+    suspend fun saveHolidayChoice(row: HolidayChoiceRow)
+
     /** Each night's part of Recently deleted (R66): what was deleted [before] a time. */
     @Query("DELETE FROM entry WHERE deletedAt < :before")
     suspend fun removeEntriesDeleted(before: Long)
@@ -480,6 +519,7 @@ interface MoneyDao {
         val other = checkNotNull(builtInCategory("other"))
         moveEntries(id, other)
         moveRules(id, other)
+        moveDailyCosts(id, other)
         deleteCategory(id)
     }
 

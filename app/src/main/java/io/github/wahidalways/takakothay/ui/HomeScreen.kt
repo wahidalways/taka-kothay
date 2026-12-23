@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
@@ -80,6 +81,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -118,6 +120,7 @@ fun HomeScreen(
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
     val late = remember(data, today) { data.bills.dues(today.minusDays(1)) }
+    val daily = remember(data) { data.daily.waiting(LocalDateTime.now(DHAKA)) }
     val likely = remember(data, today) { data.likelyBills(today).firstOrNull() }
     val biggest = remember(data.lines) { data.lines.biggest() }
     // Another cycle starts at the top
@@ -169,6 +172,7 @@ fun HomeScreen(
             if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
             // The rest are on Plan
             if (open) late.take(2).forEach { add("bill ${it.bill.id} ${it.on}" to { LateBill(it, data, texts, db, nav) }) }
+            if (open) daily.take(2).forEach { (c, day) -> add("daily ${c.id} $day" to { AskDaily(c, day, today, db, nav) }) }
             if (open && salary.isNotEmpty()) add("salary" to { IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
                 scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
                 nav.open(SettingsPlace(SettingsPage.MONTH))

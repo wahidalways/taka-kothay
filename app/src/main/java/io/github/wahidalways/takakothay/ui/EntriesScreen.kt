@@ -81,6 +81,7 @@ import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -130,6 +131,7 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     /** Receivers you said aren't a bill. */
     val noBills: Set<Long> = emptySet(),
     val plan: MonthPlan? = null,
+    val daily: Daily = Daily(),
 ) {
     val months: Months = way.months(lines)
 

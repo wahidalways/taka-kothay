@@ -72,6 +72,7 @@ fun PaydayBand(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, onPlan: () -> U
         val aside = m.aside(plan)
         if (m.income > 0 && (plan != null || aside > 0)) BandRow(stringResource(R.string.to_save), -aside, Secret.SALARY.takeIf { plan?.save == false }, onPlan)
         a.dues.sumOf { it.bill.amount.minor }.let { if (it > 0) BandRow(stringResource(R.string.bills_left), -it) }
+        a.daily.values.sum().let { if (it > 0) BandRow(stringResource(R.string.daily_left), -it) }
         BandRow(stringResource(R.string.spent_so_far), -m.spent)
         if (m.sent > 0) BandRow(stringResource(R.string.sent_not_sorted), -m.sent)
         if (m.lent != 0L) BandRow(stringResource(if (m.lent > 0) R.string.lent_out else R.string.lent_back), -m.lent)
@@ -197,6 +198,7 @@ fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, today: LocalDate,
         if (aside > 0) Sum(stringResource(R.string.to_save), Money(-aside), if (m.saved > 0) stringResource(R.string.saved_of_it, Money(m.saved).text(lang)) else null, Secret.SALARY.takeIf { plan?.save == false })
     } else Sum(stringResource(R.string.month_limit), Money(plan?.minor ?: 0))
     a.dues.forEach { due -> Sum(due.bill.name, Money(-due.bill.amount.minor), dueText(due, today)) { answer { onClose(); nav.open(BillPlace(due.bill.id)) } } }
+    if (a.daily.isNotEmpty()) Sum(stringResource(R.string.daily_left), Money(-a.daily.values.sum()), days(R.plurals.daily_days, a.daily.size.toLong(), ""))
     Sum(stringResource(R.string.spent_so_far), Money(-m.spent))
     if (m.sent > 0) Sum(stringResource(R.string.sent_not_sorted), Money(-m.sent), stringResource(R.string.sent_not_sorted_detail)) { answer { onClose(); nav.entries(EntriesView(filter = Filter(waiting = Direction.OUT))) } }
     if (m.lent != 0L) Sum(stringResource(if (m.lent > 0) R.string.lent_out else R.string.lent_back), Money(-m.lent))

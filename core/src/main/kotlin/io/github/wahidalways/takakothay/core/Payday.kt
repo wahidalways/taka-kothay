@@ -67,14 +67,14 @@ data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long 
 
 /**
  * The month's answer (R29): the [money] still yours to use from [today] until the day before [until], less the [dues]
- * still to pay by then, at the [pace] you spend a day.
+ * and [daily] costs still to pay by then, at the [pace] you spend a day.
  */
-data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val dues: List<Due> = emptyList()) {
+data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val dues: List<Due> = emptyList(), val daily: Map<LocalDate, Long> = emptyMap()) {
     /** 0 only from payday on, when your months go from payday to payday and the salary hasn't come. */
     val days: Long = ChronoUnit.DAYS.between(today, until).coerceAtLeast(0)
     val late: Boolean get() = today > until
 
-    val free: Money get() = Money(money.minor - dues.sumOf { it.bill.amount.minor }, money.currency)
+    val free: Money get() = Money(money.minor - dues.sumOf { it.bill.amount.minor } - daily.values.sum(), money.currency)
 
     /** What that is a day, in whole taka. */
     val perDay: Money get() = Money(if (days == 0L) 0 else free.minor.coerceAtLeast(0) / days / 100 * 100, money.currency)
@@ -82,8 +82,8 @@ data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate,
     /** At the end, at your pace. Below zero, you'd go over. */
     val left: Money get() = Money(free.minor - pace.minor * days, money.currency)
 
-    /** What's left [after] so many days at your pace, with the bills due up to the [paid]th day from today. */
-    fun left(after: Long, paid: Long): Long = money.minor - pace.minor * after - dues.sumOf { if (it.on <= today.plusDays(paid)) it.bill.amount.minor else 0 }
+    /** What's left [after] so many days at your pace, with the bills and [daily] costs up to the [paid]th day from today. */
+    fun left(after: Long, paid: Long): Long = money.minor - pace.minor * after - dues.sumOf { if (it.on <= today.plusDays(paid)) it.bill.amount.minor else 0 } - daily.filterKeys { it <= today.plusDays(paid) }.values.sum()
 
     /** The day the money runs out, each bill on its own day, or null when it lasts. */
     val shortOn: LocalDate? get() = if (left.minor >= 0) null else (0L..days).firstOrNull { left(it + 1, it) < 0 }?.let(today::plusDays) ?: today

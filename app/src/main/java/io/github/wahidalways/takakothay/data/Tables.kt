@@ -223,6 +223,34 @@ data class BillPaymentRow(
     val answeredAt: Long,
 )
 
+/** Cash that goes out the same way on set days (R64). Stopped, it stays for its days. */
+@Entity(tableName = "daily_cost")
+data class DailyCostRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val amountMinor: Long,
+    val currency: String = Money.BDT,
+    val categoryId: Long? = null,
+    /** SUNDAY,MONDAY */
+    val weekdays: String,
+    /** Asked each day, or added by itself */
+    val asks: Boolean = false,
+    val startsOn: String,
+    val stoppedAt: Long? = null,
+)
+
+/** A day that's answered: added as [entryId], or with none not that day. */
+@Entity(tableName = "daily_cost_day", primaryKeys = ["costId", "day"])
+data class DailyDayRow(val costId: Long, val day: String, val entryId: Long? = null)
+
+/** Your own days off, one or a range, for every daily cost. */
+@Entity(tableName = "day_off")
+data class DayOffRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val fromOn: String, val toOn: String)
+
+/** A government holiday you ticked or unticked; the list itself is in the app. */
+@Entity(tableName = "holiday_choice")
+data class HolidayChoiceRow(@PrimaryKey val holidayKey: String, val counted: Boolean)
+
 /** Kinds are stored as lowercase words (08), never as enum positions. */
 class Words {
     @TypeConverter fun fromDirection(d: Direction): String = d.name.lowercase()

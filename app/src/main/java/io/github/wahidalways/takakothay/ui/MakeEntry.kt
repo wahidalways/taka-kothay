@@ -158,7 +158,7 @@ internal fun AmountWell(minor: Long?, modifier: Modifier = Modifier) = Well(modi
 
 /** The app's pad for one amount. The first key replaces what was there; deleted to nothing gives null, and Done takes the 0 it then shows. */
 @Composable
-internal fun PadSheet(minor: Long?, onType: (Long?) -> Unit, onClose: () -> Unit) {
+internal fun PadSheet(minor: Long?, onType: (Long?) -> Unit, onDone: (Long) -> Unit = {}, onClose: () -> Unit) {
     var first by rememberSaveable { mutableStateOf(true) }
     Sheet(onClose, foot = {
         NumberPad({ onType(typeOn(minor ?: 0L, it, first)); first = false }, { onType(typeOn(minor ?: 0L, null).takeIf { it > 0 }); first = false })
@@ -166,7 +166,7 @@ internal fun PadSheet(minor: Long?, onType: (Long?) -> Unit, onClose: () -> Unit
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Text(stringResource(R.string.cash_unit), color = colours.ink3, fontSize = 20.sp)
             Text(amountText(minor ?: 0L), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = Reading, maxLines = 1)
-            QuietButton(stringResource(R.string.done)) { onType(minor ?: 0L); answer(onClose) }
+            QuietButton(stringResource(R.string.done)) { onType(minor ?: 0L); answer { onClose(); onDone(minor ?: 0L) } }
         }
     }
 }
