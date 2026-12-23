@@ -54,7 +54,7 @@ It's loaded twice: as plain values for the money tests, and through the entry wr
 | Bills category, Fees | Tk 5,230, left out of the pace; the cash out's Tk 37 under Fees |
 | Own transfer (R24) | DBBL Tk 2,000 at 11:19 am and Add money at 11:20 am, Sat 19 Dec: one transfer, Spent unchanged |
 | Cash wallet (R22) | Tk 140 + 2,000 − 60 = Tk 2,080 expected; Tk 760 counted; Tk 1,320 not itemised |
-| Balance check (R60) | 08's eight bKash rows: Daraz flagged, the rest pass; the DBBL debit waits for the unread DPS SMS |
+| Balance check (R60) | 08's bKash rows: Tk 450 missing at Daraz, the rest follow; SMS in another order and two with the same balance are no gaps; one waits for an unread SMS and a day |
 | Family and people | Family support Tk 6,000 (Ammu); Rafi owes Tk 500, Sumi Tk 2,000; you owe Tanvir Bhai Tk 3,000, due 5 Jan, not held back |
 | Compare, budget, goals | Food Tk 9,820, "Tk 900 more than last month"; Groceries Tk 7,350 of 8,000 sends the 80% notice once and not the 100%; Eid gifts Tk 4,000 a cycle, Emergency fund Tk 3,000 |
 | Year and history | 2026: spent ৳৪,৯৬,৮৯০, in ৳৫,৮৭,০০০, family ৳৮০,০০০; Link3: 11 payments, Tk 11,550 |
@@ -85,7 +85,7 @@ Levels as in section 1. The stage is the requirement's own (02 section 13).
 | R11 | Import twice: the count stays; live and catch-up make one entry | Database; replay | M1 |
 | R12 | "Balance Tk 4,210.50" sets 421050 and the SMS's time; a balance never goes backwards | Rule; database | M2 |
 | R59 | "received Tk 5,000" from 01800000000: no entry, the warning | Rule; replay; hand (sound) | M1 |
-| R60 | 08's bKash chain; the DPS wait; a late SMS re-checks the next one | Money; database; replay | M2 |
+| R60 | 08's bKash chain; the wait for an unread SMS; a gap filled, left and opened again | Money; database; replay | M2 |
 | R13–R16 | Starter categories; tag once and the earlier ones; one-offs kept; named numbers | Money; database | M1 |
 | R17, R22, R24, R25 | Fees; the Cash wallet (Tk 1,800 not itemised, Tk 5,000 spent); a transfer shown once; cards Tk 10,000 | Money; database | M1 |
 | R18, R19 | Home's lower half and a category page from the sample month | Money; screen walk | M1, M2 |
@@ -157,7 +157,7 @@ Every Check in section 3, the sample month, and these edges *(my call)*:
 
 ### 4.4 Database tests
 
-- **The entry writer** with the sample month: section 2's figures; loaded twice, the count stays (R11); two SMS creating one new account at the same moment make one account (08's key); the transfer pair (R24); the balance check, including the DPS wait and a late SMS re-checking the next one (R60); a balance never going backwards (R12); bill matching (R33); hidden and deleted entries out of every total; the 60-day and 30-day clean-ups (R66, R8).
+- **The entry writer** with the sample month: section 2's figures; loaded twice, the count stays (R11); two SMS creating one new account at the same moment make one account (08's key); the transfer pair (R24); the balance check, including the wait for an unread SMS (R60); a balance never going backwards (R12); bill matching (R33); hidden and deleted entries out of every total; the 60-day and 30-day clean-ups (R66, R8).
 - **Queries.** A cycle's entries are read through the `occurredAt` index, checked in SQLite's query plan, so Q3's 100 ms holds as data grows *(my call)*. Search (R21).
 - **Migrations (08).** Each step with the example data, then every step from the first released version; the copy made before upgrading, with its `-wal` and `-shm` files, deleted after the next good open; an older backup restored through the migrations; a newer one refused.
 - **On Android 8 too.** Android 8 has an older SQLite than newer phones (07 section 7 already avoids `VACUUM INTO` for this reason), so SQL that works on Android 15 can fail there. That's why GitHub's emulator job uses Android 8.0 *(my call)*.
@@ -179,7 +179,7 @@ A script on the PC *(my call)* sends SMS with `adb -s emulator-5580 emu sms send
 | 7 | — | "You have received Tk 5,000…" from 01800000000 | No entry; the warning, with sound (R59) |
 | 8 | — | "send me Tk 500 on bKash" from a number | Nothing stored |
 | 9 | — | A bank SMS over 160 characters | One entry from the joined parts |
-| 10 | M2 | The bKash chain, Thu to Sun, Daraz read as Tk 50 | Daraz flagged (R60) |
+| 10 | M2 | The bKash chain, Thu to Sun, Daraz read as Tk 50 | Tk 450 left with no SMS (R60) |
 | 11 | M2; emulator date Sun 27 Dec | The DBBL salary SMS | The cycle ends 26 Dec; the next starts 27 Dec (R50) |
 | 12 | Android 8; app set to Bangla, then `am kill` | bKash payment | The notification is in Bangla (07 section 5) |
 | 13 | Android 17 | A code in Android's WebOTP format, then a payment | Android holds the code, and catch-up doesn't count it as missed (07 sections 4, 11); the payment arrives |

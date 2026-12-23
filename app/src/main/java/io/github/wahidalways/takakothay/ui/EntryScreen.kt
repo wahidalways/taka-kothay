@@ -130,6 +130,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         if (!shown) HiddenBanner { scope.launch { db.setHidden(setOf(e.id), null) } }
         Slip(remember(e, sides, texts, today) { texts.slip(e, sides.map { it.entry }, today) }, faded = !shown)
 
+        val inCash = data.accounts.any { it.id == e.accountId && it.kind == "cash" }
         val asking = shown && spent && e.categoryId == null && (e.type == EntryKind.SEND_MONEY || e.type == EntryKind.TRANSFER)
         val number = receiver != null && texts.byWho(e) && NUMBER.containsMatchIn(receiver.key)
         @Composable
@@ -138,7 +139,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             if (shown && main.entry.source == "hand" && !e.paired) add {
                 TapRow(R.string.amount_name_date, stringResource(R.string.edit)) {
                     val smsId = main.entry.smsId
-                    if (smsId == null) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id))
+                    if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id))
                 }
             }
             if (spent && !asking) add { TapRow(R.string.category, e.categoryId?.let(texts::category), e.categoryId?.let(texts::colour)) { ask = Ask.CATEGORY } }
@@ -188,7 +189,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             else -> Foot(
                 R.drawable.ic_trash, R.string.delete,
                 // Dated at or before a count, it was in what you counted
-                if (e.occurredAt <= counted) stringResource(R.string.delete_same)
+                if (!inCash) stringResource(R.string.delete_gap)
+                else if (e.occurredAt <= counted) stringResource(R.string.delete_same)
                 else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, Money(e.amountMinor, e.currency).exact(lang)),
             ) { nav.undoable(deleted, { db.setDeleted(e.id, System.currentTimeMillis()) }) { db.setDeleted(e.id, null) } }
         }

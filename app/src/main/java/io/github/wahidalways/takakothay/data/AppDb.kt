@@ -20,15 +20,16 @@ import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Gap
 import kotlinx.coroutines.flow.Flow
 
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
-        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class,
+        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(1, 2)], // category.offAt
+    version = 3,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)], // category.offAt; card and entry.cardId
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -95,6 +96,14 @@ data class AccountLine(val account: AccountRow, val sms: Int, val balance: Balan
 
 /** A receiver with a rule or a name, as Settings lists it (R14, R16). [categoryId] is empty without a rule, and [deletedAt] is the rule's. */
 data class RuleLine(val receiverId: Long, val key: String, val who: String, val named: Boolean, val categoryId: Long?, val deletedAt: Long?, val entries: Int)
+
+/**
+ * What the cards and balances ask (R25, R60): every card, the gaps nobody settled yet, and when setup ended. Gaps from
+ * before that wait on their account's page, as months of them at once would bury what's new (my call).
+ */
+data class Checks(val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: Long) {
+    val newGaps: List<Gap> get() = gaps.filter { it.to.toEpochMilli() >= startedAt }
+}
 
 /** When a SIM's first and last SMS for an account were sent. */
 data class SimSpan(val subId: Int, val first: Long, val last: Long)
@@ -202,7 +211,7 @@ interface MoneyDao {
     @Query("SELECT id FROM account WHERE senderId = :senderId AND kind = 'bank'")
     suspend fun bankAccounts(senderId: String): List<Long>
 
-    @Query("DELETE FROM account WHERE id = :id AND NOT EXISTS (SELECT 1 FROM entry WHERE accountId = :id)")
+    @Query("DELETE FROM account WHERE id = :id AND NOT EXISTS (SELECT 1 FROM entry WHERE accountId = :id) AND NOT EXISTS (SELECT 1 FROM card WHERE accountId = :id)")
     suspend fun deleteUnusedAccount(id: Long)
 
     @Update
@@ -213,6 +222,43 @@ interface MoneyDao {
 
     @Query("UPDATE entry SET accountId = :to WHERE accountId = :from AND smsId IN (SELECT id FROM sms_message WHERE subId = :subId)")
     suspend fun moveSim(from: Long, to: Long, subId: Int)
+
+    @Query("SELECT * FROM card ORDER BY id")
+    fun cards(): Flow<List<CardRow>>
+
+    @Query("SELECT * FROM card WHERE id = :id")
+    suspend fun card(id: Long): CardRow?
+
+    @Query("SELECT * FROM card WHERE senderId = :senderId AND tail = :tail")
+    suspend fun cardLike(senderId: String, tail: String): CardRow?
+
+    @Insert
+    suspend fun insertCard(row: CardRow): Long
+
+    @Update
+    suspend fun updateCard(row: CardRow)
+
+    @Query("SELECT id FROM entry WHERE cardId = :cardId")
+    suspend fun entriesOfCard(cardId: Long): List<Long>
+
+    /** For [AppDb.setCard]. One that's already on that account stays where it is. */
+    @Query("UPDATE OR IGNORE entry SET accountId = :to WHERE cardId = :cardId")
+    suspend fun moveCard(cardId: Long, to: Long)
+
+    /** Enough of an account's latest entries up to [to] to know its balance then. */
+    @Query("SELECT * FROM entry WHERE accountId = :accountId AND occurredAt <= :to ORDER BY occurredAt DESC, id DESC LIMIT 50")
+    suspend fun latestEntries(accountId: Long, to: Long): List<EntryRow>
+
+    /** What the balance check goes through: your own banks and wallets. A credit card's figure is what you can still spend, not money (my call). */
+    @Query("SELECT e.* FROM entry e JOIN account a ON a.id = e.accountId WHERE a.isOwn = 1 AND a.kind IN ('wallet', 'bank') AND e.deletedAt IS NULL")
+    fun balanceEntries(): Flow<List<EntryRow>>
+
+    /** SMS about money whose amount nobody told the app: waiting under Needs a look, or dismissed there. */
+    @Query("SELECT * FROM sms_message WHERE status = 'unread' OR reason = 'dismissed'")
+    fun untoldSms(): Flow<List<SmsRow>>
+
+    @Query("UPDATE entry SET amountCheck = :check WHERE id = :id")
+    suspend fun setAmountCheck(id: Long, check: String)
 
     @Query("UPDATE account SET isOwn = (id IN (:ids)) WHERE kind != 'cash'")
     suspend fun setOwnAccounts(ids: Set<Long>)

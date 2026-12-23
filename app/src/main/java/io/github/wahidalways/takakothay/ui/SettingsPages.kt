@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -104,6 +105,9 @@ private fun BanksLine(nav: Nav) = Line(stringResource(R.string.banks), stringRes
 internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav) {
     val title = texts.account(id)
     val line = produceState<AccountLine?>(null, data) { value = db.accountLines().firstOrNull { it.account.id == id } }.value ?: return Page(title, nav) {}
+    var asking by rememberSaveable { mutableStateOf<Long?>(null) }
+    val cards = data.checks.cards.filter { it.accountId == id }
+    val gaps = data.checks.gaps.filter { it.accountId == id }
     Page(title, nav) {
         val balance = line.balance
         if (balance != null) item("balance") {
@@ -125,7 +129,19 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
             { SwitchRow(stringResource(R.string.yours), stringResource(R.string.yours_detail), own) { on -> scope.launch { db.setOwn(db.dao().ownAccountIds().toSet().let { if (on) it + id else it - id }) } } },
             // Entries leaves out the ones that aren't yours
             if (own) ({ Line(stringResource(R.string.its_entries), stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), onTap = { nav.entries(EntriesView(filter = Filter(accounts = setOf(id)))) }) }) else null,
+            if (gaps.isEmpty()) null else ({
+                val (left, came) = gaps.map { it.moved.minor }.partition { it < 0 }
+                val sums = listOfNotNull(R.string.gaps_left.takeIf { left.isNotEmpty() }?.let { stringResource(it, Money(-left.sum()).text(lang)) }, R.string.gaps_came.takeIf { came.isNotEmpty() }?.let { stringResource(it, Money(came.sum()).text(lang)) })
+                Line(stringResource(R.string.gaps), sums.joinToString(", "), onTap = { nav.open(SettingsPlace(SettingsPage.GAPS, id.toString())) }) { Count(gaps.size) }
+            }),
         ))
+        card("cards", R.string.cards, R.string.cards_note, cards.map { c -> { Line(texts.tail(c.tail), onTap = { asking = c.id }) } })
+    }
+    cards.firstOrNull { it.id == asking }?.let { c ->
+        Sheet({ asking = null }) { answer ->
+            SheetTitle(stringResource(R.string.card_which, texts.tail(c.tail)), Modifier.padding(bottom = 16.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { CardAnswers(c, data, texts, db, nav) { answer { asking = null } } }
+        }
     }
 }
 

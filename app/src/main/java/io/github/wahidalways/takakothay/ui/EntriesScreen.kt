@@ -92,7 +92,9 @@ import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.CardRow
 import io.github.wahidalways.takakothay.data.CategoryRow
+import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.data.EntryWriter
@@ -112,9 +114,15 @@ import kotlinx.serialization.Serializable
 // this in M4.
 
 /** Everything the tab shows, read together so the parts always agree. */
-data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>) {
+data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow>, val categories: List<CategoryRow>, val unread: List<SmsRow>, val checks: Checks) {
     /** The categories you can pick. */
     val offered: List<CategoryRow> get() = categories.filter { it.deletedAt == null && it.offAt == null }
+
+    /** The cards whose account nothing told: only a bank with more than one leaves a doubt. */
+    val cardsToAsk: List<CardRow> get() = checks.cards.filter { c -> !c.settled && accounts.count { it.senderId == c.senderId && it.kind == "bank" } > 1 }
+
+    /** How many things need a look. */
+    val look: Int get() = unread.size + cardsToAsk.size + checks.newGaps.size
 }
 
 /** Hidden entries, narrowed by what the filter sheet had picked. */
@@ -165,11 +173,11 @@ fun EntriesScreen(
                     }
                     Segments(
                         listOf(false to stringResource(R.string.all), true to stringResource(R.string.needs_look)), looking, full = true, well = colours.card,
-                        count = { if (it) data.unread.size else 0 },
+                        count = { if (it) data.look else 0 },
                     ) { picked = emptySet(); onView(view.copy(looking = it)) }
                 }
                 val dismissed = stringResource(R.string.dismissed)
-                if (looking) LookList(data.unread, texts, onMake = { nav.open(MakePlace(it.id)) }) { sms ->
+                if (looking) LookList(data, texts, db, nav) { sms ->
                     nav.undoable(dismissed, { db.dao().moveSms(sms.id, "ignored", EntryWriter.DISMISSED, System.currentTimeMillis()) }) {
                         db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis())
                     }
@@ -591,10 +599,10 @@ private fun Group(@StringRes name: Int, chips: @Composable () -> Unit) {
 
 // ---------- Needs a look ----------
 
-/** The SMS no rule could read (R9). Amounts that don't match the balance join in M2 (R60). */
+/** The cards whose account isn't known (R25), the SMS no rule could read (R9), and the balances that don't follow (R60). */
 @Composable
-private fun LookList(unread: List<SmsRow>, texts: EntryTexts, onMake: (SmsRow) -> Unit, onDismiss: (SmsRow) -> Unit) {
-    if (unread.isEmpty()) {
+private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav, onDismiss: (SmsRow) -> Unit) {
+    if (data.look == 0) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Glyph(R.drawable.ic_inbox, null, Modifier.size(32.dp), colours.ink3)
             Text(stringResource(R.string.look_none), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
@@ -602,16 +610,18 @@ private fun LookList(unread: List<SmsRow>, texts: EntryTexts, onMake: (SmsRow) -
         return
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(unread, key = { it.id }) { sms ->
+        items(data.cardsToAsk, key = { "card ${it.id}" }) { CardPanel(it, data, texts, db, nav) }
+        items(data.unread, key = { it.id }) { sms ->
             Panel {
                 Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
                 Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
                 SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
-                FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-                    TonalButton(stringResource(R.string.make_entry)) { onMake(sms) }
+                FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
+                    TonalButton(stringResource(R.string.make_entry)) { nav.open(MakePlace(sms.id)) }
                     SecondButton(stringResource(R.string.dismiss)) { onDismiss(sms) }
                 }
             }
         }
+        items(data.checks.newGaps, key = { "gap ${it.entryId}" }) { GapPanel(it, texts, db, nav) }
     }
 }

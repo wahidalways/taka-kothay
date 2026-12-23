@@ -68,7 +68,7 @@ import kotlinx.serialization.Serializable
 // design/mockups/09-settings. Later steps add the rows for what they bring: Lock (M1.14), Backup and Payday (M2),
 // Notifications, Hide salary, Hide balances and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, BANKS, CATEGORIES, RULES, DELETED, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, BANKS, CATEGORIES, RULES, DELETED, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
 
 /** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
 @Serializable
@@ -84,6 +84,7 @@ fun SettingsScreen(
         SettingsPage.MAIN -> MainPage(data, texts, db, store, scope, hasSms, onAskSms, onAppInfo, nav)
         SettingsPage.ACCOUNTS -> AccountsPage(data, texts, db, nav)
         SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, scope, nav)
+        SettingsPage.GAPS -> GapsPage(data, place.arg.toLong(), texts, db, nav)
         SettingsPage.BANKS -> BanksPage(senders, store.banksOff.collectAsState(null).value, nav, onBank)
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.RULES -> RulesPage(data, texts, db, scope, nav)

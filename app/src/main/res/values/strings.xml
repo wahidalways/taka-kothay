@@ -186,6 +186,16 @@
     <string name="make_entry">Make an entry</string>
     <string name="dismiss">Dismiss</string>
     <string name="dismissed">SMS dismissed</string>
+    <string name="card_which">Which account is card %1$s for?</string>
+    <string name="card_which_body">You have more than one %1$s account, and this card\'s SMS don\'t say which one it uses.</string>
+    <string name="card_credit">It\'s a credit card</string>
+    <string name="card_done">Saved. Change it any time in Settings, Accounts</string>
+    <string name="gap_left">%1$s left %2$s with no SMS</string>
+    <string name="gap_came">%1$s came into %2$s with no SMS</string>
+    <string name="gap_when">Some time between %1$s and %2$s. The balances in those two SMS show it.</string>
+    <string name="gap_add">Add what it was</string>
+    <string name="gap_leave">Leave it</string>
+    <string name="gap_kept">Left as it is</string>
     <string name="from_sms">From this SMS</string>
     <string name="amount">Amount</string>
     <string name="name">Name</string>
@@ -251,6 +261,7 @@
     <string name="added_from_sms">By you</string>
     <string name="delete_out">%1$s comes out of your Cash wallet. Recently deleted keeps it for 60 days</string>
     <string name="delete_same">Your Cash wallet stays the same. Recently deleted keeps this entry for 60 days</string>
+    <string name="delete_gap">The app then shows this money as moved with no SMS again. Recently deleted keeps this entry for 60 days</string>
     <string name="count_why">From your cash count, so it can\'t be hidden or deleted</string>
     <string name="who_this_cycle">%1$s this cycle</string>
     <string name="who_in_month">%1$s in %2$s</string>
@@ -311,6 +322,10 @@
     <string name="cycle_sums">Spent %1$s, came in %2$s</string>
     <string name="came_in_sum">Came in %1$s</string>
     <string name="day_of">Day %1$s of %2$s</string>
+    <plurals name="things_look">
+        <item quantity="one">%1$s thing needs a look</item>
+        <item quantity="other">%1$s things need a look</item>
+    </plurals>
     <plurals name="sms_look">
         <item quantity="one">%1$s SMS needs a look</item>
         <item quantity="other">%1$s SMS need a look</item>
@@ -375,6 +390,13 @@
     <string name="yours">Yours</string>
     <string name="yours_detail">Counted in every total. Turn it off for an account that isn\'t yours, like a parent\'s</string>
     <string name="its_entries">Its entries</string>
+    <string name="gaps">Moved with no SMS</string>
+    <string name="gaps_left">%1$s left</string>
+    <string name="gaps_came">%1$s came in</string>
+    <string name="gaps_note">The balances in this account\'s SMS show that money moved and no SMS came. Add what it was and it counts like any other entry. What you leave counts nowhere.</string>
+    <string name="gaps_none">None. Every balance follows from the one before it.</string>
+    <string name="cards">Cards</string>
+    <string name="cards_note">What you pay with these cards comes out of this account. Tap one that belongs somewhere else.</string>
 
     <string name="banks">Banks and wallets</string>
     <string name="banks_detail">Which ones Taka Kothay can read</string>

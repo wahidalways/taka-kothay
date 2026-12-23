@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.data.checks
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.reading.Alerts
 import io.github.wahidalways.takakothay.reading.Inbox
@@ -40,7 +41,7 @@ class AppContainer(context: Context) {
     val db = AppDb.open(context)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
-    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), ::EntriesData) }
+    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks(), ::EntriesData) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     val settings = Settings(context)
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files, off = { settings.banksOff.first() })

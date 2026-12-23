@@ -51,7 +51,9 @@ class EntryTexts(
     fun sender(senderId: String): String = senders[senderId]?.name(lang) ?: senderId
 
     private fun base(a: AccountRow) = if (a.kind == "cash") res.getString(R.string.cash) else sender(a.senderId)
-    private fun tail(a: AccountRow) = if (a.numberTail.isEmpty()) "" else " ••" + a.numberTail.let { if (lang == Lang.BN) it.toBanglaDigits() else it }
+    private fun tail(a: AccountRow) = if (a.numberTail.isEmpty()) "" else " " + tail(a.numberTail)
+    /** ••3752 */
+    fun tail(digits: String): String = "••" + if (lang == Lang.BN) digits.toBanglaDigits() else digits
     private fun sim(a: AccountRow): String {
         val sims = accounts.filter { it.senderId == a.senderId && it.subId.isNotEmpty() }
         return if (sims.size > 1 && a in sims) " (${(sims.sortedBy { it.id }.indexOf(a) + 1L).lakh(lang)})" else ""

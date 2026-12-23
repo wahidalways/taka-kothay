@@ -760,6 +760,85 @@ class EntryWriterTest {
         assertEquals(listOf("0001", "0002", "9691"), wallet("brac-bank").map { it.account.numberTail }.sorted())
     }
 
+    private fun credited(tail: String, taka: String, balance: String, at: Long) =
+        Sms("BRAC BANK", "Your BRAC Bank A/C#00000**$tail has been credited by TK $taka by EFT from other bank. A/C balance is TK $balance. Query:16221.", at)
+    private fun swiped(card: String, taka: String, balance: String, at: Long) =
+        Sms("BRAC BANK", "TK $taka transacted at ROBI.COM.BD 00 BD on 01-06-26 @12:46 PM using card#***$card. Balance TK $balance. BRAC Bank.", at)
+    private suspend fun cards() = dao.cards().first().map { c -> Triple(c.tail, dao.account(c.accountId)!!.let { it.kind to it.numberTail }, c.settled) }
+
+    @Test fun `R25 a card goes to the account whose balance it goes on from, and waits for you when nothing tells`() = runBlocking {
+        val w = writer()
+        w.write(credited("0001", "1,000.00", "10,000.00", sat19))
+        // The bank's only account, though the balance doesn't follow
+        w.write(swiped("9691", "100.00", "9,000.00", sat19 + day))
+        assertEquals(listOf(Triple("9691", "bank" to "0001", false)), cards())
+        w.write(credited("0002", "500.00", "5,000.00", sat19 + 2 * day))
+        // A second card, on nobody's balance
+        w.write(swiped("7777", "100.00", "3,000.00", sat19 + 3 * day))
+        assertEquals(listOf(Triple("9691", "bank" to "0001", false), Triple("7777", "card" to "7777", false)), cards())
+        // The next one goes on from the second account's balance, so what it paid before moves there too
+        w.write(swiped("9691", "200.00", "4,800.00", sat19 + 4 * day))
+        assertEquals(Triple("9691", "bank" to "0002", true), cards()[0])
+        assertEquals(mapOf("0001" to 1, "0002" to 3, "7777" to 1), wallet("brac-bank").associate { it.account.numberTail to it.sms })
+
+        // You say where the other one belongs; its account of its own goes
+        val seven = dao.cards().first()[1].id
+        db.setCard(seven, dao.accountsLike("brac-bank", "bank", "0001").single().id)
+        assertEquals(mapOf("0001" to 2, "0002" to 3), wallet("brac-bank").associate { it.account.numberTail to it.sms })
+        // Settled: no balance moves it any more
+        w.write(swiped("7777", "100.00", "4,700.00", sat19 + 5 * day))
+        assertEquals(Triple("7777", "bank" to "0001", true), cards()[1])
+        // Or it's a credit card, on its own from now on
+        db.setCard(seven, null)
+        w.write(swiped("7777", "100.00", "4,600.00", sat19 + 6 * day))
+        assertEquals(Triple("7777", "card" to "7777", true), cards()[1])
+        assertEquals(mapOf("0001" to 1, "0002" to 3, "7777" to 3), wallet("brac-bank").associate { it.account.numberTail to it.sms })
+    }
+
+    @Test fun `R60 a gap asks once it's a day old, and goes when you add what it was or leave it`() = runBlocking {
+        val w = writer()
+        var now = sat19 + 30 * day
+        suspend fun checks() = db.checks { now }.first()
+        w.write(credited("0001", "1,000.00", "10,000.00", sat19))
+        w.write(credited("0001", "1,000.00", "10,500.00", sat19 + 2 * day))
+        db.countCash(0, sat19 + 3 * day)
+        w.write(swiped("9691", "100.00", "9,900.00", sat19 + 4 * day))
+        w.write(credited("0001", "1,000.00", "11,200.00", sat19 + 8 * day))
+        // Before setup, then two since: Tk 500 left twice and Tk 300 came in
+        assertEquals(listOf(300_00L, -500_00L, -500_00L), checks().gaps.map { it.moved.minor })
+        assertEquals(listOf(300_00L, -500_00L), checks().newGaps.map { it.moved.minor })
+        now = sat19 + 8 * day + 60 * minute
+        assertEquals(listOf(-500_00L), checks().newGaps.map { it.moved.minor })
+        now = sat19 + 30 * day
+
+        // One waiting SMS may be what's missing
+        assertEquals(Written.UNREAD, w.write(Sms("BRAC BANK", "Your BRAC Bank A/C#00000**0001 was adjusted for TK 300.00 today.", sat19 + 5 * day)))
+        assertEquals(listOf(-500_00L), checks().newGaps.map { it.moved.minor })
+        val waiting = dao.smsWith("unread").single().id
+        w.make(waiting, MadeEntry(CountAs.IN, 300_00, "", null, wallet("brac-bank").single().account.id, sat19 + 5 * day))
+        assertEquals(listOf(-500_00L), checks().newGaps.map { it.moved.minor })
+
+        val gap = checks().newGaps.single()
+        // Any day you pick lands between the two SMS
+        db.fillGap(gap, spend(500_00, sat19 + 20 * day, "Rent"))
+        assertEquals(emptyList<Any>(), checks().newGaps)
+        val rent = rows().single { it.name == "Rent" }
+        assertEquals(Triple(EntryKind.PAYMENT, gap.accountId, gap.to.toEpochMilli()), Triple(rent.type, rent.accountId, rent.occurredAt))
+        // Yours to edit and delete, and it stays off the Cash wallet
+        db.edit(rent.id, spend(400_00, rent.occurredAt - minute, "Rent"))
+        assertEquals(EntryKind.PAYMENT to gap.accountId, dao.entry(rent.id)!!.let { it.type to it.accountId })
+        assertEquals(listOf(-100_00L), checks().newGaps.map { it.moved.minor })
+        db.setDeleted(rent.id, now)
+        assertEquals(listOf(-500_00L), checks().newGaps.map { it.moved.minor })
+
+        dao.setAmountCheck(gap.entryId, "confirmed")
+        assertEquals(emptyList<Any>(), checks().newGaps)
+        assertEquals(1, checks().gaps.size)
+        // An account that isn't yours asks nothing
+        db.setOwn(emptySet())
+        assertEquals(emptyList<Any>(), checks().gaps)
+    }
+
     @Test fun `R66 Delete now takes what's in Recently deleted, and nothing else`() = runBlocking {
         writer().write(shwapno("BLK8M2Q7R0", sat19))
         val shop = rows().single().receiverId!!

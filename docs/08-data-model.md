@@ -95,11 +95,30 @@ The stages are the build stages in section 13 of the requirements. A table arriv
 - A balance-only SMS makes no entry (R8) but still updates the balance *(my call: R12 asks for the latest balance from its SMS)*.
 - When an account's SMS carry no balance, its balance is the last one given plus the entries since, and the payday answer uses that (A3). A debit card's SMS counts like the account's own. A few SMS sent within 10 minutes may come in any order, so the newest is the one no other goes on from. If the sum goes below zero, an SMS is missing, and the last balance given stays *(my call, 22 Dec)*.
 - The Cash wallet is one row, made at setup.
-- An account first seen in an SMS counts as yours until setup's accounts step says otherwise. Until cards get their own kind in M2, an SMS that names an account number makes a bank account and one that doesn't a wallet, and the number tail is the last 4 digits it shows *(my call, M1.5)*.
-- A debit card isn't an account: its SMS name only the card, and its money leaves the bank's account. So they go to that bank's one numbered account, also when they came before the first SMS with its number. With two accounts of one bank nothing says whose card it is, so the card stands on its own until the app can ask (M2) *(my call, 22 Dec)*.
+- An account first seen in an SMS counts as yours until setup's accounts step says otherwise. An SMS that names an account number makes a bank account and one that doesn't a wallet, and the number tail is the last 4 digits it shows *(my call, M1.5)*. Kind card is a card that stands on its own (see `card`).
+- A debit card isn't an account: its SMS name only the card, and its money leaves the bank's account. `card` says which one.
 - **Key:** `senderId`, `kind`, `numberTail` and `subId` together are unique. That's how an SMS finds its account, and it stops two copies of one account when two SMS arrive at once. "None" (for `numberTail` and `subId`) is stored as empty text, not as no value, because the database lets any number of rows have no value in a unique column.
 
 Serves R5, R12, R22, R24, R25, R26, R30.
+
+### `card`
+
+One row for each card whose SMS name the card and not the account (R25) *(added 22 Dec, M2.1)*.
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `senderId` | The sender rule file, as in `account` | brac-bank |
+| `tail` | The card's last 4 digits | 7777 |
+| `accountId` | The account it pays from, or its own account of kind card | |
+| `settled` | 1 once a balance or you said so. Until then it's a guess | 1 |
+
+- The balance before a card's SMS (its balance plus the amount and fee) belongs to one of the bank's accounts. When exactly one account holds that much, the card is that account's, and it's settled. Otherwise it goes to the bank's only account, or with more than one to an account of its own, and Needs a look asks.
+- When its account changes, all its entries move along (`entry.cardId`), and an account of its own that's left empty goes.
+- "It's a credit card" keeps it on its own account. Purchases still count when you swipe.
+- **Key:** `senderId` and `tail` together are unique.
+
+Serves R12, R25, R60.
 
 ### `sms_message`
 
@@ -123,7 +142,7 @@ Serves R5, R12, R22, R24, R25, R26, R30.
 - **Help add this (R10)** needs only `sender`, `body` and `readByVersion`. `:sms` masks the copy on the spot; the masked text is never stored.
 - **Hide balances and Hide salary** (R65, R42) turn the figures inside `body` to dots on screen. `:sms` finds them by reading the text again, so nothing extra is stored.
 - **After an update with new rules,** unread rows read by an older version are tried again *(my call)*.
-- **Needs a look** isn't a table. It lists unread SMS, entries flagged by the balance check (R60) and daily-cost days still waiting for an answer; Home's count adds overdue bills ("2 SMS and 1 bill need a look", Home and Plan mockups).
+- **Needs a look** isn't a table. It lists unread SMS, cards whose account isn't known (R25), money that moved with no SMS since setup (R60) and daily-cost days still waiting for an answer; Home's count adds overdue bills ("2 SMS and 1 bill need a look", Home and Plan mockups).
 - **Indexes:** `fingerprint`, unique: an SMS is read once, whether the live listener (R3), the catch-up (R4) or a second import (R11) sees it. `status` with `statusAt`: the Unread and Ignored lists, the Needs a look count and the 30-day clean-up.
 
 Serves R7–R11, R59, Q5.
@@ -158,7 +177,8 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `smsId` | The SMS it came from (R7); empty for entries you add | the Shwapno SMS |
 | `source` | How it was made: sms, hand (+ Cash), quick add (the tile or the widget, R53), daily cost (R64) or count | sms |
 | `isSalary` | 1 for the salary, or with no fixed day, for money you confirmed as arrived; Hide salary turns these to dots (R42) | 0 (DBBL credit, Wed 25 Nov: 1) |
-| `amountCheck` | R60's balance check: empty, flagged ("Check this amount"), confirmed ("Tk 50 is right") or fixed ("Make it Tk 500") | empty (Daraz, Thu 17 Dec: flagged) |
+| `amountCheck` | R60: confirmed when you chose "Leave it" for the gap before this entry; otherwise empty. Gaps are worked out, not stored | empty |
+| `cardId` | The card its SMS named (`card`) | empty |
 | `pairEntryId` | The other side of a transfer between your own accounts (R24) | empty (Add money, Sat 19 Dec: the DBBL debit) |
 | `loanId` | The loan this money gave, took or paid back (R37) | empty (Send money, Sat 19 Dec: Rafi's loan) |
 | `noRepaymentQuestion` | 1 after "No, it's other money" on "Is Sumi paying back?", so the question isn't asked again for this entry (flow E4 step 3, People mockup) *(my call)* | 0 |
@@ -176,7 +196,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 - `smsId`, unique: one entry per SMS.
 - `receiverId` with `occurredAt`: a receiver's entries (R19), "Also tag the 12 earlier ones?" (R14), repeating payments (R32) and bill matching (R33).
 - `categoryId` with `occurredAt`: a category's page (R19), budgets (R35) and the comparison with last cycle (R54).
-- `loanId`, `counterAccountId`, `pairEntryId` and `deletedAt`: following links, and the Recently deleted list and its clean-up.
+- `loanId`, `counterAccountId`, `pairEntryId`, `cardId` and `deletedAt`: following links, and the Recently deleted list and its clean-up.
 - Search (R21) reads every entry with a plain text match on name, number, amount, note and tag. At a few thousand rows that's quick without a separate search index *(my call)*.
 
 Serves R3, R7, R11, R14, R15, R17, R20–R25, R37–R42, R53, R55, R60, R63, R64, R66.
@@ -533,15 +553,25 @@ R22's Check, with a step it doesn't have, a count: a Tk 5,000 withdrawal puts Tk
 
 ### The balance check (R60)
 
-For each SMS entry with a balance, the app finds the previous SMS entry with a balance on the same account. The balance must move by this entry's amount plus its fee, together with any entries on that account in between that carry no balance (such as one made by hand from an Unread SMS): down for out, up for in. The check works in the account's currency: what was paid (`paidMinor` when the entry has one, otherwise `amountMinor`) plus `feeMinor`. While an Unread SMS from the same sender sits between the two, its amount isn't known, so the check waits; it runs once that SMS is made an entry, and a dismissed one ends the check for that pair *(my call)*. The DBBL debit on Sat 19 Dec (Tk 2,000, balance Tk 4,450) follows the unread DPS SMS of Wed 16 Dec (Tk 2,000, balance Tk 6,450); without the wait it would be checked against the Tk 8,450 before the DPS and flagged for Tk 4,000. If it doesn't, `amountCheck` becomes flagged and the entry joins Needs a look. It still counts at the amount read until you settle it *(my call)*.
+For each SMS entry with a balance, the app takes the one before it on the same account. The balance must move by this entry's amount plus its fee, together with any entries in between that carry no balance (such as one made by hand from an Unread SMS): down for out, up for in. The check works in the account's currency: what was paid (`paidMinor` when the entry has one, otherwise `amountMinor`) plus `feeMinor`. What's left over is a gap: money that left or came in with no SMS.
 
-An SMS read late, by the catch-up, can land between two that were already checked, so the next SMS entry with a balance on that account is checked again too (07 section 4: previous and next). A flag that no longer holds is cleared; one you confirmed or fixed stays as you left it *(my call)*.
+These aren't gaps *(my calls, 22 Dec)*:
+
+- SMS sent together in another order. Of those within 10 minutes, the next is the one that goes on from the balance so far.
+- A few differences that add up to nothing within a day, such as two SMS that both give the balance after both.
+- One with an Unread or dismissed SMS from the same sender in between: its amount isn't known. The DBBL debit on Sat 19 Dec (Tk 2,000, balance Tk 4,450) follows the unread DPS SMS of Wed 16 Dec (Tk 2,000, balance Tk 6,450); without the wait it would show Tk 2,000 as missing.
+- One less than a day old, as the SMS may still come.
+- Anything on a credit card, whose figure is what you can still spend, or on an account that isn't yours.
+
+A gap never counts as spent by itself *(my call)*. "Add what it was" makes an entry inside it, with no SMS, which can be edited and deleted; deleting it opens the gap again. "Leave it" sets `amountCheck` to confirmed on the entry after the gap.
+
+Gaps are worked out from the entries each time and never stored, so an SMS read late, by the catch-up, closes its gap by itself. One you left stays left.
 
 bKash, Thu 17 to Sun 20 Dec. The balances 5,221.00, 2,985.00, 4,985.00, 4,065.00 and 3,240.00 are the mockups'; 5,022.00, 4,565.00 and 3,880.00 follow from them, as those SMS aren't drawn.
 
 | SMS | Amount read | Fee | Balance after | Balance moved | Result |
 | --- | --- | --- | --- | --- | --- |
-| Daraz, Thu 4:12 pm | 50.00 | 0.00 | 5,221.00 | 500.00 down, from 5,721.00 | Flagged: 500.00 isn't 50.00 + 0.00 |
+| Daraz, Thu 4:12 pm | 50.00 | 0.00 | 5,221.00 | 500.00 down, from 5,721.00 | Gap: 450.00 left with no SMS |
 | Grameenphone, Fri 10:05 am | 199.00 | 0.00 | 5,022.00 | 199.00 down | Passes |
 | Cash out, Fri 5:40 pm | 2,000.00 | 37.00 | 2,985.00 | 2,037.00 down | Passes |
 | Add money, Sat 11:20 am | 2,000.00 in | 0.00 | 4,985.00 | 2,000.00 up | Passes |
@@ -550,7 +580,7 @@ bKash, Thu 17 to Sun 20 Dec. The balances 5,221.00, 2,985.00, 4,985.00, 4,065.00
 | Pathao, Sun 9:10 am | 185.00 | 0.00 | 3,880.00 | 185.00 down | Passes |
 | Shwapno, Sun 1:30 pm | 640.00 | 0.00 | 3,240.00 | 640.00 down | Passes |
 
-"Make it Tk 500" sets the amount to 50000 and `amountCheck` to fixed; "Tk 50 is right" sets confirmed. Either way, the entry leaves Needs a look.
+Making a misread amount right in one tap ("Make it Tk 500") comes later *(my call)*. Until then, adding the missing Tk 450 gives the same totals.
 
 ### The payday answer's inputs (R29)
 

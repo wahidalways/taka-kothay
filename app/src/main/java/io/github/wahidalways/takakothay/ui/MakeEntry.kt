@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
@@ -56,33 +57,38 @@ import io.github.wahidalways.takakothay.sms.SmsReader
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
-/** "Make an entry" for one Unread SMS (flow F1), or with [entryId] Edit on the entry made from it. */
+/** "Make an entry" for one Unread SMS (flow F1), "Add what it was" for the [gap] before an entry (R60), or with [entryId] Edit on what either made. */
 @Serializable
-data class MakePlace(val smsId: Long, val entryId: Long? = null) : NavKey
+data class MakePlace(val smsId: Long? = null, val entryId: Long? = null, val gap: Long? = null) : NavKey
 
-/** A form filled with what the SMS gave: its amount, account and date. For Edit, with what the entry says. */
+/** A form filled with what the SMS or the gap gave: its amount, account and date. For Edit, with what the entry says. */
 @Composable
 fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Sender>, db: AppDb, onBack: () -> Unit, onSave: (MadeEntry) -> Unit) = Column(Modifier.fillMaxSize()) {
-    TopBar(stringResource(if (place.entryId == null) R.string.make_entry else R.string.edit), onBack)
+    TopBar(stringResource(if (place.entryId != null) R.string.edit else if (place.gap != null) R.string.gap_add else R.string.make_entry), onBack)
     val parts = if (place.entryId == null) null
     else produceState<EntryParts?>(null, place) { value = db.dao().entryParts(place.entryId).firstOrNull { it.entry.id == place.entryId } }.value ?: return@Column
     val was = parts?.entry
-    val sms = parts?.sms ?: data.unread.firstOrNull { it.id == place.smsId } ?: return@Column // saved, or read by now
+    val sms = parts?.sms ?: data.unread.firstOrNull { it.id == place.smsId }
+    val gap = data.checks.gaps.firstOrNull { it.entryId == place.gap }
+    if (was == null && sms == null && gap == null) return@Column // saved, or read by now
     val texts = rememberTexts(data.accounts, senders, data.categories)
     val today = Instant.now().dhakaDate()
-    val sent = Instant.ofEpochMilli(was?.occurredAt ?: sms.sentAt)
-    val theirs = data.accounts.filter { it.senderId == sms.senderId }
+    // A gap's closes just before the SMS that shows it
+    val sent = (was?.occurredAt ?: sms?.sentAt)?.let(Instant::ofEpochMilli) ?: gap?.to?.minusMillis(1) ?: return@Column
+    val theirs = data.accounts.filter { it.senderId == sms?.senderId }
+    val cameIn = gap != null && gap.moved.minor > 0
 
-    var counts by rememberSaveable { mutableStateOf(was?.countAs ?: CountAs.SPENT) }
-    var minor by rememberSaveable { mutableStateOf(was?.amountMinor ?: SmsReader.firstAmount(sms.body)?.minor ?: 0L) }
+    var counts by rememberSaveable { mutableStateOf(was?.countAs ?: if (cameIn) CountAs.IN else CountAs.SPENT) }
+    var minor by rememberSaveable { mutableStateOf(was?.amountMinor ?: gap?.moved?.minor?.let(::abs) ?: sms?.let { SmsReader.firstAmount(it.body)?.minor } ?: 0L) }
     var name by rememberSaveable { mutableStateOf(was?.name.orEmpty()) }
     var category by rememberSaveable { mutableStateOf(was?.categoryId) }
     // The account the SMS names, or its SIM's, or the sender's only one; NEW makes the sender's first
     var account by rememberSaveable {
         mutableStateOf(
-            was?.accountId ?: if (theirs.isEmpty()) NEW
+            was?.accountId ?: gap?.accountId ?: if (sms == null || theirs.isEmpty()) NEW
             else theirs.filter { it.isOwn }.let { own ->
                 own.firstOrNull { it.numberTail.isNotEmpty() && it.numberTail in sms.body } ?: own.firstOrNull { it.subId.isNotEmpty() && it.subId == sms.subId?.toString() } ?: own.singleOrNull()
             }?.id,
@@ -94,18 +100,25 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-        Panel {
+        if (gap != null) Panel {
+            Text(gapTitle(gap, texts), fontWeight = FontWeight.Medium)
+            Text(gapWhen(gap, texts), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (sms != null) Panel {
             Text(stringResource(R.string.from_sms), Modifier.padding(bottom = 8.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
             SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
         }
         Panel {
-            Segments(listOf(CountAs.SPENT to stringResource(R.string.spent), CountAs.IN to stringResource(R.string.came_in), CountAs.TRANSFER to stringResource(R.string.transfer)), counts, full = true) { counts = it }
+            // Which way a gap's money went is known
+            val kinds = listOf(CountAs.SPENT to stringResource(R.string.spent), CountAs.IN to stringResource(R.string.came_in), CountAs.TRANSFER to stringResource(R.string.transfer))
+            Segments(kinds.filter { gap == null || it.first != if (cameIn) CountAs.SPENT else CountAs.IN }, counts, full = true) { counts = it }
             Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
             Field(R.string.name) { Well { Typing(name, stringResource(if (counts == CountAs.IN) R.string.name_in else R.string.name_out), { name = it }) } }
             if (counts == CountAs.SPENT) Field(R.string.category) {
                 Choice(category?.let(texts::category), R.string.pick_category, data.offered.map { it.id to texts.category(it) }) { category = it }
             }
-            Field(R.string.account) {
+            // One you added for a gap stays on the account the gap is in
+            if (sms != null) Field(R.string.account) {
                 val own = data.accounts.filter { it.isOwn }.map { it.id to texts.account(it.id) }
                 val options = if (theirs.isEmpty()) listOf(NEW to texts.sender(sms.senderId)) + own else own
                 Choice(options.firstOrNull { it.first == account }?.second, R.string.pick_account, options) { account = it }
@@ -131,7 +144,7 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
     }
 
     if (pad) PadSheet(minor, { minor = it ?: 0L }) { pad = false }
-    if (dates) DayDialog(day, today, { dates = false }) { day = it }
+    if (dates) DayDialog(day, gap?.to?.dhakaDate() ?: today, { dates = false }, from = gap?.from?.dhakaDate()) { day = it }
 }
 
 private const val NEW = -1L
@@ -161,11 +174,11 @@ internal fun PadSheet(minor: Long?, onType: (Long?) -> Unit, onClose: () -> Unit
 /** This time of day on [day]; on its own day, this very moment. Never later than now. shortcut: no time picker, add one if someone misses it. */
 internal fun Instant.on(day: LocalDate): Instant = if (day == dhakaDate()) this else minOf(day.atTime(dhakaTime()).atZone(DHAKA).toInstant(), Instant.now())
 
-/** A day up to today. */
+/** A day up to today, and not before [from]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DayDialog(day: LocalDate, today: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
-    val state = rememberDatePickerState(day.utc(), selectableDates = UpToToday(today))
+internal fun DayDialog(day: LocalDate, today: LocalDate, onClose: () -> Unit, from: LocalDate? = null, onPick: (LocalDate) -> Unit) {
+    val state = rememberDatePickerState(day.utc(), selectableDates = UpToToday(today, from))
     DatePickerDialog(
         onDismissRequest = onClose,
         confirmButton = { QuietButton(stringResource(R.string.done)) { onClose(); state.selectedDateMillis?.let { onPick(it.utcDate()) } } },
@@ -205,7 +218,7 @@ internal fun Long.utcDate(): LocalDate = Instant.ofEpochMilli(this).atOffset(Zon
 
 /** Money moved today or before. */
 @OptIn(ExperimentalMaterial3Api::class)
-internal class UpToToday(private val today: LocalDate) : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean = !utcTimeMillis.utcDate().isAfter(today)
+internal class UpToToday(private val today: LocalDate, private val from: LocalDate? = null) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis.utcDate().let { !it.isAfter(today) && (from == null || !it.isBefore(from)) }
     override fun isSelectableYear(year: Int): Boolean = year <= today.year
 }
