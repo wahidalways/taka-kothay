@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -178,10 +179,10 @@ fun HomeScreen(
                 Spent(
                     totals, if (open) today else null, months.start(month), months.end(month),
                     listOfNotNull(
-                        ahead.firstOrNull()?.let { months.of(it) }?.let { m -> stringResource(R.string.salary_for_sum, texts.month(m, today), Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }).text(lang)) to Filter(When.MONTH, month = m) },
-                        totals.sentWaiting.takeIf { it.minor > 0 }?.let { stringResource(R.string.sent_waiting_sum, it.text(lang)) to Filter(waiting = Direction.OUT) },
-                        totals.gotWaiting.takeIf { it.minor > 0 }?.let { stringResource(R.string.got_waiting_sum, it.text(lang)) to Filter(waiting = Direction.IN) },
-                        if (own > 0) stringResource(R.string.own_sum, Money(own).text(lang)) to Filter(kinds = setOf(CountAs.TRANSFER)) else null,
+                        ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }), Filter(When.MONTH, month = m), Secret.SALARY) { stringResource(R.string.salary_for_sum, texts.month(m, today), it) } },
+                        totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
+                        totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
+                        if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,
                     ),
                 ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
             }
@@ -202,21 +203,24 @@ fun HomeScreen(
     }
 }
 
+/** A sum the band names under its two, with its list. */
+private class Apart(val money: Money, val filter: Filter, val secret: Secret? = null, val text: @Composable (String) -> String)
+
 /** The band's figure: what the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle, and [end] until the next payday comes. */
 @Composable
-private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Pair<String, Filter>>, onOpen: (Filter) -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)) {
+private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Apart>, onOpen: (Filter) -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)) {
     Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = Band.ink2, style = MaterialTheme.typography.bodyMedium)
     MoneyFigure(totals.spent, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = 64.sp, exact = false)
     FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
-        Text(stringResource(R.string.came_in_sum, totals.inflow.text(lang)), Modifier.padding(end = 16.dp), Band.ink, style = MaterialTheme.typography.bodyMedium)
+        VeilText(Secret.SALARY, Modifier.padding(end = 16.dp), Band.ink, MaterialTheme.typography.bodyMedium) { stringResource(R.string.came_in_sum, it.of(totals.inflow.text(lang))) }
         if (today != null) Text(
             (ChronoUnit.DAYS.between(start, today) + 1).lakh(lang).let { day -> if (end == null) stringResource(R.string.day_n, day) else stringResource(R.string.day_of, day, (ChronoUnit.DAYS.between(start, end) + 1).lakh(lang)) }, color = Band.ink2, style = MaterialTheme.typography.bodyMedium,
         )
     }
-    apart.forEach { (text, filter) -> Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onOpen(filter) }.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+    apart.forEach { a -> Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onOpen(a.filter) }.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
-        Text(text, Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
+        VeilText(a.secret, Modifier.weight(1f, fill = false), Band.ink2, MaterialTheme.typography.bodyMedium) { a.text(it.of(a.money.text(lang))) }
         Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
     } }
 }
@@ -236,7 +240,7 @@ private fun NeedsLook(n: Int, onlySms: Boolean, onTap: () -> Unit) = Row(
 @Composable
 private fun IsSalary(on: List<EntryLine>, texts: EntryTexts, onNo: () -> Unit, onYes: () -> Unit) = Panel {
     Text(stringResource(R.string.salary_ask), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    Text(salaryLines(on, texts), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    VeilText(Secret.SALARY, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { salaryLines(on, texts, it) }
     FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
         TonalButton(stringResource(R.string.yes), onClick = onYes)
         SecondButton(stringResource(R.string.no), onClick = onNo)
@@ -402,10 +406,7 @@ private fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts,
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
                 Text(texts.cycle(month, data.months, today), fontWeight = if (on) FontWeight.Medium else null)
-                Text(
-                    stringResource(R.string.cycle_sums, sums.out.text(lang), sums.inflow.text(lang)),
-                    color = colours.ink3, style = MaterialTheme.typography.bodySmall,
-                )
+                VeilText(Secret.SALARY, color = colours.ink3, style = MaterialTheme.typography.bodySmall) { stringResource(R.string.cycle_sums, sums.out.text(lang), it.of(sums.inflow.text(lang))) }
             }
         }
     }

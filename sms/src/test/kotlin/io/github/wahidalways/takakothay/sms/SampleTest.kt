@@ -35,6 +35,23 @@ class SampleTest {
         }
     }
 
+    /** R65: no sample's balance can still be read in it, and nothing else goes. R42: nor a salary's amount. */
+    @TestFactory
+    fun `a hidden balance is gone from its SMS`(): List<DynamicTest> = files.flatMap { (name, file) ->
+        file.sample.mapIndexedNotNull { i, s ->
+            val r = file.read(s) as? Reading.Entry ?: return@mapIndexedNotNull null
+            val balance = r.fields["balance"] ?: return@mapIndexedNotNull null
+            dynamicTest(label(name, i, s)) {
+                val hidden = s.text.withoutBalance()
+                assertEquals(1, hidden.split("••••").size - 1, hidden)
+                assertEquals(s.text.toAsciiDigits(), hidden.replace("••••", balance).toAsciiDigits())
+                val amount = r.fields.getValue("amount")
+                val minor = amount.replace(",", "").toBigDecimal().movePointRight(2).toLong()
+                assertTrue(Regex("(?<![\\d.,])" + Regex.escape(amount) + "(?!\\d)") !in hidden.withoutAmount(minor).toAsciiDigits(), hidden)
+            }
+        }
+    }
+
     /** R9 Check: when a sender changes a word, the SMS lands in Unread instead of vanishing or misreading. */
     @TestFactory
     fun `changed wording lands in Unread`(): List<DynamicTest> = senderFiles.flatMap { (name, file) ->

@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import io.github.wahidalways.takakothay.data.Secret
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,8 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.core.Money
 
-/** What an entry's slip says. [dot] is its category's colour, [note] the one line some kinds add under the figure, and [rows] its label and value pairs. */
-data class SlipText(val title: String, val under: String, val dot: String?, val money: Money, val plus: Boolean, val note: String?, val at: String, val rows: List<Pair<String, String>>)
+/** What an entry's slip says. [dot] is its category's colour, [note] the one line some kinds add under the figure, and [rows] its label and value pairs. [salary] and the rows named in [balances] can be hidden. */
+data class SlipText(val title: String, val under: String, val dot: String?, val money: Money, val plus: Boolean, val note: String?, val at: String, val rows: List<Pair<String, String>>, val salary: Boolean = false, val balances: Set<String> = emptySet())
 
 /** `.slip`: the receipt, the one real object on an entry's page. Hidden entries show it faded. */
 @Composable
@@ -55,21 +56,21 @@ fun Slip(s: SlipText, faded: Boolean) = Column(
         // After a sheet closes this line is what changed, so TalkBack says it
         Text(s.under, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
     }
-    MoneyFigure(s.money, Modifier.padding(top = 16.dp), s.plus)
+    MoneyFigure(s.money, Modifier.padding(top = 16.dp), s.plus, secret = Secret.SALARY.takeIf { s.salary })
     if (s.note != null) Text(s.note, Modifier.padding(top = 8.dp), colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
     Text(s.at, Modifier.padding(top = if (s.note == null) 8.dp else 2.dp), if (s.note == null) colours.ink2 else colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
     if (s.rows.isNotEmpty()) {
         Dots(colours.rule2, 4.dp, 3.dp, Modifier.padding(top = 20.dp, bottom = 16.dp).fillMaxWidth())
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { s.rows.forEach { (label, value) -> SlipRow(label, value) } }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { s.rows.forEach { (label, value) -> SlipRow(label, value, Secret.BALANCE.takeIf { label in s.balances }) } }
     }
 }
 
 /** A label and its value with dots between them. A value too long for the line, as in large text, goes under its label. */
 @Composable
-private fun SlipRow(label: String, value: String) = Layout(
+private fun SlipRow(label: String, value: String, secret: Secret?) = Layout(
     {
         Text(label, color = colours.ink3, style = MaterialTheme.typography.labelMedium)
-        Text(value, textAlign = TextAlign.End, style = MaterialTheme.typography.labelMedium)
+        VeilText(secret, style = MaterialTheme.typography.labelMedium.copy(textAlign = TextAlign.End)) { it.of(value) }
         Dots(colours.ink3.copy(alpha = .6f), 1.dp, 2.dp)
     },
     Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},

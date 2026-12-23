@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.data.EntryLine
@@ -35,8 +36,8 @@ private fun Ways(chosen: MonthWay, onPick: (MonthWay) -> Unit) = Panel(Modifier.
 
 /** "Tk 45,000 on Wed 25 Nov", the newest 3. */
 @Composable
-internal fun salaryLines(on: List<EntryLine>, texts: EntryTexts): String =
-    on.take(3).map { stringResource(R.string.salary_line, Money(it.amountMinor, it.currency).text(lang), texts.day(it.day)) }.joinToString("\n")
+internal fun salaryLines(on: List<EntryLine>, texts: EntryTexts, veil: Veil): String =
+    on.take(3).map { stringResource(R.string.salary_line, veil.of(Money(it.amountMinor, it.currency).text(lang)), texts.day(it.day)) }.joinToString("\n")
 
 @Composable
 internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (MonthWay) -> Unit) = Page(stringResource(R.string.your_month), nav) {
@@ -45,7 +46,7 @@ internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (
     card("salaries", R.string.salary, if (salaries.isEmpty()) null else R.string.salary_note, salaries.take(12).map { e ->
         {
             Line(texts.day(e.day), e.salaryMonth?.takeIf { data.way != MonthWay.CALENDAR }?.let { stringResource(R.string.salary_for, texts.month(it, e.day)) }, onTap = { nav.open(EntryPlace(e.id)) }) {
-                MoneyText(Money(e.amountMinor, e.currency), style = MaterialTheme.typography.bodyMedium)
+                MoneyText(Money(e.amountMinor, e.currency), style = MaterialTheme.typography.bodyMedium, secret = Secret.SALARY)
             }
         }
     })
@@ -54,16 +55,18 @@ internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (
 
 /** Setup's month step: [salary] is what looks like yours, taken as it is unless you switch it off. */
 @Composable
-fun MonthStep(salary: List<EntryLine>, texts: EntryTexts, onBack: () -> Unit, onNext: (MonthWay, isSalary: Boolean) -> Unit) {
+fun MonthStep(salary: List<EntryLine>, texts: EntryTexts, onBack: () -> Unit, onNext: (MonthWay, isSalary: Boolean, hide: Boolean) -> Unit) {
     var way by rememberSaveable { mutableStateOf(MonthWay.SALARY_NEXT) }
     var mine by rememberSaveable { mutableStateOf(true) }
+    var hide by rememberSaveable { mutableStateOf(false) }
     SetupPage(
         4, stringResource(R.string.month_title), stringResource(R.string.month_body), onBack,
-        foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(way, mine) } },
+        foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(way, mine, hide) } },
     ) {
         Ways(way) { way = it }
-        if (salary.isNotEmpty()) Panel(padding = PaddingValues(vertical = 4.dp)) {
-            SwitchRow(stringResource(R.string.is_salary), salaryLines(salary, texts), mine) { mine = it }
+        Panel(padding = PaddingValues(vertical = 4.dp)) {
+            if (salary.isNotEmpty()) SwitchRow(stringResource(R.string.is_salary), salaryLines(salary, texts, veil()), mine) { mine = it }
+            SwitchRow(stringResource(R.string.hide_salary_setup), stringResource(R.string.hide_salary_small), hide) { hide = it }
         }
     }
 }

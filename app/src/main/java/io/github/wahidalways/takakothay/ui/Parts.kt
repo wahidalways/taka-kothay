@@ -76,34 +76,42 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.toBanglaDigits
+import io.github.wahidalways.takakothay.sms.withoutAmount
+import io.github.wahidalways.takakothay.sms.withoutBalance
 
 // The parts of design/mockups/kit.html that screens share. A part joins when a screen first needs it.
 
-/** Every amount in the app is drawn here, so hiding them (R42, R65) happens in one place. */
+/** An amount on its own. One that's a [secret] shows as dots while that's switched on (R42, R65). */
 @Composable
-fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = false, plus: Boolean = false, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current) =
-    Text((if (plus) "+" else "") + money.text(lang, exact), modifier, color = color, style = style, maxLines = 1)
+fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = false, plus: Boolean = false, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current, secret: Secret? = null) {
+    val veil = veil(secret)
+    val text = veil.of((if (plus) "+" else "") + money.text(lang, exact))
+    Text(text, modifier.then(veil.over(text)), color = color, style = style, maxLines = 1)
+}
 
 /** `.fig`: one amount as the page's big reading, to the poisha when it has any unless it's a sum, not [exact]. A long one shrinks to stay on its line. */
 @Composable
 fun MoneyFigure(
     money: Money, modifier: Modifier = Modifier, plus: Boolean = false, colour: Color = if (plus) colours.accText else colours.ink,
-    unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true,
+    unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true, secret: Secret? = null,
 ) {
-    val text = (if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang)
-    val at = text.indexOfFirst(Char::isDigit)
-    Row(modifier.clearAndSetSemantics { contentDescription = text }) {
+    val veil = veil(secret)
+    val text = veil.of((if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang))
+    val at = text.indexOfFirst { it.isDigit() || it == '•' }
+    Row(modifier.then(if (secret in LocalSecrets.current) veil.over(text) else Modifier.clearAndSetSemantics { contentDescription = text })) {
         Text(
             text.take(at).trim(), Modifier.alignByBaseline().padding(end = 6.dp), unit,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal, lineHeightStyle = Tight),
         )
         Text(
             text.drop(at), Modifier.alignByBaseline(), colour, autoSize = TextAutoSize.StepBased(22.sp, size),
-            style = Reading.copy(lineHeight = size, lineHeightStyle = Tight), maxLines = 1,
+            // The reading's own font draws the dots at the top of the line
+            style = (if (veil.on) MaterialTheme.typography.headlineSmall else Reading).copy(lineHeight = size, lineHeightStyle = Tight), maxLines = 1,
         )
     }
 }
@@ -306,9 +314,9 @@ fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, mod
     }
 }
 
-/** The SMS an entry came from, as the message it was. */
+/** The SMS an entry came from, as the message it was, but for the balance and the [salary] you hide (R42, R65). */
 @Composable
-fun SmsBubble(from: String, at: String, body: String) = Column(
+fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = Column(
     Modifier.fillMaxWidth().background(colours.raised, RoundedCornerShape(4.dp, 12.dp, 12.dp, 12.dp)).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
     Arrangement.spacedBy(4.dp),
 ) {
@@ -317,5 +325,13 @@ fun SmsBubble(from: String, at: String, body: String) = Column(
         Text(from, Modifier.padding(end = 8.dp), colours.ink2, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
         Text(at, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
-    Text(body, color = colours.ink2, style = MaterialTheme.typography.labelMedium, lineHeight = 20.sp)
+    val secrets = LocalSecrets.current
+    // Only one that has something to hide takes a tap
+    val hidden = remember(body, salary, secrets) {
+        val without = if (Secret.BALANCE in secrets) body.withoutBalance() else body
+        if (salary != null && Secret.SALARY in secrets) without.withoutAmount(salary.minor) else without
+    }
+    val veil = veil(*(if (hidden == body) emptyArray() else secrets.toTypedArray()))
+    val text = if (veil.on) hidden else body
+    Text(text, veil.over(text), color = colours.ink2, style = MaterialTheme.typography.labelMedium, lineHeight = 20.sp)
 }

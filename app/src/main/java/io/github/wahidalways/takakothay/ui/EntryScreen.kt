@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -248,7 +249,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         val sms = sides.mapNotNull { it.sms }
         if (sms.isNotEmpty()) Panel {
             Text(stringResource(if (sms.size == 1) R.string.sms_source else R.string.sms_source_2), Modifier.padding(bottom = 8.dp).semantics { heading() }, colours.ink3, style = MaterialTheme.typography.labelMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body) } }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body, Money(e.amountMinor, e.currency).takeIf { e.isSalary }) } }
         }
 
         val deleted = stringResource(R.string.deleted)
@@ -262,13 +263,13 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 scope.launch { db.setHidden(setOf(e.id), System.currentTimeMillis()) }
                 page.launch { scroll.animateScrollTo(0) } // where Show again now is
             }
-            else -> Foot(
+            else -> veil(Secret.SALARY.takeIf { e.isSalary }).let { veil -> Foot(
                 R.drawable.ic_trash, R.string.delete,
                 // Dated at or before a count, it was in what you counted
                 if (!inCash) stringResource(R.string.delete_gap)
                 else if (e.occurredAt <= counted) stringResource(R.string.delete_same)
-                else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, Money(e.amountMinor, e.currency).exact(lang)),
-            ) { nav.undoable(deleted, { db.setDeleted(e.id, System.currentTimeMillis()) }) { db.setDeleted(e.id, null) } }
+                else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, veil.of(Money(e.amountMinor, e.currency).exact(lang))),
+            ) { nav.undoable(deleted, { db.setDeleted(e.id, System.currentTimeMillis()) }) { db.setDeleted(e.id, null) } } }
         }
     }
 
@@ -346,7 +347,7 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
             Line(
                 texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)),
                 onTap = { answer { onPick(m) } },
-            ) { Text(Money(m.amountMinor, m.currency).exact(lang)) }
+            ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = Secret.SALARY.takeIf { m.isSalary }) }
         }
     })
     QuietButton(stringResource(R.string.own_none), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { onPick(null) } }

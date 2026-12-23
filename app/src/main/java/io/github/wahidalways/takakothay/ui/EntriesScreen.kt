@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.LoanSide
@@ -257,13 +258,12 @@ private fun EntryList(
     val sums = remember(counted) { counted.sums() }
     LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears + Cash
         item("summary") {
-            Text(
+            VeilText(Secret.SALARY.takeIf { rows.isNotEmpty() && filter.waiting == null }, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, MaterialTheme.typography.labelMedium) {
                 if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
                 // In neither sum, so what waits is simply added up
-                else if (filter.waiting != null) entries(sums.count) + ", " + Money(counted.sumOf { if (it.currency == Money.BDT) it.amountMinor else 0 }).text(lang)
-                else stringResource(R.string.summary, entries(sums.count), sums.out.text(lang), sums.inflow.text(lang)),
-                Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, style = MaterialTheme.typography.labelMedium,
-            )
+                else if (filter.waiting != null) entries(sums.count) + ", " + Money(counted.sumOf { e -> if (e.currency == Money.BDT) e.amountMinor else 0 }).text(lang)
+                else stringResource(R.string.summary, entries(sums.count), sums.out.text(lang), it.of(sums.inflow.text(lang)))
+            }
         }
         items(
             rows,
@@ -391,6 +391,7 @@ internal fun EntryRow(
             MoneyText(
                 money, plus = e.countAs == CountAs.IN, color = if (e.countAs == CountAs.IN) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
                 style = if (quiet || e.hiddenAt != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge,
+                secret = Secret.SALARY.takeIf { e.isSalary },
             )
             val label = when {
                 e.hiddenAt != null -> R.string.hidden

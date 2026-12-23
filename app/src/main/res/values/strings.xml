@@ -588,4 +588,12 @@
     <string name="salary_none">None marked yet. Open the entry where your salary came in and turn on This is my salary.</string>
     <string name="from_day">From %1$s</string>
     <string name="day_n">Day %1$s</string>
+    <!-- Hide salary and Hide balances (R42, R65). TalkBack reads show_figure after "double-tap to" -->
+    <string name="hide_salary">Hide salary</string>
+    <string name="hide_salary_detail">Shows as dots, with every total it\'s part of</string>
+    <string name="hide_balances">Hide balances</string>
+    <string name="hide_balances_detail">Shows as dots, in SMS too</string>
+    <string name="hide_salary_setup">Hide my salary in the app</string>
+    <string name="hide_salary_small">Shows as dots. A tap shows it for 5 seconds</string>
+    <string name="show_figure">show</string>
 </resources>

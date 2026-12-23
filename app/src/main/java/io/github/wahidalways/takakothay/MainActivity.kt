@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -50,6 +51,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
@@ -74,6 +76,7 @@ import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.ui.LocalSecrets
 import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
@@ -153,6 +156,8 @@ class MainActivity : AppCompatActivity() {
             val c = box ?: return@setContent
             val theme = c.settings.theme.collectAsState(null).value ?: return@setContent
             val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
+            // Waited for, or a hidden figure would show for a moment
+            val hides = c.settings.hides.collectAsState(null).value ?: return@setContent
             val locked = lock.pin != null && !c.lock.isOpen(lock.afterSeconds)
             LaunchedEffect(lock.pin != null) { cover(lock.pin != null) }
             val kept = rememberSaveableStateHolder()
@@ -170,7 +175,7 @@ class MainActivity : AppCompatActivity() {
                             SideEffect { filled = true }
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
-                        } else kept.SaveableStateProvider("app") { when (step) {
+                        } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides) { when (step) {
                             Step.WELCOME -> Welcome { chosen ->
                                 step = Step.ASK
                                 // The phone's own language stays "the phone's language" in Settings
@@ -192,9 +197,10 @@ class MainActivity : AppCompatActivity() {
                             }
                             Step.MONTH -> loaded { c.db.dao().run { accounts().first() to entryLines().first() } }?.let { (accounts, lines) ->
                                 val salary = lines.likelySalary(accounts, Instant.now().dhakaDate())
-                                MonthStep(salary, rememberTexts(accounts, c.senders), onBack = { go { if (c.db.accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { way, isSalary ->
+                                MonthStep(salary, rememberTexts(accounts, c.senders), onBack = { go { if (c.db.accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { way, isSalary, hide ->
                                     go {
                                         c.settings.setMonthWay(way)
+                                        c.settings.setHides(Secret.SALARY, hide)
                                         if (salary.isNotEmpty()) if (isSalary) c.db.setSalaries(salary.map { it.id }.toSet()) else c.db.dao().noSalaryQuestion(salary.first().accountId)
                                         Step.CASH
                                     }
@@ -211,7 +217,7 @@ class MainActivity : AppCompatActivity() {
                             Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
                             Step.MAIN -> Main(c)
                             null -> {}
-                        } }
+                        } } }
                     }
                 }
             }
