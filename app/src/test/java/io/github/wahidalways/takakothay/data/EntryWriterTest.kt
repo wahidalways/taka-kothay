@@ -793,9 +793,27 @@ class EntryWriterTest {
             sql.version = 1
         }
         val now = AppDb.open(app, "old.db")
+        assertFalse("the copy goes after a good open", upgradeCopy(file).exists())
         assertEquals(listOf(CategoryRow(2, "groceries", "Bazar", "groceries")), now.dao().categories().first())
         assertEquals(listOf(1L), now.dao().ownAccountIds())
         now.close()
+    }
+
+    @Test fun `Q6 a failed update keeps a copy`() {
+        val app = RuntimeEnvironment.getApplication()
+        val file = app.getDatabasePath("stuck.db")
+        AppDb.open(app, "stuck.db").close()
+        fun sql(run: (SQLiteDatabase) -> Unit) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use(run)
+        // Says it's version 3 but already has what version 4 adds, so the step to 4 fails
+        sql { it.version = 3 }
+        repeat(2) { assertTrue(runCatching { AppDb.open(app, "stuck.db") }.isFailure) }
+        SQLiteDatabase.openDatabase(File(upgradeCopy(file), "stuck.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { assertEquals(3, it.version) }
+        sql {
+            assertEquals(3, it.version)
+            it.version = 4
+        }
+        AppDb.open(app, "stuck.db").close()
+        assertFalse(upgradeCopy(file).exists())
     }
 
     @Test fun `a debit card's SMS go to its bank's account, whichever came first`() = runBlocking {
