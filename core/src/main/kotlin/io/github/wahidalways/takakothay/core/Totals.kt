@@ -25,20 +25,22 @@ data class Totals(
     val notItemised: Money,
     /** Spent by category as counted (a category in Recently deleted counts as Other); every fee is under Fees (R17). Null = untagged. */
     val byCategory: Map<Long?, Money>,
-    /** Sent to people and received from people, and not sorted yet: in neither Spent nor In ([waits]). */
+    /** Put into savings, a DPS or an investment: out of your accounts, but not Spent. */
+    val saved: Money = Money(0),
+    /** Sent to people, and any other money that came in, not sorted yet: in neither Spent nor In ([waits]). */
     val sentWaiting: Money = Money(0),
     val gotWaiting: Money = Money(0),
 )
 
 /**
- * Adds up a cycle over live entries on your own accounts: Spent = spent amounts + every fee; In = in amounts.
- * Transfers, loans and "none" count for nothing (08), and neither does what [waits].
+ * Adds up a cycle over live entries on your own accounts: Spent = spent amounts + every fee; In, "Earned" on screen, = in amounts.
+ * Transfers, loans and "none" count for nothing (08), and neither does what [waits]. What you saved is on its own.
  */
 fun totals(entries: List<Entry>, cycle: Cycle, own: Set<Long>, categories: Categories, currency: String = Money.BDT): Totals {
     val counted = entries.filter { it.live && it.accountId in own && cycle.holds(it.occurredAt) }
     counted.forEach { e -> require(e.amount.currency == currency && (e.fee == null || e.fee.currency == currency)) { "entry ${e.id} isn't in $currency" } }
     val (waiting, sorted) = counted.partition { it.waits }
-    val spentEntries = sorted.filter { it.countAs == CountAs.SPENT }
+    val (savedEntries, spentEntries) = sorted.filter { it.countAs == CountAs.SPENT }.partition { it.categoryId == categories.saved }
     val fees = counted.sumOf { it.fee?.minor ?: 0L }
     val notItemised = spentEntries.filter { it.kind == EntryKind.CASH_NOT_ITEMISED }
     val byCategory = (spentEntries - notItemised).groupBy { categories.countedAs(it.categoryId) }.mapValues { (_, l) -> l.sumOf { it.amount.minor } }
@@ -50,6 +52,7 @@ fun totals(entries: List<Entry>, cycle: Cycle, own: Set<Long>, categories: Categ
         familySupport = Money(byCategory[categories.family] ?: 0L, currency),
         notItemised = Money(notItemised.sumOf { it.amount.minor }, currency),
         byCategory = byCategory.mapValues { Money(it.value, currency) },
+        saved = Money(savedEntries.sumOf { it.amount.minor }, currency),
         sentWaiting = Money(waiting.filter { it.direction == Direction.OUT }.sumOf { it.amount.minor }, currency),
         gotWaiting = Money(waiting.filter { it.direction == Direction.IN }.sumOf { it.amount.minor }, currency),
     )

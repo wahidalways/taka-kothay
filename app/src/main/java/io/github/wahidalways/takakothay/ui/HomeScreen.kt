@@ -180,6 +180,7 @@ fun HomeScreen(
                     totals, if (open) today else null, months.start(month), months.end(month),
                     listOfNotNull(
                         ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }), Filter(When.MONTH, month = m), Secret.SALARY) { stringResource(R.string.salary_for_sum, texts.month(m, today), it) } },
+                        totals.saved.takeIf { it.minor > 0 }?.let { Apart(it, Filter(categories = setOf(data.categories.first { c -> c.builtInKey == "saved" }.id))) { sum -> stringResource(R.string.saved_sum, sum) } },
                         totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
                         totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
                         if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,

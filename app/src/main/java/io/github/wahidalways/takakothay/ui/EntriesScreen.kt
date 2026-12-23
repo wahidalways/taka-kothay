@@ -256,12 +256,13 @@ private fun EntryList(
     val counted = remember(lines, months, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } }
     val now = months.of(today)
     val sums = remember(counted) { counted.sums() }
+    // In neither sum, so it's simply added up
+    val aside = filter.waiting != null || counted.isNotEmpty() && counted.all { it.saved }
     LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears + Cash
         item("summary") {
-            VeilText(Secret.SALARY.takeIf { rows.isNotEmpty() && filter.waiting == null }, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, MaterialTheme.typography.labelMedium) {
+            VeilText(Secret.SALARY.takeIf { rows.isNotEmpty() && !aside }, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, MaterialTheme.typography.labelMedium) {
                 if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
-                // In neither sum, so what waits is simply added up
-                else if (filter.waiting != null) entries(sums.count) + ", " + Money(counted.sumOf { e -> if (e.currency == Money.BDT) e.amountMinor else 0 }).text(lang)
+                else if (aside) entries(sums.count) + ", " + Money(counted.sumOf { e -> if (e.currency == Money.BDT) e.amountMinor else 0 }).text(lang)
                 else stringResource(R.string.summary, entries(sums.count), sums.out.text(lang), it.of(sums.inflow.text(lang)))
             }
         }
@@ -386,7 +387,7 @@ internal fun EntryRow(
         // `.tagbtn`: the row itself opens the page that asks. Large text needs its room (Q8), and the small line says it too
         if (picked == null && e.hiddenAt == null && (e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null) && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
-            val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN
+            val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN || e.saved
             val money = Money(if (e.countAs == CountAs.SPENT) -e.amountMinor else e.amountMinor, e.currency)
             MoneyText(
                 money, plus = e.countAs == CountAs.IN, color = if (e.countAs == CountAs.IN) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,

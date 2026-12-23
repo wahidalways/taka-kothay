@@ -133,7 +133,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
     val inCash = data.accounts.any { it.id == e.accountId && it.kind == "cash" }
-    // Money to or from a person, which only you know the reason of. Asked until answered, and again when you change it
+    // Money sent, or that came in, which only you know the reason of. Asked until answered, and again when you change it
     val personal = shown && !e.paired && e.countAs != CountAs.TRANSFER && e.type in PERSONAL
     var again by rememberSaveable { mutableStateOf(false) }
     val asking = personal && (e.waits || again)
@@ -219,6 +219,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                         WhatWasThis(if (e.direction == Direction.OUT) listOfNotNull(
                             Reply(R.string.spending, stringResource(R.string.pick_category), opens = true) { ask = Ask.CATEGORY },
                             data.offered.firstOrNull { it.builtInKey == "family" }?.let { Reply(R.string.cat_family, stringResource(R.string.family_small)) { pick(it.id) } },
+                            data.offered.firstOrNull { it.builtInKey == "saved" }?.let { Reply(R.string.cat_saved, stringResource(R.string.saved_small)) { pick(it.id) } },
                             Reply(R.string.i_lent, stringResource(R.string.i_lent_small)) { loan(LoanSide.LENT) },
                             Reply(R.string.i_repaid, debt(LoanSide.BORROWED)?.let { stringResource(R.string.you_owe_them, it.who, it.money.text(lang)) } ?: stringResource(R.string.i_repaid_small)) { loan(LoanSide.BORROWED) },
                             Reply(R.string.to_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
@@ -232,7 +233,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                         ))
                     }
                     rows(question).let { if (it.isNotEmpty()) Rows(it) }
-                    if (!question && spent && shown && receiver != null) Rows(listOf<@Composable () -> Unit>({
+                    if (!question && spent && !e.saved && shown && receiver != null) Rows(listOf<@Composable () -> Unit>({
                         val month = data.months.of(e.day)
                         // By name, as the line says: someone's two numbers add up
                         val all = remember(lines, e) { lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && data.months.of(it.day) == month && it.who == e.who }.sums() }
@@ -321,7 +322,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
 }
 
 /** What only you know the reason of: an SMS, or cash you gave or got. */
-private val PERSONAL = setOf(EntryKind.SEND_MONEY, EntryKind.TRANSFER, EntryKind.RECEIVED, EntryKind.CASH_SPEND, EntryKind.CASH_GOT)
+private val PERSONAL = setOf(EntryKind.SEND_MONEY, EntryKind.TRANSFER, EntryKind.RECEIVED, EntryKind.ADD_MONEY, EntryKind.CASH_IN, EntryKind.CASH_SPEND, EntryKind.CASH_GOT)
 
 /** Whose loan it is (R37): someone you've named before, or a new name. */
 @Composable

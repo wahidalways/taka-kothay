@@ -89,6 +89,7 @@ The stages are the build stages in section 13 of the requirements. A table arriv
 | `isOwn` | 1 for yours. 0 leaves it out of every total, like a parent's bank SMS (R24, flow A1 step 5) | 1 |
 | `latestBalanceMinor`, `latestBalanceAt` | The newest balance its SMS gave, and that SMS's time (R12, R30). Empty for a card, whose purchases are spending (R25), and for the Cash wallet, whose balance is added up | 324000, Sun 20 Dec, 1:30 pm (Nagad: 115000, Fri 11 Dec) |
 | `noSalaryQuestion` | 1 after "No, it's other income", so the salary question isn't asked again for this account (flow C1) | 0 |
+| `forSpending` | 1 while the payday answer counts its balance (R29); 0 for a savings account *(owner, 23 Dec)* | 1 |
 
 - R12's Check: a bKash SMS saying "Balance Tk 4,210.50" sets `latestBalanceMinor` 421050 and `latestBalanceAt` to that SMS's time.
 - A balance only moves forward: an SMS read late, by the catch-up, never replaces a newer balance.
@@ -181,7 +182,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `amountCheck` | R60: confirmed when you chose "Leave it" for the gap before this entry; otherwise empty. Gaps are worked out, not stored | empty |
 | `cardId` | The card its SMS named (`card`) | empty |
 | `apart` | 1 when you said it isn't between your own accounts, so it isn't joined or asked about again (R24) | 0 |
-| `known` | 1 once you called what came in income, so it counts | 0 |
+| `known` | 1 once you said you earned what came in, or it's your salary, so it counts (R68) | 0 |
 | `pairEntryId` | The other side of a transfer between your own accounts (R24) | empty (Add money, Sat 19 Dec: the DBBL debit) |
 | `loanId` | The loan this money gave, took or paid back (R37) | empty (Send money, Sat 19 Dec: Rafi's loan) |
 | `noRepaymentQuestion` | 1 after "No, it's other money" on "Is Sumi paying back?", so the question isn't asked again for this entry (flow E4 step 3, People mockup) *(my call)* | 0 |
@@ -255,7 +256,7 @@ Serves R14, R15, R45, R66.
 | Column | What it holds | Example |
 | --- | --- | --- |
 | `id` | Key | |
-| `builtInKey` | For the 11 starter categories (R13): food, groceries, transport, bills, recharge, shopping, health, education, family, fees, other. The money rules find Fees, Family support and Other by it, whatever they're called | groceries |
+| `builtInKey` | For the 12 starter categories (R13): food, groceries, transport, bills, recharge, shopping, health, education, family, fees, other, saved. The money rules find Fees, Family support, Other and Saved or invested by it, whatever they're called | groceries |
 | `name` | Your name for it; empty for a starter category you haven't renamed, which shows in the app's language (Groceries, বাজার) | empty (one you added: Gifts) |
 | `colour` | A chart colour by name, not a colour code, so light and dark each use their own shade: food, groceries, transport, bills, shopping, family or other. Mobile recharge, Health, Education and Fees take Other's grey, as in the mockups, and so do categories you add *(my call)* | groceries |
 | `deletedAt` | Soft delete (R66), only for one you added | empty |
@@ -264,6 +265,7 @@ Serves R14, R15, R45, R66.
 - While a category is in Recently deleted, its entries keep their `categoryId` and count and show as Other; Restore brings them back with nothing to undo (R13, R66).
 - One that came with the app has no Delete, only `offAt` *(owner, 22 Dec)*. While it's set, the category isn't offered, its rules don't tag, and its entries keep it. Fees and Other can't be turned off *(my call)*.
 - The Family support line (R40) is the spending in the family category.
+- What's in Saved or invested counts as `spent` like any category, so tagging, rules and the list work the same, but no total calls it Spent (R68) *(my call)*.
 
 Serves R13, R15, R17, R19, R35, R40, R66.
 
@@ -517,14 +519,16 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Movement | Counts as | Example |
 | --- | --- | --- |
 | Payment, bill pay, mobile recharge, card purchase (R25) | Spent, in its category | Shwapno Tk 640, Groceries |
-| Send money, or a bank transfer that finds no pair | Nothing yet, but its fee: it waits until you say it was spending, family, a loan or your own account *(owner, 23 Dec)*. Home shows it as "Sent to people, not sorted" | 01711•••482 Tk 500, then "A loan I gave" |
+| Send money, or a bank transfer that finds no pair | Nothing yet, but its fee: it waits until you say it was spending, family, saved, a loan or your own account *(owner, 23 Dec)*. Home shows it as "Sent to people, not sorted" | 01711•••482 Tk 500, then "A loan I gave" |
 | Money to family (R40) | Spent, in Family support, shown on its own line | Ammu Tk 6,000 by Nagad, Fri 11 Dec |
 | Any fee (R17) | Spent, under Fees, whatever the entry itself counts as | the cash out's Tk 37 |
-| Received from a named sender | Nothing yet: it waits until you say it was income, a loan or something else *(owner, 23 Dec)*. Income is remembered for that sender | 01552•••907 Tk 1,000 |
-| Received with no sender named, cash got | In *(my call: most salaries come like that)* | Salary Tk 45,000, Wed 25 Nov |
-| Received, and "Something else" | None, such as money you only pass on | |
+| Your salary (R26) | In, shown as Earned | Salary Tk 45,000, Wed 25 Nov |
+| Any other money received, named or not | Nothing yet: it waits as "Other money in" until you say you earned it, or it was a loan or something else *(owner, 23 Dec)*. Earned is remembered for a named sender | 01552•••907 Tk 1,000 |
+| Cash got (R23) | In: you said so by adding it *(my call)* | |
+| Money saved or invested (R68) | Nothing but its fee, on its own line | DPS Tk 3,000 |
+| Received, and "Something else" | None, such as a refund, a gift or investment money back | |
 | Cash out, ATM withdrawal (R22) | Transfer into the Cash wallet | Tk 2,000, Fri 18 Dec: the wallet goes up Tk 2,000 |
-| Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)*. Marked as not yours, it's In and the wallet keeps its cash | |
+| Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)*. Marked as not yours, it waits as Other money in and the wallet keeps its cash | |
 | Cash spend you add (R23) | Spent, out of the Cash wallet | Rickshaw Tk 60 |
 | Cash, not itemised (a count found less) | Spent, on its own line (R22) | Tk 1,320 |
 | Cash from elsewhere (a count found more, or setup's cash) | None: the wallet goes up, In doesn't | |
@@ -535,8 +539,8 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 
 For one cycle, over entries on your own accounts that aren't hidden or deleted:
 
-- **Spent** = the amounts of spent entries + every fee.
-- **In** = the amounts of in entries.
+- **Spent** = the amounts of spent entries, without what's in Saved or invested, + every fee.
+- **In**, on screen **Earned** = the amounts of in entries that you or the salary rule confirmed.
 - **Family support** = the spent entries in Family support: inside Spent, on their own line (R40).
 
 Hidden and deleted entries count for nothing anywhere: not in totals, the Cash wallet or the pace, and not as a bill payment, a loan movement or a goal saving *(my call for the last three: R20 and R66 speak of totals)*. An account's balance is the one exception: it comes from the SMS text, which is still true, and so do the SMS entries it adds up when an account's SMS carry no balance (A3): a hidden one still moved the money.

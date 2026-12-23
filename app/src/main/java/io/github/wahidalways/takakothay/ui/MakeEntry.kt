@@ -110,7 +110,7 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
         }
         Panel {
             // Which way a gap's money went is known
-            val kinds = listOf(CountAs.SPENT to stringResource(R.string.spent), CountAs.IN to stringResource(R.string.came_in), CountAs.TRANSFER to stringResource(R.string.transfer))
+            val kinds = listOf(CountAs.SPENT to stringResource(R.string.spent), CountAs.IN to stringResource(R.string.money_in), CountAs.TRANSFER to stringResource(R.string.transfer))
             Segments(kinds.filter { gap == null || it.first != if (cameIn) CountAs.SPENT else CountAs.IN }, counts, full = true) { counts = it }
             Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
             Field(R.string.name) { Well { Typing(name, stringResource(if (counts == CountAs.IN) R.string.name_in else R.string.name_out), { name = it }) } }

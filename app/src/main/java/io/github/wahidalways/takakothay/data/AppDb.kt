@@ -14,6 +14,7 @@ import androidx.room.Transaction
 import androidx.room.TypeConverters
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.wahidalways.takakothay.core.Balance
 import io.github.wahidalways.takakothay.core.Category
@@ -27,7 +28,7 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 6
+internal const val VERSION = 7
 
 @Database(
     entities = [
@@ -35,8 +36,8 @@ internal const val VERSION = 6
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -63,17 +64,21 @@ abstract class AppDb : RoomDatabase() {
         }
     }
 
+    /** A phone from before version 7 gets the category too. */
+    class AddSaved : AutoMigrationSpec {
+        override fun onPostMigrate(db: SupportSQLiteDatabase) = addStarter(db, "saved")
+    }
+
     /** R13's starter categories, made with the database. Colours by name; the ones without their own take Other's grey (08). */
     private object Starter : Callback() {
-        private val OWN_COLOUR = setOf("food", "groceries", "transport", "bills", "shopping", "family", "other")
-
-        override fun onCreate(db: SupportSQLiteDatabase) {
-            Category.STARTER.forEach { key ->
-                db.execSQL("INSERT INTO category (builtInKey, name, colour) VALUES (?, '', ?)", arrayOf(key, if (key in OWN_COLOUR) key else "other"))
-            }
-        }
+        override fun onCreate(db: SupportSQLiteDatabase) = Category.STARTER.forEach { addStarter(db, it) }
     }
 }
+
+private val OWN_COLOUR = setOf("food", "groceries", "transport", "bills", "shopping", "family", "other")
+
+private fun addStarter(db: SupportSQLiteDatabase, key: String) =
+    db.execSQL("INSERT INTO category (builtInKey, name, colour) VALUES (?, '', ?)", arrayOf(key, if (key in OWN_COLOUR) key else "other"))
 
 data class SmsCount(val senderId: String, val status: String, val n: Int)
 
@@ -116,11 +121,13 @@ data class EntryLine(
     val salaryFor: String? = null,
     /** Its SMS calls it a salary. */
     val saysSalary: Boolean = false,
+    /** Put into savings, a DPS or an investment, so not Spent. */
+    val saved: Boolean = false,
 ) {
     val paired: Boolean get() = otherType != null
 
     /** Not sorted yet, so in no total: see `:core`'s [io.github.wahidalways.takakothay.core.waits]. */
-    val waits: Boolean get() = waits(type, countAs, if (direction == Direction.OUT) categoryId != null else known, receiverKey != null)
+    val waits: Boolean get() = waits(type, countAs, if (direction == Direction.OUT) categoryId != null else known)
 }
 
 /** An account with what setup's accounts step and Settings show: how many SMS made entries, and its balance. */
@@ -181,7 +188,8 @@ interface MoneyDao {
            COALESCE(lp.name, p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
            CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt,
            e.known, l.id AS loanId, l.side AS loanSide, e.isSalary AND e.countAs = 'in' AS isSalary, e.salaryFor,
-           e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary
+           e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary,
+           e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId

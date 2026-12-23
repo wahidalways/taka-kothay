@@ -62,7 +62,7 @@ Built as *(my calls, 22 Dec)*: what doesn't add up is shown as money that "left"
 
 ## 2. Where did my money go
 
-**R13 Categories [M1].** Starter set *(my call)*: Food, Groceries, Transport, Bills, Mobile recharge, Shopping, Health, Education, Family support, Fees and Other. Categories can be added and renamed. One you added can be deleted: it goes to Recently deleted (R66) and its entries move to Other until it's restored. One that came with the app can't be deleted, only turned off and on again *(owner decision, 22 Dec)*. Turned off, it can't be picked, a rule that uses it waits and the receiver's new entries arrive untagged; entries that have it keep it *(my call)*. Fees and Other stay on, because charges and a deleted category's entries go there by themselves *(my call)*.
+**R13 Categories [M1].** Starter set *(my call)*: Food, Groceries, Transport, Bills, Mobile recharge, Shopping, Health, Education, Family support, Fees, Other and Saved or invested (R68). Categories can be added and renamed. One you added can be deleted: it goes to Recently deleted (R66) and its entries move to Other until it's restored. One that came with the app can't be deleted, only turned off and on again *(owner decision, 22 Dec)*. Turned off, it can't be picked, a rule that uses it waits and the receiver's new entries arrive untagged; entries that have it keep it *(my call)*. Fees and Other stay on, because charges and a deleted category's entries go there by themselves *(my call)*.
 
 **R14 Tag once [M1].** Tagging an entry's receiver creates a rule for that receiver. The rule covers all future entries, and the past ones too if you choose: the app asks "Also tag the N earlier ones?".
 Check: tag Shwapno → Groceries once → the next Shwapno payment arrives as Groceries.
@@ -76,7 +76,7 @@ Check: tag Shwapno → Groceries once → the next Shwapno payment arrives as Gr
 **R18 Main screen [M1, finished in M2].** The top half answers "will I make it to payday" (section 4). The bottom half answers "where did my money go":
 
 - a cycle switcher
-- Spent and In totals
+- Spent and Earned totals (R68)
 - spending by category, as a chart
 - the top 5 receivers
 - the Family support line (R40)
@@ -136,12 +136,12 @@ Check: two months of salary SMS around the 25th → the question appears, and Ye
 
 **R28 Cycle [M1; no fixed day in M2].** Three ways to count a month, asked at setup and changeable in Settings › Your month *(owner decision, 23 Dec)*:
 
-- **Your salary is for the next month** (the first choice): the 1st to the last day, and a salary counts as came in for the month it's for. From the 16th on that's the next month, and from the 1st to the 15th this one; it can be changed on the entry. Only a salary moves. In the list it stays on the day it came.
+- **Your salary is for the next month** (the first choice): the 1st to the last day, and a salary counts as earned for the month it's for. From the 16th on that's the next month, and from the 1st to the 15th this one; it can be changed on the entry. Only a salary moves. In the list it stays on the day it came.
 - **Payday to payday**: a month starts the day the salary comes and stays open until the next one (R50).
 - **Plain calendar month**: a salary counts on the day it comes.
 
 With no fixed day (R27), a cycle runs from one arrival of money to the next *(owner decision, 21 Dec)*. Changing the way also changes past months.
-Check: a salary of Tk 45,000 on 25 Nov → December's Came in has it and November's doesn't; payday to payday, a month starts on 25 Nov.
+Check: a salary of Tk 45,000 on 25 Nov → December's Earned has it and November's doesn't; payday to payday, a month starts on 25 Nov.
 
 **R29 The payday answer [M2].** At the top of the main screen:
 
@@ -187,8 +187,11 @@ Check: Food budget Tk 6,000, spend Tk 4,800 → the 80% notification arrives.
 **R38 Loans aren't spending.** Loans and repayments are left out of Spent and In. The payday answer subtracts what you must repay before payday.
 Check: send Tk 2,000 to a friend and mark it as a loan → Spent doesn't change; the friend shows "owes you Tk 2,000".
 
-**R67 Money to and from people waits [M1].** *(Owner, 23 Dec.)* No SMS says why money went to a person or came from one, so it's in neither Spent nor In until you say. Home shows both sums on their own lines. An entry's page asks once: spending, family, a loan, a loan paid back or your own account; and for money that came in, income, a loan paid back, a loan or something else. Spending, family and income are remembered for that person; a loan is asked about each time, and so is the next money while something is owed.
+**R67 Money to and from people waits [M1].** *(Owner, 23 Dec.)* No SMS says why money went to a person or came in, so it's in neither Spent nor Earned until you say. Home shows both sums on their own lines. An entry's page asks once: spending, family, saved or invested, a loan, a loan paid back or your own account; and for money that came in, "I earned it", your salary, a loan paid back, a loan, your own account or something else. Spending, family, saved and earned are remembered for that sender or receiver; a loan is asked about each time, and so is the next money while something is owed.
 Check: Tk 10,000 sent to Rafi as a loan, then Tk 9,000 back → "Rafi owes you Tk 1,000", and Spent and In don't change.
+
+**R68 Earned is what you earned [M1].** *(Owner, 23 Dec.)* Earned is your salary and the money you said you earned, such as teaching or freelance work. Everything else that comes in waits as **Other money in**, past months too, until you say what it was. A refund, a gift or investment money coming back is one tap on "Something else" and isn't counted; the app keeps no track of investments. A credit with no sender's name can't be remembered, so it's asked about each time. Money you put into savings, a DPS, an FDR or an investment is **Saved or invested**: a line of its own, out of Spent, remembered for that receiver. It's a category that came with the app, so any entry can have it *(my call)*. Cash you add as "Got" counts as earned *(my call)*.
+Check: a salary of Tk 15,000 and Tk 50,000 of unexplained money → Earned Tk 15,000, Other money in Tk 50,000; Tk 3,000 to a DPS → Saved or invested Tk 3,000, and Spent doesn't change.
 
 **R39 Loan reminders.** A notification arrives on the due date, for money you owe and for money owed to you.
 
@@ -199,7 +202,7 @@ Check: Tk 5,000 sent to a family member → the Family support line shows Tk 5,0
 
 **R41 Notes and receipt photos [M3].** Any entry can have a note, and a photo taken with the camera or picked from the gallery through Android's own picker, so the app needs no camera permission. Photos are stored inside the app, and backups can include them if you choose.
 
-**R42 Hide salary [M3, built early in M1: owner, 23 Dec].** *(Changed on 20 Dec from "Hide amounts", which hid every amount.)* A switch in Settings, off at first, and offered once as a tick on the Salary step of setup. When it's on, the salary and every total it's part of show as dots: salary entries, "Came in" totals and the year's total in, and charts leave out their came-in bars. Spending, balances and safe to spend stay visible (balances have their own switch, R65). Tap a hidden figure, or the chart, to see it for 5 seconds, like bKash's Tap for Balance *(user decision, 21 Dec; it was press and hold)*. The salary-arrived notification leaves out the amount. There is no eye button. Without a fixed salary (R27), irregular income hides the same way: the expected amount, the money you confirm as arrived, and every total it's part of; the switch and the tick then say "Hide income" *(my call on the wording)*.
+**R42 Hide salary [M3, built early in M1: owner, 23 Dec].** *(Changed on 20 Dec from "Hide amounts", which hid every amount.)* A switch in Settings, off at first, and offered once as a tick on the Salary step of setup. When it's on, the salary and every total it's part of show as dots: salary entries, "Earned" totals and the year's total in, and charts leave out their came-in bars. Spending, balances and safe to spend stay visible (balances have their own switch, R65). Tap a hidden figure, or the chart, to see it for 5 seconds, like bKash's Tap for Balance *(user decision, 21 Dec; it was press and hold)*. The salary-arrived notification leaves out the amount. There is no eye button. Without a fixed salary (R27), irregular income hides the same way: the expected amount, the money you confirm as arrived, and every total it's part of; the switch and the tick then say "Hide income" *(my call on the wording)*.
 Check: Hide salary on → the DBBL salary entry shows Tk ••••, the year's total in shows dots, Came in and spent has no came-in bars, a tap on the chart shows them for 5 seconds, and Shwapno's Tk 640 still shows.
 
 **R65 Hide balances [M3, built early in M1 with R42].** *(Added 21 Dec, user decisions.)* A second switch in Settings, next to Hide salary, off at first. When it's on, every balance shows as dots: Money now, each account's balance, the Cash wallet, an entry's "balance after", and the balance inside an SMS's text ("Balance Tk ••••"). Spending, safe to spend and the payday answer stay visible. Tap a hidden figure to see it for 5 seconds, as with Hide salary. *(My calls, 23 Dec: one tap shows that figure only, not every hidden one; "Came in" hides whether or not a salary is in it; a salary's own amount is hidden inside its SMS too; a form you open to change an entry shows its amount.)*

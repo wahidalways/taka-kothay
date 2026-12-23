@@ -17,7 +17,7 @@ class MoneyRulesTest {
     private val parentsBank = 9L
     private val own = setOf(bkash, dbbl, cash, card)
 
-    // R13's starter set, ids 1 to 11 in order
+    // R13's starter set, ids 1 to 12 in order
     private val categories = Categories(Category.STARTER.mapIndexed { i, k -> Category(i + 1L, builtInKey = k) })
     private val food = 1L
     private val groceries = 2L
@@ -26,6 +26,7 @@ class MoneyRulesTest {
     private val family = 9L
     private val fees = 10L
     private val other = 11L
+    private val saved = 12L
 
     private val cycle = Cycle(LocalDate.of(2026, 11, 25), LocalDate.of(2026, 12, 23))
     private fun at(s: String) = LocalDateTime.parse(s).atZone(DHAKA).toInstant()
@@ -226,7 +227,7 @@ class MoneyRulesTest {
     }
 
     @Test
-    fun `R24 an Add Money or a cash in that wasn't yours counts as In, and the wallet keeps its cash`() {
+    fun `R24 an Add Money or a cash in that wasn't yours is other money in, and the wallet keeps its cash`() {
         val top = entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 500, "2026-12-19T11:20")
         val gift = ownTransfer(top, false, emptyList(), own, cash).single()
         assertEquals(CountAs.IN, gift.countAs)
@@ -237,7 +238,7 @@ class MoneyRulesTest {
         assertEquals(tk(260), cashBalance(listOf(start, cashIn), cash))
         val theirs = ownTransfer(cashIn, false, emptyList(), own, cash).single()
         assertEquals(tk(760), cashBalance(listOf(start, theirs), cash))
-        assertEquals(tk(500), totals(listOf(start, theirs), cycle, own, categories).inflow)
+        assertEquals(tk(500), totals(listOf(start, theirs), cycle, own, categories).gotWaiting)
         assertEquals(cashIn, ownTransfer(theirs, true, listOf(theirs), own, cash).single())
     }
 
@@ -263,7 +264,7 @@ class MoneyRulesTest {
     @Test
     fun `In, family support, hidden entries and accounts that aren't yours`() {
         val all = listOf(
-            entry(dbbl, Direction.IN, EntryKind.RECEIVED, 45000, "2026-11-25T18:00"),
+            entry(dbbl, Direction.IN, EntryKind.RECEIVED, 45000, "2026-11-25T18:00") { it.copy(known = true) },
             entry(bkash, Direction.OUT, EntryKind.SEND_MONEY, 6000, "2026-12-11T09:00") { it.copy(categoryId = family) },
             entry(bkash, Direction.OUT, EntryKind.PAYMENT, 2350, "2026-12-12T09:00") { it.copy(hiddenAt = at("2026-12-12T10:00")) },
             entry(parentsBank, Direction.OUT, EntryKind.PAYMENT, 9000, "2026-12-13T09:00"),
@@ -278,11 +279,11 @@ class MoneyRulesTest {
 
     @Test
     fun `R13 a category in Recently deleted counts as Other, and one that came with the app can only be turned off`() {
-        val gifts = Category(12, name = "Gifts", deletedAt = at("2026-12-20T09:00"))
+        val gifts = Category(13, name = "Gifts", deletedAt = at("2026-12-20T09:00"))
         val cats = Categories(categories.byId.values + gifts)
-        val e = entry(bkash, Direction.OUT, EntryKind.PAYMENT, 500, "2026-12-15T12:00") { it.copy(categoryId = 12) }
+        val e = entry(bkash, Direction.OUT, EntryKind.PAYMENT, 500, "2026-12-15T12:00") { it.copy(categoryId = 13) }
         assertEquals(mapOf<Long?, Money>(other to tk(500)), totals(listOf(e), cycle, own, cats).byCategory)
-        assertEquals(12L, e.categoryId, "the entry keeps its category, so Restore has nothing to undo")
+        assertEquals(13L, e.categoryId, "the entry keeps its category, so Restore has nothing to undo")
         assertEquals(listOf(gifts), cats.byId.values.filter { it.canDelete })
         assertEquals(Category.STARTER - setOf("fees", "other"), cats.byId.values.filter { it.canTurnOff }.map { it.builtInKey })
     }
@@ -431,13 +432,27 @@ class MoneyRulesTest {
 
     @Test
     fun `R38 what waits is in neither Spent nor In, but its fee is`() {
-        assertTrue(waits(EntryKind.SEND_MONEY, CountAs.SPENT, sorted = false, named = true))
-        assertTrue(waits(EntryKind.RECEIVED, CountAs.IN, sorted = false, named = true))
-        assertFalse(waits(EntryKind.RECEIVED, CountAs.IN, sorted = false, named = false), "a salary with no name on it")
-        assertFalse(waits(EntryKind.PAYMENT, CountAs.SPENT, sorted = false, named = true), "a shop")
+        assertTrue(waits(EntryKind.SEND_MONEY, CountAs.SPENT, sorted = false))
+        assertTrue(waits(EntryKind.RECEIVED, CountAs.IN, sorted = false), "with or without a name on it")
+        assertFalse(waits(EntryKind.RECEIVED, CountAs.IN, sorted = true), "your salary, or what you said you earned")
+        assertFalse(waits(EntryKind.CASH_GOT, CountAs.IN, sorted = false), "you added it yourself")
+        assertFalse(waits(EntryKind.PAYMENT, CountAs.SPENT, sorted = false), "a shop")
         val sent = entry(bkash, Direction.OUT, EntryKind.SEND_MONEY, 500, "2026-12-19T13:30") { it.copy(fee = tk(5)) }
         val t = totals(listOf(sent), cycle, own, categories)
         assertEquals(listOf(tk(5), tk(500)), listOf(t.spent, t.sentWaiting))
+    }
+
+    @Test
+    fun `R68 Earned is the salary and what you approve, and money saved isn't Spent`() {
+        val all = listOf(
+            entry(dbbl, Direction.IN, EntryKind.RECEIVED, 15000, "2026-11-25T18:00") { it.copy(known = true) },
+            entry(dbbl, Direction.IN, EntryKind.RECEIVED, 50000, "2026-12-02T12:00"),
+            entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 3000, "2026-12-05T12:00") { it.copy(categoryId = saved, fee = tk(10)) },
+        )
+        val t = totals(all, cycle, own, categories)
+        assertEquals(listOf(tk(15000), tk(50000)), listOf(t.inflow, t.gotWaiting))
+        assertEquals(listOf(tk(3000), tk(10)), listOf(t.saved, t.spent))
+        assertEquals(mapOf<Long?, Money>(fees to tk(10)), t.byCategory)
     }
 
     @Test
