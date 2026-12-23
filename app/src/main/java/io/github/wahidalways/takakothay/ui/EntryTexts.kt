@@ -12,6 +12,8 @@ import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
@@ -34,6 +36,7 @@ import java.time.YearMonth
 class EntryTexts(
     private val res: Resources, private val lang: Lang,
     private val accounts: List<AccountRow>, private val senders: Map<String, Sender>, private val categories: List<CategoryRow>,
+    private val way: MonthWay = MonthWay.CALENDAR,
 ) {
     private val accountById = accounts.associateBy { it.id }
     // A deleted one shows as Other until it's restored (R13)
@@ -104,6 +107,7 @@ class EntryTexts(
             accounts(e),
             e.feeMinor.takeIf { it > 0 }?.let { res.getString(R.string.fee, Money(it, e.currency).text(lang)) },
             res.getString(R.string.own_money).takeIf { e.paired },
+            e.salaryMonth?.let { if (way == MonthWay.CALENDAR) res.getString(R.string.salary) else res.getString(R.string.salary_for, month(it, today ?: e.day)) },
             res.getString(R.string.from_count).takeIf { e.type.fromCount },
             if (e.waits) res.getString(R.string.not_sorted) else res.getString(R.string.not_tagged).takeIf { hasCategory(e.countAs, e.type) && e.categoryId == null },
         ).joinToString(", ")
@@ -153,11 +157,18 @@ class EntryTexts(
     fun at(millis: Long, today: LocalDate = Instant.now().dhakaDate()): String =
         Instant.ofEpochMilli(millis).let { it.dhakaDate().shortText(lang) + year(it.dhakaDate().year, today) + ", " + it.dhakaTime().text(lang) }
 
+    /** Wed 25 Nov, with the year once it's another one. */
+    fun day(on: LocalDate, today: LocalDate = Instant.now().dhakaDate()): String = on.shortText(lang) + year(on.year, today)
+
     /** December, or December 2025 once it's another year. */
     fun month(m: YearMonth, today: LocalDate): String = m.month.text(lang, long = true) + year(m.year, today)
 
-    /** 1 – 31 Dec, with the year once it's another one. */
-    fun cycle(m: YearMonth, today: LocalDate): String = res.getString(R.string.date_range, 1L.lakh(lang), m.atEndOfMonth().dayMonth(lang)) + year(m.year, today)
+    /** 1 – 31 Dec, 25 Nov – 23 Dec, or From 24 Dec while the next payday hasn't come. With the year once it's another one. */
+    fun cycle(m: YearMonth, months: Months, today: LocalDate): String {
+        val (start, end) = months.start(m) to (months.end(m) ?: return res.getString(R.string.from_day, months.start(m).dayMonth(lang)) + year(months.start(m).year, today))
+        val same = YearMonth.from(start) == YearMonth.from(end)
+        return res.getString(R.string.date_range, if (same) start.dayOfMonth.toLong().lakh(lang) else start.dayMonth(lang), end.dayMonth(lang)) + year(end.year, today)
+    }
 
     private fun year(year: Int, today: LocalDate) = if (year == today.year) "" else " " + year.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }
 
@@ -195,11 +206,14 @@ class EntryTexts(
 }
 
 @Composable
-fun rememberTexts(accounts: List<AccountRow>, senders: Map<String, Sender>, categories: List<CategoryRow> = emptyList()): EntryTexts {
+fun rememberTexts(accounts: List<AccountRow>, senders: Map<String, Sender>, categories: List<CategoryRow> = emptyList(), way: MonthWay = MonthWay.CALENDAR): EntryTexts {
     val res = LocalResources.current
     val lang = lang
-    return remember(res, lang, accounts, senders, categories) { EntryTexts(res, lang, accounts, senders, categories) }
+    return remember(res, lang, accounts, senders, categories, way) { EntryTexts(res, lang, accounts, senders, categories, way) }
 }
+
+@Composable
+fun rememberTexts(data: EntriesData, senders: Map<String, Sender>): EntryTexts = rememberTexts(data.accounts, senders, data.categories, data.months.way)
 
 /** You said it's something else, so it's in no total. A count's "Cash from elsewhere" says so itself. */
 internal fun uncounted(e: EntryLine) = e.countAs == CountAs.NONE && !e.type.fromCount

@@ -101,8 +101,8 @@
     <string name="search_close">Close search</string>
     <string name="all">All</string>
     <string name="needs_look">Needs a look</string>
-    <string name="this_cycle">This cycle</string>
-    <string name="last_cycle">Last cycle</string>
+    <string name="this_cycle">This month</string>
+    <string name="last_cycle">Last month</string>
     <string name="last_week">Last 7 days</string>
     <string name="pick_dates">Pick dates</string>
     <string name="date_range">%1$s – %2$s</string>
@@ -118,11 +118,11 @@
     <string name="day_today">Today, %1$s</string>
     <string name="day_yesterday">Yesterday, %1$s</string>
     <string name="today_at">Today %1$s</string>
-    <string name="this_cycle_starts">This cycle starts</string>
+    <string name="this_cycle_starts">This month starts</string>
     <string name="month_starts">%1$s starts</string>
     <plurals name="hidden_this_cycle">
-        <item quantity="one">%1$s hidden entry this cycle</item>
-        <item quantity="other">%1$s hidden entries this cycle</item>
+        <item quantity="one">%1$s hidden entry this month</item>
+        <item quantity="other">%1$s hidden entries this month</item>
     </plurals>
     <plurals name="hidden_in_month">
         <item quantity="one">%1$s hidden entry in %2$s</item>
@@ -163,7 +163,7 @@
     <string name="hidden">Hidden</string>
     <string name="show_again">Show again</string>
     <string name="hidden_none">No hidden entries</string>
-    <string name="found_all">%1$s found in all cycles, %2$s out</string>
+    <string name="found_all">%1$s found in all months, %2$s out</string>
     <string name="found_group">%1$s found, %2$s</string>
     <string name="found_nothing">Nothing found</string>
     <string name="search_help">Search by name, number, amount or note</string>
@@ -246,7 +246,7 @@
     <string name="sms_source">The SMS it came from</string>
     <string name="sms_source_2">The 2 SMS it came from</string>
     <string name="hide_entry">Hide this entry</string>
-    <string name="hide_why">From an SMS, so it can be hidden, not deleted. Hidden, it leaves every total; find it again at the end of its cycle in Entries, or under Filter, Hidden</string>
+    <string name="hide_why">From an SMS, so it can be hidden, not deleted. Hidden, it leaves every total; find it again at the end of its month in Entries, or under Filter, Hidden</string>
     <string name="delete_back">%1$s goes back into your Cash wallet. Recently deleted keeps it for 60 days</string>
     <string name="what_was_this">What was this?</string>
     <string name="spending">Spending</string>
@@ -315,7 +315,7 @@
     <string name="delete_same">Your Cash wallet stays the same. Recently deleted keeps this entry for 60 days</string>
     <string name="delete_gap">The app then shows this money as moved with no SMS again. Recently deleted keeps this entry for 60 days</string>
     <string name="count_why">From your cash count, so it can\'t be hidden or deleted</string>
-    <string name="who_this_cycle">%1$s this cycle</string>
+    <string name="who_this_cycle">%1$s this month</string>
     <string name="who_in_month">%1$s in %2$s</string>
     <plurals name="payments">
         <item quantity="one">%1$s payment, %2$s</item>
@@ -360,7 +360,7 @@
     <string name="n_names">%1$s, %2$s</string>
     <string name="should_be">Should be on you</string>
     <string name="count_now">How much is on you now?</string>
-    <string name="count_less">went without being added. It counts in this cycle\'s spending as %1$s.</string>
+    <string name="count_less">went without being added. It counts in this month\'s spending as %1$s.</string>
     <string name="count_more">more than you added. It\'s noted as %1$s, not counted as income.</string>
     <string name="count_same">It matches, so nothing is added</string>
     <string name="save_count">Save count</string>
@@ -369,7 +369,7 @@
     <string name="edit">Edit</string>
 
     <!-- Home and a category's page (home-b-instrument; 06-home-more: cycles, category) -->
-    <string name="cycles">Cycles</string>
+    <string name="cycles">Months</string>
     <string name="spent_so_far">Spent so far</string>
     <string name="cycle_sums">Spent %1$s, came in %2$s</string>
     <string name="came_in_sum">Came in %1$s</string>
@@ -559,4 +559,33 @@
     <string name="lock_60">1 minute</string>
     <string name="lock_300">5 minutes</string>
     <string name="lock_page_note">Recent apps shows a plain cover, not your money. A forgotten PIN can\'t be reset, because there\'s no server. You\'d clear the app\'s data and lose what you added yourself.</string>
+
+    <!-- Your month and salary (R26, R28) -->
+    <string name="your_month">Your month</string>
+    <string name="way_next">Your salary is for the next month</string>
+    <string name="way_next_small">1st to the last day. A salary on 25 November counts in December</string>
+    <string name="way_payday">Payday to payday</string>
+    <string name="way_payday_small">A month starts the day your salary comes, like 25 November to 24 December</string>
+    <string name="way_calendar">Plain calendar month</string>
+    <string name="way_calendar_small">1st to the last day. A salary counts on the day it comes</string>
+    <string name="month_title">How do you count your month?</string>
+    <string name="month_body">You can change this in Settings any time.</string>
+    <string name="salary">Salary</string>
+    <string name="salary_for">Salary for %1$s</string>
+    <string name="salary_for_sum">Salary for %1$s %2$s</string>
+    <string name="salary_ask">Is this your salary?</string>
+    <string name="salary_line">%1$s on %2$s</string>
+    <string name="is_salary">This is my salary</string>
+    <string name="my_salary">My salary</string>
+    <string name="my_salary_small">Counts as came in, and the app knows the next one</string>
+    <string name="salary_saved">Saved as your salary</string>
+    <string name="salary_off">Not your salary any more</string>
+    <string name="counts_for">Counts for</string>
+    <string name="salary_which">Which month is this salary for?</string>
+    <string name="salary_by_day">By the day it came</string>
+    <string name="salary_by_you">If you use it for this month</string>
+    <string name="salary_note">New ones that look the same are marked by themselves. Tap one to change it.</string>
+    <string name="salary_none">None marked yet. Open the entry where your salary came in and turn on This is my salary.</string>
+    <string name="from_day">From %1$s</string>
+    <string name="day_n">Day %1$s</string>
 </resources>

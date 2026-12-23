@@ -9,17 +9,21 @@ import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MOVE_WITHIN
 import io.github.wahidalways.takakothay.core.PAIR_WITHIN
+import io.github.wahidalways.takakothay.core.Pay
 import io.github.wahidalways.takakothay.core.ReceiverRule
 import io.github.wahidalways.takakothay.core.balance
 import io.github.wahidalways.takakothay.core.cashBalance
 import io.github.wahidalways.takakothay.core.cashCount
 import io.github.wahidalways.takakothay.core.categoryFor
 import io.github.wahidalways.takakothay.core.defaultCountAs
+import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.earlierToTag
 import io.github.wahidalways.takakothay.core.gaps
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.join
 import io.github.wahidalways.takakothay.core.joinMoves
+import io.github.wahidalways.takakothay.core.like
+import io.github.wahidalways.takakothay.core.next
 import io.github.wahidalways.takakothay.core.ownMatches
 import io.github.wahidalways.takakothay.core.ownTransfer
 import io.github.wahidalways.takakothay.core.LoanSide
@@ -65,7 +69,7 @@ class EntryWriter(
     private val dao = db.dao()
 
     /** Writes one SMS; [onFake] gets the brand a fake pretends to be, after the SMS is saved (R59). */
-    suspend fun write(sms: Sms, onFake: ((Sender, Sms) -> Unit)? = null): Written = writeAll(listOf(sms), onFake).single().also { if (it == Written.ENTRY) db.joinMoves() }
+    suspend fun write(sms: Sms, onFake: ((Sender, Sms) -> Unit)? = null): Written = writeAll(listOf(sms), onFake).single().also { if (it == Written.ENTRY) { db.joinMoves(); db.findSalaries() } }
 
     /**
      * Writes [batch] in one transaction, as the import does a few hundred at a time (07 section 4). Ignored and fake
@@ -502,10 +506,53 @@ suspend fun AppDb.setUncounted(id: Long): Answered = withTransaction {
     Answered(listOf(e))
 }
 
+private suspend fun AppDb.pays(rows: List<EntryRow>): List<Pay> {
+    val say = dao().smsSayingSalary().toSet()
+    return rows.map { Pay(it.id, it.accountId, it.receiverId?.toString(), Instant.ofEpochMilli(it.occurredAt).dhakaDate(), it.amountMinor, it.smsId in say) }
+}
+
+/** "This is my salary" (R26): it counts as came in, and so do the ones before and after it that look the same, unless you said one isn't. */
+suspend fun AppDb.setSalary(id: Long): Answered = withTransaction {
+    val dao = dao()
+    val e = dao.entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null && it.direction == Direction.IN } ?: return@withTransaction Answered(emptyList())
+    val rows = (dao.cameIn().filter { it.id != id } + e).associateBy { it.id }
+    val pays = pays(rows.values.toList())
+    val like = pays.like(pays.first { it.id == id }).map { rows.getValue(it.id) }.filter { it.id == id || !it.isSalary && it.salaryFor == null }
+    dao.updateEntries(like.map { it.copy(countAs = CountAs.IN, loanId = null, known = true, isSalary = true, salaryFor = it.salaryFor?.ifEmpty { null }) })
+    Answered(like)
+}
+
+/** Yes to "Is this your salary?", for exactly the ones it showed. */
+suspend fun AppDb.setSalaries(ids: Set<Long>) = withTransaction {
+    dao().updateEntries(dao().entriesWith(ids).filter { it.deletedAt == null && it.pairEntryId == null }.map { it.copy(countAs = CountAs.IN, known = true, isSalary = true) })
+}
+
+/** It isn't a salary, so the app doesn't mark it by itself again. It's still income. */
+suspend fun AppDb.notSalary(id: Long): Answered = withTransaction {
+    val e = dao().entry(id) ?: return@withTransaction Answered(emptyList())
+    dao().updateEntries(listOf(e.copy(isSalary = false, salaryFor = "")))
+    Answered(listOf(e))
+}
+
+/** Marks the salaries that came since the last one you have, so the question is only asked once (R26). */
+suspend fun AppDb.findSalaries() = withTransaction {
+    val rows = dao().cameIn().associateBy { it.id }
+    val last = rows.values.filter { it.isSalary }.groupBy { it.accountId }.mapValues { (_, on) -> on.last().id }
+    if (last.isEmpty()) return@withTransaction
+    val pays = pays(rows.values.toList())
+    val found = last.values.flatMap { id ->
+        pays.dropWhile { it.id != id }.fold(emptyList<Pay>()) { got, p ->
+            val at = got.lastOrNull() ?: return@fold listOf(p)
+            if ((p.accountId == at.accountId && p.says || at.next(p)) && rows.getValue(p.id).salaryFor == null) got + p else got
+        }.drop(1)
+    }
+    dao().updateEntries(found.map { rows.getValue(it.id).copy(isSalary = true, known = true) })
+}
+
 /** Undo for an answer. A name you gave a number goes too; the person stays for next time. */
 suspend fun AppDb.putBack(before: Answered) = withTransaction {
     val dao = dao()
-    dao.updateEntries(before.rows.mapNotNull { was -> dao.entry(was.id)?.copy(countAs = was.countAs, loanId = was.loanId, known = was.known) })
+    dao.updateEntries(before.rows.mapNotNull { was -> dao.entry(was.id)?.copy(countAs = was.countAs, loanId = was.loanId, known = was.known, isSalary = was.isSalary, salaryFor = was.salaryFor) })
     before.receiver?.let { was -> dao.receiver(was.id)?.let { dao.updateReceiver(it.copy(personId = was.personId, income = was.income)) } }
 }
 

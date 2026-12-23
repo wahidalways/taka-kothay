@@ -69,11 +69,14 @@ import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.setSalaries
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -91,16 +94,20 @@ fun HomeScreen(
     data: EntriesData, asking: Boolean, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
     banner: (@Composable () -> Unit)?, onAsked: () -> Unit,
 ) = Column(Modifier.fillMaxSize()) {
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
-    val now = YearMonth.from(today)
+    val months = data.months
+    val now = months.of(today)
     // Empty is the open cycle, whichever that is by the time you come back
     var past by rememberSaveable { mutableStateOf<YearMonth?>(null) }
     val month = past ?: now
     var cycles by rememberSaveable { mutableStateOf(false) }
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
-    val lines = remember(data.lines, month) { data.lines.filter { it.hiddenAt == null && it.month == month } }
-    val totals = remember(lines, data.categories) { lines.totals(month, data.categories.toCore()) }
+    val lines = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it) == month } }
+    // By its day, so a salary that counts for next month is still the latest today
+    val latest = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it.day) == month }.take(5) }
+    val totals = remember(lines, data.categories) { lines.totals(month, months, data.categories.toCore()) }
+    val salary = remember(data, today) { data.lines.likelySalary(data.accounts, today) }
     val biggest = remember(data.lines) { data.lines.biggest() }
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
@@ -113,7 +120,7 @@ fun HomeScreen(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.cycles), role = Role.Button) { cycles = true }.heightIn(min = 48.dp).padding(horizontal = 8.dp),
             Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
         ) {
-            Text(texts.cycle(month, today), color = Band.ink, style = MaterialTheme.typography.labelLarge)
+            Text(texts.cycle(month, months, today), color = Band.ink, style = MaterialTheme.typography.labelLarge)
             Glyph(R.drawable.ic_down, null, Modifier.size(18.dp), Band.ink2)
         }
         Box(Modifier.weight(1f).padding(horizontal = 8.dp), Alignment.CenterEnd) {
@@ -130,6 +137,10 @@ fun HomeScreen(
         val cards = buildList<Pair<String, @Composable () -> Unit>> {
             if (banner != null) add("sms" to banner)
             if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
+            if (open && salary.isNotEmpty()) add("salary" to { IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
+                scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
+                nav.open(SettingsPlace(SettingsPage.MONTH))
+            } })
             if (open && asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
@@ -146,29 +157,33 @@ fun HomeScreen(
             if (totals.spent.minor > 0) add("went $month" to {
                 Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
                     WhereItWent(totals, texts, onCount = { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }) { nav.open(CategoryPlace(it, month.toString())) }
-                    val ranks = remember(lines) { lines.counted(month).receivers().take(5) }
+                    val ranks = remember(lines) { lines.counted(month, months).receivers().take(5) }
                     if (ranks.isNotEmpty()) WhoGotTheMost(ranks, totals.spent, texts, nav)
                 }
             })
-            if (lines.isNotEmpty()) add("latest" to {
+            if (latest.isNotEmpty()) add("latest" to {
                 Column {
                     SectionHead(stringResource(R.string.latest)) {
-                        LinkText(stringResource(R.string.all_entries)) { nav.entries(EntriesView(filter = if (open) Filter() else Filter(When.DATES, month.atDay(1), month.atEndOfMonth()))) }
+                        LinkText(stringResource(R.string.all_entries)) { nav.entries(EntriesView(filter = if (open) Filter() else Filter(When.MONTH, month = month))) }
                     }
-                    lines.take(5).let { five -> five.forEachIndexed { i, e -> CardRow(i == 0, i == five.lastIndex) { EntryRow(e, texts, today = today) { nav.open(EntryPlace(e.id)) } } } }
+                    latest.forEachIndexed { i, e -> CardRow(i == 0, i == latest.lastIndex) { EntryRow(e, texts, today = today) { nav.open(EntryPlace(e.id)) } } }
                 }
             })
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
             item("band") {
-                val own = lines.counted(month).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }
+                val own = lines.counted(month, months).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }
+                // Already here, but next month's
+                val ahead = if (open) data.lines.filter { it.hiddenAt == null && it.currency == Money.BDT && months.of(it) > now } else emptyList()
                 Spent(
-                    totals, if (open) today else null,
-                    listOf(
-                        Triple(R.string.sent_waiting_sum, totals.sentWaiting, Filter(waiting = Direction.OUT)), Triple(R.string.got_waiting_sum, totals.gotWaiting, Filter(waiting = Direction.IN)),
-                        Triple(R.string.own_sum, Money(own), Filter(kinds = setOf(CountAs.TRANSFER))),
-                    ).filter { it.second.minor > 0 },
-                ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.DATES, from = month.atDay(1), to = month.atEndOfMonth()))) }
+                    totals, if (open) today else null, months.start(month), months.end(month),
+                    listOfNotNull(
+                        ahead.firstOrNull()?.let { months.of(it) }?.let { m -> stringResource(R.string.salary_for_sum, texts.month(m, today), Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }).text(lang)) to Filter(When.MONTH, month = m) },
+                        totals.sentWaiting.takeIf { it.minor > 0 }?.let { stringResource(R.string.sent_waiting_sum, it.text(lang)) to Filter(waiting = Direction.OUT) },
+                        totals.gotWaiting.takeIf { it.minor > 0 }?.let { stringResource(R.string.got_waiting_sum, it.text(lang)) to Filter(waiting = Direction.IN) },
+                        if (own > 0) stringResource(R.string.own_sum, Money(own).text(lang)) to Filter(kinds = setOf(CountAs.TRANSFER)) else null,
+                    ),
+                ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
             }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
@@ -187,21 +202,21 @@ fun HomeScreen(
     }
 }
 
-/** The band's figure: what the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle. */
+/** The band's figure: what the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle, and [end] until the next payday comes. */
 @Composable
-private fun Spent(totals: Totals, today: LocalDate?, apart: List<Triple<Int, Money, Filter>>, onOpen: (Filter) -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)) {
+private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Pair<String, Filter>>, onOpen: (Filter) -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)) {
     Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = Band.ink2, style = MaterialTheme.typography.bodyMedium)
     MoneyFigure(totals.spent, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = 64.sp, exact = false)
     FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
         Text(stringResource(R.string.came_in_sum, totals.inflow.text(lang)), Modifier.padding(end = 16.dp), Band.ink, style = MaterialTheme.typography.bodyMedium)
         if (today != null) Text(
-            stringResource(R.string.day_of, today.dayOfMonth.toLong().lakh(lang), today.lengthOfMonth().toLong().lakh(lang)), color = Band.ink2, style = MaterialTheme.typography.bodyMedium,
+            (ChronoUnit.DAYS.between(start, today) + 1).lakh(lang).let { day -> if (end == null) stringResource(R.string.day_n, day) else stringResource(R.string.day_of, day, (ChronoUnit.DAYS.between(start, end) + 1).lakh(lang)) }, color = Band.ink2, style = MaterialTheme.typography.bodyMedium,
         )
     }
-    apart.forEach { (text, money, filter) -> Row(
+    apart.forEach { (text, filter) -> Row(
         Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onOpen(filter) }.heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
-        Text(stringResource(text, money.text(lang)), Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
+        Text(text, Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
         Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
     } }
 }
@@ -215,6 +230,17 @@ private fun NeedsLook(n: Int, onlySms: Boolean, onTap: () -> Unit) = Row(
     Glyph(R.drawable.ic_message, null, Modifier.size(20.dp))
     Text(pluralStringResource(if (onlySms) R.plurals.sms_look else R.plurals.things_look, n, n.toLong().lakh(lang)), Modifier.weight(1f))
     Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+}
+
+/** "Is this your salary?" (R26, flow C1), once: Yes leads to how you count a month, No isn't asked again for that account. */
+@Composable
+private fun IsSalary(on: List<EntryLine>, texts: EntryTexts, onNo: () -> Unit, onYes: () -> Unit) = Panel {
+    Text(stringResource(R.string.salary_ask), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    Text(salaryLines(on, texts), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
+        TonalButton(stringResource(R.string.yes), onClick = onYes)
+        SecondButton(stringResource(R.string.no), onClick = onNo)
+    }
 }
 
 /** The first-time card (flow A1 step 10): a few tags make the chart useful straight away. It goes once all are tagged, or with its X. */
@@ -362,9 +388,9 @@ private fun LinkText(text: String, onTap: () -> Unit) = Row(
 /** `.sheet.cys` (R18): every cycle with entries, newest first, and this one. How each one lasted comes with M2's balances, the year in M4. */
 @Composable
 private fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (YearMonth) -> Unit) = Sheet(onClose) { answer ->
-    val cycles = remember(data.lines, today) {
-        val by = data.lines.filter { it.hiddenAt == null }.groupBy { it.month }
-        (by.keys + YearMonth.from(today)).sortedDescending().map { it to by[it].orEmpty().sums() }
+    val cycles = remember(data, today) {
+        val by = data.lines.filter { it.hiddenAt == null }.groupBy { data.months.of(it) }
+        (by.keys + data.months.of(today)).sortedDescending().map { it to by[it].orEmpty().sums() }
     }
     Text(stringResource(R.string.cycles), Modifier.padding(bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     Column(Modifier.selectableGroup()) {
@@ -375,7 +401,7 @@ private fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts,
                     .selectable(on, role = Role.RadioButton) { answer { onPick(month); onClose() } }.heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 10.dp),
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
-                Text(texts.cycle(month, today), fontWeight = if (on) FontWeight.Medium else null)
+                Text(texts.cycle(month, data.months, today), fontWeight = if (on) FontWeight.Medium else null)
                 Text(
                     stringResource(R.string.cycle_sums, sums.out.text(lang), sums.inflow.text(lang)),
                     color = colours.ink3, style = MaterialTheme.typography.bodySmall,
@@ -390,11 +416,11 @@ private fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts,
 /** What a category spent in one cycle, who got it, and its entries (R19). */
 @Composable
 fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String, Sender>, nav: Nav) = Column(Modifier.fillMaxSize()) {
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val month = YearMonth.parse(place.month)
     val categories = remember(data.categories) { data.categories.toCore() }
-    val lines = remember(data.lines, place, categories) { data.lines.counted(month).filter { it.addsTo(place.category, categories) > 0 } }
+    val lines = remember(data, place, categories) { data.lines.counted(month, data.months).filter { it.addsTo(place.category, categories) > 0 } }
     val ranks = remember(lines, texts) { lines.ranked(texts::title) { it.addsTo(place.category, categories) } }
     var all by rememberSaveable { mutableStateOf(false) }
     TopBar(place.category?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), nav.back)
@@ -405,7 +431,7 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
                 GroupCard {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Swatch(colour)
-                        Text(texts.cycle(month, today), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
+                        Text(texts.cycle(month, data.months, today), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
                     }
                     MoneyFigure(Money(ranks.sumOf { it.money.minor }), Modifier.padding(top = 8.dp), size = 32.sp, exact = false)
                 }

@@ -541,4 +541,33 @@
     <string name="lock_60">১ মিনিট</string>
     <string name="lock_300">৫ মিনিট</string>
     <string name="lock_page_note">সাম্প্রতিক অ্যাপের তালিকায় আপনার হিসাব দেখা যায় না, শুধু একটা ফাঁকা কভার। পিন ভুলে গেলে রিসেট করা যায় না, কারণ কোনো সার্ভার নেই। তখন অ্যাপের ডেটা মুছতে হবে, আর আপনি নিজে যা যোগ করেছেন তা থাকবে না।</string>
+
+    <!-- Your month and salary (R26, R28) -->
+    <string name="your_month">আপনার মাস</string>
+    <string name="way_next">বেতন পরের মাসের জন্য</string>
+    <string name="way_next_small">১ তারিখ থেকে মাসের শেষ দিন। ২৫ নভেম্বরের বেতন ডিসেম্বরে ধরা হয়</string>
+    <string name="way_payday">বেতন থেকে বেতন</string>
+    <string name="way_payday_small">বেতন আসার দিন মাস শুরু, যেমন ২৫ নভেম্বর থেকে ২৪ ডিসেম্বর</string>
+    <string name="way_calendar">সাধারণ ক্যালেন্ডার মাস</string>
+    <string name="way_calendar_small">১ তারিখ থেকে মাসের শেষ দিন। বেতন যেদিন আসে সেদিনই ধরা হয়</string>
+    <string name="month_title">আপনি মাস কীভাবে ধরেন?</string>
+    <string name="month_body">সেটিংস থেকে যেকোনো সময় বদলাতে পারবেন।</string>
+    <string name="salary">বেতন</string>
+    <string name="salary_for">%1$s মাসের বেতন</string>
+    <string name="salary_for_sum">%1$s মাসের বেতন %2$s</string>
+    <string name="salary_ask">এটা কি আপনার বেতন?</string>
+    <string name="salary_line">%2$s, %1$s</string>
+    <string name="is_salary">এটা আমার বেতন</string>
+    <string name="my_salary">আমার বেতন</string>
+    <string name="my_salary_small">আয়ে ধরা হবে, পরের বেতনও অ্যাপ চিনে নেবে</string>
+    <string name="salary_saved">বেতন হিসেবে রাখা হলো</string>
+    <string name="salary_off">এটা আর বেতন নয়</string>
+    <string name="counts_for">যে মাসে ধরা হবে</string>
+    <string name="salary_which">এটা কোন মাসের বেতন?</string>
+    <string name="salary_by_day">আসার তারিখ অনুযায়ী</string>
+    <string name="salary_by_you">এই মাসে খরচ করলে</string>
+    <string name="salary_note">একই রকম নতুন বেতন এলে অ্যাপ নিজেই চিনে নেয়। বদলাতে চাপ দিন।</string>
+    <string name="salary_none">এখনো কোনো বেতন চেনানো হয়নি। যে লেনদেনে বেতন এসেছে সেটা খুলে \"এটা আমার বেতন\" চালু করুন।</string>
+    <string name="from_day">%1$s থেকে</string>
+    <string name="day_n">%1$s দিন গেছে</string>
 </resources>

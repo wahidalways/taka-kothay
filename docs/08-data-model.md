@@ -177,6 +177,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `smsId` | The SMS it came from (R7); empty for entries you add | the Shwapno SMS |
 | `source` | How it was made: sms, hand (+ Cash), quick add (the tile or the widget, R53), daily cost (R64) or count | sms |
 | `isSalary` | 1 for the salary, or with no fixed day, for money you confirmed as arrived; Hide salary turns these to dots (R42) | 0 (DBBL credit, Wed 25 Nov: 1) |
+| `salaryFor` | The month you said this salary is for. Empty text when you said it's no salary, so the app doesn't mark it again; null when neither (R28) | null |
 | `amountCheck` | R60: confirmed when you chose "Leave it" for the gap before this entry; otherwise empty. Gaps are worked out, not stored | empty |
 | `cardId` | The card its SMS named (`card`) | empty |
 | `apart` | 1 when you said it isn't between your own accounts, so it isn't joined or asked about again (R24) | 0 |
@@ -436,6 +437,8 @@ The project's last three cycles:
 - Only one cycle is open. Payday to payday: the salary SMS closes it on the day before the salary's day and opens the next (R28). Calendar months: the daily job closes it at the end of the month. Days to payday come from the payday settings, not from this table.
 - When payday is first confirmed, past cycles are rebuilt from the salary entries found; months before the first salary stay calendar months *(my call)*. Changing the way cycles run in Settings changes only the open cycle; past cycles stay as they were *(my call)*.
 
+**Not used yet** *(my call, 23 Dec)*: the months are worked out from the salary entries each time (`Months` in `:core`), so marking a salary or changing the way also puts past months right, as the owner asked. The table stays for months started by hand (R50).
+
 Serves R18, R28, R35, R50, R54, R57.
 
 ### `cash_count`
@@ -476,7 +479,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `theme` | system, light or dark | system | Q11 |
 | `hideSalary`, `hideBalances` | on or off | off, off | R42, R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
-| `cycleMode` | payday, no fixed day, or calendar months | payday | R28 |
+| `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
 | `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
 | `nextMoneyOn`, `nextMoneyMinor`, `nextMoneyCurrency` | No fixed day: when money is next expected, and how much if known | empty | R27 |

@@ -68,7 +68,7 @@ import kotlinx.serialization.Serializable
 // design/mockups/09-settings. Later steps add the rows for what they bring: Lock (M1.14), Backup and Payday (M2),
 // Notifications, Hide salary, Hide balances and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, BANKS, CATEGORIES, RULES, DELETED, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
 
 /** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
 @Serializable
@@ -79,12 +79,13 @@ fun SettingsScreen(
     data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, scope: CoroutineScope,
     hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
-    val texts = rememberTexts(data.accounts, senders, data.categories)
+    val texts = rememberTexts(data, senders)
     when (place.page) {
         SettingsPage.MAIN -> MainPage(data, texts, db, store, scope, hasSms, onAskSms, onAppInfo, nav)
         SettingsPage.ACCOUNTS -> AccountsPage(data, texts, db, nav)
         SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, scope, nav)
         SettingsPage.GAPS -> GapsPage(data, place.arg.toLong(), texts, db, nav)
+        SettingsPage.MONTH -> MonthPage(data, texts, nav) { scope.launch { store.setMonthWay(it) } }
         SettingsPage.BANKS -> BanksPage(senders, store.banksOff.collectAsState(null).value, nav, onBank)
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.RULES -> RulesPage(data, texts, db, scope, nav)
@@ -134,6 +135,7 @@ private fun MainPage(
                 val n = data.accounts.count { it.isOwn && it.kind != "cash" }
                 Line(stringResource(R.string.accounts), pluralStringResource(R.plurals.accounts_and_cash, n, n.toLong().lakh(lang)), onTap = open(SettingsPage.ACCOUNTS))
             },
+            { Line(stringResource(R.string.your_month), stringResource(data.way.title()), onTap = open(SettingsPage.MONTH)) },
             { Line(stringResource(R.string.categories), onTap = open(SettingsPage.CATEGORIES)) { Count(data.offered.size) } },
             { Line(stringResource(R.string.rules), stringResource(R.string.rules_detail), onTap = open(SettingsPage.RULES)) { Count(rules) } },
         ))

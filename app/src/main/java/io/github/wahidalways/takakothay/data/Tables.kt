@@ -101,6 +101,8 @@ data class EntryRow(
     /** sms, hand, quick add, daily cost or count */
     val source: String,
     val isSalary: Boolean = false,
+    /** The month you said this salary is for, "2026-12"; empty when you said it's no salary, so the app doesn't mark it again. */
+    val salaryFor: String? = null,
     /** confirmed when you left the balance gap before it as it is (R60); gaps themselves are worked out, not stored */
     val amountCheck: String = "",
     val pairEntryId: Long? = null,

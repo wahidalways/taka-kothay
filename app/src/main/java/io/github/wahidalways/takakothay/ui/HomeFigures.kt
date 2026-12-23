@@ -6,6 +6,7 @@ import io.github.wahidalways.takakothay.core.Cycle
 import io.github.wahidalways.takakothay.core.Entry
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.owed
@@ -13,26 +14,30 @@ import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 
 // What Home and a category's page show, worked out from the Entries list's own lines without any Android, so both
 // always say the same and the PC tests cover it.
 
 /** The lines [month] counts. shortcut: taka only, until other currencies come with their rates (R63, M3). */
-fun List<EntryLine>.counted(month: YearMonth): List<EntryLine> = filter { it.hiddenAt == null && it.currency == Money.BDT && it.month == month }
+fun List<EntryLine>.counted(month: YearMonth, months: Months): List<EntryLine> = filter { it.hiddenAt == null && it.currency == Money.BDT && months.of(it) == month }
 
 fun List<CategoryRow>.toCore() = Categories(map { Category(it.id, it.builtInKey, it.name, it.deletedAt?.let(Instant::ofEpochMilli)) })
 
 /** [month]'s Spent, In and categories (R18), by `:core`'s rules. */
-fun List<EntryLine>.totals(month: YearMonth, categories: Categories): Totals {
-    val entries = counted(month).map {
+fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categories): Totals {
+    val entries = counted(month, months).map {
         Entry(
             it.id, it.accountId, it.direction, it.type, Money(it.amountMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
             fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, receiverId = 0L.takeIf { _ -> it.receiverKey != null }, known = it.known,
         )
     }
-    return totals(entries, Cycle.calendarMonth(month.atDay(1)), entries.map { it.accountId }.toSet(), categories)
+    return totals(entries, ALL, entries.map { it.accountId }.toSet(), categories)
 }
+
+/** Every day: which month an entry counts in is already settled by [counted]. */
+private val ALL = Cycle(LocalDate.MIN, null)
 
 /** What an entry adds to a category in [totals]: its amount, and under Fees its fee (R17). Null is what isn't tagged yet. */
 fun EntryLine.addsTo(category: Long?, categories: Categories): Long =

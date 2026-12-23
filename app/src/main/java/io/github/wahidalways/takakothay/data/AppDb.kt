@@ -27,7 +27,7 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 5
+internal const val VERSION = 6
 
 @Database(
     entities = [
@@ -35,7 +35,8 @@ internal const val VERSION = 5
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)], // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -111,6 +112,10 @@ data class EntryLine(
     /** The loan it's part of while it counts as one (R37). [who] is then its person. */
     val loanId: Long? = null,
     val loanSide: LoanSide? = null,
+    val isSalary: Boolean = false,
+    val salaryFor: String? = null,
+    /** Its SMS calls it a salary. */
+    val saysSalary: Boolean = false,
 ) {
     val paired: Boolean get() = otherType != null
 
@@ -169,10 +174,12 @@ interface MoneyDao {
            e.occurredAt, e.accountId, CASE WHEN e.countAs = 'transfer' THEN COALESCE(e.counterAccountId, o.accountId) END AS otherAccountId, o.type AS otherType,
            COALESCE(lp.name, p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
            CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt,
-           e.known, l.id AS loanId, l.side AS loanSide
+           e.known, l.id AS loanId, l.side AS loanSide, e.isSalary AND e.countAs = 'in' AS isSalary, e.salaryFor,
+           e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId
+           LEFT JOIN sms_message s ON s.id = e.smsId
            WHERE a.isOwn = 1 AND e.deletedAt IS NULL AND NOT (e.pairEntryId IS NOT NULL AND e.direction = 'in')
            ORDER BY e.occurredAt DESC, e.id DESC""",
     )
@@ -331,6 +338,19 @@ interface MoneyDao {
     /** What a move between your own accounts can be made of (R24): the few that [possibleMoves] looks at. */
     @Query("SELECT * FROM entry WHERE pairEntryId IS NULL AND deletedAt IS NULL AND hiddenAt IS NULL AND apart = 0 AND (type = 'received' AND countAs = 'in' OR type IN ('transfer', 'send_money') AND countAs = 'spent')")
     suspend fun movable(): List<EntryRow>
+
+    /** What came in, which a salary can be one of (R26). */
+    @Query("SELECT * FROM entry WHERE type IN ('received', 'cash_got') AND countAs = 'in' AND pairEntryId IS NULL AND deletedAt IS NULL AND hiddenAt IS NULL ORDER BY occurredAt, id")
+    suspend fun cameIn(): List<EntryRow>
+
+    @Query("SELECT id FROM sms_message WHERE body LIKE '%salary%' OR body LIKE '%বেতন%'")
+    suspend fun smsSayingSalary(): List<Long>
+
+    @Query("UPDATE account SET noSalaryQuestion = 1 WHERE id = :id")
+    suspend fun noSalaryQuestion(id: Long)
+
+    @Query("UPDATE entry SET salaryFor = :month WHERE id = :id")
+    suspend fun setSalaryFor(id: Long, month: String)
 
     @Query("SELECT * FROM entry WHERE receiverId = :receiverId")
     suspend fun entriesOf(receiverId: Long): List<EntryRow>
