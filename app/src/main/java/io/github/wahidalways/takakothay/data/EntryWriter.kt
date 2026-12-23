@@ -22,6 +22,8 @@ import io.github.wahidalways.takakothay.core.join
 import io.github.wahidalways.takakothay.core.joinMoves
 import io.github.wahidalways.takakothay.core.ownMatches
 import io.github.wahidalways.takakothay.core.ownTransfer
+import io.github.wahidalways.takakothay.core.LoanSide
+import io.github.wahidalways.takakothay.core.owed
 import io.github.wahidalways.takakothay.core.pairOwnTransfers
 import io.github.wahidalways.takakothay.core.possibleMoves
 import io.github.wahidalways.takakothay.sms.Reading
@@ -125,13 +127,16 @@ class EntryWriter(
         if (duplicate) return Written.DUPLICATE.also { save(sms, fingerprint, senderId, "ignored", DUPLICATE) }
 
         val receiverId = r.fields["who"]?.let { receiver(it) }
+        val who = receiverId?.let { dao.receiver(it) }
         val rule = receiverId?.let { dao.liveRule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
         val wallet = cashWallet(type, accountId, sms.sentAt)
         val row = EntryRow(
             accountId = accountId, counterAccountId = wallet, direction = direction, type = type,
             amountMinor = amount, currency = r.sender.currency, feeMinor = fee, balanceAfterMinor = balance,
             occurredAt = sms.sentAt, receiverId = receiverId,
-            categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { hasCategory(type.defaultCountAs(), type) },
+            // With a loan open between you, the next money may be it coming back, so the app asks instead
+            categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { hasCategory(type.defaultCountAs(), type) && (type != EntryKind.SEND_MONEY && type != EntryKind.TRANSFER || !dao.owes(who, LoanSide.BORROWED)) },
+            known = type == EntryKind.RECEIVED && who?.income == true && !dao.owes(who, LoanSide.LENT),
             trxId = trxId, name = r.fields["what"].orEmpty(), source = "sms", cardId = card?.id,
         )
         if (oneBill(senderId, row, named = account != null) { save(sms, fingerprint, senderId, it, if (it == "entry") "" else DUPLICATE) }) return Written.DUPLICATE
@@ -265,7 +270,7 @@ fun EntryRow.toCore(): Entry = Entry(
     occurredAt = Instant.ofEpochMilli(occurredAt), countAs = countAs, counterAccountId = counterAccountId,
     fee = feeMinor?.let { Money(it, currency) }, receiverId = receiverId, categoryId = categoryId, categoryOneOff = categoryOneOff,
     fromSms = smsId != null, pairEntryId = pairEntryId, hiddenAt = hiddenAt?.let(Instant::ofEpochMilli), deletedAt = deletedAt?.let(Instant::ofEpochMilli),
-    balanceAfter = balanceAfterMinor?.let { Money(it, currency) }, apart = apart,
+    balanceAfter = balanceAfterMinor?.let { Money(it, currency) }, apart = apart, known = known,
 )
 
 /** This row with what joining and taking apart change. */
@@ -277,7 +282,7 @@ private fun EntryRow.joinedAs(e: Entry) = copy(countAs = e.countAs, pairEntryId 
  */
 suspend fun AppDb.joinMoves() = withTransaction {
     val rows = dao().movable()
-    val joined = joinMoves(rows.map { it.toCore() }, dao().ownAccountIds().toSet(), dao().cashWalletId() ?: -1).associateBy { it.id }
+    val joined = joinMoves(rows.map { it.toCore() }, dao().ownAccountIds().toSet(), dao().cashWalletId() ?: -1, dao().numbers().toSet()).associateBy { it.id }
     dao().updateEntries(rows.mapNotNull { row -> joined[row.id]?.let(row::joinedAs) })
 }
 
@@ -421,7 +426,10 @@ suspend fun AppDb.earlierToTag(receiverId: Long, categoryId: Long): List<EntryRo
 suspend fun AppDb.pick(id: Long, categoryId: Long, every: Boolean = false) = withTransaction {
     val dao = dao()
     // It may have paired with a new SMS while the question was open
-    val e = dao.entry(id)?.takeIf { it.deletedAt == null && hasCategory(it.countAs, it.type) } ?: return@withTransaction
+    val was = dao.entry(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction
+    // Spending after all, not a loan
+    val e = if (was.countAs == CountAs.LOAN && was.direction == Direction.OUT) was.copy(countAs = CountAs.SPENT, loanId = null).also { dao.updateEntries(listOf(it)) } else was
+    if (!hasCategory(e.countAs, e.type)) return@withTransaction
     val rule = e.receiverId?.let { dao.liveRule(it) }
     val oneOff = rule != null && rule.categoryId != categoryId && !every
     if (e.receiverId != null && !oneOff) tag(e.receiverId, categoryId, alsoEarlier = every)
@@ -451,6 +459,54 @@ suspend fun AppDb.nameNumber(receiverId: Long, name: String): Long = withTransac
     val receiver = dao.receiver(receiverId) ?: error("no receiver $receiverId")
     receiver.personId?.also { dao.renamePerson(it, name) }
         ?: dao.insertPerson(PersonRow(name = name)).also { dao.updateReceiver(receiver.copy(personId = it)) }
+}
+
+/** Whether there's money still owed between you and [who], on that [side]. */
+private suspend fun MoneyDao.owes(who: ReceiverRow?, side: LoanSide): Boolean =
+    who?.personId?.let { loanId(it, side) }?.let { id -> side.owed(loanEntries(id).map { it.direction to it.amountMinor }) > 0 } ?: false
+
+/** What an answer to "What was this?" changed, as it was, for [putBack]. */
+data class Answered(val rows: List<EntryRow>, val receiver: ReceiverRow? = null)
+
+/**
+ * "I lent it", "They paid me back" and their opposites (R37): [id] is part of the loan with [person], a name you gave, or
+ * without one the person its number belongs to. A number with no name yet gets it.
+ */
+suspend fun AppDb.setLoan(id: Long, side: LoanSide, person: String?): Answered = withTransaction {
+    val dao = dao()
+    val e = dao.entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null } ?: return@withTransaction Answered(emptyList())
+    val receiver = e.receiverId?.let { dao.receiver(it) }
+    val personId = if (person == null) receiver?.personId ?: return@withTransaction Answered(emptyList())
+    else dao.people().firstOrNull { it.name.equals(person, ignoreCase = true) }?.id ?: dao.insertPerson(PersonRow(name = person))
+    if (receiver != null && receiver.kind == "number" && receiver.personId == null) dao.updateReceiver(receiver.copy(personId = personId))
+    val loan = dao.loanId(personId, side) ?: dao.insertLoan(LoanRow(personId = personId, side = side))
+    dao.updateEntries(listOf(e.copy(countAs = CountAs.LOAN, loanId = loan)))
+    Answered(listOf(e), receiver)
+}
+
+/** "Income": it counts, with everything else from there that was waiting, and the next one counts by itself. */
+suspend fun AppDb.setIncome(id: Long): Answered = withTransaction {
+    val dao = dao()
+    val e = dao.entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null && it.direction == Direction.IN } ?: return@withTransaction Answered(emptyList())
+    val receiver = e.receiverId?.let { dao.receiver(it) }
+    val rows = listOf(e) + receiver?.let { r -> dao.entriesOf(r.id).filter { it.id != id && it.toCore().waits } }.orEmpty()
+    dao.updateEntries(rows.map { it.copy(countAs = CountAs.IN, loanId = null, known = true) })
+    if (receiver != null) dao.updateReceiver(receiver.copy(income = true))
+    Answered(rows, receiver)
+}
+
+/** "Something else": in no total, and nothing is remembered. */
+suspend fun AppDb.setUncounted(id: Long): Answered = withTransaction {
+    val e = dao().entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null } ?: return@withTransaction Answered(emptyList())
+    dao().updateEntries(listOf(e.copy(countAs = CountAs.NONE, loanId = null)))
+    Answered(listOf(e))
+}
+
+/** Undo for an answer. A name you gave a number goes too; the person stays for next time. */
+suspend fun AppDb.putBack(before: Answered) = withTransaction {
+    val dao = dao()
+    dao.updateEntries(before.rows.mapNotNull { was -> dao.entry(was.id)?.copy(countAs = was.countAs, loanId = was.loanId, known = was.known) })
+    before.receiver?.let { was -> dao.receiver(was.id)?.let { dao.updateReceiver(it.copy(personId = was.personId, income = was.income)) } }
 }
 
 /** Every account but the Cash wallet, the busiest first, with its balance. */

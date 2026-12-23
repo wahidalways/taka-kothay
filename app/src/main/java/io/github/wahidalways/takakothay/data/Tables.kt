@@ -8,6 +8,7 @@ import androidx.room.TypeConverter
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.defaultCountAs
 
 // The M1 tables of docs/08-data-model.md, column for column. Moments are epoch milliseconds (…At), days are text (…On),
@@ -111,6 +112,8 @@ data class EntryRow(
     val cardId: Long? = null,
     /** You said it isn't between your own accounts, so it isn't joined or asked about again (R24). */
     @ColumnInfo(defaultValue = "0") val apart: Boolean = false,
+    /** You called what came in income, so it counts and isn't asked about. */
+    @ColumnInfo(defaultValue = "0") val known: Boolean = false,
 )
 
 @Entity(tableName = "receiver", indices = [Index(value = ["key"], unique = true), Index("personId")])
@@ -122,6 +125,8 @@ data class ReceiverRow(
     val name: String = "",
     val personId: Long? = null,
     val noBillSuggestion: Boolean = false,
+    /** Money from here is income, so the next one counts by itself. */
+    @ColumnInfo(defaultValue = "0") val income: Boolean = false,
 )
 
 @Entity(tableName = "receiver_rule", indices = [Index(value = ["receiverId"], unique = true)])
@@ -170,12 +175,22 @@ data class PersonRow(
     val isFamily: Boolean = false,
 )
 
+/** Money lent to or borrowed from someone (R37): one running loan each way for a person. Its money is the entries with its id. Due dates come with M3. */
+@Entity(tableName = "loan", indices = [Index("personId")])
+data class LoanRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val personId: Long,
+    val side: LoanSide,
+)
+
 /** Kinds are stored as lowercase words (08), never as enum positions. */
 class Words {
     @TypeConverter fun fromDirection(d: Direction): String = d.name.lowercase()
     @TypeConverter fun toDirection(s: String): Direction = Direction.valueOf(s.uppercase())
     @TypeConverter fun fromKind(k: EntryKind): String = k.word
     @TypeConverter fun toKind(s: String): EntryKind = EntryKind.of(s)
+    @TypeConverter fun fromSide(s: LoanSide): String = s.name.lowercase()
+    @TypeConverter fun toSide(s: String): LoanSide = LoanSide.valueOf(s.uppercase())
     @TypeConverter fun fromCountAs(c: CountAs): String = c.name.lowercase()
     @TypeConverter fun toCountAs(s: String): CountAs = CountAs.valueOf(s.uppercase())
 }

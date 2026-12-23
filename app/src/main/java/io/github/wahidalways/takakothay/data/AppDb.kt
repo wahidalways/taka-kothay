@@ -21,19 +21,21 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Gap
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Move
+import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-private const val VERSION = 4
+internal const val VERSION = 5
 
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
-        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class,
+        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)], // category.offAt; card and entry.cardId; entry.apart
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)], // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -104,8 +106,16 @@ data class EntryLine(
     val categoryId: Long?,
     val note: String,
     val hiddenAt: Long?,
+    /** You called it income. */
+    val known: Boolean = false,
+    /** The loan it's part of while it counts as one (R37). [who] is then its person. */
+    val loanId: Long? = null,
+    val loanSide: LoanSide? = null,
 ) {
     val paired: Boolean get() = otherType != null
+
+    /** Not sorted yet, so in no total: see `:core`'s [io.github.wahidalways.takakothay.core.waits]. */
+    val waits: Boolean get() = waits(type, countAs, if (direction == Direction.OUT) categoryId != null else known, receiverKey != null)
 }
 
 /** An account with what setup's accounts step and Settings show: how many SMS made entries, and its balance. */
@@ -157,10 +167,12 @@ interface MoneyDao {
         """SELECT e.id, e.direction, e.type, e.countAs, COALESCE(o.amountMinor, e.amountMinor) AS amountMinor, e.currency,
            COALESCE(e.feeMinor, 0) + COALESCE(o.feeMinor, 0) + e.amountMinor - COALESCE(o.amountMinor, e.amountMinor) AS feeMinor,
            e.occurredAt, e.accountId, CASE WHEN e.countAs = 'transfer' THEN COALESCE(e.counterAccountId, o.accountId) END AS otherAccountId, o.type AS otherType,
-           COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
-           CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt
+           COALESCE(lp.name, p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
+           CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt,
+           e.known, l.id AS loanId, l.side AS loanSide
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
+           LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId
            WHERE a.isOwn = 1 AND e.deletedAt IS NULL AND NOT (e.pairEntryId IS NOT NULL AND e.direction = 'in')
            ORDER BY e.occurredAt DESC, e.id DESC""",
     )
@@ -338,6 +350,9 @@ interface MoneyDao {
     @Query("SELECT id FROM receiver WHERE `key` = :key")
     suspend fun receiverId(key: String): Long?
 
+    @Query("SELECT id FROM receiver WHERE kind = 'number'")
+    suspend fun numbers(): List<Long>
+
     @Query("SELECT * FROM receiver WHERE id = :id")
     suspend fun receiver(id: Long): ReceiverRow?
 
@@ -430,6 +445,18 @@ interface MoneyDao {
 
     @Query("SELECT id FROM category WHERE builtInKey = :key")
     suspend fun builtInCategory(key: String): Long?
+
+    @Query("SELECT * FROM person ORDER BY name")
+    suspend fun people(): List<PersonRow>
+
+    @Query("SELECT id FROM loan WHERE personId = :personId AND side = :side")
+    suspend fun loanId(personId: Long, side: LoanSide): Long?
+
+    @Insert
+    suspend fun insertLoan(row: LoanRow): Long
+
+    @Query("SELECT * FROM entry WHERE loanId = :loanId AND countAs = 'loan' AND hiddenAt IS NULL AND deletedAt IS NULL ORDER BY occurredAt, id")
+    suspend fun loanEntries(loanId: Long): List<EntryRow>
 
     @Insert
     suspend fun insertPerson(row: PersonRow): Long

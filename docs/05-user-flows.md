@@ -207,10 +207,10 @@ Branches:
 
 ### E4. Lending and borrowing
 
-1. A send-money entry to a number → **This was a loan** → pick or name the person → optional due date (R37).
+1. A send-money entry → "What was this?" → **I lent it** → pick or name the person, once for a number (R37). The due date comes with M3.
 2. People shows "Rafi owes you Tk 2,000". Spent doesn't change (R38).
-3. When money later arrives from the same number: "Repayment from Rafi?" Yes takes it off the balance. Partial amounts are fine *(my call: suggest it whenever that person has an open loan)*.
-4. Borrowing works the same way from a received entry, with **I borrowed this**. The payday answer subtracts what's due before payday.
+3. When money later arrives from the same number, its page says "Rafi owes you Tk 2,000" under **They paid me back**, which takes it off the balance. Partial amounts are fine.
+4. Borrowing works the same way from a received entry, with **I borrowed it**, and back with **I paid back a loan**. The payday answer subtracts what's due before payday.
 5. A reminder comes on the due date (R39).
 
 ### E5. Family support

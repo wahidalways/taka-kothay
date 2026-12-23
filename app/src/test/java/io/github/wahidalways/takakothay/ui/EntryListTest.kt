@@ -55,7 +55,9 @@ class EntryListTest {
         assertEquals(listOf(4L, 5L), taka(Filter(When.LAST)))
         assertEquals(listOf(1L, 2L), taka(Filter(When.WEEK)))
         assertEquals(listOf(3L, 4L), taka(Filter(When.DATES, LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 13))))
-        assertEquals(listOf(5L), taka(Filter(kinds = setOf(CountAs.IN))))
+        assertEquals("nobody said yet that 5 is income", emptyList<Long>(), taka(Filter(kinds = setOf(CountAs.IN))))
+        assertEquals(listOf(5L), taka(Filter(waiting = Direction.IN)))
+        assertEquals(listOf(5L), lines.map { it.copy(known = true) }.filter { Filter(kinds = setOf(CountAs.IN)).shows(it, today) }.map { it.amountMinor / 100 })
     }
 
     @Test fun `R21 search finds by name, number, amount and note`() {

@@ -80,6 +80,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Direction
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
@@ -246,11 +248,14 @@ private fun EntryList(
     picked: Set<Long>, onPick: (Set<Long>) -> Unit, open: (NavKey) -> Unit,
 ) {
     val rows = remember(lines, filter, today) { listRows(lines, filter, today) }
-    val sums = remember(lines, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today) }.sums() }
+    val counted = remember(lines, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today) } }
+    val sums = remember(counted) { counted.sums() }
     LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears + Cash
         item("summary") {
             Text(
                 if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
+                // In neither sum, so what waits is simply added up
+                else if (filter.waiting != null) entries(sums.count) + ", " + Money(counted.sumOf { if (it.currency == Money.BDT) it.amountMinor else 0 }).text(lang)
                 else stringResource(R.string.summary, entries(sums.count), sums.out.text(lang), sums.inflow.text(lang)),
                 Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, style = MaterialTheme.typography.labelMedium,
             )
@@ -374,7 +379,7 @@ internal fun EntryRow(
             }
         }
         // `.tagbtn`: the row itself opens the page that asks. Large text needs its room (Q8), and the small line says it too
-        if (picked == null && e.hiddenAt == null && hasCategory(e.countAs, e.type) && e.categoryId == null && LocalDensity.current.fontScale <= 1.4f) TagMark()
+        if (picked == null && e.hiddenAt == null && (e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null) && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
             val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN
             val money = Money(if (e.countAs == CountAs.SPENT) -e.amountMinor else e.amountMinor, e.currency)
@@ -384,6 +389,8 @@ internal fun EntryRow(
             )
             val label = when {
                 e.hiddenAt != null -> R.string.hidden
+                e.countAs == CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid) else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+                uncounted(e) -> R.string.not_counted
                 e.countAs != CountAs.TRANSFER -> null
                 e.type == EntryKind.CASH_OUT || e.type == EntryKind.ATM_WITHDRAWAL -> R.string.to_cash
                 else -> R.string.transfer
@@ -512,7 +519,10 @@ private fun SearchResults(lines: List<EntryLine>, query: String, texts: EntryTex
 // ---------- Filters ----------
 
 @StringRes
-private fun kindName(k: CountAs) = when (k) { CountAs.SPENT -> R.string.spent; CountAs.IN -> R.string.came_in; else -> R.string.transfers }
+private fun kindName(k: CountAs) = when (k) { CountAs.SPENT -> R.string.spent; CountAs.IN -> R.string.came_in; CountAs.LOAN -> R.string.loans; else -> R.string.transfers }
+
+@StringRes
+private fun waitingName(w: Direction) = if (w == Direction.OUT) R.string.sent_waiting else R.string.got_waiting
 
 @Composable
 private fun timeName(f: Filter): String = when (f.time) {
@@ -532,7 +542,8 @@ private fun FilterChips(filter: Filter, texts: EntryTexts, onOpen: () -> Unit) =
     fun <T> chip(name: Int, chosen: Set<T>, one: @Composable (T) -> String) =
         Chip(chosen.singleOrNull()?.let { one(it) } ?: (stringResource(name) + if (chosen.isEmpty()) "" else " ${chosen.size.toLong().lakh(lang)}"), chosen.isNotEmpty(), R.drawable.ic_down, onClick = onOpen)
     Chip(timeName(filter), true, R.drawable.ic_down, onClick = onOpen)
-    chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
+    if (filter.waiting == null || filter.kinds.isNotEmpty()) chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
+    if (filter.waiting != null) Chip(stringResource(waitingName(filter.waiting)), true, R.drawable.ic_down, onClick = onOpen)
     chip(R.string.account, filter.accounts) { texts.accountShort(it) }
     chip(R.string.category, filter.categories) { texts.category(it) }
 }
@@ -560,7 +571,8 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
                 }
             }
             Group(R.string.kind) {
-                listOf(CountAs.SPENT, CountAs.IN, CountAs.TRANSFER).forEach { k -> Chip(stringResource(kindName(k)), k in f.kinds, ticks = true) { f = f.copy(kinds = f.kinds.flip(k)) } }
+                listOf(CountAs.SPENT, CountAs.IN, CountAs.TRANSFER, CountAs.LOAN).forEach { k -> Chip(stringResource(kindName(k)), k in f.kinds, ticks = true) { f = f.copy(kinds = f.kinds.flip(k), waiting = null) } }
+                listOf(Direction.OUT, Direction.IN).forEach { w -> Chip(stringResource(waitingName(w)), f.waiting == w, ticks = true) { f = f.copy(kinds = emptySet(), waiting = w.takeIf { f.waiting != w }) } }
                 Chip(stringResource(R.string.hidden), hidden, ticks = true) { hidden = !hidden }
             }
             Group(R.string.account) {

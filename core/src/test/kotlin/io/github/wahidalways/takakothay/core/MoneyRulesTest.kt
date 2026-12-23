@@ -69,7 +69,7 @@ class MoneyRulesTest {
     fun `R24 a Tk 2,000 bank to bKash top-up shows once, as a transfer, and Spent doesn't change`() {
         val debit = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 2000, "2026-12-19T11:19") { it.copy(fromSms = true) }
         val addMoney = entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20") { it.copy(fromSms = true) }
-        assertEquals(tk(2000), totals(listOf(debit), cycle, own, categories).spent, "unpaired, a bank transfer counts like send money")
+        assertEquals(tk(2000), totals(listOf(debit), cycle, own, categories).sentWaiting, "unpaired, a bank transfer waits like send money")
 
         val paired = pairOwnTransfers(listOf(debit, addMoney), own, cash)
         assertEquals(listOf(CountAs.TRANSFER, CountAs.TRANSFER), paired.map { it.countAs })
@@ -139,7 +139,7 @@ class MoneyRulesTest {
         )
         val apart = ownTransfer(pair[0], false, pair, own, cash)
         assertEquals(listOf(CountAs.SPENT to null, CountAs.TRANSFER to null), apart.map { it.countAs to it.pairEntryId })
-        assertEquals(tk(2000), totals(apart, cycle, own, categories).spent)
+        assertEquals(tk(2000), totals(apart, cycle, own, categories).sentWaiting)
         assertEquals(tk(0), totals(apart, cycle, own, categories).inflow, "a top-up is never income by itself")
 
         val next = entry(dbbl, Direction.OUT, EntryKind.TRANSFER, 2000, "2026-12-19T11:25")
@@ -418,6 +418,26 @@ class MoneyRulesTest {
         assertEquals(50L, RecentlyDeleted.daysLeft(at("2026-12-10T08:00"), LocalDate.of(2026, 12, 20)), "Tea and snacks, deleted Thu 10 Dec")
         assertFalse(rickshaw.copy(fromSms = true).canDelete, "SMS entries are only hidden (R20)")
         assertFalse(start.canDelete, "a count changes only by counting again")
+    }
+
+    @Test
+    fun `R37 a loan paid back in parts, and more than was given turns nothing round`() {
+        val (out, back) = Direction.OUT to Direction.IN
+        assertEquals(1_000L, LoanSide.LENT.owed(listOf(out to 10_000L, back to 9_000L)))
+        assertEquals(0L, LoanSide.LENT.owed(listOf(out to 10_000L, back to 9_000L, back to 1_000L)))
+        assertEquals(2_000L, LoanSide.LENT.owed(listOf(back to 5_000L, out to 2_000L)), "5,000 back was for a loan from before the app")
+        assertEquals(3_000L, LoanSide.BORROWED.owed(listOf(back to 4_000L, out to 1_000L)))
+    }
+
+    @Test
+    fun `R38 what waits is in neither Spent nor In, but its fee is`() {
+        assertTrue(waits(EntryKind.SEND_MONEY, CountAs.SPENT, sorted = false, named = true))
+        assertTrue(waits(EntryKind.RECEIVED, CountAs.IN, sorted = false, named = true))
+        assertFalse(waits(EntryKind.RECEIVED, CountAs.IN, sorted = false, named = false), "a salary with no name on it")
+        assertFalse(waits(EntryKind.PAYMENT, CountAs.SPENT, sorted = false, named = true), "a shop")
+        val sent = entry(bkash, Direction.OUT, EntryKind.SEND_MONEY, 500, "2026-12-19T13:30") { it.copy(fee = tk(5)) }
+        val t = totals(listOf(sent), cycle, own, categories)
+        assertEquals(listOf(tk(5), tk(500)), listOf(t.spent, t.sentWaiting))
     }
 
     @Test

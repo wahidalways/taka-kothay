@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.ui
 
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.toAsciiDigits
@@ -19,6 +20,8 @@ enum class When { THIS, LAST, WEEK, DATES }
 data class Filter(
     val time: When = When.THIS, val from: LocalDate? = null, val to: LocalDate? = null,
     val kinds: Set<CountAs> = emptySet(), val accounts: Set<Long> = emptySet(), val categories: Set<Long> = emptySet(),
+    /** Only money sent to people, or received from them, that isn't sorted yet. */
+    val waiting: Direction? = null,
 ) : Serializable {
     /** The days it's limited to. This cycle has no limit in the list, which scrolls on into earlier cycles. */
     fun days(today: LocalDate): ClosedRange<LocalDate>? = when (time) {
@@ -29,7 +32,8 @@ data class Filter(
     }
 
     fun shows(e: EntryLine, today: LocalDate): Boolean =
-        (kinds.isEmpty() || e.countAs in kinds) &&
+        (kinds.isEmpty() || e.countAs in kinds && !e.waits) &&
+            (waiting == null || e.waits && e.direction == waiting) &&
             (accounts.isEmpty() || e.accountId in accounts || e.otherAccountId in accounts) &&
             (categories.isEmpty() || e.categoryId in categories) &&
             (days(today)?.contains(e.day) ?: true)
@@ -38,7 +42,7 @@ data class Filter(
     fun counts(e: EntryLine, today: LocalDate): Boolean = shows(e, today) && (time != When.THIS || e.month == YearMonth.from(today))
 
     /** Only When is picked: whole cycles, so each can end with its start line and its hidden ones. */
-    val wholeCycles: Boolean get() = kinds.isEmpty() && accounts.isEmpty() && categories.isEmpty() && (time == When.THIS || time == When.LAST)
+    val wholeCycles: Boolean get() = kinds.isEmpty() && waiting == null && accounts.isEmpty() && categories.isEmpty() && (time == When.THIS || time == When.LAST)
 
     private companion object {
         const val serialVersionUID = 1L
@@ -61,8 +65,8 @@ data class Sums(val count: Int, val out: Money, val inflow: Money)
 fun List<EntryLine>.sums(): Sums = Sums(
     size,
     // shortcut: taka only, until other currencies come with their rates (R63, M3)
-    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT) it.amountMinor else 0 }),
-    Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN) it.amountMinor else 0 }),
+    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits) it.amountMinor else 0 }),
+    Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.amountMinor else 0 }),
 )
 
 sealed interface ListRow {

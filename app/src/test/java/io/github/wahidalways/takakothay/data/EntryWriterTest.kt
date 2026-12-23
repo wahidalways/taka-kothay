@@ -7,10 +7,13 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Cycle
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.cashBalance
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
+import io.github.wahidalways.takakothay.ui.owed
 import io.github.wahidalways.takakothay.ui.sums
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -294,7 +297,7 @@ class EntryWriterTest {
         suspend fun sums() = totals(
             dao.entriesBetween(0, Long.MAX_VALUE).map { it.toCore() }, Cycle.calendarMonth(LocalDate.of(2026, 12, 1)), dao.ownAccountIds().toSet(),
             Categories(Category.STARTER.mapIndexed { i, key -> Category(i + 1L, key) }),
-        ).let { it.spent.minor to it.inflow.minor }
+        ).let { it.sentWaiting.minor to it.inflow.minor }
         val bkash = wallet().single().account.id
         val bank = wallet("dutch-bangla-bank").single()
         assertEquals(445_000L, bank.balance?.now?.minor)
@@ -469,7 +472,7 @@ class EntryWriterTest {
         assertEquals("joined by itself", Triple(1, 0L, 0L), list())
         db.setTransfer(rows()[0].id, false)
         val apart = rows()
-        assertEquals(Triple(2, 500_000L, 500_000L), list())
+        assertEquals("what left waits until you say what it was", Triple(2, 0L, 500_000L), list())
         for (e in apart) {
             db.setTransfer(e.id, true)
             assertEquals(Triple(1, 0L, 0L), list())
@@ -804,16 +807,65 @@ class EntryWriterTest {
         val file = app.getDatabasePath("stuck.db")
         AppDb.open(app, "stuck.db").close()
         fun sql(run: (SQLiteDatabase) -> Unit) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use(run)
-        // Says it's version 3 but already has what version 4 adds, so the step to 4 fails
-        sql { it.version = 3 }
+        // Says it's the version before but already has what the last one added, so the step fails
+        sql { it.version = VERSION - 1 }
         repeat(2) { assertTrue(runCatching { AppDb.open(app, "stuck.db") }.isFailure) }
-        SQLiteDatabase.openDatabase(File(upgradeCopy(file), "stuck.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { assertEquals(3, it.version) }
+        SQLiteDatabase.openDatabase(File(upgradeCopy(file), "stuck.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { assertEquals(VERSION - 1, it.version) }
         sql {
-            assertEquals(3, it.version)
-            it.version = 4
+            assertEquals(VERSION - 1, it.version)
+            it.version = VERSION
         }
         AppDb.open(app, "stuck.db").close()
         assertFalse(upgradeCopy(file).exists())
+    }
+
+    @Test fun `R38 money to and from people waits, and a loan comes back in parts`() = runBlocking {
+        var n = 0
+        fun got(taka: String, at: Long) = Sms("bKash", "You have received Tk $taka from 01800000321. Fee Tk 0.00. Balance Tk 1,275.50. TrxID BKX50TEST${n++} at 19/12/2026 15:20", at)
+        suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.sentWaiting, it.gotWaiting).map { m -> m.minor / 100 } }
+        suspend fun last() = dao.entriesBetween(0, Long.MAX_VALUE).maxBy { it.occurredAt }.id
+        suspend fun owed() = dao.entryLines().first().owed().map { Triple(it.who, it.side, it.money.minor / 100) }
+        val w = writer()
+
+        w.write(dbbl("10,000.00", "4,150.00", sat19))
+        assertEquals(listOf(0L, 0L, 10_000L, 0L), figures())
+        db.setLoan(last(), LoanSide.LENT, "Rafi")
+        assertEquals(listOf(0L, 0L, 0L, 0L), figures())
+        assertEquals(listOf(Triple("Rafi", LoanSide.LENT, 10_000L)), owed())
+
+        w.write(got("9,000.00", sat19 + day))
+        assertEquals(listOf(0L, 0L, 0L, 9_000L), figures())
+        val first = db.setLoan(last(), LoanSide.LENT, "rafi")
+        assertEquals("the same person, however you write it", listOf(Triple("Rafi", LoanSide.LENT, 1_000L)), owed())
+        db.putBack(first)
+        assertEquals(listOf(0L, 0L, 0L, 9_000L), figures())
+        db.setLoan(last(), LoanSide.LENT, "Rafi")
+
+        // Income is remembered for the number, but not while they still owe you
+        w.write(got("500.00", sat19 + 2 * day))
+        db.setIncome(last())
+        assertEquals(listOf(0L, 500L, 0L, 0L), figures())
+        w.write(got("1,000.00", sat19 + 3 * day))
+        assertEquals(listOf(0L, 500L, 0L, 1_000L), figures())
+        db.setLoan(last(), LoanSide.LENT, null)
+        assertEquals("all of it is back", emptyList<Any>(), owed())
+        w.write(got("700.00", sat19 + 4 * day))
+        assertEquals(listOf(0L, 1_200L, 0L, 0L), figures())
+        db.setUncounted(last())
+        assertEquals(listOf(0L, 500L, 0L, 0L), figures())
+
+        // The same amount left your bank two days before, but a mobile number is someone's own wallet: asked, never joined
+        w.write(dbbl("300.00", "3,850.00", sat19 + 4 * day))
+        w.write(got("300.00", sat19 + 6 * day).let { it.copy(body = it.body.replace("0321", "0322")) })
+        assertNull(dao.entry(last())!!.pairEntryId)
+        assertEquals(1, db.checks().first().moves.size)
+        db.setHidden(dao.entriesBetween(sat19 + 4 * day, Long.MAX_VALUE).filter { it.amountMinor == 30_000L }.map { it.id }.toSet(), 1)
+
+        // A loan that was spending after all
+        val sent = dao.entriesBetween(0, sat19).single().id
+        db.pick(sent, 1)
+        assertEquals(listOf(10_000L, 500L, 0L, 0L), figures())
+        assertNull(dao.entry(sent)!!.loanId)
     }
 
     @Test fun `a debit card's SMS go to its bank's account, whichever came first`() = runBlocking {
@@ -1000,9 +1052,12 @@ class EntryWriterTest {
         assertEquals(0 to listOf(otp.id), dao.ignoredSms(sat19).first().size to dao.unreadSms().first().map { it.id })
     }
 
-    private suspend fun spent(): Long {
+    /** What left your accounts for good: spent, or sent to people and not sorted yet. */
+    private suspend fun spent(): Long = sums().let { it.spent.minor + it.sentWaiting.minor }
+
+    private suspend fun sums(): Totals {
         val categories = Categories(Category.STARTER.mapIndexed { i, key -> Category(i + 1L, key) })
-        return totals(dao.entriesBetween(0, Long.MAX_VALUE).map { it.toCore() }, Cycle(LocalDate.of(2026, 1, 1), null), dao.ownAccountIds().toSet(), categories).spent.minor
+        return totals(dao.entriesBetween(0, Long.MAX_VALUE).map { it.toCore() }, Cycle(LocalDate.of(2026, 1, 1), null), dao.ownAccountIds().toSet(), categories)
     }
 
     private fun shwapno(trx: String, at: Long) =

@@ -33,6 +33,26 @@ fun EntryKind.defaultCountAs(): CountAs = when (this) {
     EntryKind.CASH_FROM_ELSEWHERE -> CountAs.NONE
 }
 
+/**
+ * Money to or from a person, which no SMS explains: it may be spending, a loan or a loan coming back. It stays out of
+ * Spent and In until you say (owner, 23 Dec). [sorted] is a category for what went out, or that you called it income.
+ * Money that came in with no name on it, such as most salaries, counts at once (my call).
+ */
+fun waits(kind: EntryKind, countAs: CountAs, sorted: Boolean, named: Boolean): Boolean = !sorted && when (kind) {
+    EntryKind.SEND_MONEY, EntryKind.TRANSFER -> countAs == CountAs.SPENT
+    EntryKind.RECEIVED -> countAs == CountAs.IN && named
+    else -> false
+}
+
+/** Whose money a loan was: yours that you lent, or theirs that you borrowed (R37). */
+enum class LoanSide(val given: Direction) { LENT(Direction.OUT), BORROWED(Direction.IN) }
+
+/**
+ * What's still owed after a loan's [moves], the oldest first: given minus paid back. More back than was given, as with a
+ * loan from before the app, leaves nothing owed and never turns the loan round.
+ */
+fun LoanSide.owed(moves: List<Pair<Direction, Long>>): Long = moves.fold(0L) { left, (way, minor) -> if (way == given) left + minor else maxOf(0L, left - minor) }
+
 /** Only what counts as spent has a category, and "Cash, not itemised" keeps its own line instead (R13, R22). */
 fun hasCategory(countAs: CountAs, kind: EntryKind): Boolean = countAs == CountAs.SPENT && kind != EntryKind.CASH_NOT_ITEMISED
 
@@ -62,7 +82,11 @@ data class Entry(
     val balanceAfter: Money? = null,
     /** You said it isn't between your own accounts, so it never joins by itself again (R24). */
     val apart: Boolean = false,
+    /** You called it income. */
+    val known: Boolean = false,
 ) {
+    val waits: Boolean get() = waits(kind, countAs, if (direction == Direction.OUT) categoryId != null else known, receiverId != null)
+
     /** Hidden and deleted entries count for nothing anywhere (R20, R66). */
     val live: Boolean get() = hiddenAt == null && deletedAt == null
 
@@ -104,7 +128,7 @@ data class Move(val into: Entry, val from: List<Entry>)
  * A debit with a category was spending, and one you said wasn't between your accounts is left out.
  */
 fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<Move> {
-    fun open(e: Entry) = e.live && !e.apart && e.pairEntryId == null && e.accountId in own && e.accountId != cashWallet && e.countAs == e.kind.defaultCountAs()
+    fun open(e: Entry) = e.live && !e.apart && !e.known && e.pairEntryId == null && e.accountId in own && e.accountId != cashWallet && e.countAs == e.kind.defaultCountAs()
     val outs = entries.filter { open(it) && it.canMove() && it.categoryId == null }.groupBy { it.amount }
     return entries.filter { it.kind == EntryKind.RECEIVED && open(it) }.mapNotNull { into ->
         outs[into.amount].orEmpty().filter { it.accountId != into.accountId && it.inTimeFor(into) }.takeIf { it.isNotEmpty() }?.let { Move(into, it) }
@@ -113,12 +137,13 @@ fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<
 
 /**
  * The moves with only one match either way, joined; the rest are asked about. Send money is always asked, as it mostly
- * goes to someone else (my call). Returns the entries that change.
+ * goes to someone else, and so is money to or from one of [numbers], the receivers that are a mobile number: that's a
+ * person's wallet (my calls). Returns the entries that change.
  */
-fun joinMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<Entry> {
+fun joinMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long, numbers: Set<Long> = emptySet()): List<Entry> {
     val moves = possibleMoves(entries, own, cashWallet)
     val uses = moves.flatMap { it.from }.groupingBy { it.id }.eachCount()
-    return moves.mapNotNull { m -> m.from.singleOrNull()?.takeIf { it.kind == EntryKind.TRANSFER && uses[it.id] == 1 }?.let { join(it, m.into) } }.flatten()
+    return moves.mapNotNull { m -> m.from.singleOrNull()?.takeIf { it.kind == EntryKind.TRANSFER && uses[it.id] == 1 && it.receiverId !in numbers && m.into.receiverId !in numbers }?.let { join(it, m.into) } }.flatten()
 }
 
 fun join(out: Entry, into: Entry): List<Entry> = listOf(
