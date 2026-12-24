@@ -475,7 +475,8 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | Key | Holds | Example | For |
 | --- | --- | --- | --- |
 | `theme` | system, light or dark | system | Q11 |
-| `hideSalary`, `hideBalances` | on or off | off, off | R42, R65 |
+| `hideSalary`, `hideBalances` | on or off | off; unset | R42, R65 |
+| `balancesStartHidden` | on once setup is done; while `hideBalances` is unset, balances are hidden until `shownAnyway` | unset for whoever used the app before 25 Dec | R65 |
 | `hideAll` | on or off; not in a backup | off | R70 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |

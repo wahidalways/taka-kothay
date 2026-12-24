@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
             val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
             // Waited for, or a hidden figure would show for a moment
             val hides = c.settings.hides.collectAsState(null).value ?: return@setContent
-            val shownAnyway = c.settings.shownAnyway.collectAsState(null).value ?: return@setContent
+            val noPinYet = c.settings.noPinYet.collectAsState(null).value ?: return@setContent
             val locked = lock.pin != null && !c.lock.isOpen(lock.afterSeconds)
             LaunchedEffect(lock.pin != null) { cover(lock.pin != null) }
             val kept = rememberSaveableStateHolder()
@@ -216,7 +216,7 @@ class MainActivity : AppCompatActivity() {
                             LocalSecrets provides hides, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin == null) warning = act else proving = act },
-                            LocalNoPinYet provides if (lock.pin == null && !shownAnyway) ({ c.scope.launch { c.settings.setShownAnyway() }; Unit }) else null,
+                            LocalNoPinYet provides if (noPinYet) ({ c.scope.launch { c.settings.setShownAnyway() }; Unit }) else null,
                         ) { when (step) {
                             Step.WELCOME -> Welcome(restorePicker(c.backups, Nightly.googleCopy(filesDir))) { chosen ->
                                 step = Step.ASK

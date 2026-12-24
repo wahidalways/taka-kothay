@@ -83,7 +83,7 @@ private var declined = false
 @Composable
 fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
     val own = LocalSecrets.current
-    val noPinYet = LocalNoPinYet.current.takeIf { !own.hide(Secret.BALANCE) }
+    val noPinYet = LocalNoPinYet.current.takeIf { Secret.ALL !in own }
     val secrets = if (noPinYet != null) own + Secret.BALANCE else own
     val ask = LocalReveal.current
     val reveal: (() -> Unit) -> Unit = if (noPinYet != null) ({ act -> ask { noPinYet(); act() } }) else ask
@@ -142,10 +142,11 @@ fun veil(vararg secrets: Secret?): Veil {
     var seen by remember { mutableStateOf(false) }
     LaunchedEffect(seen) { if (seen) { delay(5_000); seen = false } }
     val reveal = LocalReveal.current
+    val noPinYet = LocalNoPinYet.current.takeIf { Secret.BALANCE in secrets }
     val on = LocalSecrets.current
     val all = Secret.ALL in on
     val watched = all || secrets.any { it in on }
-    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ reveal { seen = true } }))
+    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ reveal { noPinYet?.invoke(); seen = true } }))
 }
 
 /** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */

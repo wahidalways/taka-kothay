@@ -78,7 +78,10 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun setMonthPlan(plan: MonthPlan) = store.edit { it[MONTH_PLAN] = "${if (plan.save) "save" else "spend"} ${plan.minor}" }
 
     /** What shows as dots (R42, R65). */
-    val hides: Flow<Set<Secret>> = store.data.map { p -> Secret.entries.filter { p[it.key] ?: false }.toSet() }.distinctUntilChanged()
+    val hides: Flow<Set<Secret>> = store.data.map(::hidden).distinctUntilChanged()
+
+    /** Balances start hidden for whoever set the app up since 25 Dec, until the switch is touched or "Show anyway" chosen. */
+    private fun hidden(p: Preferences) = Secret.entries.filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true && p[SHOWN_ANYWAY] != true) }.toSet()
 
     suspend fun setHides(secret: Secret, on: Boolean) = store.edit {
         it[secret.key] = on
@@ -86,8 +89,8 @@ class Settings(private val store: DataStore<Preferences>) {
         if (!on && secret != Secret.SALARY) it[SHOWN_ANYWAY] = true
     }
 
-    /** Whether you chose "Show anyway" on My money with no PIN set (R65). A PIN, or turning it off, asks again. */
-    val shownAnyway: Flow<Boolean> = store.data.map { it[SHOWN_ANYWAY] ?: false }.distinctUntilChanged()
+    /** With no PIN, and balances not hidden by your own choice: My money starts hidden until "Show anyway" (R65). A PIN, or turning it off, asks again. */
+    val noPinYet: Flow<Boolean> = store.data.map { it[PIN] == null && it[SHOWN_ANYWAY] != true && it[HIDE_BALANCES] != true }.distinctUntilChanged()
 
     suspend fun setShownAnyway() = store.edit { it[SHOWN_ANYWAY] = true }
 
@@ -103,7 +106,10 @@ class Settings(private val store: DataStore<Preferences>) {
         if (on) it[SENDERS_READ] = (it[SENDERS_READ] ?: emptySet()) - id
     }
 
-    suspend fun setSetupDone() = store.edit { it[SETUP_DONE] = true }
+    suspend fun setSetupDone() = store.edit {
+        it[SETUP_DONE] = true
+        it[BALANCES_START_HIDDEN] = true
+    }
 
     suspend fun setSmsAsked() = store.edit { it[SMS_ASKED] = true }
 
@@ -175,7 +181,7 @@ class Settings(private val store: DataStore<Preferences>) {
 
     /** In place of this phone's, but what's hidden here stays hidden, or a restore would show it without the PIN. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
     suspend fun fromBackup(backup: String) = store.edit {
-        val hidden = Secret.entries.filter { s -> it[s.key] == true }
+        val hidden = hidden(it)
         IN_BACKUP.forEach { key -> it -= key }
         it.putAll(*read(backup).toTypedArray())
         hidden.forEach { s -> it[s.key] = true }
@@ -258,6 +264,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val HIDE_ALL = booleanPreferencesKey("hideAll")
+        val BALANCES_START_HIDDEN = booleanPreferencesKey("balancesStartHidden")
         val SHOWN_ANYWAY = booleanPreferencesKey("shownAnyway")
         val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
@@ -278,7 +285,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val OVER_TOLD_IN = stringPreferencesKey("overToldIn")
         val LANGUAGE = stringPreferencesKey("language")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ)
