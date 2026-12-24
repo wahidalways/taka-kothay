@@ -678,6 +678,9 @@
     <string name="pin_offer">একটা পিনও সেট করবেন?</string>
     <string name="pin_offer_body">পিন না থাকলে, যে কেউ অ্যাপ খুলে লুকানো জিনিস দেখতে পারবে।</string>
     <string name="pin_offer_yes">পিন সেট করুন</string>
+    <string name="no_pin_warning">আপনার ফোন হাতে পেলে যে কেউ এটা দেখতে পারবে</string>
+    <string name="no_pin_warning_body">আপনার এখনো কোনো পিন নেই। একটা সেট করুন, যাতে আপনার টাকা শুধু আপনিই দেখেন।</string>
+    <string name="show_anyway">তবু দেখান</string>
     <string name="hide_balances">মোট টাকা আর ব্যালেন্স লুকান</string>
     <string name="hide_balances_detail">আপনার মোট টাকা, আর প্রতিটি ব্যাংক, ওয়ালেট ও ক্যাশের ব্যালেন্স</string>
     <string name="show_balances">মোট টাকা আর ব্যালেন্স দেখান</string>

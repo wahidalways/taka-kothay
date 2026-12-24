@@ -80,7 +80,16 @@ class Settings(private val store: DataStore<Preferences>) {
     /** What shows as dots (R42, R65). */
     val hides: Flow<Set<Secret>> = store.data.map { p -> Secret.entries.filter { p[it.key] ?: false }.toSet() }.distinctUntilChanged()
 
-    suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
+    suspend fun setHides(secret: Secret, on: Boolean) = store.edit {
+        it[secret.key] = on
+        // Shown again past the warning, My money doesn't ask a second time
+        if (!on && secret != Secret.SALARY) it[SHOWN_ANYWAY] = true
+    }
+
+    /** Whether you chose "Show anyway" on My money with no PIN set (R65). A PIN, or turning it off, asks again. */
+    val shownAnyway: Flow<Boolean> = store.data.map { it[SHOWN_ANYWAY] ?: false }.distinctUntilChanged()
+
+    suspend fun setShownAnyway() = store.edit { it[SHOWN_ANYWAY] = true }
 
     private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES; Secret.ALL -> HIDE_ALL }
 
@@ -184,6 +193,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val hash = pin?.let { withContext(Dispatchers.Default) { Pin.hash(it) } }
         store.edit {
             if (hash != null) it[PIN] = hash else { it -= PIN; it -= FINGERPRINT; it -= RECOVERY }
+            it -= SHOWN_ANYWAY
             it -= WRONG_PINS
             it -= PIN_WAIT
         }
@@ -248,6 +258,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val HIDE_ALL = booleanPreferencesKey("hideAll")
+        val SHOWN_ANYWAY = booleanPreferencesKey("shownAnyway")
         val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val CAME_LATE = longPreferencesKey("cameLate")

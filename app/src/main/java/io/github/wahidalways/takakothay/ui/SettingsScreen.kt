@@ -122,8 +122,9 @@ private fun MainPage(
     val theme = store.theme.collectAsState(null).value
     val secrets = LocalSecrets.current
     val prove = LocalProve.current
+    val reveal = LocalReveal.current
     // Anyone may hide a figure; showing it again takes you
-    fun hide(secret: Secret, on: Boolean) = { scope.launch { store.setHides(secret, on) }; Unit }.let { if (on) it() else prove(it) }
+    fun hide(secret: Secret, on: Boolean) = { scope.launch { store.setHides(secret, on) }; Unit }.let { if (on) it() else reveal(it) }
     val last = store.lastBackup.collectAsState(null).value
     val locks = store.lock.collectAsState(null).value
     val cameLate = store.cameLate.collectAsState(0).value

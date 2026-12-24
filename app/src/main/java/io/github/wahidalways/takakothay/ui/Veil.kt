@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +46,21 @@ fun Set<Secret>.hide(secret: Secret?) = Secret.ALL in this || secret in this
 /** Runs what it's given once the PIN or a fingerprint says it's you; at once while there's no PIN (R42, R43). */
 val LocalProve = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
 
+/** Runs what would show hidden money: after [LocalProve] with a PIN, or after a warning without one (R65). */
+val LocalReveal = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
+
+/** With no PIN, until you choose "Show anyway": your accounts start hidden, and this keeps that choice (R65). */
+val LocalNoPinYet = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** Before hidden money shows with no PIN set. Back or a swipe keeps it hidden. */
+@Composable
+fun NoPinWarning(onClose: () -> Unit, onPin: () -> Unit, onShow: () -> Unit) = Sheet(onClose) { answer ->
+    SheetTitle(stringResource(R.string.no_pin_warning))
+    Text(stringResource(R.string.no_pin_warning_body), Modifier.padding(top = 8.dp, bottom = 20.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    MainButton(stringResource(R.string.pin_offer_yes), Modifier.fillMaxWidth()) { answer { onClose(); onPin() } }
+    QuietButton(stringResource(R.string.show_anyway), Modifier.fillMaxWidth()) { answer { onClose(); onShow() } }
+}
+
 /** Whether a PIN is set. Without one, hiding stops nobody. */
 val LocalHasPin = staticCompositionLocalOf { true }
 
@@ -64,18 +82,21 @@ private var declined = false
 /** Your accounts, away with your balances (R65): [content] gets the tap that shows them until you leave the page, or null while they show. */
 @Composable
 fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
-    val secrets = LocalSecrets.current
-    val prove = LocalProve.current
+    val own = LocalSecrets.current
+    val noPinYet = LocalNoPinYet.current.takeIf { !own.hide(Secret.BALANCE) }
+    val secrets = if (noPinYet != null) own + Secret.BALANCE else own
+    val ask = LocalReveal.current
+    val reveal: (() -> Unit) -> Unit = if (noPinYet != null) ({ act -> ask { noPinYet(); act() } }) else ask
     val hidden = secrets.hide(Secret.BALANCE)
     var seen by remember { mutableStateOf(false) }
     // Hidden again after that, it's away again
     LaunchedEffect(hidden) { if (!hidden) seen = false }
-    CompositionLocalProvider(LocalSecrets provides if (hidden && seen) secrets - Secret.BALANCE - Secret.ALL else secrets) { content(if (hidden && !seen) ({ prove { seen = true } }) else null) }
+    CompositionLocalProvider(LocalSecrets provides if (hidden && seen) secrets - Secret.BALANCE - Secret.ALL else secrets, LocalReveal provides reveal) { content(if (hidden && !seen) ({ reveal { seen = true } }) else null) }
 }
 
-/** [LocalProve] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. */
+/** [LocalReveal] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. */
 @Composable
-fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret != null && LocalSecrets.current.hide(secret)) LocalProve.current else ({ it() })
+fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret != null && LocalSecrets.current.hide(secret)) LocalReveal.current else ({ it() })
 
 /** "Tk ••••" for "Tk 45,000". A minus goes too, as it says you owe. */
 internal fun String.dotted() = replace(FIGURE, DOTS).replace("−", "")
@@ -120,19 +141,19 @@ class Veil(val on: Boolean, private val hidden: String, private val show: String
 fun veil(vararg secrets: Secret?): Veil {
     var seen by remember { mutableStateOf(false) }
     LaunchedEffect(seen) { if (seen) { delay(5_000); seen = false } }
-    val prove = LocalProve.current
+    val reveal = LocalReveal.current
     val on = LocalSecrets.current
     val all = Secret.ALL in on
     val watched = all || secrets.any { it in on }
-    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ prove { seen = true } }))
+    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ reveal { seen = true } }))
 }
 
 /** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */
 @Composable
 fun Eye(hidden: Boolean, @StringRes hide: Int, @StringRes show: Int, tint: Color, nav: Nav, onHide: (Boolean) -> Unit) {
-    val prove = LocalProve.current
+    val reveal = LocalReveal.current
     val offer = pinOffer(nav)
-    IconButton({ if (hidden) prove { onHide(false) } else { onHide(true); offer() } }) {
+    IconButton({ if (hidden) reveal { onHide(false) } else { onHide(true); offer() } }) {
         Glyph(if (hidden) R.drawable.ic_hide else R.drawable.ic_show, stringResource(if (hidden) show else hide), Modifier.size(20.dp), tint)
     }
 }

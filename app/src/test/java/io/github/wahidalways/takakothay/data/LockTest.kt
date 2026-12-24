@@ -70,9 +70,12 @@ class LockTest {
         s.fromBackup("""{"hideSalary":false,"hideBalances":false}""")
         assertEquals("a restore never shows what's hidden here", setOf(Secret.SALARY, Secret.ALL), s.hides.first())
         s.setHides(Secret.SALARY, false)
+        assertFalse("showing the salary says nothing about the total", s.shownAnyway.first())
         s.setHides(Secret.ALL, false)
+        assertTrue(s.shownAnyway.first())
 
         s.setPin(null)
+        assertFalse("with the PIN gone, My money asks again", s.shownAnyway.first())
         assertFalse("the code goes with the PIN", s.lock.first().hasCode)
         assertNull(s.lock.first().pin)
         assertFalse("the fingerprint goes with the PIN", s.lock.first().fingerprint)

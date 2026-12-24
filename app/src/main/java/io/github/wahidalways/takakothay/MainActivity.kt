@@ -86,7 +86,10 @@ import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
 import io.github.wahidalways.takakothay.ui.LocalHasPin
+import io.github.wahidalways.takakothay.ui.LocalNoPinYet
 import io.github.wahidalways.takakothay.ui.LocalProve
+import io.github.wahidalways.takakothay.ui.LocalReveal
+import io.github.wahidalways.takakothay.ui.NoPinWarning
 import io.github.wahidalways.takakothay.ui.LocalSecrets
 import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
@@ -138,6 +141,9 @@ class MainActivity : AppCompatActivity() {
     /** What waits for the PIN or a fingerprint inside the open app (R42, R43). */
     private var proving by mutableStateOf<(() -> Unit)?>(null)
 
+    /** What waits for "Show anyway" while there's no PIN (R65). */
+    private var warning by mutableStateOf<(() -> Unit)?>(null)
+
     private fun proved() = proving.let { proving = null; it?.invoke() }
 
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
@@ -188,6 +194,7 @@ class MainActivity : AppCompatActivity() {
             val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
             // Waited for, or a hidden figure would show for a moment
             val hides = c.settings.hides.collectAsState(null).value ?: return@setContent
+            val shownAnyway = c.settings.shownAnyway.collectAsState(null).value ?: return@setContent
             val locked = lock.pin != null && !c.lock.isOpen(lock.afterSeconds)
             LaunchedEffect(lock.pin != null) { cover(lock.pin != null) }
             val kept = rememberSaveableStateHolder()
@@ -205,7 +212,12 @@ class MainActivity : AppCompatActivity() {
                             SideEffect { filled = true; proving = null }
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
-                        } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides, LocalHasPin provides (lock.pin != null), LocalProve provides { act -> if (lock.pin == null) act() else proving = act }) { when (step) {
+                        } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
+                            LocalSecrets provides hides, LocalHasPin provides (lock.pin != null),
+                            LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
+                            LocalReveal provides { act -> if (lock.pin == null) warning = act else proving = act },
+                            LocalNoPinYet provides if (lock.pin == null && !shownAnyway) ({ c.scope.launch { c.settings.setShownAnyway() }; Unit }) else null,
+                        ) { when (step) {
                             Step.WELCOME -> Welcome(restorePicker(c.backups, Nightly.googleCopy(filesDir))) { chosen ->
                                 step = Step.ASK
                                 // The phone's own language stays "the phone's language" in Settings
@@ -252,6 +264,7 @@ class MainActivity : AppCompatActivity() {
                             Step.MAIN -> Main(c)
                             null -> {}
                         } } }
+                        warning?.let { show -> NoPinWarning({ warning = null }, { toOpen = SettingsPlace(SettingsPage.PIN) }, show) }
                         // A window of its own, or a sheet would stay on top of it
                         if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
                             Surface(Modifier.fillMaxSize()) {

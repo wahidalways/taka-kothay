@@ -697,6 +697,9 @@
     <string name="pin_offer">Set a PIN too?</string>
     <string name="pin_offer_body">Without a PIN, anyone who opens the app can show what you hid.</string>
     <string name="pin_offer_yes">Set a PIN</string>
+    <string name="no_pin_warning">Anyone holding your phone can see this</string>
+    <string name="no_pin_warning_body">You have no PIN yet. Set one so only you can see your money.</string>
+    <string name="show_anyway">Show anyway</string>
     <string name="hide_balances">Hide total and balances</string>
     <string name="hide_balances_detail">Your total, and what\'s in each bank, wallet and cash</string>
     <string name="show_balances">Show total and balances</string>

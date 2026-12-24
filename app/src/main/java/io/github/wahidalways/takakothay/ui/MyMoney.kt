@@ -36,6 +36,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
         data.lines.filter { it.hiddenAt == null }.map { data.months.of(it) }.filter { it <= now }.distinct().sortedDescending().take(12).map { it to data.monthMoney(it, today) }
     }
     val secrets = LocalSecrets.current
+    val away = Secret.BALANCE in secrets || LocalNoPinYet.current != null
     AccountsAway { show ->
         Page(stringResource(R.string.my_money), nav) {
             item("total") {
@@ -44,7 +45,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MoneyFigure(Money(held.sumOf { it.balance?.now?.minor ?: 0 } + cash), Modifier.weight(1f).padding(top = 8.dp), size = 40.sp, exact = false, secret = Secret.BALANCE)
                         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
-                        if (Secret.ALL !in secrets) Eye(Secret.BALANCE in secrets, R.string.hide_balances, R.string.show_balances, colours.ink2, nav, onHide)
+                        if (Secret.ALL !in secrets) Eye(away, R.string.hide_balances, R.string.show_balances, colours.ink2, nav, onHide)
                     }
                 }
             }
