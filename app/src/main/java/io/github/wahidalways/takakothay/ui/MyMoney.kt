@@ -36,8 +36,10 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
         data.lines.filter { it.hiddenAt == null }.map { data.months.of(it) }.filter { it <= now }.distinct().sortedDescending().take(12).map { it to data.monthMoney(it, today) }
     }
     val secrets = LocalSecrets.current
-    val away = Secret.BALANCE in secrets || LocalNoPinYet.current != null
+    val away = Secret.BALANCE in secrets || LocalUnwarned.current
     AccountsAway { show ->
+        // One tap shows every month
+        val veil = veil(Secret.SALARY)
         Page(stringResource(R.string.my_money), nav) {
             item("total") {
                 Panel(Modifier.padding(top = 4.dp)) {
@@ -55,10 +57,12 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
                 Line(texts.account(h.account.id), small, onTap = { nav.open(SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString())) }) { h.balance?.let { MoneyText(it.now, secret = Secret.BALANCE) } }
             } } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) ({ Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }) { MoneyText(Money(cash), secret = Secret.BALANCE) } }) else null))
             if (show == null) card("months", R.string.left_each_month, R.string.left_each_month_note, months.map { (month, m) -> {
-                val veil = veil(Secret.SALARY)
                 // Only what came: a salary still expected isn't left over yet
                 val name = texts.month(month, today).let { if (month == now) stringResource(R.string.so_far, it) else it }
-                Line(name, stringResource(R.string.earned_spent, veil.of(Money(m.earned).text(lang)), Money(m.spent).text(lang))) { MoneyText(Money(m.left - m.expected), secret = Secret.SALARY) }
+                Line(name, stringResource(R.string.earned_spent, veil.of(Money(m.earned).text(lang)), Money(m.spent).text(lang))) {
+                    val left = veil.of(Money(m.left - m.expected).text(lang))
+                    Text(left, veil.over(left), maxLines = 1)
+                }
             } })
         }
     }

@@ -46,11 +46,11 @@ fun Set<Secret>.hide(secret: Secret?) = Secret.ALL in this || secret in this
 /** Runs what it's given once the PIN or a fingerprint says it's you; at once while there's no PIN (R42, R43). */
 val LocalProve = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
 
-/** Runs what would show hidden money: after [LocalProve] with a PIN, or after a warning without one (R65). */
+/** Runs what would show hidden money: after [LocalProve] with a PIN; without one, the first time after a warning, then at once (R65). */
 val LocalReveal = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
 
-/** With no PIN, until you choose "Show anyway": your accounts start hidden, and this keeps that choice (R65). */
-val LocalNoPinYet = staticCompositionLocalOf<(() -> Unit)?> { null }
+/** With no PIN, until you choose "Show anyway": your accounts are hidden even with the switch off (R65). */
+val LocalUnwarned = staticCompositionLocalOf { false }
 
 /** Before hidden money shows with no PIN set. Back or a swipe keeps it hidden. */
 @Composable
@@ -64,16 +64,16 @@ fun NoPinWarning(onClose: () -> Unit, onPin: () -> Unit, onShow: () -> Unit) = S
 /** Whether a PIN is set. Without one, hiding stops nobody. */
 val LocalHasPin = staticCompositionLocalOf { true }
 
-/** What to call once something is hidden: with no PIN it offers to set one. */
+/** What to call once something is hidden: with no PIN it offers to set one, unless you already chose to go without. */
 @Composable
 fun pinOffer(nav: Nav): () -> Unit {
-    val has = LocalHasPin.current
+    val unwarned = LocalUnwarned.current
     var asking by rememberSaveable { mutableStateOf(false) }
     if (asking) Question(stringResource(R.string.pin_offer), { asking = false; declined = true }, stringResource(R.string.pin_offer_body), R.string.pin_offer_yes, R.string.not_now) {
         asking = false
         nav.open(SettingsPlace(SettingsPage.PIN))
     }
-    return { if (!has && !declined) asking = true }
+    return { if (unwarned && !declined) asking = true }
 }
 
 /** "Not now" holds until the app starts again; Settings keeps saying it meanwhile. */
@@ -83,15 +83,13 @@ private var declined = false
 @Composable
 fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
     val own = LocalSecrets.current
-    val noPinYet = LocalNoPinYet.current.takeIf { Secret.ALL !in own }
-    val secrets = if (noPinYet != null) own + Secret.BALANCE else own
-    val ask = LocalReveal.current
-    val reveal: (() -> Unit) -> Unit = if (noPinYet != null) ({ act -> ask { noPinYet(); act() } }) else ask
+    val secrets = if (LocalUnwarned.current) own + Secret.BALANCE else own
+    val reveal = LocalReveal.current
     val hidden = secrets.hide(Secret.BALANCE)
     var seen by remember { mutableStateOf(false) }
     // Hidden again after that, it's away again
     LaunchedEffect(hidden) { if (!hidden) seen = false }
-    CompositionLocalProvider(LocalSecrets provides if (hidden && seen) secrets - Secret.BALANCE - Secret.ALL else secrets, LocalReveal provides reveal) { content(if (hidden && !seen) ({ reveal { seen = true } }) else null) }
+    CompositionLocalProvider(LocalSecrets provides if (hidden && seen) secrets - Secret.BALANCE - Secret.ALL else secrets) { content(if (hidden && !seen) ({ reveal { seen = true } }) else null) }
 }
 
 /** [LocalReveal] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. */
@@ -142,11 +140,10 @@ fun veil(vararg secrets: Secret?): Veil {
     var seen by remember { mutableStateOf(false) }
     LaunchedEffect(seen) { if (seen) { delay(5_000); seen = false } }
     val reveal = LocalReveal.current
-    val noPinYet = LocalNoPinYet.current.takeIf { Secret.BALANCE in secrets }
     val on = LocalSecrets.current
     val all = Secret.ALL in on
     val watched = all || secrets.any { it in on }
-    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ reveal { noPinYet?.invoke(); seen = true } }))
+    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ reveal { seen = true } }))
 }
 
 /** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */

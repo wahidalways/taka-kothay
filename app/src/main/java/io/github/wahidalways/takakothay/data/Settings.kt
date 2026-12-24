@@ -80,17 +80,13 @@ class Settings(private val store: DataStore<Preferences>) {
     /** What shows as dots (R42, R65). */
     val hides: Flow<Set<Secret>> = store.data.map(::hidden).distinctUntilChanged()
 
-    /** Balances start hidden for whoever set the app up since 25 Dec, until the switch is touched or "Show anyway" chosen. */
-    private fun hidden(p: Preferences) = Secret.entries.filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true && p[SHOWN_ANYWAY] != true) }.toSet()
+    /** Balances start hidden for whoever set the app up since 25 Dec, until the switch is touched. */
+    private fun hidden(p: Preferences) = Secret.entries.filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
 
-    suspend fun setHides(secret: Secret, on: Boolean) = store.edit {
-        it[secret.key] = on
-        // Shown again past the warning, My money doesn't ask a second time
-        if (!on && secret != Secret.SALARY) it[SHOWN_ANYWAY] = true
-    }
+    suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
 
-    /** With no PIN, and balances not hidden by your own choice: My money starts hidden until "Show anyway" (R65). A PIN, or turning it off, asks again. */
-    val noPinYet: Flow<Boolean> = store.data.map { it[PIN] == null && it[SHOWN_ANYWAY] != true && it[HIDE_BALANCES] != true }.distinctUntilChanged()
+    /** Whether you chose "Show anyway" with no PIN set, so the warning isn't shown again (R65). A PIN, or turning it off, forgets it. */
+    val shownAnyway: Flow<Boolean> = store.data.map { it[SHOWN_ANYWAY] ?: false }.distinctUntilChanged()
 
     suspend fun setShownAnyway() = store.edit { it[SHOWN_ANYWAY] = true }
 
