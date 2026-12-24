@@ -79,11 +79,13 @@ class LockTest {
 
         // What Home shows first comes back with a backup, and one without it lets the app pick (R71)
         assertNull(s.home.first().first)
-        s.setHomeFirst(HomeFirst.TOTAL)
+        s.setHomeFirst(HomeFirst.LEFT)
         val kept = s.forBackup("en", 1)
         s.setHomeFirst(HomeFirst.SPENT)
         s.fromBackup(kept)
-        assertEquals(HomeFirst.TOTAL, s.home.first().first)
+        assertEquals(HomeFirst.LEFT, s.home.first().first)
+        s.fromBackup("""{"homeFirst":"total"}""")
+        assertNull("your total was a choice for a few hours; the app picks instead", s.home.first().first)
 
         // Balances start hidden (R65)
         s.fromBackup("{}")

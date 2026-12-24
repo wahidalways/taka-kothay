@@ -162,7 +162,7 @@ fun HomeScreen(
             // Large text leaves no room beside the cycle (Q8)
             if (LocalDensity.current.fontScale <= 1.4f) this@Column.AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (first != HomeFirst.TOTAL) MoneyText(if (first == HomeFirst.LEFT && band != null) band.free else totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                    MoneyText(if (first == HomeFirst.LEFT && band != null) band.free else totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
                 }
             }
         }
@@ -187,7 +187,7 @@ fun HomeScreen(
             } })
             if (data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
             if (likely != null && salary.isEmpty() && data.plan != null) add("likely" to { MaybeBill(likely, db, nav) })
-            if (data.plan == null && salary.isEmpty() && (look.first == null || look.first == HomeFirst.LEFT)) add("plan" to { Ask(stringResource(if (salaryHidden) R.string.limit_ask else R.string.plan_ask), stringResource(if (salaryHidden) R.string.limit_ask_body else R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month), onClick = plan) } })
+            if (data.plan == null && salary.isEmpty() && look.first != HomeFirst.SPENT) add("plan" to { Ask(stringResource(if (salaryHidden) R.string.limit_ask else R.string.plan_ask), stringResource(if (salaryHidden) R.string.limit_ask_body else R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month), onClick = plan) } })
             if (asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
@@ -218,7 +218,7 @@ fun HomeScreen(
             add("more" to {
                 Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
                     if (answer != null && answer.days > 0) HomeRow(R.drawable.ic_calc, R.string.afford) { affordGuard { affording = true } }
-                    if (open && first != HomeFirst.TOTAL) HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) }
+                    if (open) HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) }
                     if (lines.isNotEmpty()) HomeRow(R.drawable.ic_chart, R.string.where_went) { nav.open(WentPlace(month.toString())) }
                 }
             })
@@ -233,8 +233,7 @@ fun HomeScreen(
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
             item("band") {
-                if (first == HomeFirst.TOTAL) TotalBand(data, hint, pick) { nav.open(MoneyPlace) }
-                else if (first == HomeFirst.LEFT && band != null) PaydayBand(band, data.plan, spentToday, hint, pick) { how = true }
+                if (first == HomeFirst.LEFT && band != null) PaydayBand(band, data.plan, spentToday, hint, pick) { how = true }
                 else Spent(totals, if (open) today else null, months.start(month), months.end(month), emptyList(), band = true, title = if (open) ({ BandTitle(R.string.spent_so_far, hint, pick) }) else null) {}
             }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
@@ -246,7 +245,7 @@ fun HomeScreen(
     }
 
     if (how && band != null) HowSheet(band, money, data.plan, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
-    if (picking) FirstSheet(first, band != null, secrets.hide(Secret.BALANCE) || LocalUnwarned.current, { picking = false }) { onFirst(it); if (it == HomeFirst.LEFT && band == null) plan() }
+    if (picking) FirstSheet(first, band != null, { picking = false }) { onFirst(it); if (it == HomeFirst.LEFT && band == null) plan() }
     if (planning) PlanSheet(data.plan, money.income, { planning = false }, onPlan)
     // You've proved it's you, so its answer shows
     if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) { AffordSheet(answer) { affording = false } }

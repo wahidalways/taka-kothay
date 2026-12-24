@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -94,25 +93,9 @@ internal fun BandTitle(@StringRes text: Int, hint: Boolean, onPick: () -> Unit) 
     if (hint) Text(stringResource(R.string.home_hint), color = Band.acc, style = MaterialTheme.typography.bodySmall)
 }
 
-/** All you have, as My money counts it, with how old its oldest balance is (R71). It hides by the same rules. */
-@Composable
-internal fun TotalBand(data: EntriesData, hint: Boolean, onPick: () -> Unit, onOpen: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 24.dp)) {
-    BandTitle(R.string.first_total, hint, onPick)
-    val total = data.total()
-    val secrets = LocalSecrets.current
-    if (total == null) Text(stringResource(R.string.no_total), Modifier.padding(vertical = 4.dp), Band.ink, style = MaterialTheme.typography.bodyMedium)
-    else CompositionLocalProvider(LocalSecrets provides if (LocalUnwarned.current) secrets + Secret.BALANCE else secrets) {
-        MoneyFigure(total, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = 64.sp, exact = false, secret = Secret.BALANCE)
-        data.held().mapNotNull { it.balance?.at }.minOrNull()?.let {
-            Text(stringResource(R.string.oldest_balance, shortDay(it.toEpochMilli())), Modifier.padding(top = 4.dp), Band.ink2, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-    BandLink(R.string.my_money, onOpen)
-}
-
 /** "What should Home show first?" (R71). Without [canLast], what's left needs a limit from you first. */
 @Composable
-internal fun FirstSheet(now: HomeFirst, canLast: Boolean, hidden: Boolean, onClose: () -> Unit, onPick: (HomeFirst) -> Unit) = Sheet(onClose) { answer ->
+internal fun FirstSheet(now: HomeFirst, canLast: Boolean, onClose: () -> Unit, onPick: (HomeFirst) -> Unit) = Sheet(onClose) { answer ->
     SheetTitle(stringResource(R.string.home_first), Modifier.padding(bottom = 8.dp))
     Column(Modifier.selectableGroup()) {
         HomeFirst.entries.forEachIndexed { i, first ->
@@ -120,7 +103,6 @@ internal fun FirstSheet(now: HomeFirst, canLast: Boolean, hidden: Boolean, onClo
             val (text, small) = when (first) {
                 HomeFirst.LEFT -> R.string.first_left to if (canLast) R.string.first_left_small else R.string.first_left_limit
                 HomeFirst.SPENT -> R.string.spent_so_far to R.string.first_spent_small
-                HomeFirst.TOTAL -> R.string.first_total to if (hidden) R.string.first_total_hidden else R.string.in_all
             }
             Answer(stringResource(text), stringResource(small), first == now) { answer { onClose(); onPick(first) } }
         }

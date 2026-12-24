@@ -477,7 +477,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `theme` | system, light or dark | system | Q11 |
 | `hideSalary`, `hideBalances` | on or off | off; unset | R42, R65 |
 | `balancesStartHidden` | on once setup is done; while `hideBalances` is unset, balances are hidden | unset for whoever used the app before 25 Dec | R65 |
-| `homeFirst` | What Home shows first: left, spent or total; empty until you choose | total | R71 |
+| `homeFirst` | What Home shows first: left or spent; empty until you choose | spent | R71 |
 | `homeHinted` | on once Home said its words are a button; not in a backup | on | R71 |
 | `hideAll` | on or off; not in a backup | off | R70 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |

@@ -179,7 +179,6 @@ class HomeFiguresTest {
         assertEquals(HomeFirst.SPENT, homeFirst(null, canLast = false))
         assertEquals(HomeFirst.SPENT, homeFirst(HomeFirst.LEFT, canLast = false))
         assertEquals(HomeFirst.SPENT, homeFirst(HomeFirst.SPENT, canLast = true))
-        assertEquals(HomeFirst.TOTAL, homeFirst(HomeFirst.TOTAL, canLast = false))
     }
 
     @Test fun `money that came could be your salary until you say what it is`() {

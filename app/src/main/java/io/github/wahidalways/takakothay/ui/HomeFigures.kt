@@ -99,9 +99,6 @@ data class Held(val account: AccountRow, val balance: Balance?) {
 /** Your accounts in taka. shortcut: taka only, until other currencies come with their rates (R63, M3). */
 fun EntriesData.held(): List<Held> = accounts.filter { it.isOwn && it.kind in HOLDS_MONEY && it.currency == Money.BDT }.map { Held(it, checks.balances[it.id]) }
 
-/** What you have in all, or null when no SMS gave a balance and there's no cash. */
-fun EntriesData.total(): Money? = held().mapNotNull { it.balance?.now?.minor }.let { on -> if (on.isEmpty() && checks.cashMinor <= 0) null else Money(on.sum() + checks.cashMinor.coerceAtLeast(0)) }
-
 /** What Home shows: what you [chose], or what's left to spend once there's something to count it from. That one needs it, so without it it's what you spent (R71). */
 fun homeFirst(chose: HomeFirst?, canLast: Boolean): HomeFirst = (chose ?: HomeFirst.LEFT).let { if (it == HomeFirst.LEFT && !canLast) HomeFirst.SPENT else it }
 

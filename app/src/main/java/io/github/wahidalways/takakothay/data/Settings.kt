@@ -31,8 +31,8 @@ enum class Theme { LIGHT, DARK, SYSTEM }
 /** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
 enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL }
 
-/** What Home shows first (R71): what's left to spend, what you spent, or all you have. */
-enum class HomeFirst { LEFT, SPENT, TOTAL }
+/** What Home shows first (R71): what's left to spend, or what you spent. Never all you have: that's only on My money (owner, 25 Dec). */
+enum class HomeFirst { LEFT, SPENT }
 
 /** [first] is empty until you choose, and the app picks. [hinted] once you were told you can. */
 data class HomeLook(val first: HomeFirst?, val hinted: Boolean)
