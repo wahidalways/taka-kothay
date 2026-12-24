@@ -104,6 +104,7 @@ import io.github.wahidalways.takakothay.ui.SettingsScreen
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
+import io.github.wahidalways.takakothay.ui.WentScreen
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
@@ -308,6 +309,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (data != null && asking != null) HomeScreen(data, asking, c.senders, c.db, c.scope, nav, banner, savePlan, { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }) { c.scope.launch { c.settings.closeTagCard() } }
             },
+            went = { place, nav -> if (data != null) WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> if (data != null) CategoryScreen(data, place, c.senders, nav) },
             entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner) },
             entry = { place, nav -> if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },

@@ -154,7 +154,7 @@
     <string name="done">ঠিক আছে</string>
     <string name="look_title">এই এসএমএস পড়া যায়নি</string>
     <string name="look_body">মনে হচ্ছে টাকার লেনদেন হয়েছে, কিন্তু এমন লেখা টাকা কোথায় আগে দেখেনি।</string>
-    <string name="look_none">দেখে নেওয়ার মতো কিছু নেই</string>
+    <string name="look_none">সব গোছানো আছে</string>
     <string name="make_entry">লেনদেন যোগ করুন</string>
     <string name="dismiss">বাদ দিন</string>
     <string name="dismissed">এসএমএস বাদ দেওয়া হলো</string>
@@ -364,10 +364,18 @@
     <string name="payday_today">আজ বেতনের দিন</string>
     <string name="salary_late">বেতন এখনো আসেনি। আসার কথা %1$s</string>
     <string name="left_end">এভাবে চললে মাসের শেষে প্রায় %1$s থাকবে</string>
-    <string name="short_by">এভাবে চললে মাসের শেষে প্রায় %1$s বেশি খরচ হবে, %2$s নাগাদ থেকে</string>
+    <string name="short_by">এভাবে চললে মাসের শেষে প্রায় %1$s কম পড়তে পারে, %2$s নাগাদ থেকে</string>
     <string name="no_bills_yet">বিলগুলো যোগ করুন, তাহলে সেগুলোও হিসাবে আসবে</string>
     <string name="left_to_spend">এ মাসে আর খরচ করতে পারেন</string>
-    <string name="over_by">এ মাসে বেশি খরচ হয়েছে</string>
+    <string name="over_income">এ মাসে যা এসেছে তার চেয়ে বেশি</string>
+    <string name="when_free">সময় পেলে দেখুন</string>
+    <string name="show_less">কম দেখান</string>
+    <string name="today_spent">আজ খরচ হয়েছে %1$s</string>
+    <string name="today_none">আজ এখনো কোনো খরচ নেই</string>
+    <string name="sent_ask">আপনি %1$s পাঠিয়েছেন। কীসের জন্য?</string>
+    <string name="sent_ask_body">একবার বলে দিলে হিসাব আরও ঠিক হবে। নিজের অ্যাকাউন্টে পাঠানো টাকা আবার খরচের টাকায় যোগ হবে।</string>
+    <string name="sort_them">গুছিয়ে নিন</string>
+    <string name="over_by">এ মাসের প্ল্যানের চেয়ে বেশি</string>
     <string name="earned">আয়</string>
     <string name="earned_expected">আয়, বেতন আসবে ধরে</string>
     <string name="month_limit">এ মাসে খরচের জন্য</string>
@@ -409,12 +417,13 @@
         <item quantity="one">দিনে %2$s, আরও %1$s দিন</item>
         <item quantity="other">দিনে %2$s, আরও %1$s দিন</item>
     </plurals>
-    <string name="over_end">এভাবে চললে মাসের শেষে প্রায় %1$s বেশি খরচ হবে</string>
+    <string name="over_end">এভাবে চললে মাসের শেষে প্রায় %1$s কম পড়তে পারে</string>
     <string name="how_worked">যেভাবে হিসাব হলো</string>
+    <string name="how_see">কীভাবে হিসাব হলো দেখুন</string>
     <string name="afford">কিনতে পারব?</string>
     <string name="afford_type">কত লাগবে লিখুন</string>
     <string name="afford_yes_end">হ্যাঁ। কিনলেও মাসের শেষে প্রায় %1$s থাকবে</string>
-    <string name="afford_short">কিনলে প্রায় %1$s বেশি খরচ হবে, %2$s নাগাদ থেকে</string>
+    <string name="afford_short">একটু টানাটানি হবে, %2$s নাগাদ থেকে প্রায় %1$s কম পড়তে পারে</string>
     <string name="afford_note">কিছুই সেভ হবে না</string>
     <string name="no_balance_yet">কোনো এসএমএসে ব্যালেন্স আসেনি</string>
     <string name="your_pace">দিনে সাধারণত যত খরচ করেন</string>
@@ -433,12 +442,12 @@
         <item quantity="other">%1$s দিনে ভাগ করলে</item>
     </plurals>
     <plurals name="things_look">
-        <item quantity="one">%1$sটি বিষয় দেখে নিন</item>
-        <item quantity="other">%1$sটি বিষয় দেখে নিন</item>
+        <item quantity="one">সময় পেলে %1$sটি বিষয় গুছিয়ে নিন</item>
+        <item quantity="other">সময় পেলে %1$sটি বিষয় গুছিয়ে নিন</item>
     </plurals>
     <plurals name="sms_look">
-        <item quantity="one">%1$sটি এসএমএস দেখে নিন</item>
-        <item quantity="other">%1$sটি এসএমএস দেখে নিন</item>
+        <item quantity="one">সময় পেলে %1$sটি এসএমএস গুছিয়ে নিন</item>
+        <item quantity="other">সময় পেলে %1$sটি এসএমএস গুছিয়ে নিন</item>
     </plurals>
     <plurals name="tag_biggest">
         <item quantity="one">যে %1$sটি প্রাপক সবচেয়ে বেশি পেয়েছে, তাদের ট্যাগ করুন</item>
@@ -629,7 +638,7 @@
     <string name="recover_wait">অনেকবার ভুল হয়েছে। ৩০ সেকেন্ড পর আবার দিন</string>
     <string name="recover_none">কোড হারিয়ে গেছে? ফিঙ্গারপ্রিন্ট চালু করে থাকলে, তা দিয়ে অ্যাপ এখনো খুলবে। না থাকলে, অ্যান্ড্রয়েডের সেটিংসে অ্যাপের ডেটা মুছে ব্যাকআপ ফিরিয়ে আনুন।</string>
     <string name="hide_needs_pin">লকও চালু করুন। না হলে যে কেউ অ্যাপ খুলে এগুলো দেখতে পারবে।</string>
-    <string name="pace_over">এভাবে চললে মাসের শেষে বেশি খরচ হয়ে যাবে</string>
+    <string name="pace_over">এভাবে চললে মাস শেষ হওয়ার আগে টাকা কম পড়তে পারে</string>
 
     <!-- Your month and salary (R26, R28) -->
     <string name="your_month">আপনার মাস</string>
@@ -701,8 +710,8 @@
     <string name="keep_on">ব্যাকআপ চালু করুন</string>
     <string name="channel_bill">বিলের রিমাইন্ডার</string>
     <string name="remind_bill">%1$s দিতে হবে %2$s</string>
-    <string name="channel_over">মাসের টাকা কম পড়ার সতর্কতা</string>
-    <string name="remind_over">এ মাসে টাকা কম পড়তে পারে</string>
+    <string name="channel_over">মাসে টাকার টানাটানি হলে</string>
+    <string name="remind_over">এ মাসে টাকা একটু টানাটানি হতে পারে</string>
     <string name="notifications">নোটিফিকেশন</string>
     <string name="notifications_detail">কোনগুলো পাবেন, বেছে নিন</string>
     <string name="channel_backup">ব্যাকআপের রিমাইন্ডার</string>
@@ -746,8 +755,8 @@
     <string name="ended_bills">শেষ হয়েছে</string>
     <string name="add_bill">বিল যোগ করুন</string>
     <string name="change_bill">বিলটি বদলান</string>
-    <string name="late_title">%1$s দেওয়ার কথা ছিল %2$s</string>
-    <string name="late_body">%1$s, কোনো পেমেন্ট পাওয়া যায়নি</string>
+    <string name="late_title">%1$s কি দেওয়া হয়েছে?</string>
+    <string name="late_body">%1$s। দেওয়ার তারিখ ছিল %2$s</string>
     <string name="bill_paid">দিয়েছি</string>
     <string name="bill_skip">এবার বাদ দিন</string>
     <string name="bill_skipped">বাদ দেওয়া হয়েছে</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthMoney
@@ -50,66 +52,32 @@ import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.Secret
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.math.abs
 
 // The payday answer (R29, R30, R50, R51): Home's top half (design/mockups/home-b-instrument: track, short) and what it
 // opens. "Can I afford it?" is a sheet with the pad, where the mockup redraws the band under it (my call).
 
-/** What's left to spend this month, how it came to that, and where it's heading. With your salary hidden it's only here when it goes by your own limit, and then names that instead (R42). [onBills] while you have no bills yet. */
+/** What's left to spend this month, in one figure, what that is a day, and what [today] took. A tap anywhere shows how it came to that. When the month looks tight, a second line says so; the rest is in [HowSheet]. With your salary hidden it's only here when it goes by your own limit (R42). */
 @Composable
-fun PaydayBand(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, onPlan: () -> Unit, onBills: (() -> Unit)?, onHow: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 16.dp)) {
+fun PaydayBand(a: PaydayAnswer, plan: MonthPlan?, today: Money, onHow: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).clickable(onClickLabel = stringResource(R.string.how_see), onClick = onHow).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 24.dp)) {
     val body = MaterialTheme.typography.bodyMedium
     val over = a.free.minor < 0
-    val byIncome = m.income > 0 && Secret.SALARY !in LocalSecrets.current
-    Text(stringResource(if (over) R.string.over_by else R.string.left_to_spend), color = Band.ink2, style = body)
+    Text(stringResource(if (!over) R.string.left_to_spend else if (plan != null) R.string.over_by else R.string.over_income), color = Band.ink2, style = body)
     MoneyFigure(Money(abs(a.free.minor)), Modifier.padding(top = 4.dp), colour = if (over) Band.short else Band.ink, unit = Band.ink2, size = 64.sp, exact = false)
     if (a.days == 0L) Text(stringResource(if (a.late) R.string.salary_late else R.string.payday_today, a.until.shortText(lang)), Modifier.padding(top = 4.dp), Band.ink, style = body)
     else VeilText(null, Modifier.padding(top = 4.dp), Band.ink2, body) { if (over) days(R.plurals.days_to_end, a.days, "") else days(R.plurals.a_day_for, a.days, it.of(a.perDay.text(lang))) }
-
-    Column(Modifier.padding(top = 12.dp)) {
-        if (byIncome) BandRow(stringResource(if (m.expected > 0) R.string.earned_expected else R.string.earned), m.income)
-        else BandRow(stringResource(R.string.month_limit), plan?.minor ?: 0, onTap = onPlan)
-        val aside = m.aside(plan)
-        if (byIncome && (plan != null || aside > 0)) BandRow(stringResource(R.string.to_save), -aside, onPlan)
-        a.dues.sumOf { it.bill.amount.minor }.let { if (it > 0) BandRow(stringResource(R.string.bills_left), -it) }
-        a.daily.values.sum().let { if (it > 0) BandRow(stringResource(R.string.daily_left), -it) }
-        BandRow(stringResource(R.string.spent_so_far), -m.spent)
-        if (m.sent > 0) BandRow(stringResource(R.string.sent_not_sorted), -m.sent)
-        if (m.lent != 0L) BandRow(stringResource(if (m.lent > 0) R.string.lent_out else R.string.lent_back), -m.lent)
-    }
-
-    if (a.days > 0) {
-        val short = a.shortOn
-        val aside = m.aside(plan)
-        val left = a.left.about().text(lang)
-        Text(when {
-            over -> stringResource(R.string.over_end, left)
-            short != null -> stringResource(R.string.short_by, left, short.shortText(lang))
-            byIncome && aside > 0 -> stringResource(R.string.left_end_saved, left, Money(aside).text(lang))
-            else -> stringResource(R.string.left_end, left)
-        }, Modifier.fillMaxWidth().padding(top = 16.dp), if (short == null) Band.ink else Band.short, style = body.copy(fontWeight = FontWeight.Medium))
-        // Nothing left to draw once it's over
-        if (!over) MoneyLine(a)
-        if (!over) Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.today), color = Band.ink2, style = MaterialTheme.typography.bodySmall)
-            Text(a.until.minusDays(1).shortText(lang), color = Band.ink2, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-    BandLink(R.string.how_worked, onHow)
-    if (onBills != null) BandLink(R.string.no_bills_yet, onBills)
+    if (a.days > 0) Text(if (today.minor > 0) stringResource(R.string.today_spent, today.text(lang)) else stringResource(R.string.today_none), Modifier.padding(top = 2.dp), Band.ink2, style = body)
+    tight(a)?.let { Text(it, Modifier.padding(top = 12.dp), Band.short, style = body.copy(fontWeight = FontWeight.Medium)) }
+    BandLink(R.string.how_see, onHow)
 }
 
-/** One part of the month's sum. */
+/** "At your pace, about Tk 800 short by the end of the month", or nothing while the money lasts. */
 @Composable
-private fun BandRow(name: String, minor: Long, onTap: (() -> Unit)? = null) = Row(
-    Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap)).heightIn(min = if (onTap == null) 32.dp else 48.dp),
-    Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
-) {
-    Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
-        if (onTap != null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
-    }
-    MoneyText(Money(minor), color = Band.ink, style = MaterialTheme.typography.bodyMedium)
+private fun tight(a: PaydayAnswer): String? {
+    val left = a.left.about().text(lang)
+    val short = a.shortOn
+    return if (a.days == 0L) null else if (a.free.minor < 0) stringResource(R.string.over_end, left) else short?.let { stringResource(R.string.short_by, left, it.shortText(lang)) }
 }
 
 @Composable
@@ -124,7 +92,7 @@ private fun BandLink(@StringRes text: Int, onTap: () -> Unit) = Row(
 @Composable
 internal fun days(@PluralsRes text: Int, n: Long, other: String = ""): String = pluralStringResource(text, n.toInt(), n.lakh(lang), other)
 
-/** `.run`: the money from today to the month's end at your pace, a tick a day and a step down where a bill is due. Where it runs out the line turns red. The words above say it, so TalkBack skips this. */
+/** `.run`: the money from today to the month's end at your pace, a tick a day and a step down where a bill is due. Where it runs out the line turns amber. The words above say it, so TalkBack skips this. */
 @Composable
 private fun MoneyLine(a: PaydayAnswer) = Canvas(Modifier.fillMaxWidth().padding(top = 8.dp).height(88.dp)) {
     val dot = 4.dp.toPx()
@@ -154,10 +122,10 @@ private fun MoneyLine(a: PaydayAnswer) = Canvas(Modifier.fillMaxWidth().padding(
     drawCircle(if (a.left.minor < 0) Band.short else Band.acc, dot, at)
 }
 
-/** `.afford`: "Can I afford it?" (R51), and "My money". */
+/** `.afford`: "Can I afford it?" (R51), "My money" and "Where it went", in one card. */
 @Composable
 fun HomeRow(@DrawableRes icon: Int, @StringRes text: Int, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colours.card).clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(colours.card).clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Glyph(icon, null, Modifier.size(20.dp))
@@ -187,27 +155,50 @@ fun AffordSheet(a: PaydayAnswer, onClose: () -> Unit) {
     }
 }
 
-/** "How it's worked out" (R29): what you earned, and each thing that comes off it. */
+/** "How it's worked out" (R29): what you earned, each thing that comes off it, and where it's heading. [onBills] while you have no bills yet. */
 @Composable
-fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, today: LocalDate, nav: Nav, onClose: () -> Unit) = Sheet(onClose) { answer ->
+fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, today: LocalDate, nav: Nav, month: YearMonth, onPlan: () -> Unit, onBills: (() -> Unit)?, onClose: () -> Unit) = Sheet(onClose) { answer ->
     SheetTitle(stringResource(R.string.how_worked), Modifier.padding(bottom = 8.dp))
-    if (m.income > 0 && Secret.SALARY !in LocalSecrets.current) {
-        if (m.earned > 0 || m.expected == 0L) Sum(stringResource(R.string.earned), Money(m.earned), stringResource(R.string.earned_detail))
+    // Each opens what adds up to it, in this month alone
+    fun list(filter: Filter) = { answer { onClose(); nav.entries(EntriesView(filter = filter.copy(time = When.MONTH, month = month))) } }
+    val toPlan = { answer { onClose(); onPlan() } }
+    val byIncome = m.income > 0 && Secret.SALARY !in LocalSecrets.current
+    val aside = m.aside(plan)
+    if (byIncome) {
+        if (m.earned > 0 || m.expected == 0L) Sum(stringResource(R.string.earned), Money(m.earned), stringResource(R.string.earned_detail), onTap = list(Filter(kinds = setOf(CountAs.IN))))
         if (m.expected > 0) Sum(stringResource(R.string.salary_expected), Money(m.expected), stringResource(R.string.salary_expected_detail))
-        val aside = m.aside(plan)
-        if (aside > 0) Sum(stringResource(R.string.to_save), Money(-aside), if (m.saved > 0) stringResource(R.string.saved_of_it, Money(m.saved).text(lang)) else null)
-    } else Sum(stringResource(R.string.month_limit), Money(plan?.minor ?: 0))
+        if (aside > 0) Sum(stringResource(R.string.to_save), Money(-aside), if (m.saved > 0) stringResource(R.string.saved_of_it, Money(m.saved).text(lang)) else null, onTap = toPlan)
+    } else Sum(stringResource(R.string.month_limit), Money(plan?.minor ?: 0), onTap = toPlan)
     a.dues.forEach { due -> Sum(due.bill.name, Money(-due.bill.amount.minor), dueText(due, today)) { answer { onClose(); nav.open(BillPlace(due.bill.id)) } } }
     if (a.daily.isNotEmpty()) Sum(stringResource(R.string.daily_left), Money(-a.daily.values.sum()), days(R.plurals.daily_days, a.daily.size.toLong(), ""))
-    Sum(stringResource(R.string.spent_so_far), Money(-m.spent))
-    if (m.sent > 0) Sum(stringResource(R.string.sent_not_sorted), Money(-m.sent), stringResource(R.string.sent_not_sorted_detail)) { answer { onClose(); nav.entries(EntriesView(filter = Filter(waiting = Direction.OUT))) } }
-    if (m.lent != 0L) Sum(stringResource(if (m.lent > 0) R.string.lent_out else R.string.lent_back), Money(-m.lent))
+    // Its fees too, which no list of what you spent has
+    Sum(stringResource(R.string.spent_so_far), Money(-m.spent)) { answer { onClose(); nav.open(WentPlace(month.toString())) } }
+    if (m.sent > 0) Sum(stringResource(R.string.sent_not_sorted), Money(-m.sent), stringResource(R.string.sent_not_sorted_detail), onTap = list(Filter(waiting = Direction.OUT)))
+    if (m.lent != 0L) Sum(stringResource(if (m.lent > 0) R.string.lent_out else R.string.lent_back), Money(-m.lent), onTap = list(Filter(kinds = setOf(CountAs.LOAN))))
     HorizontalDivider(color = colours.rule)
     Sum(stringResource(R.string.left_to_spend), a.free, strong = true)
     if (a.days > 0) {
         Sum(days(R.plurals.over_days, a.days), a.perDay)
         Sum(stringResource(R.string.your_pace), a.pace, stringResource(R.string.pace_detail))
+        val left = a.left.about().text(lang)
+        val tight = tight(a)
+        // On the band's own colours, which the line is drawn in
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Band.back, RoundedCornerShape(16.dp)).padding(16.dp)) {
+            Text(
+                tight ?: if (byIncome && aside > 0) stringResource(R.string.left_end_saved, left, Money(aside).text(lang)) else stringResource(R.string.left_end, left),
+                color = if (tight == null) Band.ink else Band.short, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            )
+            // Nothing left to draw once it's over
+            if (a.free.minor >= 0) {
+                MoneyLine(a)
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.today), color = Band.ink2, style = MaterialTheme.typography.bodySmall)
+                    Text(a.until.minusDays(1).shortText(lang), color = Band.ink2, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
     }
+    if (onBills != null) QuietButton(stringResource(R.string.no_bills_yet), Modifier.padding(top = 4.dp)) { answer { onClose(); onBills() } }
     Text(stringResource(R.string.how_note), Modifier.padding(top = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
 }
 
@@ -250,4 +241,6 @@ internal fun Sum(name: String, money: Money?, small: String? = null, strong: Boo
         if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
     if (money != null) MoneyText(money, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = weight))
+    // The room stays, so the amounts line up
+    if (onTap != null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3) else Spacer(Modifier.size(16.dp))
 }

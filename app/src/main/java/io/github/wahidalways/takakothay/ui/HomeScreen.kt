@@ -110,14 +110,16 @@ fun HomeScreen(
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
     val lines = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it) == month } }
     // By its day, so a salary that counts for next month is still the latest today
-    val latest = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it.day) == month }.take(5) }
+    val latest = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it.day) == month }.take(3) }
     val totals = remember(lines, data.categories) { lines.totals(month, months, data.categories.toCore()) }
     val salary = remember(data, today) { data.lines.likelySalary(data.accounts, today) }
     // Only this month can still last or not; with nothing earned and no limit the band keeps what you spent
     val answer = remember(data, today, past) { if (past == null) data.monthAnswer(today) else null }
     val money = remember(data, today) { data.monthMoney(now, today) }
+    val spentToday = remember(data, today) { data.lines.filter { it.day == today }.totals(now, months, data.categories.toCore()).spent }
     var planning by rememberSaveable { mutableStateOf(false) }
     var how by rememberSaveable { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
     val secrets = LocalSecrets.current
     val salaryHidden = Secret.SALARY in secrets
@@ -161,43 +163,41 @@ fun HomeScreen(
 
     Box(Modifier.weight(1f)) {
         val open = past == null
-        val own = lines.counted(month, months).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }
-        // Already here, but next month's
-        val ahead = if (open) data.lines.filter { it.hiddenAt == null && it.currency == Money.BDT && months.of(it) > now } else emptyList()
-        val spent = @Composable {
-            Spent(
-                totals, if (open) today else null, months.start(month), months.end(month),
-                listOfNotNull(
-                    ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }), Filter(When.MONTH, month = m), Secret.SALARY) { stringResource(R.string.salary_for_sum, texts.month(m, today), it) } },
-                    totals.saved.takeIf { it.minor > 0 }?.let { Apart(it, Filter(categories = setOf(data.categories.first { c -> c.builtInKey == "saved" }.id))) { sum -> stringResource(R.string.saved_sum, sum) } },
-                    totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
-                    totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
-                    if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,
-                ).filter { it.secret == null || it.secret !in secrets },
-                band = band == null,
-            ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
-        }
-        val cards = buildList<Pair<String, @Composable () -> Unit>> {
-            if (answer != null && answer.days > 0) add("afford" to { HomeRow(R.drawable.ic_calc, R.string.afford) { affordGuard { affording = true } } })
-            if (banner != null) add("sms" to banner)
-            if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
+        // What only you can answer, the most useful first and one at a time
+        val asks = if (!open) emptyList() else buildList<Pair<String, @Composable () -> Unit>> {
             // The rest are on Plan
-            if (open) late.take(2).forEach { add("bill ${it.bill.id} ${it.on}" to { LateBill(it, data, texts, db, nav) }) }
-            if (open) daily.take(2).forEach { (c, day) -> add("daily ${c.id} $day" to { AskDaily(c, day, today, db, nav) }) }
-            if (open && salary.isNotEmpty()) add("salary" to { IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
+            late.take(2).forEach { add("bill ${it.bill.id} ${it.on}" to { LateBill(it, data, texts, db, nav) }) }
+            daily.take(2).forEach { (c, day) -> add("daily ${c.id} $day" to { AskDaily(c, day, today, db, nav) }) }
+            if (salary.isNotEmpty()) add("salary" to { IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
                 scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
                 nav.open(SettingsPlace(SettingsPage.MONTH))
             } })
-            if (open && data.plan == null && salary.isEmpty()) add("plan" to { Ask(stringResource(if (salaryHidden) R.string.limit_ask else R.string.plan_ask), stringResource(if (salaryHidden) R.string.limit_ask_body else R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month), onClick = plan) } })
-            if (band != null) add("spent" to spent)
-            if (open) add("money" to { HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) } })
-            // One question at a time
-            if (open && likely != null && salary.isEmpty() && data.plan != null) add("likely" to { MaybeBill(likely, db, nav) })
-            if (open && asking && biggest.any { it.newest != null }) add("tag" to {
+            // It's off what's left until you say, so sorting it can give some back
+            if (money.sent > 0) add("sent" to { Ask(stringResource(R.string.sent_ask, Money(money.sent).text(lang)), stringResource(R.string.sent_ask_body)) {
+                TonalButton(stringResource(R.string.sort_them)) { nav.entries(EntriesView(filter = Filter(When.MONTH, waiting = Direction.OUT, month = now))) }
+            } })
+            if (data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
+            if (likely != null && salary.isEmpty() && data.plan != null) add("likely" to { MaybeBill(likely, db, nav) })
+            if (data.plan == null && salary.isEmpty()) add("plan" to { Ask(stringResource(if (salaryHidden) R.string.limit_ask else R.string.plan_ask), stringResource(if (salaryHidden) R.string.limit_ask_body else R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month), onClick = plan) } })
+            if (asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
                     // Money sent to a number can be your own or for family, which the entry's page asks (flow E1)
                     if (e.type == EntryKind.SEND_MONEY || e.type == EntryKind.TRANSFER) nav.open(EntryPlace(e.id)) else tagging = r.key
+                }
+            })
+        }
+        val cards = buildList<Pair<String, @Composable () -> Unit>> {
+            if (banner != null) add("sms" to banner)
+            if (asks.isNotEmpty()) add("asks" to {
+                Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
+                    GroupCard(padding = PaddingValues(start = 16.dp, end = 4.dp)) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.when_free), Modifier.weight(1f).semantics { heading() }, colours.ink3, style = MaterialTheme.typography.labelMedium)
+                            if (asks.size > 1) QuietButton(if (more) stringResource(R.string.show_less) else stringResource(R.string.more, (asks.size - 1).toLong().lakh(lang))) { more = !more }
+                        }
+                    }
+                    asks.take(if (more) asks.size else 1).forEach { (id, ask) -> key(id) { ask() } }
                 }
             })
             if (lines.isEmpty()) add("none" to {
@@ -206,11 +206,11 @@ fun HomeScreen(
                     Text(stringResource(R.string.none_body), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
                 }
             })
-            if (totals.spent.minor > 0) add("went $month" to {
+            add("more" to {
                 Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
-                    WhereItWent(totals, texts, onCount = { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }) { nav.open(CategoryPlace(it, month.toString())) }
-                    val ranks = remember(lines) { lines.counted(month, months).receivers().take(5) }
-                    if (ranks.isNotEmpty()) WhoGotTheMost(ranks, totals.spent, texts, nav)
+                    if (answer != null && answer.days > 0) HomeRow(R.drawable.ic_calc, R.string.afford) { affordGuard { affording = true } }
+                    if (open) HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) }
+                    if (lines.isNotEmpty()) HomeRow(R.drawable.ic_chart, R.string.where_went) { nav.open(WentPlace(month.toString())) }
                 }
             })
             if (latest.isNotEmpty()) add("latest" to {
@@ -223,7 +223,7 @@ fun HomeScreen(
             })
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
-            item("band") { if (band == null) spent() else PaydayBand(band, money, data.plan, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = true } }
+            item("band") { if (band == null) Spent(totals, if (open) today else null, months.start(month), months.end(month), emptyList(), band = true) {} else PaydayBand(band, data.plan, spentToday) { how = true } }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
                 Box((if (i == 0) Modifier.drawBehind { drawRect(Band.back, size = Size(size.width, 28.dp.toPx())) } else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { card() }
@@ -232,7 +232,7 @@ fun HomeScreen(
         PlusCash(data, senders, db, scope, nav)
     }
 
-    if (how && band != null) HowSheet(band, money, data.plan, today, nav) { how = false }
+    if (how && band != null) HowSheet(band, money, data.plan, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
     if (planning) PlanSheet(data.plan, money.income, { planning = false }, onPlan)
     // You've proved it's you, so its answer shows
     if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) { AffordSheet(answer) { affording = false } }
@@ -320,6 +320,51 @@ private fun TagBiggest(biggest: List<ToTag>, onClose: () -> Unit, onTag: (ToTag)
 }
 
 // ---------- Where it went ----------
+
+/** One month's "Where it went", from its row on Home. */
+@Serializable
+data class WentPlace(val month: String) : NavKey
+
+/** What a month spent and what's in neither sum, then by category and by who got it (R18). */
+@Composable
+fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>, nav: Nav) {
+    val texts = rememberTexts(data, senders)
+    val today = Instant.now().dhakaDate()
+    val months = data.months
+    val month = YearMonth.parse(place.month)
+    val now = months.of(today)
+    val open = month == now
+    val secrets = LocalSecrets.current
+    val lines = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it) == month } }
+    val totals = remember(lines, data.categories) { lines.totals(month, months, data.categories.toCore()) }
+    val own = lines.counted(month, months).filter { it.countAs == CountAs.TRANSFER }.sumOf { it.amountMinor }
+    // Already here, but next month's
+    val ahead = if (open) data.lines.filter { it.hiddenAt == null && it.currency == Money.BDT && months.of(it) > now } else emptyList()
+    Page(stringResource(R.string.where_went), nav) {
+        item("spent") {
+            Column(Modifier.padding(top = 4.dp, bottom = 12.dp)) {
+            Spent(
+                totals, if (open) today else null, months.start(month), months.end(month),
+                listOfNotNull(
+                    ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }), Filter(When.MONTH, month = m), Secret.SALARY) { stringResource(R.string.salary_for_sum, texts.month(m, today), it) } },
+                    totals.saved.takeIf { it.minor > 0 }?.let { Apart(it, Filter(categories = setOf(data.categories.first { c -> c.builtInKey == "saved" }.id))) { sum -> stringResource(R.string.saved_sum, sum) } },
+                    totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
+                    totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
+                    if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,
+                ).filter { it.secret == null || it.secret !in secrets },
+                band = false,
+            ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
+            }
+        }
+        if (totals.spent.minor > 0) item("went") {
+            Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
+                WhereItWent(totals, texts, onCount = { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }) { nav.open(CategoryPlace(it, place.month)) }
+                val ranks = remember(lines) { lines.counted(month, months).receivers().take(5) }
+                if (ranks.isNotEmpty()) WhoGotTheMost(ranks, totals.spent, texts, nav)
+            }
+        }
+    }
+}
 
 /** One arc of the donut, and its row under it. */
 private class Slice(val name: String, val money: Money, val colour: Color, val small: String = "", val onTap: () -> Unit)

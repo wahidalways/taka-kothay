@@ -73,7 +73,7 @@ Branches:
 1. Unlock (A3).
 2. Catch-up quietly reads any SMS the background listener missed (R4). If it finds any, a short message says "3 new entries".
 3. Home shows, at the top, **free to spend**, **days to payday**, **safe per day** and the forecast sentence (R29). Below that: Spent and In, the category chart with changes from last cycle (R54), the top receivers, the Family support line, and the latest entries.
-4. If there are Unread SMS, Home shows "3 SMS need a look" (F1).
+4. If there are Unread SMS, Home shows "3 SMS to sort when you have time" (F1).
 
 ### B3. Adding cash spending
 

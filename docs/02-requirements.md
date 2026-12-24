@@ -83,6 +83,8 @@ Check: tag Shwapno → Groceries once → the next Shwapno payment arrives as Gr
 - the entries list, newest first
 - the Unread count, when it's above zero
 
+*(Changed 24 Dec, user decision: Home was too busy, and the app should help, not blame.)* Home is now one figure with what that is a day and what today took under it, and a second line only when the month looks tight. What only you can answer (a late bill, a daily cost, a salary, money sent and not sorted, SMS to sort, a likely bill, the plan, tags) comes **one at a time** under "When you have a minute", with "N more" for the rest. Then three rows, **Can I afford it?**, **My money** and **Where it went**, and the 3 latest entries. The sums and the month's line are in "See how it's worked out", where each sum with entries behind it opens them; Spent, the chart and the top receivers are on Where it went's own page. **The wording** says what is and what may come, with the real amount and date, never what you did wrong: "Have you paid Internet?", "This month looks a bit tight". A tight month is amber, not red.
+
 **R19 Category drill-down [M1].** Tapping a category shows its total, its receivers ranked by amount, and its entries.
 
 **R20 Entry detail [M1].** Shows every field from R7 plus the original SMS. From here you can change the category, mark the entry as a transfer or a loan, hide it, or share or download it (R49). An entry you added can also be deleted, into Recently deleted (R66). *(User decision, 21 Dec: Share and Download are icons at the top right; Hide and Delete are quiet grey text at the very end, because they're rare and costly when tapped by mistake.)* An entry from an SMS has only Hide, never Delete, and the page says why: the record keeps matching the SMS, and a deleted SMS can't come back as a new entry when SMS are read again *(user decision, 21 Dec)*. Hidden entries drop out of the totals and can be shown again. *(User decisions, 21 Dec:)* Several entries can be hidden at once by holding rows to select them, then Hide; there is no swipe to hide, so nothing hides by accident while scrolling. Each cycle's Entries list ends with a quiet line, such as "2 hidden entries", that opens them; Filter › Hidden finds them too. A hidden entry's page has Show again.
@@ -226,7 +228,7 @@ Check: eye on → Home, Entries, an entry with its SMS, Plan, People, My money a
 **R45 Payment notification [M3].** After each captured payment, a notification shows the amount and receiver, with buttons for the 3 most likely categories. Tapping one tags the entry without opening the app.
 Check: pay a new shop → tap "Food" in the notification → the entry is tagged Food.
 
-**R46 Other notifications [M2–M4].** Bill due, budget at 80% or 100%, loan due, and "You may overspend" at 9 am, once a month, when your pace says so *(my call)*. Each type has its own off switch: Settings › Notifications opens Android's page for the app, which has one for each *(my call, 23 Dec: no second set in the app)*.
+**R46 Other notifications [M2–M4].** Bill due, budget at 80% or 100%, loan due, and "This month looks a bit tight" at 9 am, once a month, when your pace says so *(my call)*. Each type has its own off switch: Settings › Notifications opens Android's page for the app, which has one for each *(my call, 23 Dec: no second set in the app)*.
 
 **R58 Weekly summary [M4].** Every Friday morning *(my call)*: "Last week Tk 4,300, most on Food (Tk 1,900)." It shows spending only, so Hide salary doesn't change it, and it has its own off switch.
 

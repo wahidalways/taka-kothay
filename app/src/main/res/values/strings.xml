@@ -184,7 +184,7 @@
     <string name="done">Done</string>
     <string name="look_title">Couldn\'t read this SMS</string>
     <string name="look_body">It looks like money moved, but the wording is new to Taka Kothay</string>
-    <string name="look_none">Nothing needs a look</string>
+    <string name="look_none">All sorted</string>
     <string name="make_entry">Make an entry</string>
     <string name="dismiss">Dismiss</string>
     <string name="dismissed">SMS dismissed</string>
@@ -382,10 +382,18 @@
     <string name="payday_today">Payday is today</string>
     <string name="salary_late">Salary not arrived yet. Expected %1$s</string>
     <string name="left_end">At your pace, about %1$s left at the end of the month</string>
-    <string name="short_by">At your pace, about %1$s over by the end of the month, from around %2$s</string>
+    <string name="short_by">At your pace, about %1$s short by the end of the month, from around %2$s</string>
     <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
     <string name="left_to_spend">Left to spend this month</string>
-    <string name="over_by">Over this month by</string>
+    <string name="over_income">More than came in this month</string>
+    <string name="when_free">When you have a minute</string>
+    <string name="show_less">Show less</string>
+    <string name="today_spent">%1$s spent today</string>
+    <string name="today_none">Nothing spent yet today</string>
+    <string name="sent_ask">You sent %1$s. What was it for?</string>
+    <string name="sent_ask_body">Say it once, and your numbers will be more exact. Money to your own account comes back to what\'s left.</string>
+    <string name="sort_them">Sort them</string>
+    <string name="over_by">More than planned this month</string>
     <string name="earned">Earned</string>
     <string name="earned_expected">Earned, with the salary expected</string>
     <string name="month_limit">To spend this month</string>
@@ -427,12 +435,13 @@
         <item quantity="one">%2$s a day, for %1$s more day</item>
         <item quantity="other">%2$s a day, for %1$s more days</item>
     </plurals>
-    <string name="over_end">At your pace, about %1$s over by the end of the month</string>
+    <string name="over_end">At your pace, about %1$s short by the end of the month</string>
     <string name="how_worked">How it\'s worked out</string>
+    <string name="how_see">See how it\'s worked out</string>
     <string name="afford">Can I afford it?</string>
     <string name="afford_type">Type what it costs</string>
     <string name="afford_yes_end">Yes. You\'d still have about %1$s at the end of the month</string>
-    <string name="afford_short">You\'d go over by about %1$s, from around %2$s</string>
+    <string name="afford_short">It would be tight, about %1$s short from around %2$s</string>
     <string name="afford_note">Nothing is saved</string>
     <string name="no_balance_yet">No SMS gave its balance yet</string>
     <string name="your_pace">What you usually spend a day</string>
@@ -451,12 +460,12 @@
         <item quantity="other">Over %1$s days</item>
     </plurals>
     <plurals name="things_look">
-        <item quantity="one">%1$s thing needs a look</item>
-        <item quantity="other">%1$s things need a look</item>
+        <item quantity="one">%1$s thing to sort when you have time</item>
+        <item quantity="other">%1$s things to sort when you have time</item>
     </plurals>
     <plurals name="sms_look">
-        <item quantity="one">%1$s SMS needs a look</item>
-        <item quantity="other">%1$s SMS need a look</item>
+        <item quantity="one">%1$s SMS to sort when you have time</item>
+        <item quantity="other">%1$s SMS to sort when you have time</item>
     </plurals>
     <plurals name="tag_biggest">
         <item quantity="one">Tag your biggest receiver</item>
@@ -648,7 +657,7 @@
     <string name="recover_wait">Too many wrong tries. Wait 30 seconds, then try again</string>
     <string name="recover_none">Lost the code? Your fingerprint still opens the app, if you set it up. If not, clear the app\'s data in Android Settings and restore your backup.</string>
     <string name="hide_needs_pin">Turn on the lock too. Without it, anyone who opens the app can show these.</string>
-    <string name="pace_over">At your pace, you\'d go over by the end of the month</string>
+    <string name="pace_over">At your pace, money may run short before the month ends</string>
 
     <!-- Your month and salary (R26, R28) -->
     <string name="your_month">Your month</string>
@@ -720,8 +729,8 @@
     <string name="keep_on">Turn on backup</string>
     <string name="channel_bill">Bill reminders</string>
     <string name="remind_bill">%1$s is due %2$s</string>
-    <string name="channel_over">Going over this month</string>
-    <string name="remind_over">You may overspend</string>
+    <string name="channel_over">When the month looks tight</string>
+    <string name="remind_over">This month looks a bit tight</string>
     <string name="notifications">Notifications</string>
     <string name="notifications_detail">Choose which ones you get</string>
     <string name="channel_backup">Backup reminders</string>
@@ -766,8 +775,8 @@
     <string name="ended_bills">Finished</string>
     <string name="add_bill">Add a bill</string>
     <string name="change_bill">Change this bill</string>
-    <string name="late_title">%1$s was due %2$s</string>
-    <string name="late_body">%1$s, and no payment found</string>
+    <string name="late_title">Have you paid %1$s?</string>
+    <string name="late_body">%1$s. It was due %2$s</string>
     <string name="bill_paid">Paid</string>
     <string name="bill_skip">Skip this time</string>
     <string name="bill_skipped">Skipped</string>

@@ -130,7 +130,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
 /** One that wasn't paid by its day (R34). */
 @Composable
 internal fun LateBill(due: Due, data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav) =
-    Ask(stringResource(R.string.late_title, due.bill.name, due.on.shortText(lang)), stringResource(R.string.late_body, amountOf(due.bill))) { BillAnswers(due, data, texts, db, nav) }
+    Ask(stringResource(R.string.late_title, due.bill.name), stringResource(R.string.late_body, amountOf(due.bill), due.on.shortText(lang))) { BillAnswers(due, data, texts, db, nav) }
 
 /** Paid, which asks how, and Skip this time. */
 @Composable

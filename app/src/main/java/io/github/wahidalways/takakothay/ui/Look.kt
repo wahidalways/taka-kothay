@@ -85,7 +85,7 @@ object Band {
     val ink = Color(0xFFF0F2F1)
     val ink2 = Color(0xFFAFB2B0)
     val acc = Color(0xFF66A185)
-    val short = Color(0xFFF08F87)
+    val short = Color(0xFFE9BE7C) // amber: a tight month isn't an error
 }
 
 private val LocalColours = staticCompositionLocalOf { Light }
