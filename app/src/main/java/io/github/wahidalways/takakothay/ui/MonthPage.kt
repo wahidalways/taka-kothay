@@ -2,10 +2,13 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,7 +67,14 @@ fun MonthStep(salary: List<EntryLine>, texts: EntryTexts, onBack: () -> Unit, on
     ) {
         Ways(way) { way = it }
         Panel(padding = PaddingValues(vertical = 4.dp)) {
-            if (salary.isNotEmpty()) SwitchRow(stringResource(R.string.is_salary), salaryLines(salary, texts, veil()), mine) { mine = it }
+            if (salary.isNotEmpty()) {
+                SwitchRow(stringResource(R.string.is_salary), null, mine) { mine = it }
+                // Dots whatever you choose below, as someone may be watching. A tap shows it at once: the PIN comes later in setup
+                val reveal = LocalReveal.current.takeIf { LocalHasPin.current } ?: { it() }
+                CompositionLocalProvider(LocalSecrets provides LocalSecrets.current + Secret.SALARY, LocalReveal provides reveal) {
+                    VeilText(Secret.SALARY, Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp), colours.ink3, MaterialTheme.typography.bodySmall) { salaryLines(salary, texts, it) + if (it.on) "\n" + stringResource(R.string.salary_tap) else "" }
+                }
+            }
             SwitchRow(stringResource(R.string.hide_salary_setup), stringResource(R.string.hide_salary_small), hide) { hide = it }
         }
     }

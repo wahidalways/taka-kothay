@@ -85,7 +85,7 @@
     <string name="accounts_title">Which of these are yours?</string>
     <string name="accounts_body">Untick any that isn\'t, like a parent\'s bank SMS that comes to your phone. Unticked ones stay out of every total.</string>
     <string name="account_sms">%1$s SMS</string>
-    <string name="accounts_sum">In your accounts</string>
+    <string name="accounts_later">You can see your balances later, in My money.</string>
     <string name="cash_title">Cash on you now</string>
     <string name="cash_body">Count your wallet. A rough number is fine, and you can change it any time.</string>
     <string name="cash_help">Cash you spend comes out of this. What you don\'t log shows as Cash, not itemised</string>
@@ -674,6 +674,7 @@
     <string name="salary_for_sum">Salary for %1$s %2$s</string>
     <string name="salary_ask">Is this your salary?</string>
     <string name="salary_line">%1$s on %2$s</string>
+    <string name="salary_tap">Tap to see it for 5 seconds</string>
     <string name="is_salary">This is my salary</string>
     <string name="my_salary">My salary</string>
     <string name="my_salary_small">Counts as earned, and the app knows the next one</string>

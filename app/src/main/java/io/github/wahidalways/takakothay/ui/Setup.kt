@@ -72,10 +72,8 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Lang
-import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
@@ -396,7 +394,7 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
         3, stringResource(R.string.accounts_title), stringResource(R.string.accounts_body), onBack,
         foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(own.map { it.account.id }.toSet()) } },
     ) {
-        Panel(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
+        Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             lines.forEachIndexed { i, line ->
                 if (i > 0) HorizontalDivider(color = colours.rule)
                 val on = line.account.id !in others
@@ -410,28 +408,11 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
                         Text(texts.account(line.account.id))
                         Text(stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     }
-                    line.balance?.let { balance -> Column(horizontalAlignment = Alignment.End) {
-                        MoneyText(balance.now, style = MaterialTheme.typography.labelLarge, secret = Secret.BALANCE)
-                        Text(shortDay(balance.at.toEpochMilli()), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
-                    } }
-                }
-            }
-            // `.sum`, closed with a rule the khata way
-            if (own.any { it.balance != null }) {
-                val rule = colours.ink3
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text(stringResource(R.string.accounts_sum), Modifier.weight(1f).padding(start = 40.dp), style = MaterialTheme.typography.labelLarge)
-                    MoneyText(
-                        Money(own.sumOf { it.balance?.now?.minor ?: 0 }),
-                        Modifier.drawBehind {
-                            val px = 1.dp.toPx()
-                            listOf(0f, size.height - 3 * px, size.height - px).forEach { y -> drawLine(rule, Offset(0f, y), Offset(size.width, y), px) }
-                        }.padding(top = 7.dp, bottom = 7.dp),
-                        style = MaterialTheme.typography.labelLarge, secret = Secret.BALANCE,
-                    )
                 }
             }
         }
+        // No money yet: whose they are doesn't need it, and there's no PIN so far (owner, 25 Dec)
+        if (lines.any { it.balance != null }) Text(stringResource(R.string.accounts_later), Modifier.padding(horizontal = 16.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

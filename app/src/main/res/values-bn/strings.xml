@@ -72,7 +72,7 @@
     <string name="accounts_title">এর মধ্যে কোনগুলো আপনার?</string>
     <string name="accounts_body">যেটা আপনার নয়, তার টিক তুলে দিন, যেমন আপনার ফোনে আসা মা-বাবার ব্যাংকের এসএমএস। টিক তোলা অ্যাকাউন্ট কোনো হিসাবেই ধরা হয় না।</string>
     <string name="account_sms">%1$sটি এসএমএস</string>
-    <string name="accounts_sum">আপনার অ্যাকাউন্টে আছে</string>
+    <string name="accounts_later">ব্যালেন্স পরে “আমার টাকা” পাতায় দেখতে পারবেন।</string>
     <string name="cash_title">এখন হাতে কত ক্যাশ আছে?</string>
     <string name="cash_body">মানিব্যাগের টাকা গুনে দেখুন। মোটামুটি হলেও চলবে, পরে যেকোনো সময় বদলাতে পারবেন।</string>
     <string name="cash_help">ক্যাশে যা খরচ করবেন, এখান থেকে কাটা যাবে। যা লিখে রাখবেন না, তা \"ক্যাশ, আলাদা লেখা নেই\" হিসেবে দেখাবে</string>
@@ -655,6 +655,7 @@
     <string name="salary_for_sum">%1$s মাসের বেতন %2$s</string>
     <string name="salary_ask">এটা কি আপনার বেতন?</string>
     <string name="salary_line">%2$s, %1$s</string>
+    <string name="salary_tap">৫ সেকেন্ড দেখতে ট্যাপ করুন</string>
     <string name="is_salary">এটা আমার বেতন</string>
     <string name="my_salary">আমার বেতন</string>
     <string name="my_salary_small">আয়ে ধরা হবে, পরের বেতনও অ্যাপ চিনে নেবে</string>
