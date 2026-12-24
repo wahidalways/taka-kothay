@@ -57,7 +57,23 @@ class LockTest {
         assertEquals(0L, s.pinWait.first())
         assertFalse("a clock set back doesn't lock you out", s.waiting(until = 10_000_000, now = 0))
 
+        assertFalse("no code yet", s.tryCode("", now = 100_000))
+        val code = s.newCode()
+        assertTrue(s.lock.first().hasCode)
+        assertTrue("however it's typed", s.tryCode(code.lowercase().replace(" ", "-"), now = 100_000))
+        val newer = s.newCode()
+        assertFalse("a new code takes the old one's place", s.tryCode(code, now = 100_000))
+        assertTrue(s.tryCode(newer, now = 100_000))
+
+        s.setHides(Secret.SALARY, true)
+        s.setHides(Secret.ALL, true)
+        s.fromBackup("""{"hideSalary":false,"hideBalances":false}""")
+        assertEquals("a restore never shows what's hidden here", setOf(Secret.SALARY, Secret.ALL), s.hides.first())
+        s.setHides(Secret.SALARY, false)
+        s.setHides(Secret.ALL, false)
+
         s.setPin(null)
+        assertFalse("the code goes with the PIN", s.lock.first().hasCode)
         assertNull(s.lock.first().pin)
         assertFalse("the fingerprint goes with the PIN", s.lock.first().fingerprint)
     }

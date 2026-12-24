@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -47,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
@@ -84,6 +85,7 @@ import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.ui.LocalProve
 import io.github.wahidalways.takakothay.ui.LocalSecrets
 import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
@@ -100,6 +102,7 @@ import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsScreen
 import io.github.wahidalways.takakothay.ui.Stopped
+import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
@@ -130,6 +133,11 @@ class MainActivity : AppCompatActivity() {
     private var filled = false
     private var toOpen by mutableStateOf<NavKey?>(null)
 
+    /** What waits for the PIN or a fingerprint inside the open app (R42, R43). */
+    private var proving by mutableStateOf<(() -> Unit)?>(null)
+
+    private fun proved() = proving.let { proving = null; it?.invoke() }
+
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         // Allow was tapped twice: Android answers the second tap with nothing while its popup is still open
         if (answers.isNotEmpty()) lifecycleScope.launch {
@@ -157,7 +165,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) toOpen = placeIn(intent)
         // Made each time, so an answer still reaches the app when the screen turned while Android asked
         fingerprint = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { box?.lock?.open() }
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { if (proving == null) box?.lock?.open() else proved() }
         })
         // Android's opening picture stays until there's something to show, not an empty page (Q3)
         val root = findViewById<View>(android.R.id.content)
@@ -192,10 +200,10 @@ class MainActivity : AppCompatActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
-                            SideEffect { filled = true }
+                            SideEffect { filled = true; proving = null }
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
-                        } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides) { when (step) {
+                        } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides, LocalProve provides { act -> if (lock.pin == null) act() else proving = act }) { when (step) {
                             Step.WELCOME -> Welcome(restorePicker(c.backups, Nightly.googleCopy(filesDir))) { chosen ->
                                 step = Step.ASK
                                 // The phone's own language stays "the phone's language" in Settings
@@ -242,6 +250,13 @@ class MainActivity : AppCompatActivity() {
                             Step.MAIN -> Main(c)
                             null -> {}
                         } } }
+                        // A window of its own, or a sheet would stay on top of it
+                        if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+                            Surface(Modifier.fillMaxSize()) {
+                                LaunchedEffect(Unit) { if (lock.fingerprint) askFingerprint() }
+                                LockScreen(lock, c.settings, ::askFingerprint, onCancel = { proving = null }, onOpen = ::proved)
+                            }
+                        }
                     }
                 }
             }
@@ -291,7 +306,7 @@ class MainActivity : AppCompatActivity() {
                     onHome = true
                     onDispose { onHome = false }
                 }
-                if (data != null && asking != null) HomeScreen(data, asking, c.senders, c.db, c.scope, nav, banner, savePlan) { c.scope.launch { c.settings.closeTagCard() } }
+                if (data != null && asking != null) HomeScreen(data, asking, c.senders, c.db, c.scope, nav, banner, savePlan, { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }) { c.scope.launch { c.settings.closeTagCard() } }
             },
             category = { place, nav -> if (data != null) CategoryScreen(data, place, c.senders, nav) },
             entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner) },
@@ -306,7 +321,7 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> if (data != null) MyMoneyScreen(data, c.senders, nav) },
+            money = { nav -> if (data != null) MyMoneyScreen(data, c.senders, nav) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
             plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
             billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },

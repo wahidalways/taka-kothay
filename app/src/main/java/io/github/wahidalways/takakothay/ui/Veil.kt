@@ -1,11 +1,15 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +21,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.data.Secret
 import kotlinx.coroutines.delay
@@ -25,18 +35,50 @@ import kotlinx.coroutines.delay
 /** What's switched to show as dots. */
 val LocalSecrets = compositionLocalOf { emptySet<Secret>() }
 
+/** Whether [secret] is hidden, by its own switch or with everything else. */
+fun Set<Secret>.hide(secret: Secret?) = Secret.ALL in this || secret in this
+
+/** Runs what it's given once the PIN or a fingerprint says it's you; at once while there's no PIN (R42, R43). */
+val LocalProve = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
+
+/** [LocalProve] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. */
+@Composable
+fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret != null && LocalSecrets.current.hide(secret)) LocalProve.current else ({ it() })
+
 /** "Tk ••••" for "Tk 45,000". A minus goes too, as it says you owe. */
 internal fun String.dotted() = replace(FIGURE, DOTS).replace("−", "")
 
 private const val DOTS = "••••"
-private val FIGURE = Regex("""\p{Nd}[\p{Nd},.]*""")
+private const val NUMBER = """\p{Nd}+(?:[,.]\p{Nd}+)*"""
+private val FIGURE = Regex(NUMBER)
+private val AMOUNT = Regex("""−?(Tk |৳|\b[A-Z]{3} )$NUMBER""")
 
-/** Whether one place shows dots now, and the tap that shows its figures for 5 seconds. */
-class Veil(val on: Boolean, private val hidden: String, private val show: String, private val watched: Boolean, private val onTap: () -> Unit) {
+/** "Tk ••••, bKash, 2 entries" for "Tk 45,000, bKash, 2 entries": only what [io.github.wahidalways.takakothay.core.Money.text] wrote. */
+internal fun String.withoutMoney() = replace(AMOUNT) { it.groupValues[1] + DOTS }
+
+/**
+ * Every text in the app, in place of Material's own: with [Secret.ALL] hidden, no amount in it shows (R70). An amount you
+ * type goes round it, with [amountText] or a typed [MoneyFigure].
+ */
+@Composable
+fun Text(
+    text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, autoSize: TextAutoSize? = null, fontSize: TextUnit = TextUnit.Unspecified, fontWeight: FontWeight? = null,
+    textAlign: TextAlign? = null, lineHeight: TextUnit = TextUnit.Unspecified, overflow: TextOverflow = TextOverflow.Clip, maxLines: Int = Int.MAX_VALUE, style: TextStyle = LocalTextStyle.current,
+) {
+    val shown = if (Secret.ALL in LocalSecrets.current) text.withoutMoney() else text
+    val hidden = stringResource(R.string.hidden)
+    androidx.compose.material3.Text(
+        shown, if (shown == text) modifier else modifier.semantics { contentDescription = shown.replace(DOTS, hidden) }, color, autoSize, fontSize,
+        fontWeight = fontWeight, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, maxLines = maxLines, style = style,
+    )
+}
+
+/** Whether one place shows dots now, and the tap that shows its figures for 5 seconds, once you prove it's you. With everything hidden there's no tap: the eye shows it all again. */
+class Veil(val on: Boolean, private val hidden: String, private val show: String, private val watched: Boolean, private val onTap: (() -> Unit)?) {
     fun of(money: String) = if (on) money.dotted() else money
 
     /** On whatever draws [text]. TalkBack says "Hidden. Double-tap to show" (07 decision 7), then the figure itself. */
-    fun over(text: String): Modifier = if (!watched) Modifier else Modifier.then(if (on) Modifier.clickable(onClickLabel = show, onClick = onTap) else Modifier).clearAndSetSemantics {
+    fun over(text: String): Modifier = if (!watched) Modifier else Modifier.then(if (on && onTap != null) Modifier.clickable(onClickLabel = show, onClick = onTap) else Modifier).clearAndSetSemantics {
         contentDescription = if (text.endsWith(DOTS) && ' ' !in text.substringBeforeLast(DOTS).trim()) hidden else text.replace(DOTS, hidden)
         liveRegion = LiveRegionMode.Polite
     }
@@ -46,14 +88,26 @@ class Veil(val on: Boolean, private val hidden: String, private val show: String
 fun veil(vararg secrets: Secret?): Veil {
     var seen by remember { mutableStateOf(false) }
     LaunchedEffect(seen) { if (seen) { delay(5_000); seen = false } }
-    val watched = LocalSecrets.current.let { on -> secrets.any { it in on } }
-    return Veil(watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched) { seen = true }
+    val prove = LocalProve.current
+    val on = LocalSecrets.current
+    val all = Secret.ALL in on
+    val watched = all || secrets.any { it in on }
+    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ prove { seen = true } }))
+}
+
+/** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */
+@Composable
+fun Eye(hidden: Boolean, @StringRes hide: Int, @StringRes show: Int, tint: Color, onHide: (Boolean) -> Unit) {
+    val prove = LocalProve.current
+    IconButton({ if (hidden) prove { onHide(false) } else onHide(true) }) {
+        Glyph(if (hidden) R.drawable.ic_hide else R.drawable.ic_show, stringResource(if (hidden) show else hide), Modifier.size(20.dp), tint)
+    }
 }
 
 /** A line of words that names a [secret] amount: [text] puts it through [Veil.of]. */
 @Composable
 fun VeilText(secret: Secret?, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current, text: @Composable (Veil) -> String) {
     val veil = veil(secret)
-    val shown = text(veil)
+    val shown = text(veil).let { if (Secret.ALL in LocalSecrets.current) it.withoutMoney() else it } // TalkBack is told this one
     Text(shown, modifier.then(veil.over(shown)), color = color, style = style)
 }

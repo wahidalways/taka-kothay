@@ -61,6 +61,9 @@ data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long 
         else -> minOf(plan.minor, income - saved)
     }
 
+    /** Whether what's left to spend gives your income away: with what you spent beside it, anyone could add it up (R42). */
+    fun tellsIncome(plan: MonthPlan?): Boolean = income > 0 && (plan == null || plan.save || plan.minor > income - saved)
+
     /** What stays aside at the end of the month by [plan]. */
     fun aside(plan: MonthPlan?): Long = if (income == 0L) 0 else income - toUse(plan)
 }

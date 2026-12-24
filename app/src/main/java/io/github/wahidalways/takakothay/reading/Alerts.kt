@@ -90,9 +90,9 @@ class Alerts(private val appContext: Context) {
         )
     }
 
-    /** A tap opens the bill. The amount stays off a lock screen that hides content (07 section 9). */
+    /** A tap opens the bill. The amount stays off a lock screen that hides content (07 section 9), and off the notice too with [noAmount] (R70). */
     @SuppressLint("MissingPermission")
-    fun billDue(due: Due) {
+    fun billDue(due: Due, noAmount: Boolean) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
         val amount = due.bill.amount.exact(context.lang)
@@ -100,18 +100,18 @@ class Alerts(private val appContext: Context) {
             .setContentTitle(context.getString(R.string.remind_bill, due.bill.name, due.on.shortText(context.lang)))
         manager.notify(
             "bill ${due.bill.id}".hashCode(),
-            notice().setContentText(if (due.bill.isAbout) context.getString(R.string.about_amount, amount) else amount)
+            notice().setContentText(if (noAmount) null else if (due.bill.isAbout) context.getString(R.string.about_amount, amount) else amount)
                 .setContentIntent(opening(FIRST_BILL + due.bill.id.toInt()) { putExtra(MainActivity.OPEN_BILL, due.bill.id) })
                 .setPublicVersion(notice().build()).setAutoCancel(true).build(),
         )
     }
 
-    /** You'd go over this month by about [by] (R46). A tap opens the app. The amount stays off a lock screen that hides content. */
+    /** You'd go over this month by about [by] (R46), empty when that would tell a hidden salary (R42). A tap opens the app. The amount stays off a lock screen that hides content. */
     @SuppressLint("MissingPermission")
-    fun goingOver(by: Money) {
+    fun goingOver(by: Money?) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
-        val body = context.getString(R.string.over_end, by.exact(context.lang))
+        val body = if (by == null) context.getString(R.string.pace_over) else context.getString(R.string.over_end, by.exact(context.lang))
         fun notice() = NotificationCompat.Builder(context, OVER).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.remind_over))
         manager.notify(
             OVER.hashCode(),
@@ -120,9 +120,9 @@ class Alerts(private val appContext: Context) {
         )
     }
 
-    /** "Office transport, Tk 150 today?" (R64). The amount stays off a lock screen that hides content. A tap opens the app, where the question waits too. */
+    /** "Office transport, Tk 150 today?" (R64). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the app, where the question waits too. */
     @SuppressLint("MissingPermission")
-    fun askDaily(cost: DailyCost, day: LocalDate) {
+    fun askDaily(cost: DailyCost, day: LocalDate, noAmount: Boolean) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
         fun answer(action: String, code: Int) = PendingIntent.getBroadcast(
@@ -132,7 +132,7 @@ class Alerts(private val appContext: Context) {
         fun notice() = NotificationCompat.Builder(context, DAILY).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.daily_ask, cost.name))
         manager.notify(
             daily(cost),
-            notice().setContentText(cost.amount.exact(context.lang)).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
+            notice().setContentText(cost.amount.exact(context.lang).takeIf { !noAmount }).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
                 .addAction(0, context.getString(R.string.daily_yes), answer(Evening.YES, 0)).addAction(0, context.getString(R.string.daily_no), answer(Evening.NO, 1)).build(),
         )
     }

@@ -27,7 +27,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -130,6 +129,9 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
 
     val spent = hasCategory(e.countAs, e.type)
     val shown = e.hiddenAt == null
+    // Changed to something else, a hidden salary would show its amount
+    val guard = guard(Secret.SALARY.takeIf { e.isSalary })
+    val edit = guard(if (e.isSalary) Secret.SALARY else Secret.ALL)
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
     val inCash = data.accounts.any { it.id == e.accountId && it.kind == "cash" }
@@ -195,14 +197,14 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             if (shown && main.entry.source == "hand" && !e.paired && e.countAs != CountAs.LOAN && !uncounted(e)) add {
                 TapRow(R.string.amount_name_date, stringResource(R.string.edit)) {
                     val smsId = main.entry.smsId
-                    if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id))
+                    edit { if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id)) }
                 }
             }
             if (spent && !asking) add { TapRow(R.string.category, e.categoryId?.let(texts::category), e.categoryId?.let(texts::colour)) { ask = Ask.CATEGORY } }
             if (number) add { TapRow(R.string.name_number, e.who.takeIf { receiver?.personId != null }) { ask = Ask.NAME } }
-            if (!asking && personal) add { TapRow(R.string.what_was_this, texts.answer(e)) { again = true } }
+            if (!asking && personal) add { TapRow(R.string.what_was_this, texts.answer(e)) { guard { again = true } } }
             if (!asking && personal && e.countAs == CountAs.IN) add {
-                SwitchRow(stringResource(R.string.is_salary), null, e.isSalary) { on -> if (on) answer(salarySaved) { db.setSalary(e.id) } else answer(salaryOff) { db.notSalary(e.id) } }
+                SwitchRow(stringResource(R.string.is_salary), null, e.isSalary) { on -> if (on) answer(salarySaved) { db.setSalary(e.id) } else guard { answer(salaryOff) { db.notSalary(e.id) } } }
             }
             val salaryFor = e.salaryMonth
             if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add { TapRow(R.string.counts_for, texts.month(salaryFor, today)) { ask = Ask.SALARY } }

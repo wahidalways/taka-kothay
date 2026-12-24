@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,6 +80,8 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     val copies = produceState(emptyList<Copy>(), last, on) { value = nightly.copies() }.value
     // What goes on once there's a password
     var asking by rememberSaveable { mutableStateOf<After?>(null) }
+    // Whoever sets the password can open the copy on another phone, with everything in it
+    val prove = LocalProve.current
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val (saved, failed, nightFailed) = Triple(stringResource(R.string.backup_saved), stringResource(R.string.backup_failed), stringResource(R.string.night_failed))
@@ -108,7 +109,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     val chooseFolder = folderPicker(store, scope) { copyNow(saved) }
     fun turnOn() = page.launch {
         store.setBackupDaily(true)
-        if (backups.key() == null) asking = After.NIGHT else if (!nightly.hasFolder()) chooseFolder() else copyNow(saved)
+        if (backups.key() == null) prove { asking = After.NIGHT } else if (!nightly.hasFolder()) chooseFolder() else copyNow(saved)
     }
 
     Page(stringResource(R.string.backup), nav) {
@@ -126,7 +127,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
                 }
                 FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
                     MainButton(stringResource(R.string.backup_now)) {
-                        if (!saving) page.launch { if (backups.key() == null) asking = After.SAVE else save.launch(Backups.fileName()) }
+                        if (!saving) page.launch { if (backups.key() == null) prove { asking = After.SAVE } else save.launch(Backups.fileName()) }
                     }
                     SecondButton(stringResource(R.string.restore), onClick = restore)
                 }
@@ -139,7 +140,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
                 SwitchRow(stringResource(R.string.google), stringResource(R.string.google_detail), google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } }
             }) else null,
         ))
-        if (!locked.isNullOrEmpty()) card("password", R.string.password, R.string.password_warning, listOf { Line(stringResource(R.string.password_change), stringResource(R.string.password_older), onTap = { asking = After.CHANGE }) })
+        if (!locked.isNullOrEmpty()) card("password", R.string.password, R.string.password_warning, listOf { Line(stringResource(R.string.password_change), stringResource(R.string.password_older), onTap = { prove { asking = After.CHANGE } }) })
     }
     asking?.let { after ->
         PasswordSheet(stringResource(if (locked.isNullOrEmpty()) R.string.password_choose else R.string.password_change), onClose = { asking = null }) { password ->

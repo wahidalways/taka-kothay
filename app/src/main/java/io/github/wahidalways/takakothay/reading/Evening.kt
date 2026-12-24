@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.github.wahidalways.takakothay.container
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.EVENING
 import io.github.wahidalways.takakothay.core.dailyDay
@@ -33,7 +34,8 @@ class Evening : BroadcastReceiver() {
                     app.planEvening()
                     c.db.addDaily()
                     val now = LocalDateTime.now(DHAKA)
-                    c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) -> c.alerts.askDaily(cost, day) }
+                    val noAmount = Secret.ALL in c.settings.hides.first()
+                    c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) -> c.alerts.askDaily(cost, day, noAmount) }
                 } else {
                     val day = LocalDate.parse(intent.getStringExtra(DAY))
                     c.db.daily().first().costs.firstOrNull { it.id == intent.getLongExtra(COST, 0) }?.let {

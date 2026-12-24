@@ -16,7 +16,7 @@ Four tabs along the bottom, plus Settings behind a gear icon at the top.
 | **People** | Lending and borrowing, family. |
 | Settings (gear) | Language (first), accounts, categories, receivers and rules, payday and cycle, currency, lock, Hide salary, Hide balances, backup and restore, Recently deleted, notifications, Ignored SMS, export, About. |
 
-There's no eye button in the top bars: **Hide salary** and **Hide balances** are switches in Settings (R42, R65); Hide salary is also offered on the salary question in A1.
+An eye on Home, beside the gear, hides all money on every page (R70). **Hide salary** and **Hide balances** are switches in Settings (R42, R65); Hide salary is also offered on the salary question in A1.
 
 ## A. Getting started
 
@@ -285,9 +285,14 @@ Branches:
 
 With no fixed income (C2), the same switch reads **Hide income** and hides the expected amount, the money you confirm as arrived, and every total it's part of.
 
+### H1a. Hide all money (R70)
+
+1. Home → the eye → every amount on every page shows as dots.
+2. The eye again → PIN or fingerprint, when the lock is on → they're back.
+
 ### H1b. Hide balances (R65)
 
-1. Settings → **Hide balances** on → Money now, each account's balance, the Cash wallet, an entry's balance after, and the balance inside SMS text show as dots. Spending, safe to spend and the payday answer stay visible.
+1. Settings → **Hide total and balances** on, or the eye beside the total on My money → Money now, each account's balance, the Cash wallet, an entry's balance after, and the balance inside SMS text show as dots. Spending, safe to spend and the payday answer stay visible.
 2. Tap one to see it for 5 seconds.
 
 ### H2. Backing up
@@ -312,9 +317,9 @@ By hand:
 
 ### H4. Forgot the PIN
 
-1. Lock screen → **Forgot PIN?** explains that the PIN can't be recovered, because there's no server.
-2. If fingerprint was set up, it still opens the app, and the PIN can be changed in Settings.
-3. If not: clear the app's data in Android Settings, then restore a backup (H3).
+1. Lock screen → **Forgot PIN?** asks for the recovery code that came with the PIN. The right one → choose a new PIN, which comes with a new code (R43).
+2. No code: if fingerprint was set up, it still opens the app, and a new code or PIN can be made in Settings → Lock.
+3. Neither: clear the app's data in Android Settings, then restore a backup (H3).
 
 ### H5. Export
 

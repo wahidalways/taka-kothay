@@ -29,7 +29,7 @@ private val Context.store by preferencesDataStore("settings")
 enum class Theme { LIGHT, DARK, SYSTEM }
 
 /** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
-enum class Secret { SALARY, BALANCE }
+enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL }
 
 /** The app's single values, in DataStore (08 "Settings in DataStore"). */
 class Settings(private val store: DataStore<Preferences>) {
@@ -82,7 +82,7 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
 
-    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES }
+    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES; Secret.ALL -> HIDE_ALL }
 
     /** The banks and wallets you turned off, by rule file. */
     val banksOff: Flow<Set<String>> = store.data.map { it[BANKS_OFF] ?: emptySet() }.distinctUntilChanged()
@@ -164,10 +164,12 @@ class Settings(private val store: DataStore<Preferences>) {
             SETS.filter { json.has(it.name) }.map { key -> key to json.getJSONArray(key.name).let { a -> (0 until a.length()).map(a::getString).toSet() } }
     }
 
-    /** In place of this phone's. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
+    /** In place of this phone's, but what's hidden here stays hidden, or a restore would show it without the PIN. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
     suspend fun fromBackup(backup: String) = store.edit {
+        val hidden = Secret.entries.filter { s -> it[s.key] == true }
         IN_BACKUP.forEach { key -> it -= key }
         it.putAll(*read(backup).toTypedArray())
+        hidden.forEach { s -> it[s.key] = true }
         it[CAUGHT_UP_TO]?.let { at -> it[CAUGHT_UP_TO] = at - DAY }
     }
 
@@ -175,16 +177,22 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun takeLanguage(): String? = prefs()[LANGUAGE]?.also { _ -> store.edit { it -= LANGUAGE } }
 
     /** R43. */
-    val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 60) }.distinctUntilChanged()
+    val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 60, it[RECOVERY] != null) }.distinctUntilChanged()
 
     /** A new PIN, or empty to turn the lock and its fingerprint off. */
     suspend fun setPin(pin: String?) {
         val hash = pin?.let { withContext(Dispatchers.Default) { Pin.hash(it) } }
         store.edit {
-            if (hash != null) it[PIN] = hash else { it -= PIN; it -= FINGERPRINT }
+            if (hash != null) it[PIN] = hash else { it -= PIN; it -= FINGERPRINT; it -= RECOVERY }
             it -= WRONG_PINS
             it -= PIN_WAIT
         }
+    }
+
+    /** A new recovery code in place of the one before, to show once. */
+    suspend fun newCode(): String = RecoveryCode.new().also { code ->
+        val hash = withContext(Dispatchers.Default) { Pin.hash(RecoveryCode.plain(code)) }
+        store.edit { it[RECOVERY] = hash }
     }
 
     suspend fun setFingerprint(on: Boolean) = store.edit { it[FINGERPRINT] = on }
@@ -195,12 +203,19 @@ class Settings(private val store: DataStore<Preferences>) {
     val pinWait: Flow<Long> = store.data.map { it[PIN_WAIT] ?: 0 }.distinctUntilChanged()
 
     /**
-     * Whether [pin] opens the app. The try is written down before it's checked, so stopping the app doesn't get it for
+     * Whether [pin] opens the app. With no PIN set, anything does.
+     */
+    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean = prefs()[PIN]?.let { attempt(pin, it, now) } ?: true
+
+    /** Whether [code] is the recovery code. It shares the PIN's tries and waits. */
+    suspend fun tryCode(code: String, now: Long = System.currentTimeMillis()): Boolean = prefs()[RECOVERY]?.let { attempt(RecoveryCode.plain(code), it, now) } ?: false
+
+    /**
+     * Whether [typed] is what [hash] was made from. The try is written down before it's checked, so stopping the app doesn't get it for
      * free. From the 5th wrong one on, each costs 30 seconds (my call).
      * shortcut: the phone's own clock, so changing the date skips the wait; count from the phone's start if that matters.
      */
-    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean {
-        val hash = prefs()[PIN] ?: return true
+    private suspend fun attempt(typed: String, hash: String, now: Long): Boolean {
         var free = false
         store.edit {
             free = !waiting(it[PIN_WAIT] ?: 0, now)
@@ -210,7 +225,7 @@ class Settings(private val store: DataStore<Preferences>) {
                 if (n >= FREE_TRIES) it[PIN_WAIT] = now + PIN_WAITS
             }
         }
-        if (!free || !withContext(Dispatchers.Default) { Pin.matches(pin, hash) }) return false
+        if (!free || !withContext(Dispatchers.Default) { Pin.matches(typed, hash) }) return false
         store.edit { it -= WRONG_PINS; it -= PIN_WAIT }
         return true
     }
@@ -223,6 +238,7 @@ class Settings(private val store: DataStore<Preferences>) {
         const val PIN_WAITS = 30_000L
         const val DAY = 24 * 60 * 60_000L
         val PIN = stringPreferencesKey("pinHash")
+        val RECOVERY = stringPreferencesKey("recoveryHash")
         val FINGERPRINT = booleanPreferencesKey("fingerprintUnlock")
         val LOCK_AFTER = intPreferencesKey("lockAfterSeconds")
         val WRONG_PINS = intPreferencesKey("wrongPins")
@@ -231,6 +247,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val MONTH_PLAN = stringPreferencesKey("monthPlan")
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
+        val HIDE_ALL = booleanPreferencesKey("hideAll")
         val THEME = stringPreferencesKey("theme")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val CAME_LATE = longPreferencesKey("cameLate")

@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -165,7 +164,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             Arrangement.Center, Alignment.CenterVertically,
         ) {
-            MoneyFigure(Money(minor), Modifier.weight(1f, fill = false), colour = if (minor == 0L) colours.ink3 else if (got) colours.accText else colours.ink)
+            MoneyFigure(Money(minor), typed = true, modifier = Modifier.weight(1f, fill = false), colour = if (minor == 0L) colours.ink3 else if (got) colours.accText else colours.ink)
             if (!typing) Box(Modifier.padding(start = 4.dp).size(2.dp, 44.dp).background(colours.accText))
         }
         FlowRow(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
@@ -277,7 +276,7 @@ private fun Gap(minor: Long) {
     val name = stringResource(if (minor > 0) R.string.cash_not_itemised else R.string.cash_elsewhere)
     val text = stringResource(if (minor > 0) R.string.count_less else R.string.count_more, name)
     val ink = colours.ink
-    Text(
+    androidx.compose.material3.Text(
         buildAnnotatedString {
             append(text)
             text.indexOf(name).let { addStyle(SpanStyle(ink, fontWeight = FontWeight.Medium), it, it + name.length) }

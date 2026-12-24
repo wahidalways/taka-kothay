@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import io.github.wahidalways.takakothay.ui.monthMoney
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.AppContainer
 import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.core.DHAKA
@@ -55,7 +57,8 @@ private suspend fun AppContainer.remind() {
     val today = now.dhakaDate()
     val last = settings.morningPassOn()
     if (last == today) return
-    db.bills().first().reminders(today, last).forEach(alerts::billDue)
+    val hides = settings.hides.first()
+    db.bills().first().reminders(today, last).forEach { alerts.billDue(it, noAmount = Secret.ALL in hides) }
     if (nightly.reminderDue()) {
         alerts.backUp(settings.lastBackup.first())
         settings.setLastBackupReminder(now.toEpochMilli())
@@ -63,7 +66,8 @@ private suspend fun AppContainer.remind() {
     settings.setMorningPassOn(today)
     val data = entries.filterNotNull().first()
     data.overBy(today, settings.overToldIn())?.let {
-        alerts.goingOver(it)
+        val tells = Secret.ALL in hides || Secret.SALARY in hides && data.monthMoney(data.months.of(today), today).tellsIncome(data.plan)
+        alerts.goingOver(it.takeIf { !tells })
         settings.setOverToldIn(data.months.of(today))
     }
 }

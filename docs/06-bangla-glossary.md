@@ -90,7 +90,7 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | Ask me each day | প্রতিদিন জিজ্ঞেস করবে | Says what the app will do, like নিজে থেকে যোগ হবে |
 | Not today | আজ না | |
 | days off | ছুটির দিন | |
-| Hide balances | ব্যালেন্স লুকান | R65 |
+| Hide total and balances | মোট টাকা আর ব্যালেন্স লুকান | R65 |
 | balance after | এরপর ব্যালেন্স | An entry's; hidden with Hide balances (R65) |
 | hide, hidden (an entry) | লুকান, লুকানো | R20; Filter › Hidden is লুকানো |
 | Show again | আবার দেখান | R20 |
@@ -291,8 +291,10 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | --- | --- |
 | lock | লক |
 | PIN | পিন |
+| recovery code | রিকভারি কোড |
 | fingerprint | ফিঙ্গারপ্রিন্ট |
 | Hide salary | বেতন লুকান |
+| Hide all money | সব টাকার অঙ্ক লুকান |
 | backup | ব্যাকআপ |
 | restore | ব্যাকআপ ফেরত আনুন (button: ফেরত আনুন) |
 | password | পাসওয়ার্ড |

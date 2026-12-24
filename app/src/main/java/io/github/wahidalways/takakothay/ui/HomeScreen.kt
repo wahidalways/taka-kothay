@@ -31,8 +31,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -97,7 +97,7 @@ data class CategoryPlace(val category: Long?, val month: String) : NavKey
 @Composable
 fun HomeScreen(
     data: EntriesData, asking: Boolean, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
-    banner: (@Composable () -> Unit)?, onPlan: (MonthPlan) -> Unit, onAsked: () -> Unit,
+    banner: (@Composable () -> Unit)?, onPlan: (MonthPlan) -> Unit, onHide: (Boolean) -> Unit, onAsked: () -> Unit,
 ) = Column(Modifier.fillMaxSize()) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
@@ -119,6 +119,16 @@ fun HomeScreen(
     var planning by rememberSaveable { mutableStateOf(false) }
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
+    val secrets = LocalSecrets.current
+    val salaryHidden = Secret.SALARY in secrets
+    val tells = money.tellsIncome(data.plan)
+    // What's left would tell a hidden salary, so what you spent stands there instead (R42)
+    val band = answer.takeUnless { salaryHidden && tells }
+    // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
+    val planGuard = guard(Secret.SALARY)
+    val affordGuard = guard(if (tells) Secret.SALARY else Secret.ALL)
+    val plan = { planGuard { planning = true } }
+    val everything = Secret.ALL in secrets
     val late = remember(data, today) { data.bills.dues(today.minusDays(1)) }
     val daily = remember(data) { data.daily.waiting(LocalDateTime.now(DHAKA)) }
     val likely = remember(data, today) { data.likelyBills(today).firstOrNull() }
@@ -141,10 +151,11 @@ fun HomeScreen(
             // Large text leaves no room beside the cycle (Q8)
             if (LocalDensity.current.fontScale <= 1.4f) this@Column.AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MoneyText(answer?.free ?: totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                    MoneyText(band?.free ?: totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
                 }
             }
         }
+        Eye(everything, R.string.hide_all_money, R.string.show_all_money, Band.ink2, onHide)
         SettingsButton(nav, Band.ink2)
     }
 
@@ -162,12 +173,12 @@ fun HomeScreen(
                     totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
                     totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
                     if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,
-                ),
-                band = answer == null,
+                ).filter { it.secret == null || it.secret !in secrets },
+                band = band == null,
             ) { f -> nav.entries(EntriesView(filter = if (open) f else f.copy(time = When.MONTH, month = month))) }
         }
         val cards = buildList<Pair<String, @Composable () -> Unit>> {
-            if (answer != null && answer.days > 0) add("afford" to { HomeRow(R.drawable.ic_calc, R.string.afford) { affording = true } })
+            if (answer != null && answer.days > 0) add("afford" to { HomeRow(R.drawable.ic_calc, R.string.afford) { affordGuard { affording = true } } })
             if (banner != null) add("sms" to banner)
             if (open && data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
             // The rest are on Plan
@@ -177,8 +188,8 @@ fun HomeScreen(
                 scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
                 nav.open(SettingsPlace(SettingsPage.MONTH))
             } })
-            if (open && data.plan == null && salary.isEmpty()) add("plan" to { Ask(stringResource(R.string.plan_ask), stringResource(R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month)) { planning = true } } })
-            if (answer != null) add("spent" to spent)
+            if (open && data.plan == null && salary.isEmpty()) add("plan" to { Ask(stringResource(if (salaryHidden) R.string.limit_ask else R.string.plan_ask), stringResource(if (salaryHidden) R.string.limit_ask_body else R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month), onClick = plan) } })
+            if (band != null) add("spent" to spent)
             if (open) add("money" to { HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) } })
             // One question at a time
             if (open && likely != null && salary.isEmpty() && data.plan != null) add("likely" to { MaybeBill(likely, db, nav) })
@@ -212,7 +223,7 @@ fun HomeScreen(
             })
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
-            item("band") { if (answer == null) spent() else PaydayBand(answer, money, data.plan, { planning = true }, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = true } }
+            item("band") { if (band == null) spent() else PaydayBand(band, money, data.plan, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = true } }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
                 Box((if (i == 0) Modifier.drawBehind { drawRect(Band.back, size = Size(size.width, 28.dp.toPx())) } else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { card() }
@@ -221,9 +232,10 @@ fun HomeScreen(
         PlusCash(data, senders, db, scope, nav)
     }
 
-    if (how && answer != null) HowSheet(answer, money, data.plan, today, nav) { how = false }
+    if (how && band != null) HowSheet(band, money, data.plan, today, nav) { how = false }
     if (planning) PlanSheet(data.plan, money.income, { planning = false }, onPlan)
-    if (affording && answer != null) AffordSheet(answer) { affording = false }
+    // You've proved it's you, so its answer shows
+    if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) { AffordSheet(answer) { affording = false } }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
     tagging?.let { key ->
         CategorySheet(data, texts, db, null, onClose = { tagging = null }) { category ->
@@ -246,7 +258,7 @@ private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: Loca
     Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = ink2, style = MaterialTheme.typography.bodyMedium)
     MoneyFigure(totals.spent, Modifier.padding(top = 4.dp), colour = ink, unit = ink2, size = if (band) 64.sp else 40.sp, exact = false)
     FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
-        VeilText(Secret.SALARY, Modifier.padding(end = 16.dp), ink, MaterialTheme.typography.bodyMedium) { stringResource(R.string.came_in_sum, it.of(totals.inflow.text(lang))) }
+        if (Secret.SALARY !in LocalSecrets.current) VeilText(null, Modifier.padding(end = 16.dp), ink, MaterialTheme.typography.bodyMedium) { stringResource(R.string.came_in_sum, it.of(totals.inflow.text(lang))) }
         if (today != null) Text(
             (ChronoUnit.DAYS.between(start, today) + 1).lakh(lang).let { day -> if (end == null) stringResource(R.string.day_n, day) else stringResource(R.string.day_of, day, (ChronoUnit.DAYS.between(start, end) + 1).lakh(lang)) }, color = ink2, style = MaterialTheme.typography.bodyMedium,
         )

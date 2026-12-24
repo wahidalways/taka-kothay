@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.core
 import java.time.LocalDate
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 
@@ -69,5 +70,14 @@ class PaydayTest {
         assertEquals(day("2027-01-25"), nextPayday(pays + day("2026-12-22"), day("2026-12-23")), "it came early, so the next one is January's")
         assertNull(nextPayday(pays, day("2027-01-10")), "no salary for 46 days")
         assertNull(nextPayday(emptyList(), today))
+    }
+
+    @Test fun `what's left tells your income unless a limit stands in for it`() {
+        val m = MonthMoney(earned = 5_000_000, saved = 500_000)
+        assertTrue(m.tellsIncome(null))
+        assertTrue(m.tellsIncome(MonthPlan(save = true, 1_000_000)))
+        assertFalse(m.tellsIncome(MonthPlan(save = false, 3_000_000)))
+        assertTrue(m.tellsIncome(MonthPlan(save = false, 9_000_000)), "a limit above what there is falls back to the income")
+        assertFalse(MonthMoney(earned = 0).tellsIncome(MonthPlan(save = false, 3_000_000)))
     }
 }

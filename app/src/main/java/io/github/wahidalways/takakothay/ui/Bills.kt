@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Bill
 import io.github.wahidalways.takakothay.core.BillStatus
@@ -94,13 +94,15 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     val likely = remember(data, today) { data.likelyBills(today).take(3) }
     val (going, ended) = data.bills.partition { it.next != null }
     var planning by rememberSaveable { mutableStateOf(false) }
+    val guard = guard(Secret.SALARY)
+    val form = guard(Secret.ALL)
     if (planning) PlanSheet(data.plan, remember(data, today) { data.monthMoney(data.months.of(today), today) }.income, { planning = false }, onPlan)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
         item("month") {
             Column(Modifier.padding(bottom = 12.dp)) {
                 Rows(listOf {
                     val plan = data.plan
-                    Line(stringResource(R.string.plan_month), plan?.let { Money(it.minor).text(lang).let { sum -> stringResource(if (plan.save) R.string.plan_saves else R.string.plan_spends, sum) } } ?: stringResource(R.string.plan_ask), onTap = { planning = true })
+                    Line(stringResource(R.string.plan_month), plan?.let { Money(it.minor).text(lang).let { sum -> stringResource(if (plan.save) R.string.plan_saves else R.string.plan_spends, sum) } } ?: stringResource(R.string.plan_ask), onTap = { guard { planning = true } })
                 })
             }
         }
@@ -120,7 +122,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         card("ended", R.string.ended_bills, rows = ended.map { row(it, null) })
         item("add") { SecondButton(stringResource(R.string.add_bill), Modifier.fillMaxWidth().padding(top = 12.dp)) { nav.open(BillFormPlace()) } }
         card("daily", R.string.daily_costs, R.string.daily_note.takeIf { data.daily.costs.isEmpty() }, data.daily.costs.map<DailyCost, @Composable () -> Unit> { c -> {
-            Line(c.name, listOf(daysText(c.days), stringResource(if (c.asks) R.string.daily_asks else R.string.daily_auto)).joinToString(", "), onTap = { nav.open(DailyPlace(c.id)) }) { Text(c.amount.exact(lang)) }
+            Line(c.name, listOf(daysText(c.days), stringResource(if (c.asks) R.string.daily_asks else R.string.daily_auto)).joinToString(", "), onTap = { form { nav.open(DailyPlace(c.id)) } }) { Text(c.amount.exact(lang)) }
         } } + { Line(stringResource(R.string.daily_add), onTap = { nav.open(DailyPlace()) }) })
     }
 }
@@ -167,8 +169,9 @@ private fun PaidSheet(due: Due, data: EntriesData, texts: EntryTexts, onClose: (
 internal fun MaybeBill(l: LikelyBill, db: AppDb, nav: Nav) {
     val amount = l.amount.exact(lang).let { if (l.isAbout) stringResource(R.string.about_amount, it) else it }
     val no = stringResource(R.string.not_bill_done, l.name)
+    val form = guard(Secret.ALL)
     Ask(stringResource(R.string.likely_bill, l.name), stringResource(R.string.likely_bill_body, amount)) {
-        TonalButton(stringResource(R.string.add_bill)) { nav.open(BillFormPlace(likely = l.receiverId)) }
+        TonalButton(stringResource(R.string.add_bill)) { form { nav.open(BillFormPlace(likely = l.receiverId)) } }
         SecondButton(stringResource(R.string.not_bill)) { nav.undoable(no, { db.dao().setNoBill(l.receiverId, true) }) { db.dao().setNoBill(l.receiverId, false) } }
     }
 }
@@ -177,6 +180,7 @@ internal fun MaybeBill(l: LikelyBill, db: AppDb, nav: Nav) {
 @Composable
 fun BillScreen(data: EntriesData, place: BillPlace, senders: Map<String, Sender>, db: AppDb, nav: Nav) {
     val b = data.bills.firstOrNull { it.id == place.id }
+    val form = guard(Secret.ALL)
     LaunchedEffect(b == null) { if (b == null) nav.gone(place) }
     if (b == null) return
     val texts = rememberTexts(data, senders)
@@ -200,7 +204,7 @@ fun BillScreen(data: EntriesData, place: BillPlace, senders: Map<String, Sender>
                 if (a.status == BillStatus.PAID) MoneyText(a.amount, exact = a.amount.minor % 100 != 0L)
             }
         } })
-        card("change", rows = listOf { Line(stringResource(R.string.change_bill), onTap = { nav.open(BillFormPlace(b.id)) }) })
+        card("change", rows = listOf { Line(stringResource(R.string.change_bill), onTap = { form { nav.open(BillFormPlace(b.id)) } }) })
         item("delete") {
             QuietButton(stringResource(R.string.delete), Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 nav.undoable(deleted, { db.dao().setBillDeleted(b.id, System.currentTimeMillis()) }) { db.dao().setBillDeleted(b.id, null) }

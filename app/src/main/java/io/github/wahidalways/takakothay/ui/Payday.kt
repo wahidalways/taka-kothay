@@ -18,7 +18,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,21 +55,22 @@ import kotlin.math.abs
 // The payday answer (R29, R30, R50, R51): Home's top half (design/mockups/home-b-instrument: track, short) and what it
 // opens. "Can I afford it?" is a sheet with the pad, where the mockup redraws the band under it (my call).
 
-/** What's left to spend this month, how it came to that, and where it's heading. [onBills] while you have no bills yet. */
+/** What's left to spend this month, how it came to that, and where it's heading. With your salary hidden it's only here when it goes by your own limit, and then names that instead (R42). [onBills] while you have no bills yet. */
 @Composable
 fun PaydayBand(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, onPlan: () -> Unit, onBills: (() -> Unit)?, onHow: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 16.dp)) {
     val body = MaterialTheme.typography.bodyMedium
     val over = a.free.minor < 0
+    val byIncome = m.income > 0 && Secret.SALARY !in LocalSecrets.current
     Text(stringResource(if (over) R.string.over_by else R.string.left_to_spend), color = Band.ink2, style = body)
     MoneyFigure(Money(abs(a.free.minor)), Modifier.padding(top = 4.dp), colour = if (over) Band.short else Band.ink, unit = Band.ink2, size = 64.sp, exact = false)
     if (a.days == 0L) Text(stringResource(if (a.late) R.string.salary_late else R.string.payday_today, a.until.shortText(lang)), Modifier.padding(top = 4.dp), Band.ink, style = body)
-    else Text(if (over) days(R.plurals.days_to_end, a.days, "") else days(R.plurals.a_day_for, a.days, a.perDay.text(lang)), Modifier.padding(top = 4.dp), Band.ink2, style = body)
+    else VeilText(null, Modifier.padding(top = 4.dp), Band.ink2, body) { if (over) days(R.plurals.days_to_end, a.days, "") else days(R.plurals.a_day_for, a.days, it.of(a.perDay.text(lang))) }
 
     Column(Modifier.padding(top = 12.dp)) {
-        if (m.income > 0) BandRow(stringResource(if (m.expected > 0) R.string.earned_expected else R.string.earned), m.income, Secret.SALARY)
+        if (byIncome) BandRow(stringResource(if (m.expected > 0) R.string.earned_expected else R.string.earned), m.income)
         else BandRow(stringResource(R.string.month_limit), plan?.minor ?: 0, onTap = onPlan)
         val aside = m.aside(plan)
-        if (m.income > 0 && (plan != null || aside > 0)) BandRow(stringResource(R.string.to_save), -aside, Secret.SALARY.takeIf { plan?.save == false }, onPlan)
+        if (byIncome && (plan != null || aside > 0)) BandRow(stringResource(R.string.to_save), -aside, onPlan)
         a.dues.sumOf { it.bill.amount.minor }.let { if (it > 0) BandRow(stringResource(R.string.bills_left), -it) }
         a.daily.values.sum().let { if (it > 0) BandRow(stringResource(R.string.daily_left), -it) }
         BandRow(stringResource(R.string.spent_so_far), -m.spent)
@@ -82,12 +82,12 @@ fun PaydayBand(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, onPlan: () -> U
         val short = a.shortOn
         val aside = m.aside(plan)
         val left = a.left.about().text(lang)
-        VeilText(Secret.SALARY.takeIf { plan?.save == false }, Modifier.fillMaxWidth().padding(top = 16.dp), if (short == null) Band.ink else Band.short, body.copy(fontWeight = FontWeight.Medium)) { veil -> when {
+        Text(when {
             over -> stringResource(R.string.over_end, left)
             short != null -> stringResource(R.string.short_by, left, short.shortText(lang))
-            aside > 0 -> stringResource(R.string.left_end_saved, left, veil.of(Money(aside).text(lang)))
+            byIncome && aside > 0 -> stringResource(R.string.left_end_saved, left, Money(aside).text(lang))
             else -> stringResource(R.string.left_end, left)
-        } }
+        }, Modifier.fillMaxWidth().padding(top = 16.dp), if (short == null) Band.ink else Band.short, style = body.copy(fontWeight = FontWeight.Medium))
         // Nothing left to draw once it's over
         if (!over) MoneyLine(a)
         if (!over) Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
@@ -101,7 +101,7 @@ fun PaydayBand(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, onPlan: () -> U
 
 /** One part of the month's sum. */
 @Composable
-private fun BandRow(name: String, minor: Long, secret: Secret? = null, onTap: (() -> Unit)? = null) = Row(
+private fun BandRow(name: String, minor: Long, onTap: (() -> Unit)? = null) = Row(
     Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap)).heightIn(min = if (onTap == null) 32.dp else 48.dp),
     Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
 ) {
@@ -109,7 +109,7 @@ private fun BandRow(name: String, minor: Long, secret: Secret? = null, onTap: ((
         Text(name, Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
         if (onTap != null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
     }
-    MoneyText(Money(minor), color = Band.ink, style = MaterialTheme.typography.bodyMedium, secret = secret)
+    MoneyText(Money(minor), color = Band.ink, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -171,7 +171,7 @@ fun AffordSheet(a: PaydayAnswer, onClose: () -> Unit) {
     var minor by rememberSaveable { mutableStateOf(0L) }
     Sheet(onClose, foot = { NumberPad({ minor = typeOn(minor, it) }, { minor = typeOn(minor, null) }) }) {
         SheetTitle(stringResource(R.string.afford))
-        MoneyFigure(Money(minor), Modifier.padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, colour = if (minor == 0L) colours.ink3 else colours.ink)
+        MoneyFigure(Money(minor), typed = true, modifier = Modifier.padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, colour = if (minor == 0L) colours.ink3 else colours.ink)
         val after = a.after(Money(minor))
         val short = after.shortOn
         val left = after.left.about().text(lang)
@@ -191,11 +191,11 @@ fun AffordSheet(a: PaydayAnswer, onClose: () -> Unit) {
 @Composable
 fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, today: LocalDate, nav: Nav, onClose: () -> Unit) = Sheet(onClose) { answer ->
     SheetTitle(stringResource(R.string.how_worked), Modifier.padding(bottom = 8.dp))
-    if (m.income > 0) {
-        if (m.earned > 0 || m.expected == 0L) Sum(stringResource(R.string.earned), Money(m.earned), stringResource(R.string.earned_detail), Secret.SALARY)
-        if (m.expected > 0) Sum(stringResource(R.string.salary_expected), Money(m.expected), stringResource(R.string.salary_expected_detail), Secret.SALARY)
+    if (m.income > 0 && Secret.SALARY !in LocalSecrets.current) {
+        if (m.earned > 0 || m.expected == 0L) Sum(stringResource(R.string.earned), Money(m.earned), stringResource(R.string.earned_detail))
+        if (m.expected > 0) Sum(stringResource(R.string.salary_expected), Money(m.expected), stringResource(R.string.salary_expected_detail))
         val aside = m.aside(plan)
-        if (aside > 0) Sum(stringResource(R.string.to_save), Money(-aside), if (m.saved > 0) stringResource(R.string.saved_of_it, Money(m.saved).text(lang)) else null, Secret.SALARY.takeIf { plan?.save == false })
+        if (aside > 0) Sum(stringResource(R.string.to_save), Money(-aside), if (m.saved > 0) stringResource(R.string.saved_of_it, Money(m.saved).text(lang)) else null)
     } else Sum(stringResource(R.string.month_limit), Money(plan?.minor ?: 0))
     a.dues.forEach { due -> Sum(due.bill.name, Money(-due.bill.amount.minor), dueText(due, today)) { answer { onClose(); nav.open(BillPlace(due.bill.id)) } } }
     if (a.daily.isNotEmpty()) Sum(stringResource(R.string.daily_left), Money(-a.daily.values.sum()), days(R.plurals.daily_days, a.daily.size.toLong(), ""))
@@ -214,7 +214,9 @@ fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, today: LocalDate,
 /** What to save or spend each month (owner, 23 Dec). [income] is this month's, to show what the amount leaves. */
 @Composable
 fun PlanSheet(was: MonthPlan?, income: Long, onClose: () -> Unit, onSave: (MonthPlan) -> Unit) {
-    var save by rememberSaveable { mutableStateOf(was?.save ?: true) }
+    // With your salary hidden, only a limit puts what's left on Home
+    val secrets = LocalSecrets.current
+    var save by rememberSaveable { mutableStateOf(was?.save ?: (Secret.SALARY !in secrets)) }
     var minor by rememberSaveable { mutableStateOf(was?.minor ?: 0L) }
     var first by rememberSaveable { mutableStateOf(true) }
     Sheet(onClose, foot = { NumberPad({ minor = typeOn(minor, it, first); first = false }, { minor = typeOn(minor, null); first = false }) }) { answer ->
@@ -224,7 +226,7 @@ fun PlanSheet(was: MonthPlan?, income: Long, onClose: () -> Unit, onSave: (Month
             Answer(stringResource(R.string.plan_spend), stringResource(R.string.plan_spend_small), !save) { save = false }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            MoneyFigure(Money(minor), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, colour = if (minor == 0L) colours.ink3 else colours.ink, size = 40.sp)
+            MoneyFigure(Money(minor), typed = true, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, colour = if (minor == 0L) colours.ink3 else colours.ink, size = 40.sp)
             // A limit of 0 is no limit
             MainButton(stringResource(R.string.save)) { answer { onSave(MonthPlan(save || minor == 0L, minor)); onClose() } }
         }
@@ -238,7 +240,7 @@ fun PlanSheet(was: MonthPlan?, income: Long, onClose: () -> Unit, onSave: (Month
 }
 
 @Composable
-internal fun Sum(name: String, money: Money?, small: String? = null, secret: Secret? = null, strong: Boolean = false, onTap: (() -> Unit)? = null) = Row(
+internal fun Sum(name: String, money: Money?, small: String? = null, strong: Boolean = false, onTap: (() -> Unit)? = null) = Row(
     Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 48.dp).padding(vertical = 6.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
@@ -247,5 +249,5 @@ internal fun Sum(name: String, money: Money?, small: String? = null, secret: Sec
         Text(name, fontWeight = weight)
         if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
-    if (money != null) MoneyText(money, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = weight), secret = secret)
+    if (money != null) MoneyText(money, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = weight))
 }

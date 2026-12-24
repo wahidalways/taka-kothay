@@ -42,7 +42,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -97,16 +96,17 @@ fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = fals
     Text(text, modifier.then(veil.over(text)), color = color, style = style, maxLines = 1)
 }
 
-/** `.fig`: one amount as the page's big reading, to the poisha when it has any unless it's a sum, not [exact]. A long one shrinks to stay on its line. */
+/** `.fig`: one amount as the page's big reading, to the poisha when it has any unless it's a sum, not [exact]. One being [typed] always shows. A long one shrinks to stay on its line. */
 @Composable
 fun MoneyFigure(
     money: Money, modifier: Modifier = Modifier, plus: Boolean = false, colour: Color = if (plus) colours.accText else colours.ink,
-    unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true, secret: Secret? = null,
+    unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true, secret: Secret? = null, typed: Boolean = false,
 ) {
     val veil = veil(secret)
-    val text = veil.of((if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang))
+    fun of(money: String) = if (typed) money else veil.of(money)
+    val text = of((if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang))
     val at = text.indexOfFirst { it.isDigit() || it == '•' }
-    Row(modifier.then(if (secret in LocalSecrets.current) veil.over(text) else Modifier.clearAndSetSemantics { contentDescription = text })) {
+    Row(modifier.then(if (!typed && LocalSecrets.current.hide(secret)) veil.over(text) else Modifier.clearAndSetSemantics { contentDescription = text })) {
         Text(
             text.take(at).trim(), Modifier.alignByBaseline().padding(end = 6.dp), unit,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal, lineHeightStyle = Tight),
@@ -114,7 +114,7 @@ fun MoneyFigure(
         Text(
             text.drop(at), Modifier.alignByBaseline(), colour, autoSize = TextAutoSize.StepBased(22.sp, size),
             // The reading's own font draws the dots at the top of the line
-            style = (if (veil.on) MaterialTheme.typography.headlineSmall else Reading).copy(lineHeight = size, lineHeightStyle = Tight), maxLines = 1,
+            style = (if (veil.on && !typed) MaterialTheme.typography.headlineSmall else Reading).copy(lineHeight = size, lineHeightStyle = Tight), maxLines = 1,
         )
     }
 }
@@ -328,6 +328,7 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = C
     val secrets = LocalSecrets.current
     // Only one that has something to hide takes a tap
     val hidden = remember(body, salary, secrets) {
+        if (Secret.ALL in secrets) return@remember body.dotted()
         val without = if (Secret.BALANCE in secrets) body.withoutBalance() else body
         if (salary != null && Secret.SALARY in secrets) without.withoutAmount(salary.minor) else without
     }

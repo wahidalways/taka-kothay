@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,6 +18,7 @@ import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.Move
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.CardRow
 import io.github.wahidalways.takakothay.data.answerMove
@@ -47,7 +47,8 @@ internal fun gapWhen(gap: Gap, texts: EntryTexts): String = stringResource(R.str
 @Composable
 internal fun GapPanel(gap: Gap, texts: EntryTexts, db: AppDb, nav: Nav) = Ask(gapTitle(gap, texts), gapWhen(gap, texts)) {
     val left = stringResource(R.string.gap_kept)
-    TonalButton(stringResource(R.string.gap_add)) { nav.open(MakePlace(gap = gap.entryId)) }
+    val form = guard(Secret.ALL)
+    TonalButton(stringResource(R.string.gap_add)) { form { nav.open(MakePlace(gap = gap.entryId)) } }
     SecondButton(stringResource(R.string.gap_leave)) { nav.undoable(left, { db.dao().setAmountCheck(gap.entryId, "confirmed") }) { db.dao().setAmountCheck(gap.entryId, "") } }
 }
 

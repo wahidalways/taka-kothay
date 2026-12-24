@@ -411,6 +411,8 @@
     <string name="plan_leaves_save">Leaves %1$s to save</string>
     <string name="plan_ask">How much do you want to save each month?</string>
     <string name="plan_ask_body">Home then keeps it out of what\'s left to spend. Or set how much to spend instead.</string>
+    <string name="limit_ask">How much do you want to spend each month?</string>
+    <string name="limit_ask_body">Home then shows what\'s left of it, and your salary stays hidden.</string>
     <string name="plan_saves">Save %1$s a month</string>
     <string name="plan_spends">Spend up to %1$s a month</string>
     <string name="my_money">My money</string>
@@ -605,7 +607,7 @@
     <string name="lock_body_finger">Choose a 4-digit PIN. You can add your fingerprint next.</string>
     <string name="pin_again">Type the same PIN again</string>
     <string name="pin_differ">The two PINs weren\'t the same. Choose one again.</string>
-    <string name="lock_note">A forgotten PIN can\'t be reset, because there\'s no server. You\'d clear the app\'s data: it reads your SMS again, but what you added yourself is lost.</string>
+    <string name="lock_note">You\'ll get a recovery code next. It lets you in if you forget your PIN.</string>
     <string name="pin_dots">%1$s of %2$s digits typed</string>
     <string name="pin_enter">Enter your PIN</string>
     <string name="pin_wrong">Wrong PIN. Try again</string>
@@ -613,7 +615,7 @@
     <string name="pin_or_finger">Or touch the fingerprint sensor</string>
     <string name="pin_forgot">Forgot PIN?</string>
     <string name="pin_forgot_title">Forgot your PIN?</string>
-    <string name="pin_forgot_body">It can\'t be recovered, because there\'s no server.\n\nIf you set up your fingerprint, it still opens Taka Kothay, and you can change the PIN in Settings.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost.</string>
+    <string name="pin_forgot_body">There\'s no recovery code on this phone yet.\n\nIf you set up your fingerprint, it still opens Taka Kothay. Then make a recovery code in Settings, Lock.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost, unless you have a backup.</string>
     <string name="pin_use">Use PIN</string>
     <string name="fingerprint_touch">Touch the fingerprint sensor</string>
     <string name="fingerprint">Fingerprint</string>
@@ -632,7 +634,21 @@
     <string name="lock_30">30 seconds</string>
     <string name="lock_60">1 minute</string>
     <string name="lock_300">5 minutes</string>
-    <string name="lock_page_note">Recent apps shows a plain cover, not your money. A forgotten PIN can\'t be reset, because there\'s no server. You\'d clear the app\'s data and lose what you added yourself.</string>
+    <string name="lock_page_note">Recent apps shows a plain cover, not your money. Your PIN is also asked before hidden amounts show.</string>
+    <string name="prove_title">Is it you?</string>
+    <string name="recovery_code">Recovery code</string>
+    <string name="recovery_have">Make a new one. The old one stops working</string>
+    <string name="recovery_none">None yet. Make one in case you forget your PIN</string>
+    <string name="recovery_title">Your recovery code</string>
+    <string name="recovery_body">If you forget your PIN, this code lets you choose a new one.</string>
+    <string name="recovery_once">Write it down and keep it safe, but not on this phone. It won\'t be shown again.</string>
+    <string name="recovery_done">I wrote it down</string>
+    <string name="recover_body">Type your recovery code. Then you can choose a new PIN.</string>
+    <string name="recover_wrong">That code isn\'t right. Check it and try again</string>
+    <string name="recover_wait">Too many wrong tries. Wait 30 seconds, then try again</string>
+    <string name="recover_none">Lost the code? Your fingerprint still opens the app, if you set it up. If not, clear the app\'s data in Android Settings and restore your backup.</string>
+    <string name="hide_needs_pin">Turn on the lock too. Without it, anyone who opens the app can show these.</string>
+    <string name="pace_over">At your pace, you\'d go over by the end of the month</string>
 
     <!-- Your month and salary (R26, R28) -->
     <string name="your_month">Your month</string>
@@ -665,10 +681,16 @@
     <!-- Hide salary and Hide balances (R42, R65). TalkBack reads show_figure after "double-tap to" -->
     <string name="hide_salary">Hide salary</string>
     <string name="hide_salary_detail">Shows as dots, with every total it\'s part of</string>
-    <string name="hide_balances">Hide balances</string>
-    <string name="hide_balances_detail">Shows as dots, in SMS too</string>
+    <string name="hide_all_money">Hide all money</string>
+    <string name="show_all_money">Show all money</string>
+    <string name="hide_balances">Hide total and balances</string>
+    <string name="hide_balances_detail">Your total, and what\'s in each bank, wallet and cash</string>
+    <string name="show_balances">Show total and balances</string>
+    <string name="balances_too">Hide your total and balances too?</string>
+    <string name="balances_too_body">Someone could work out your salary from how they change on payday.</string>
+    <string name="hide_too">Hide them too</string>
     <string name="hide_salary_setup">Hide my salary in the app</string>
-    <string name="hide_salary_small">Shows as dots. A tap shows it for 5 seconds</string>
+    <string name="hide_salary_small">Shows as dots. With a PIN lock, only you can show it</string>
     <string name="show_figure">show</string>
     <!-- Backup and restore (R48, R56) -->
     <string name="backup">Backup and restore</string>

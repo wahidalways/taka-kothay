@@ -1,10 +1,11 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,7 +26,7 @@ data object MoneyPlace : NavKey
 
 /** Every account's balance and what each month left. */
 @Composable
-fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav) {
+fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onHide: (Boolean) -> Unit) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val held = data.held()
@@ -38,7 +39,12 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav) {
         item("total") {
             Panel(Modifier.padding(top = 4.dp)) {
                 Text(stringResource(R.string.in_all), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
-                MoneyFigure(Money(held.sumOf { it.balance?.now?.minor ?: 0 } + cash), Modifier.padding(top = 8.dp), size = 40.sp, exact = false, secret = Secret.BALANCE)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MoneyFigure(Money(held.sumOf { it.balance?.now?.minor ?: 0 } + cash), Modifier.weight(1f).padding(top = 8.dp), size = 40.sp, exact = false, secret = Secret.BALANCE)
+                    // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
+                    val secrets = LocalSecrets.current
+                    if (Secret.ALL !in secrets) Eye(Secret.BALANCE in secrets, R.string.hide_balances, R.string.show_balances, colours.ink2, onHide)
+                }
             }
         }
         card("accounts", R.string.accounts, rows = held.map { h -> @Composable {

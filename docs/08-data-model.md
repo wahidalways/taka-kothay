@@ -476,6 +476,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | --- | --- | --- | --- |
 | `theme` | system, light or dark | system | Q11 |
 | `hideSalary`, `hideBalances` | on or off | off, off | R42, R65 |
+| `hideAll` | on or off; not in a backup | off | R70 |
 | `defaultCurrency` | ISO code | BDT | R63 |
 | `monthPlan` | What to save or spend each month, "save" or "spend" and the amount in paisa; empty until you say | save 800000 | R29 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
@@ -483,6 +484,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
 | `nextMoneyOn`, `nextMoneyMinor`, `nextMoneyCurrency` | No fixed day: when money is next expected, and how much if known | empty | R27 |
 | `pinHash` | The PIN scrambled one way (a salted, slow hash), never the PIN itself | | R43 |
+| `recoveryHash` | The recovery code scrambled the same way; goes off with the PIN, and never into a backup | | R43 |
 | `fingerprintUnlock`, `lockAfterSeconds` | The fingerprint is off until you say yes to it, and goes off with the PIN | on, 60 | R43 |
 | `wrongPins`, `pinWaitUntil` | Wrong PINs since the last right one, and when the next can be tried: from the 5th on, each costs 30 seconds *(my call)* | 5, Sun 20 Dec, 1:30 pm | R43 |
 | `backupDaily`, `backupFolder`, `backupGoogleCopy`, `backupPhotos` | The automatic backup's choices; the folder is the one Android gave access to | on, Documents/Taka Kothay, off, off | R62 |

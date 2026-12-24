@@ -43,7 +43,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -389,7 +388,7 @@ internal fun EntryRow(
             val title = texts.title(e)
             val at = if (mark.isEmpty()) -1 else title.indexOf(mark, ignoreCase = true)
             val marked = colours.rule2
-            Text(buildAnnotatedString {
+            androidx.compose.material3.Text(buildAnnotatedString {
                 append(title)
                 if (at >= 0) addStyle(SpanStyle(background = marked), at, at + mark.length)
             })
@@ -646,6 +645,7 @@ private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav, 
         }
         return
     }
+    val form = guard(Secret.ALL)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(data.cardsToAsk, key = { "card ${it.id}" }) { CardPanel(it, data, texts, db, nav) }
         items(data.checks.moves, key = { "move ${it.into.id}" }) { MovePanel(it, texts, db, nav) }
@@ -655,7 +655,7 @@ private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav, 
                 Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
                 SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
                 FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
-                    TonalButton(stringResource(R.string.make_entry)) { nav.open(MakePlace(sms.id)) }
+                    TonalButton(stringResource(R.string.make_entry)) { form { nav.open(MakePlace(sms.id)) } }
                     SecondButton(stringResource(R.string.dismiss)) { onDismiss(sms) }
                 }
             }

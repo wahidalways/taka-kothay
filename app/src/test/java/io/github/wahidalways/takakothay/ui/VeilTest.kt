@@ -1,0 +1,25 @@
+package io.github.wahidalways.takakothay.ui
+
+import io.github.wahidalways.takakothay.core.Lang
+import io.github.wahidalways.takakothay.core.Money
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+class VeilTest {
+    @Test fun `with all money hidden no amount shows, and nothing else changes`() {
+        for (lang in Lang.entries) for (m in listOf(Money(-64_050), Money(1_00_000_00), Money(5), Money(1_234_56, "USD"))) for (exact in listOf(true, false)) {
+            val shown = "Fee ${m.text(lang, exact)}, 2 entries".withoutMoney()
+            assertEquals(shown, 1, Regex("""\p{Nd}+""").findAll(shown).count()) // only the 2
+            assertEquals("Fee ", shown.substringBefore("••••").dropLast(if (m.currency != Money.BDT) 4 else if (lang == Lang.BN) 1 else 3))
+            assertEquals(", 2 entries", shown.substringAfter("••••"))
+        }
+        assertEquals("1 – 31 Dec, 12:05 am, 01700000000", "1 – 31 Dec, 12:05 am, 01700000000".withoutMoney())
+    }
+
+    /** Material's own would show an amount while everything's hidden. */
+    @Test fun `every screen writes with our Text`() {
+        val theirs = File("src/main/java").walk().filter { it.extension == "kt" && Regex("""import androidx\.compose\.material3\.(Text|\*)\s""").containsMatchIn(it.readText()) }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), theirs)
+    }
+}
