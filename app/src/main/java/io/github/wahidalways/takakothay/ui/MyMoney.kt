@@ -35,27 +35,34 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
     val months = remember(data, today) {
         data.lines.filter { it.hiddenAt == null }.map { data.months.of(it) }.filter { it <= now }.distinct().sortedDescending().take(12).map { it to data.monthMoney(it, today) }
     }
-    Page(stringResource(R.string.my_money), nav) {
-        item("total") {
-            Panel(Modifier.padding(top = 4.dp)) {
-                Text(stringResource(R.string.in_all), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    MoneyFigure(Money(held.sumOf { it.balance?.now?.minor ?: 0 } + cash), Modifier.weight(1f).padding(top = 8.dp), size = 40.sp, exact = false, secret = Secret.BALANCE)
-                    // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
-                    val secrets = LocalSecrets.current
-                    if (Secret.ALL !in secrets) Eye(Secret.BALANCE in secrets, R.string.hide_balances, R.string.show_balances, colours.ink2, onHide)
+    val secrets = LocalSecrets.current
+    AccountsAway { show ->
+        Page(stringResource(R.string.my_money), nav) {
+            item("total") {
+                Panel(Modifier.padding(top = 4.dp)) {
+                    Text(stringResource(R.string.in_all), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MoneyFigure(Money(held.sumOf { it.balance?.now?.minor ?: 0 } + cash), Modifier.weight(1f).padding(top = 8.dp), size = 40.sp, exact = false, secret = Secret.BALANCE)
+                        // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
+                        if (Secret.ALL !in secrets) Eye(Secret.BALANCE in secrets, R.string.hide_balances, R.string.show_balances, colours.ink2, nav, onHide)
+                    }
                 }
             }
+            if (show != null) card("away", rows = listOf { AllAccounts(show) })
+            else card("accounts", R.string.accounts, rows = held.map { h -> @Composable {
+                val small = if (h.balance == null) stringResource(R.string.no_balance_yet) else h.stale(today)?.let { days(R.plurals.days_old, it) }
+                Line(texts.account(h.account.id), small, onTap = { nav.open(SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString())) }) { h.balance?.let { MoneyText(it.now, secret = Secret.BALANCE) } }
+            } } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) ({ Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }) { MoneyText(Money(cash), secret = Secret.BALANCE) } }) else null))
+            if (show == null) card("months", R.string.left_each_month, R.string.left_each_month_note, months.map { (month, m) -> {
+                val veil = veil(Secret.SALARY)
+                // Only what came: a salary still expected isn't left over yet
+                val name = texts.month(month, today).let { if (month == now) stringResource(R.string.so_far, it) else it }
+                Line(name, stringResource(R.string.earned_spent, veil.of(Money(m.earned).text(lang)), Money(m.spent).text(lang))) { MoneyText(Money(m.left - m.expected), secret = Secret.SALARY) }
+            } })
         }
-        card("accounts", R.string.accounts, rows = held.map { h -> @Composable {
-            val small = if (h.balance == null) stringResource(R.string.no_balance_yet) else h.stale(today)?.let { days(R.plurals.days_old, it) }
-            Line(texts.account(h.account.id), small, onTap = { nav.open(SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString())) }) { h.balance?.let { MoneyText(it.now, secret = Secret.BALANCE) } }
-        } } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) ({ Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }) { MoneyText(Money(cash), secret = Secret.BALANCE) } }) else null))
-        card("months", R.string.left_each_month, R.string.left_each_month_note, months.map { (month, m) -> {
-            val veil = veil(Secret.SALARY)
-            // Only what came: a salary still expected isn't left over yet
-            val name = texts.month(month, today).let { if (month == now) stringResource(R.string.so_far, it) else it }
-            Line(name, stringResource(R.string.earned_spent, veil.of(Money(m.earned).text(lang)), Money(m.spent).text(lang))) { MoneyText(Money(m.left - m.expected), secret = Secret.SALARY) }
-        } })
     }
 }
+
+/** In place of every account while they're hidden: no bank, number or amount. */
+@Composable
+internal fun AllAccounts(onShow: () -> Unit) = Line(stringResource(R.string.all_accounts), stringResource(R.string.hidden_tap), onTap = onShow)

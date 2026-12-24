@@ -76,15 +76,19 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, db: AppDb, nav: 
             line.balance?.let { Amount(it.now, shortDay(it.at.toEpochMilli()), secret = Secret.BALANCE) }
         }
     }
-    Page(title, nav) {
-        card("own", R.string.accounts_yours, rows = own.map(::row) + {
-            Line(stringResource(R.string.cash_wallet), stringResource(R.string.cash_wallet_detail), onTap = { nav.open(CountPlace) }) {
-                Amount(Money(cash.minor), stringResource(R.string.counted, shortDay(cash.countedAt)), secret = Secret.BALANCE)
+    AccountsAway { show ->
+        Page(title, nav) {
+            if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
+                card("own", R.string.accounts_yours, rows = own.map(::row) + {
+                    Line(stringResource(R.string.cash_wallet), stringResource(R.string.cash_wallet_detail), onTap = { nav.open(CountPlace) }) {
+                        Amount(Money(cash.minor), stringResource(R.string.counted, shortDay(cash.countedAt)), secret = Secret.BALANCE)
+                    }
+                })
+                if (others.isEmpty()) card("others", R.string.accounts_others, rows = listOf { Quiet(R.string.accounts_none) })
+                else card("others", R.string.accounts_others, rows = others.map(::row))
             }
-        })
-        if (others.isEmpty()) card("others", R.string.accounts_others, rows = listOf { Quiet(R.string.accounts_none) })
-        else card("others", R.string.accounts_others, rows = others.map(::row))
-        card("banks", rows = listOf { BanksLine(nav) })
+            card("banks", rows = listOf { BanksLine(nav) })
+        }
     }
 }
 
@@ -132,7 +136,7 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
             if (gaps.isEmpty()) null else ({
                 val (left, came) = gaps.map { it.moved.minor }.partition { it < 0 }
                 val sums = listOfNotNull(R.string.gaps_left.takeIf { left.isNotEmpty() }?.let { stringResource(it, Money(-left.sum()).text(lang)) }, R.string.gaps_came.takeIf { came.isNotEmpty() }?.let { stringResource(it, Money(came.sum()).text(lang)) })
-                Line(stringResource(R.string.gaps), sums.joinToString(", "), onTap = { nav.open(SettingsPlace(SettingsPage.GAPS, id.toString())) }) { Count(gaps.size) }
+                Line(stringResource(R.string.gaps), sums.joinToString(", ").let { if (LocalSecrets.current.hide(Secret.BALANCE)) it.withoutMoney() else it }, onTap = { nav.open(SettingsPlace(SettingsPage.GAPS, id.toString())) }) { Count(gaps.size) }
             }),
         ))
         card("cards", R.string.cards, R.string.cards_note, cards.map { c -> { Line(texts.tail(c.tail), onTap = { asking = c.id }) } })

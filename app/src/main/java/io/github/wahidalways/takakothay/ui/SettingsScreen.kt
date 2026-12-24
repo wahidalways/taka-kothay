@@ -131,10 +131,12 @@ private fun MainPage(
     val version = version()
     fun open(page: SettingsPage): () -> Unit = { nav.open(SettingsPlace(page)) }
 
+    val offer = pinOffer(nav)
     // A balance before payday and after it tells the salary
-    if (balancesToo) Question(stringResource(R.string.balances_too), { balancesToo = false }, stringResource(R.string.balances_too_body), R.string.hide_too, R.string.not_now) {
+    if (balancesToo) Question(stringResource(R.string.balances_too), { balancesToo = false; offer() }, stringResource(R.string.balances_too_body), R.string.hide_too, R.string.not_now) {
         balancesToo = false
         hide(Secret.BALANCE, true)
+        offer()
     }
     Page(stringResource(R.string.settings), nav) {
         // First, and in both languages, so someone in the wrong one still finds it
@@ -154,8 +156,8 @@ private fun MainPage(
         ))
         card("safety", R.string.safety, R.string.hide_needs_pin.takeIf { secrets.isNotEmpty() && locks != null && locks.pin == null }, rows = listOf(
             { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = { prove(open(SettingsPage.LOCK)) }) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
-            { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> hide(Secret.SALARY, on); if (on && !secrets.hide(Secret.BALANCE)) balancesToo = true } },
-            { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { hide(Secret.BALANCE, it) } },
+            { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> hide(Secret.SALARY, on); if (on) { if (secrets.hide(Secret.BALANCE)) offer() else balancesToo = true } } },
+            { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { on -> hide(Secret.BALANCE, on); if (on) offer() } },
             { Line(stringResource(R.string.backup), if (last == null) null else if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, texts.at(last)), onTap = open(SettingsPage.BACKUP)) },
             { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } },
         ))

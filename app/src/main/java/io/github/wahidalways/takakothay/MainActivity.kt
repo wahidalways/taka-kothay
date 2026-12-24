@@ -85,6 +85,7 @@ import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
 import io.github.wahidalways.takakothay.ui.LocalSecrets
 import io.github.wahidalways.takakothay.ui.LockScreen
@@ -204,7 +205,7 @@ class MainActivity : AppCompatActivity() {
                             SideEffect { filled = true; proving = null }
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
-                        } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides, LocalProve provides { act -> if (lock.pin == null) act() else proving = act }) { when (step) {
+                        } else kept.SaveableStateProvider("app") { CompositionLocalProvider(LocalSecrets provides hides, LocalHasPin provides (lock.pin != null), LocalProve provides { act -> if (lock.pin == null) act() else proving = act }) { when (step) {
                             Step.WELCOME -> Welcome(restorePicker(c.backups, Nightly.googleCopy(filesDir))) { chosen ->
                                 step = Step.ASK
                                 // The phone's own language stays "the phone's language" in Settings

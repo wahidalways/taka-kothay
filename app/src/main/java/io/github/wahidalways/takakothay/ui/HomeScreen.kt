@@ -157,7 +157,7 @@ fun HomeScreen(
                 }
             }
         }
-        Eye(everything, R.string.hide_all_money, R.string.show_all_money, Band.ink2, onHide)
+        Eye(everything, R.string.hide_all_money, R.string.show_all_money, Band.ink2, nav, onHide)
         SettingsButton(nav, Band.ink2)
     }
 

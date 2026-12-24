@@ -673,6 +673,11 @@
     <string name="hide_salary_detail">বেতন আর মোট আয় ফোঁটা দিয়ে ঢাকা থাকবে</string>
     <string name="hide_all_money">সব টাকার অঙ্ক লুকান</string>
     <string name="show_all_money">সব টাকার অঙ্ক দেখান</string>
+    <string name="all_accounts">সব অ্যাকাউন্ট</string>
+    <string name="hidden_tap">লুকানো। দেখতে ট্যাপ করুন</string>
+    <string name="pin_offer">একটা পিনও সেট করবেন?</string>
+    <string name="pin_offer_body">পিন না থাকলে, যে কেউ অ্যাপ খুলে লুকানো জিনিস দেখতে পারবে।</string>
+    <string name="pin_offer_yes">পিন সেট করুন</string>
     <string name="hide_balances">মোট টাকা আর ব্যালেন্স লুকান</string>
     <string name="hide_balances_detail">আপনার মোট টাকা, আর প্রতিটি ব্যাংক, ওয়ালেট ও ক্যাশের ব্যালেন্স</string>
     <string name="show_balances">মোট টাকা আর ব্যালেন্স দেখান</string>

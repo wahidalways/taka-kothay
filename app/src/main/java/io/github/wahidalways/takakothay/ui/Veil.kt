@@ -7,12 +7,14 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +43,36 @@ fun Set<Secret>.hide(secret: Secret?) = Secret.ALL in this || secret in this
 /** Runs what it's given once the PIN or a fingerprint says it's you; at once while there's no PIN (R42, R43). */
 val LocalProve = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
 
+/** Whether a PIN is set. Without one, hiding stops nobody. */
+val LocalHasPin = staticCompositionLocalOf { true }
+
+/** What to call once something is hidden: with no PIN it offers to set one. */
+@Composable
+fun pinOffer(nav: Nav): () -> Unit {
+    val has = LocalHasPin.current
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) Question(stringResource(R.string.pin_offer), { asking = false; declined = true }, stringResource(R.string.pin_offer_body), R.string.pin_offer_yes, R.string.not_now) {
+        asking = false
+        nav.open(SettingsPlace(SettingsPage.PIN))
+    }
+    return { if (!has && !declined) asking = true }
+}
+
+/** "Not now" holds until the app starts again; Settings keeps saying it meanwhile. */
+private var declined = false
+
+/** Your accounts, away with your balances (R65): [content] gets the tap that shows them until you leave the page, or null while they show. */
+@Composable
+fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
+    val secrets = LocalSecrets.current
+    val prove = LocalProve.current
+    val hidden = secrets.hide(Secret.BALANCE)
+    var seen by remember { mutableStateOf(false) }
+    // Hidden again after that, it's away again
+    LaunchedEffect(hidden) { if (!hidden) seen = false }
+    CompositionLocalProvider(LocalSecrets provides if (hidden && seen) secrets - Secret.BALANCE - Secret.ALL else secrets) { content(if (hidden && !seen) ({ prove { seen = true } }) else null) }
+}
+
 /** [LocalProve] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. */
 @Composable
 fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret != null && LocalSecrets.current.hide(secret)) LocalProve.current else ({ it() })
@@ -68,7 +100,7 @@ fun Text(
     val shown = if (Secret.ALL in LocalSecrets.current) text.withoutMoney() else text
     val hidden = stringResource(R.string.hidden)
     androidx.compose.material3.Text(
-        shown, if (shown == text) modifier else modifier.semantics { contentDescription = shown.replace(DOTS, hidden) }, color, autoSize, fontSize,
+        shown, if (DOTS !in shown) modifier else modifier.semantics { contentDescription = shown.replace(DOTS, hidden) }, color, autoSize, fontSize,
         fontWeight = fontWeight, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, maxLines = maxLines, style = style,
     )
 }
@@ -97,9 +129,10 @@ fun veil(vararg secrets: Secret?): Veil {
 
 /** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */
 @Composable
-fun Eye(hidden: Boolean, @StringRes hide: Int, @StringRes show: Int, tint: Color, onHide: (Boolean) -> Unit) {
+fun Eye(hidden: Boolean, @StringRes hide: Int, @StringRes show: Int, tint: Color, nav: Nav, onHide: (Boolean) -> Unit) {
     val prove = LocalProve.current
-    IconButton({ if (hidden) prove { onHide(false) } else onHide(true) }) {
+    val offer = pinOffer(nav)
+    IconButton({ if (hidden) prove { onHide(false) } else { onHide(true); offer() } }) {
         Glyph(if (hidden) R.drawable.ic_hide else R.drawable.ic_show, stringResource(if (hidden) show else hide), Modifier.size(20.dp), tint)
     }
 }
