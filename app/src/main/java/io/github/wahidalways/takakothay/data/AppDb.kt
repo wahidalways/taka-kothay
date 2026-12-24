@@ -130,7 +130,13 @@ data class EntryLine(
 
     /** Not sorted yet, so in no total: see `:core`'s [io.github.wahidalways.takakothay.core.waits]. */
     val waits: Boolean get() = waits(type, countAs, if (direction == Direction.OUT) categoryId != null else known)
+
+    /** Your salary, or money that came and you haven't said what it is: with your salary hidden, its amount is too (R42). */
+    val maybeSalary: Boolean get() = isSalary || direction == Direction.IN && waits
 }
+
+/** [EntryLine.maybeSalary], for an entry on its own. */
+val EntryRow.maybeSalary: Boolean get() = isSalary || direction == Direction.IN && waits(type, countAs, known)
 
 /** An account with what setup's accounts step and Settings show: how many SMS made entries, and its balance. */
 data class AccountLine(val account: AccountRow, val sms: Int, val balance: Balance?)

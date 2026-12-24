@@ -18,6 +18,7 @@ import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.HomeFirst
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -171,5 +172,22 @@ class HomeFiguresTest {
         assertEquals(1L, Money(1).percentOf(Money(3_996_000)))
         assertEquals(100L, Money(5).percentOf(Money(5)))
         assertEquals(0L, Money(0).percentOf(Money(0)))
+    }
+
+    @Test fun `Home picks until you choose, and what's left needs something to count from`() {
+        assertEquals(HomeFirst.LEFT, homeFirst(null, canLast = true))
+        assertEquals(HomeFirst.SPENT, homeFirst(null, canLast = false))
+        assertEquals(HomeFirst.SPENT, homeFirst(HomeFirst.LEFT, canLast = false))
+        assertEquals(HomeFirst.SPENT, homeFirst(HomeFirst.SPENT, canLast = true))
+        assertEquals(HomeFirst.TOTAL, homeFirst(HomeFirst.TOTAL, canLast = false))
+    }
+
+    @Test fun `money that came could be your salary until you say what it is`() {
+        val came = line("2026-12-10", 60_000, "Office", kind = EntryKind.RECEIVED)
+        assertEquals(true, came.maybeSalary)
+        assertEquals("your salary, always", true, came.copy(known = true, isSalary = true).maybeSalary)
+        assertEquals("other income", false, came.copy(known = true).maybeSalary)
+        assertEquals("a loan", false, came.copy(countAs = CountAs.LOAN).maybeSalary)
+        assertEquals("what you sent", false, line("2026-12-10", 500, "Ammu", kind = EntryKind.SEND_MONEY).maybeSalary)
     }
 }

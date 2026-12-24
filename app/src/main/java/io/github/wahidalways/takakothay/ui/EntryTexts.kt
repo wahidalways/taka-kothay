@@ -151,7 +151,7 @@ class EntryTexts(
                 if (sides.any { it.source == "hand" }) add(res.getString(R.string.added) to res.getString(if (sides.any { it.smsId != null }) R.string.added_from_sms else R.string.added_by_you))
                 if (e.type == EntryKind.CASH_SPEND) add(res.getString(R.string.paid_from) to res.getString(R.string.cash_wallet))
             },
-            salary = e.isSalary,
+            salary = e.maybeSalary,
             balances = sides.filter { it.balanceAfterMinor != null }.map(::balanceOf).toSet(),
         )
     }

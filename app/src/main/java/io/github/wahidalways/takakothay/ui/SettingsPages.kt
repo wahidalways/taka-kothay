@@ -50,6 +50,7 @@ import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.RuleLine
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.maybeSalary
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.cashHeld
@@ -305,7 +306,7 @@ internal fun AppDb.deleted(data: EntriesData, texts: EntryTexts): List<Deleted>?
             val spent = e.countAs == CountAs.SPENT
             Deleted(
                 "entry ${e.id}", texts.title(e), e.deletedAt ?: 0, res.getString(R.string.restore_entry), Money(if (spent) -e.amountMinor else e.amountMinor, e.currency), e.countAs == CountAs.IN,
-                texts.accountShort(e.accountId), Secret.SALARY.takeIf { e.isSalary }, { db.setDeleted(e.id, null) }, { dao.removeEntry(e.id) },
+                texts.accountShort(e.accountId), Secret.SALARY.takeIf { e.maybeSalary }, { db.setDeleted(e.id, null) }, { dao.removeEntry(e.id) },
             )
         }
         val ofCategories = data.categories.filter { it.deletedAt != null }.map { c ->

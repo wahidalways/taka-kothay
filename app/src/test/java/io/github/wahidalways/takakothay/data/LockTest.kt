@@ -77,6 +77,14 @@ class LockTest {
         assertNull(s.lock.first().pin)
         assertFalse("the fingerprint goes with the PIN", s.lock.first().fingerprint)
 
+        // What Home shows first comes back with a backup, and one without it lets the app pick (R71)
+        assertNull(s.home.first().first)
+        s.setHomeFirst(HomeFirst.TOTAL)
+        val kept = s.forBackup("en", 1)
+        s.setHomeFirst(HomeFirst.SPENT)
+        s.fromBackup(kept)
+        assertEquals(HomeFirst.TOTAL, s.home.first().first)
+
         // Balances start hidden (R65)
         s.fromBackup("{}")
         assertEquals("someone who already used the app keeps what they had", emptySet<Secret>(), s.hides.first())

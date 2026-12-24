@@ -45,7 +45,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
                 Panel(Modifier.padding(top = 4.dp)) {
                     Text(stringResource(R.string.in_all), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        MoneyFigure(Money(held.sumOf { it.balance?.now?.minor ?: 0 } + cash), Modifier.weight(1f).padding(top = 8.dp), size = 40.sp, exact = false, secret = Secret.BALANCE)
+                        MoneyFigure(data.total() ?: Money(0), Modifier.weight(1f).padding(top = 8.dp), size = 40.sp, exact = false, secret = Secret.BALANCE)
                         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
                         if (Secret.ALL !in secrets) Eye(away, R.string.hide_balances, R.string.show_balances, colours.ink2, nav, onHide)
                     }

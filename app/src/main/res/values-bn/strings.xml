@@ -366,6 +366,16 @@
     <string name="left_end">এভাবে চললে মাসের শেষে প্রায় %1$s থাকবে</string>
     <string name="short_by">এভাবে চললে মাসের শেষে প্রায় %1$s কম পড়তে পারে, %2$s নাগাদ থেকে</string>
     <string name="no_bills_yet">বিলগুলো যোগ করুন, তাহলে সেগুলোও হিসাবে আসবে</string>
+    <string name="home_first">হোমে শুরুতে কী দেখবেন?</string>
+    <string name="home_hint">শুরুতে কী দেখবেন, এখানে ট্যাপ করে বদলান</string>
+    <string name="first_left">আর কত খরচ করা যাবে</string>
+    <string name="first_left_small">এ মাসটা টাকায় চলবে তো?</string>
+    <string name="first_left_limit">এটা দেখতে আগে খরচের সীমা ঠিক করুন</string>
+    <string name="first_spent_small">টাকা কোথায় যাচ্ছে?</string>
+    <string name="first_total">আমার মোট টাকা</string>
+    <string name="first_total_hidden">সব অ্যাকাউন্ট আর ক্যাশ মিলিয়ে। ট্যাপ না করা পর্যন্ত লুকানো</string>
+    <string name="oldest_balance">সবচেয়ে পুরোনো ব্যালেন্স: %1$s</string>
+    <string name="no_total">এখনো কোনো ব্যালেন্স নেই। ব্যাংক বা ওয়ালেটের এসএমএসে ব্যালেন্স এলে এখানে দেখাবে।</string>
     <string name="left_to_spend">এ মাসে আর খরচ করতে পারেন</string>
     <string name="over_income">এ মাসে যা এসেছে তার চেয়ে বেশি</string>
     <string name="when_free">সময় পেলে দেখুন</string>

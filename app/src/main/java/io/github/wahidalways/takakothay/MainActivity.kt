@@ -313,7 +313,8 @@ class MainActivity : AppCompatActivity() {
         val data = c.entries.collectAsState().value
         val asking = c.settings.tagCard.collectAsState(null).value
         val savePlan = { plan: MonthPlan -> c.scope.launch { c.settings.setMonthPlan(plan) }; Unit }
-        if (data != null && asking != null) SideEffect { filled = true }
+        val look = c.settings.home.collectAsState(null).value
+        if (data != null && asking != null && look != null) SideEffect { filled = true }
         Frame(
             c.undo,
             home = { nav ->
@@ -321,7 +322,7 @@ class MainActivity : AppCompatActivity() {
                     onHome = true
                     onDispose { onHome = false }
                 }
-                if (data != null && asking != null) HomeScreen(data, asking, c.senders, c.db, c.scope, nav, banner, savePlan, { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }) { c.scope.launch { c.settings.closeTagCard() } }
+                if (data != null && asking != null && look != null) HomeScreen(data, asking, look, { c.scope.launch { c.settings.setHomeFirst(it) } }, { c.scope.launch { c.settings.setHomeHinted() } }, c.senders, c.db, c.scope, nav, banner, savePlan, { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }) { c.scope.launch { c.settings.closeTagCard() } }
             },
             went = { place, nav -> if (data != null) WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> if (data != null) CategoryScreen(data, place, c.senders, nav) },

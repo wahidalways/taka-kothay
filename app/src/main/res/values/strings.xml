@@ -384,6 +384,16 @@
     <string name="left_end">At your pace, about %1$s left at the end of the month</string>
     <string name="short_by">At your pace, about %1$s short by the end of the month, from around %2$s</string>
     <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
+    <string name="home_first">What should Home show first?</string>
+    <string name="home_hint">Tap here to change what you see first</string>
+    <string name="first_left">Left to spend</string>
+    <string name="first_left_small">Will my money last this month?</string>
+    <string name="first_left_limit">Set a spending limit to use this</string>
+    <string name="first_spent_small">Where does my money go?</string>
+    <string name="first_total">My total</string>
+    <string name="first_total_hidden">In all your accounts and cash. Hidden until you tap</string>
+    <string name="oldest_balance">Oldest balance: %1$s</string>
+    <string name="no_total">No balance yet. It shows here once an SMS from your bank or wallet says it.</string>
     <string name="left_to_spend">Left to spend this month</string>
     <string name="over_income">More than came in this month</string>
     <string name="when_free">When you have a minute</string>

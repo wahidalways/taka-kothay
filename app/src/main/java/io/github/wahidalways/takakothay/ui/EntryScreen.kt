@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.maybeSalary
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -130,8 +131,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val spent = hasCategory(e.countAs, e.type)
     val shown = e.hiddenAt == null
     // Changed to something else, a hidden salary would show its amount
-    val guard = guard(Secret.SALARY.takeIf { e.isSalary })
-    val edit = guard(if (e.isSalary) Secret.SALARY else Secret.ALL)
+    val guard = guard(Secret.SALARY.takeIf { e.maybeSalary })
+    val edit = guard(if (e.maybeSalary) Secret.SALARY else Secret.ALL)
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
     val inCash = data.accounts.any { it.id == e.accountId && it.kind == "cash" }
@@ -226,12 +227,12 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                             Reply(R.string.i_repaid, debt(LoanSide.BORROWED)?.let { stringResource(R.string.you_owe_them, it.who, it.money.text(lang)) } ?: stringResource(R.string.i_repaid_small)) { loan(LoanSide.BORROWED) },
                             Reply(R.string.to_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
                         ) else listOfNotNull(
-                            Reply(R.string.income, stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { answer(incomeSaved) { db.setIncome(e.id) } },
+                            Reply(R.string.income, stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { guard { answer(incomeSaved) { db.setIncome(e.id) } } },
                             Reply(R.string.my_salary, stringResource(R.string.my_salary_small)) { answer(salarySaved) { db.setSalary(e.id) } },
-                            Reply(R.string.they_repaid_me, debt(LoanSide.LENT)?.let { stringResource(R.string.they_owe_you, it.who, it.money.text(lang)) } ?: stringResource(R.string.they_repaid_small)) { loan(LoanSide.LENT) },
-                            Reply(R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { loan(LoanSide.BORROWED) },
-                            Reply(R.string.from_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
-                            Reply(R.string.something_else, stringResource(R.string.something_else_small)) { answer(uncounted) { db.setUncounted(e.id) } },
+                            Reply(R.string.they_repaid_me, debt(LoanSide.LENT)?.let { stringResource(R.string.they_owe_you, it.who, it.money.text(lang)) } ?: stringResource(R.string.they_repaid_small)) { guard { loan(LoanSide.LENT) } },
+                            Reply(R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { guard { loan(LoanSide.BORROWED) } },
+                            Reply(R.string.from_own, stringResource(R.string.to_own_small)) { guard { own() } }.takeIf { canSwitch(e) },
+                            Reply(R.string.something_else, stringResource(R.string.something_else_small)) { guard { answer(uncounted) { db.setUncounted(e.id) } } },
                         ))
                     }
                     rows(question).let { if (it.isNotEmpty()) Rows(it) }
@@ -252,7 +253,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         val sms = sides.mapNotNull { it.sms }
         if (sms.isNotEmpty()) Panel {
             Text(stringResource(if (sms.size == 1) R.string.sms_source else R.string.sms_source_2), Modifier.padding(bottom = 8.dp).semantics { heading() }, colours.ink3, style = MaterialTheme.typography.labelMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body, Money(e.amountMinor, e.currency).takeIf { e.isSalary }) } }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }
         }
 
         val deleted = stringResource(R.string.deleted)
@@ -266,7 +267,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 scope.launch { db.setHidden(setOf(e.id), System.currentTimeMillis()) }
                 page.launch { scroll.animateScrollTo(0) } // where Show again now is
             }
-            else -> veil(Secret.SALARY.takeIf { e.isSalary }).let { veil -> Foot(
+            else -> veil(Secret.SALARY.takeIf { e.maybeSalary }).let { veil -> Foot(
                 R.drawable.ic_trash, R.string.delete,
                 // Dated at or before a count, it was in what you counted
                 if (!inCash) stringResource(R.string.delete_gap)
@@ -350,7 +351,7 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
             Line(
                 texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)),
                 onTap = { answer { onPick(m) } },
-            ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = Secret.SALARY.takeIf { m.isSalary }) }
+            ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = Secret.SALARY.takeIf { m.maybeSalary }) }
         }
     })
     QuietButton(stringResource(R.string.own_none), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { onPick(null) } }

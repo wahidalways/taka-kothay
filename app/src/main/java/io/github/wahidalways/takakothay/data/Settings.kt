@@ -31,6 +31,12 @@ enum class Theme { LIGHT, DARK, SYSTEM }
 /** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
 enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL }
 
+/** What Home shows first (R71): what's left to spend, what you spent, or all you have. */
+enum class HomeFirst { LEFT, SPENT, TOTAL }
+
+/** [first] is empty until you choose, and the app picks. [hinted] once you were told you can. */
+data class HomeLook(val first: HomeFirst?, val hinted: Boolean)
+
 /** The app's single values, in DataStore (08 "Settings in DataStore"). */
 class Settings(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.applicationContext.store)
@@ -76,6 +82,12 @@ class Settings(private val store: DataStore<Preferences>) {
     }.distinctUntilChanged()
 
     suspend fun setMonthPlan(plan: MonthPlan) = store.edit { it[MONTH_PLAN] = "${if (plan.save) "save" else "spend"} ${plan.minor}" }
+
+    val home: Flow<HomeLook> = store.data.map { p -> HomeLook(HomeFirst.entries.firstOrNull { it.name.lowercase() == p[HOME_FIRST] }, p[HOME_HINTED] ?: false) }.distinctUntilChanged()
+
+    suspend fun setHomeFirst(first: HomeFirst) = store.edit { it[HOME_FIRST] = first.name.lowercase() }
+
+    suspend fun setHomeHinted() = store.edit { it[HOME_HINTED] = true }
 
     /** What shows as dots (R42, R65). */
     val hides: Flow<Set<Secret>> = store.data.map(::hidden).distinctUntilChanged()
@@ -257,6 +269,8 @@ class Settings(private val store: DataStore<Preferences>) {
         val PIN_WAIT = longPreferencesKey("pinWaitUntil")
         val MONTH_WAY = stringPreferencesKey("monthWay")
         val MONTH_PLAN = stringPreferencesKey("monthPlan")
+        val HOME_FIRST = stringPreferencesKey("homeFirst")
+        val HOME_HINTED = booleanPreferencesKey("homeHinted")
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val HIDE_ALL = booleanPreferencesKey("hideAll")
@@ -282,7 +296,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val LANGUAGE = stringPreferencesKey("language")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)
-        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, LANGUAGE)
+        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, HOME_FIRST, THEME, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS

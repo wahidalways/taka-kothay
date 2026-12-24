@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +51,7 @@ import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
+import io.github.wahidalways.takakothay.data.HomeFirst
 import io.github.wahidalways.takakothay.data.Secret
 import java.time.LocalDate
 import java.time.YearMonth
@@ -60,10 +62,10 @@ import kotlin.math.abs
 
 /** What's left to spend this month, in one figure, what that is a day, and what [today] took. A tap anywhere shows how it came to that. When the month looks tight, a second line says so; the rest is in [HowSheet]. With your salary hidden it's only here when it goes by your own limit (R42). */
 @Composable
-fun PaydayBand(a: PaydayAnswer, plan: MonthPlan?, today: Money, onHow: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).clickable(onClickLabel = stringResource(R.string.how_see), onClick = onHow).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 24.dp)) {
+fun PaydayBand(a: PaydayAnswer, plan: MonthPlan?, today: Money, hint: Boolean, onPick: () -> Unit, onHow: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).clickable(onClickLabel = stringResource(R.string.how_see), onClick = onHow).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 24.dp)) {
     val body = MaterialTheme.typography.bodyMedium
     val over = a.free.minor < 0
-    Text(stringResource(if (!over) R.string.left_to_spend else if (plan != null) R.string.over_by else R.string.over_income), color = Band.ink2, style = body)
+    BandTitle(if (!over) R.string.left_to_spend else if (plan != null) R.string.over_by else R.string.over_income, hint, onPick)
     MoneyFigure(Money(abs(a.free.minor)), Modifier.padding(top = 4.dp), colour = if (over) Band.short else Band.ink, unit = Band.ink2, size = 64.sp, exact = false)
     if (a.days == 0L) Text(stringResource(if (a.late) R.string.salary_late else R.string.payday_today, a.until.shortText(lang)), Modifier.padding(top = 4.dp), Band.ink, style = body)
     else VeilText(null, Modifier.padding(top = 4.dp), Band.ink2, body) { if (over) days(R.plurals.days_to_end, a.days, "") else days(R.plurals.a_day_for, a.days, it.of(a.perDay.text(lang))) }
@@ -78,6 +80,51 @@ private fun tight(a: PaydayAnswer): String? {
     val left = a.left.about().text(lang)
     val short = a.shortOn
     return if (a.days == 0L) null else if (a.free.minor < 0) stringResource(R.string.over_end, left) else short?.let { stringResource(R.string.short_by, left, it.shortText(lang)) }
+}
+
+/** What the band's figure is, and the tap that shows another first (R71). The [hint] says so, the first time. */
+@Composable
+internal fun BandTitle(@StringRes text: Int, hint: Boolean, onPick: () -> Unit) = Column(
+    Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.home_first), role = Role.Button, onClick = onPick).heightIn(min = 48.dp), Arrangement.Center,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(text), Modifier.weight(1f, fill = false), Band.ink2, style = MaterialTheme.typography.bodyMedium)
+        Glyph(R.drawable.ic_down, null, Modifier.size(18.dp), Band.ink2)
+    }
+    if (hint) Text(stringResource(R.string.home_hint), color = Band.acc, style = MaterialTheme.typography.bodySmall)
+}
+
+/** All you have, as My money counts it, with how old its oldest balance is (R71). It hides by the same rules. */
+@Composable
+internal fun TotalBand(data: EntriesData, hint: Boolean, onPick: () -> Unit, onOpen: () -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 24.dp)) {
+    BandTitle(R.string.first_total, hint, onPick)
+    val total = data.total()
+    val secrets = LocalSecrets.current
+    if (total == null) Text(stringResource(R.string.no_total), Modifier.padding(vertical = 4.dp), Band.ink, style = MaterialTheme.typography.bodyMedium)
+    else CompositionLocalProvider(LocalSecrets provides if (LocalUnwarned.current) secrets + Secret.BALANCE else secrets) {
+        MoneyFigure(total, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = 64.sp, exact = false, secret = Secret.BALANCE)
+        data.held().mapNotNull { it.balance?.at }.minOrNull()?.let {
+            Text(stringResource(R.string.oldest_balance, shortDay(it.toEpochMilli())), Modifier.padding(top = 4.dp), Band.ink2, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    BandLink(R.string.my_money, onOpen)
+}
+
+/** "What should Home show first?" (R71). Without [canLast], what's left needs a limit from you first. */
+@Composable
+internal fun FirstSheet(now: HomeFirst, canLast: Boolean, hidden: Boolean, onClose: () -> Unit, onPick: (HomeFirst) -> Unit) = Sheet(onClose) { answer ->
+    SheetTitle(stringResource(R.string.home_first), Modifier.padding(bottom = 8.dp))
+    Column(Modifier.selectableGroup()) {
+        HomeFirst.entries.forEachIndexed { i, first ->
+            if (i > 0) HorizontalDivider(color = colours.rule)
+            val (text, small) = when (first) {
+                HomeFirst.LEFT -> R.string.first_left to if (canLast) R.string.first_left_small else R.string.first_left_limit
+                HomeFirst.SPENT -> R.string.spent_so_far to R.string.first_spent_small
+                HomeFirst.TOTAL -> R.string.first_total to if (hidden) R.string.first_total_hidden else R.string.in_all
+            }
+            Answer(stringResource(text), stringResource(small), first == now) { answer { onClose(); onPick(first) } }
+        }
+    }
 }
 
 @Composable

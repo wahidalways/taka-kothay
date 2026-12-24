@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +74,8 @@ import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.HomeFirst
+import io.github.wahidalways.takakothay.data.HomeLook
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.setSalaries
 import io.github.wahidalways.takakothay.data.tag
@@ -96,7 +99,7 @@ data class CategoryPlace(val category: Long?, val month: String) : NavKey
 /** [asking] shows the first-time card until [onAsked]. */
 @Composable
 fun HomeScreen(
-    data: EntriesData, asking: Boolean, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
+    data: EntriesData, asking: Boolean, look: HomeLook, onFirst: (HomeFirst) -> Unit, onHinted: () -> Unit, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
     banner: (@Composable () -> Unit)?, onPlan: (MonthPlan) -> Unit, onHide: (Boolean) -> Unit, onAsked: () -> Unit,
 ) = Column(Modifier.fillMaxSize()) {
     val texts = rememberTexts(data, senders)
@@ -126,6 +129,12 @@ fun HomeScreen(
     val tells = money.tellsIncome(data.plan)
     // What's left would tell a hidden salary, so what you spent stands there instead (R42)
     val band = answer.takeUnless { salaryHidden && tells }
+    // A past month is only ever what you spent
+    val first = if (past == null) homeFirst(look.first, canLast = band != null) else HomeFirst.SPENT
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var hint by rememberSaveable { mutableStateOf(!look.hinted) }
+    LaunchedEffect(Unit) { if (hint) onHinted() }
+    val pick = { hint = false; picking = true }
     // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
     val planGuard = guard(Secret.SALARY)
     val affordGuard = guard(if (tells) Secret.SALARY else Secret.ALL)
@@ -153,7 +162,7 @@ fun HomeScreen(
             // Large text leaves no room beside the cycle (Q8)
             if (LocalDensity.current.fontScale <= 1.4f) this@Column.AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MoneyText(band?.free ?: totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                    if (first != HomeFirst.TOTAL) MoneyText(if (first == HomeFirst.LEFT && band != null) band.free else totals.spent, Modifier.alignByBaseline(), color = Band.ink, style = Reading.copy(fontSize = 24.sp, lineHeight = 28.sp))
                 }
             }
         }
@@ -178,7 +187,7 @@ fun HomeScreen(
             } })
             if (data.look > 0) add("look" to { NeedsLook(data.look, onlySms = data.look == data.unread.size) { nav.entries(EntriesView(looking = true)) } })
             if (likely != null && salary.isEmpty() && data.plan != null) add("likely" to { MaybeBill(likely, db, nav) })
-            if (data.plan == null && salary.isEmpty()) add("plan" to { Ask(stringResource(if (salaryHidden) R.string.limit_ask else R.string.plan_ask), stringResource(if (salaryHidden) R.string.limit_ask_body else R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month), onClick = plan) } })
+            if (data.plan == null && salary.isEmpty() && (look.first == null || look.first == HomeFirst.LEFT)) add("plan" to { Ask(stringResource(if (salaryHidden) R.string.limit_ask else R.string.plan_ask), stringResource(if (salaryHidden) R.string.limit_ask_body else R.string.plan_ask_body)) { TonalButton(stringResource(R.string.plan_month), onClick = plan) } })
             if (asking && biggest.any { it.newest != null }) add("tag" to {
                 TagBiggest(biggest, onAsked) { r ->
                     val e = r.newest ?: return@TagBiggest
@@ -209,7 +218,7 @@ fun HomeScreen(
             add("more" to {
                 Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
                     if (answer != null && answer.days > 0) HomeRow(R.drawable.ic_calc, R.string.afford) { affordGuard { affording = true } }
-                    if (open) HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) }
+                    if (open && first != HomeFirst.TOTAL) HomeRow(R.drawable.ic_wallet, R.string.my_money) { nav.open(MoneyPlace) }
                     if (lines.isNotEmpty()) HomeRow(R.drawable.ic_chart, R.string.where_went) { nav.open(WentPlace(month.toString())) }
                 }
             })
@@ -223,7 +232,11 @@ fun HomeScreen(
             })
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears + Cash
-            item("band") { if (band == null) Spent(totals, if (open) today else null, months.start(month), months.end(month), emptyList(), band = true) {} else PaydayBand(band, data.plan, spentToday) { how = true } }
+            item("band") {
+                if (first == HomeFirst.TOTAL) TotalBand(data, hint, pick) { nav.open(MoneyPlace) }
+                else if (first == HomeFirst.LEFT && band != null) PaydayBand(band, data.plan, spentToday, hint, pick) { how = true }
+                else Spent(totals, if (open) today else null, months.start(month), months.end(month), emptyList(), band = true, title = if (open) ({ BandTitle(R.string.spent_so_far, hint, pick) }) else null) {}
+            }
             itemsIndexed(cards, key = { _, card -> card.first }) { i, (_, card) ->
                 // The first card stands in front of the band's end
                 Box((if (i == 0) Modifier.drawBehind { drawRect(Band.back, size = Size(size.width, 28.dp.toPx())) } else Modifier).padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { card() }
@@ -233,6 +246,7 @@ fun HomeScreen(
     }
 
     if (how && band != null) HowSheet(band, money, data.plan, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
+    if (picking) FirstSheet(first, band != null, secrets.hide(Secret.BALANCE) || LocalUnwarned.current, { picking = false }) { onFirst(it); if (it == HomeFirst.LEFT && band == null) plan() }
     if (planning) PlanSheet(data.plan, money.income, { planning = false }, onPlan)
     // You've proved it's you, so its answer shows
     if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) { AffordSheet(answer) { affording = false } }
@@ -250,12 +264,12 @@ private class Apart(val money: Money, val filter: Filter, val secret: Secret? = 
 
 /** What the cycle spent and what came in, then [apart], each sum that's in neither, with its list. [today] is empty for a past cycle, and [end] until the next payday comes. It's the [band] itself, or a card under the month's answer. */
 @Composable
-private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Apart>, band: Boolean, onOpen: (Filter) -> Unit) = Column(
+private fun Spent(totals: Totals, today: LocalDate?, start: LocalDate, end: LocalDate?, apart: List<Apart>, band: Boolean, title: (@Composable () -> Unit)? = null, onOpen: (Filter) -> Unit) = Column(
     if (band) Modifier.fillMaxWidth().background(Band.back).padding(start = 28.dp, end = 28.dp, top = 4.dp, bottom = if (apart.isNotEmpty()) 12.dp else 24.dp)
     else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colours.card).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (apart.isNotEmpty()) 4.dp else 16.dp),
 ) {
     val (ink, ink2) = if (band) Band.ink to Band.ink2 else colours.ink to colours.ink2
-    Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = ink2, style = MaterialTheme.typography.bodyMedium)
+    if (title != null) title() else Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), color = ink2, style = MaterialTheme.typography.bodyMedium)
     MoneyFigure(totals.spent, Modifier.padding(top = 4.dp), colour = ink, unit = ink2, size = if (band) 64.sp else 40.sp, exact = false)
     FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
         if (Secret.SALARY !in LocalSecrets.current) VeilText(null, Modifier.padding(end = 16.dp), ink, MaterialTheme.typography.bodyMedium) { stringResource(R.string.came_in_sum, it.of(totals.inflow.text(lang))) }
@@ -349,7 +363,7 @@ fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>
                     ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(Money(ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }), Filter(When.MONTH, month = m), Secret.SALARY) { stringResource(R.string.salary_for_sum, texts.month(m, today), it) } },
                     totals.saved.takeIf { it.minor > 0 }?.let { Apart(it, Filter(categories = setOf(data.categories.first { c -> c.builtInKey == "saved" }.id))) { sum -> stringResource(R.string.saved_sum, sum) } },
                     totals.sentWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.OUT)) { sum -> stringResource(R.string.sent_waiting_sum, sum) } },
-                    totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN)) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
+                    totals.gotWaiting.takeIf { it.minor > 0 }?.let { Apart(it, Filter(waiting = Direction.IN), Secret.SALARY) { sum -> stringResource(R.string.got_waiting_sum, sum) } },
                     if (own > 0) Apart(Money(own), Filter(kinds = setOf(CountAs.TRANSFER))) { stringResource(R.string.own_sum, it) } else null,
                 ).filter { it.secret == null || it.secret !in secrets },
                 band = false,

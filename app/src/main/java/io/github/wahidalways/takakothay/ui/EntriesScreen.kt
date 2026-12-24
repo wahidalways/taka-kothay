@@ -276,9 +276,9 @@ private fun EntryList(
     val aside = filter.waiting != null || counted.isNotEmpty() && counted.all { it.saved }
     LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears + Cash
         item("summary") {
-            VeilText(Secret.SALARY.takeIf { rows.isNotEmpty() && !aside }, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, MaterialTheme.typography.labelMedium) {
+            VeilText(Secret.SALARY.takeIf { rows.isNotEmpty() && (!aside || filter.waiting == Direction.IN) }, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, MaterialTheme.typography.labelMedium) {
                 if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
-                else if (aside) entries(sums.count) + ", " + Money(counted.sumOf { e -> if (e.currency == Money.BDT) e.amountMinor else 0 }).text(lang)
+                else if (aside) entries(sums.count) + ", " + it.of(Money(counted.sumOf { e -> if (e.currency == Money.BDT) e.amountMinor else 0 }).text(lang))
                 else stringResource(R.string.summary, entries(sums.count), sums.out.text(lang), it.of(sums.inflow.text(lang)))
             }
         }
@@ -408,7 +408,7 @@ internal fun EntryRow(
             MoneyText(
                 money, plus = e.countAs == CountAs.IN, color = if (e.countAs == CountAs.IN) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
                 style = if (quiet || e.hiddenAt != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge,
-                secret = Secret.SALARY.takeIf { e.isSalary },
+                secret = Secret.SALARY.takeIf { e.maybeSalary },
             )
             val label = when {
                 e.hiddenAt != null -> R.string.hidden
