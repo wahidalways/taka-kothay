@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Payday each month (R26): [day], and when that's a Friday or Saturday the Thursday [before] it or the Sunday after. */
 data class PaydayRule(val day: Int, val before: Boolean) {
@@ -40,41 +41,70 @@ fun nextPayday(salaries: List<LocalDate>, today: LocalDate): LocalDate? {
     return (0L..2L).map { rule.on(YearMonth.from(newest).plusMonths(it)) }.first { ChronoUnit.DAYS.between(newest, it) >= 15 }
 }
 
-/** What you plan for every month: to put [minor] aside ([save]), or to spend no more than that (owner, 23 Dec). */
-data class MonthPlan(val save: Boolean, val minor: Long)
+/**
+ * What you plan for every month (R29, owner 25 Dec): to use no more than [minor], of which [parts] are kept for their
+ * categories, like family, and the rest is your pocket money. What came in above it is saved. An older plan says how
+ * much to [save] instead.
+ */
+data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Long> = emptyMap()) {
+    /** "spend 2000000 2=1000000", as Settings keeps it. An older version of the app reads its first two words. */
+    fun code(): String = (listOf(if (save) "save" else "spend", "$minor") + parts.map { (id, on) -> "$id=$on" }).joinToString(" ")
+
+    companion object {
+        fun of(code: String): MonthPlan? {
+            val words = code.split(' ')
+            val minor = words.getOrNull(1)?.toLongOrNull() ?: return null
+            val parts = words.drop(2).mapNotNull { w -> w.split('=').mapNotNull(String::toLongOrNull).takeIf { it.size == 2 } }
+            return MonthPlan(words[0] == "save", minor, parts.associate { (id, on) -> id to on })
+        }
+    }
+}
+
+/** One part of the plan in one month: what you [planned] for a [category], what you [used], and what's still [kept] for it. */
+data class Part(val category: Long, val planned: Long, val used: Long, val kept: Long)
 
 /**
  * A month's own money (R29, owner 23 Dec): what you [earned] in it, never what your accounts hold. [expected] is the
- * salary that hasn't come yet. [sent] to people isn't sorted, [lent] is still out, and [saved] is what you put into
- * savings, with the deposits still due this month.
+ * salary that hasn't come yet. [sent] to people isn't sorted, and [saved] is what you put into
+ * savings, with the deposits still due this month. Loans and what you paid for others are no part of it: they're owed,
+ * neither earned nor spent (R38, owner 25 Dec). [salaried] is that this month has a salary, here or expected.
  */
-data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long = 0, val sent: Long = 0, val lent: Long = 0, val saved: Long = 0) {
+data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long = 0, val sent: Long = 0, val saved: Long = 0, val salaried: Boolean = true) {
     val income: Long get() = earned + expected
 
     /** What isn't gone, with what you saved. */
-    val left: Long get() = income - spent - sent - lent
+    val left: Long get() = income - spent - sent
 
-    /** What the month has for bills and spending. A deposit fills the plan, so it isn't taken off twice. With no income known, a limit stands on its own. */
+    /** A limit that more came in than yet: with no salary, the first Tk 500 a student earns doesn't make it Tk 500 (owner, 25 Dec). */
+    fun limitOnly(plan: MonthPlan?): Boolean = plan != null && !plan.save && !salaried && income < plan.minor
+
+    /** What the month has for bills and spending. A deposit fills the plan, so it isn't taken off twice. With no salary, a limit stands on its own. */
     fun toUse(plan: MonthPlan?): Long = when {
         plan == null || plan.save -> income - maxOf(plan?.minor ?: 0, saved)
-        income == 0L -> plan.minor
+        income == 0L || !salaried -> plan.minor
         else -> minOf(plan.minor, income - saved)
     }
 
+    /** Whether what's left to spend gives your income away: with what you spent beside it, anyone could add it up (R42). */
+    fun tellsIncome(plan: MonthPlan?): Boolean = income > 0 && (plan == null || plan.save || salaried && plan.minor > income - saved)
+
     /** What stays aside at the end of the month by [plan]. */
-    fun aside(plan: MonthPlan?): Long = if (income == 0L) 0 else income - toUse(plan)
+    fun aside(plan: MonthPlan?): Long = if (income == 0L) 0 else (income - toUse(plan)).let { if (salaried) it else it.coerceAtLeast(0) }
+
+    /** What of [aside] could still pay for something: a deposit made or still due can't. */
+    fun spare(plan: MonthPlan?): Long = (aside(plan) - saved).coerceAtLeast(0)
 }
 
 /**
  * The month's answer (R29): the [money] still yours to use from [today] until the day before [until], less the [dues]
- * still to pay by then, at the [pace] you spend a day.
+ * and [daily] costs still to pay by then, at the [pace] you spend a day.
  */
-data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val dues: List<Due> = emptyList()) {
+data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate, val until: LocalDate, val dues: List<Due> = emptyList(), val daily: Map<LocalDate, Long> = emptyMap()) {
     /** 0 only from payday on, when your months go from payday to payday and the salary hasn't come. */
     val days: Long = ChronoUnit.DAYS.between(today, until).coerceAtLeast(0)
     val late: Boolean get() = today > until
 
-    val free: Money get() = Money(money.minor - dues.sumOf { it.bill.amount.minor }, money.currency)
+    val free: Money get() = Money(money.minor - dues.sumOf { it.bill.amount.minor } - daily.values.sum(), money.currency)
 
     /** What that is a day, in whole taka. */
     val perDay: Money get() = Money(if (days == 0L) 0 else free.minor.coerceAtLeast(0) / days / 100 * 100, money.currency)
@@ -82,14 +112,46 @@ data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate,
     /** At the end, at your pace. Below zero, you'd go over. */
     val left: Money get() = Money(free.minor - pace.minor * days, money.currency)
 
-    /** What's left [after] so many days at your pace, with the bills due up to the [paid]th day from today. */
-    fun left(after: Long, paid: Long): Long = money.minor - pace.minor * after - dues.sumOf { if (it.on <= today.plusDays(paid)) it.bill.amount.minor else 0 }
+    /** What's left [after] so many days at your pace, with the bills and [daily] costs up to the [paid]th day from today. */
+    fun left(after: Long, paid: Long): Long = money.minor - pace.minor * after - dues.sumOf { if (it.on <= today.plusDays(paid)) it.bill.amount.minor else 0 } - daily.filterKeys { it <= today.plusDays(paid) }.values.sum()
 
     /** The day the money runs out, each bill on its own day, or null when it lasts. */
     val shortOn: LocalDate? get() = if (left.minor >= 0) null else (0L..days).firstOrNull { left(it + 1, it) < 0 }?.let(today::plusDays) ?: today
 
     /** As if you'd spent [money] today (R51). */
     fun after(money: Money) = copy(money = Money(this.money.minor - money.minor, money.currency))
+}
+
+/** When what's put by reaches a [price] (R51, owner 25 Dec): this month's end leaves [start] for it, and each month after adds [each]. */
+data class SaveUp(val price: Long, val start: Long, val each: Long) {
+    /** What there is at the end of the month that's [months] after this one. */
+    fun at(months: Int): Long = start + months * each
+
+    /** The first month's end that has enough, or null when three years don't. */
+    val ready: Int? get() = (0..36).firstOrNull { at(it) >= price }
+
+    /** The month ends to draw, up to the [ready] one: every one of them, or 6 evenly picked when it's far. */
+    val shown: List<Int> get() = (ready ?: 6).let { if (it <= 6) (0..maxOf(it, 3)).toList() else (0..5).map { i -> (i * it / 5f).roundToInt() } }
+}
+
+/**
+ * What you could put by a month for a [price] when this month leaves [start] of it (R51), up to three ways. The first is the
+ * one to begin with: what a month [usual]ly leaves you, or what half a year takes. The others take half as long again, and half as long.
+ */
+fun paces(price: Long, start: Long, usual: Long): List<Long> {
+    val gap = price - start
+    if (gap <= 0) return emptyList()
+    val own = (usual / 500_00 * 500_00).takeIf { it > 0 && SaveUp(price, start, it).ready != null }
+    val months = own?.let { SaveUp(price, start, it).ready } ?: 6
+    return (listOf(own ?: roundUp(gap, months)) + listOf((months * 3 + 1) / 2, months / 2, 2, 1).filter { it in 1..36 }.map { roundUp(gap, it) })
+        .distinctBy { SaveUp(price, start, it).ready }.take(3)
+}
+
+/** A month's share of [gap], up to a figure that's easy to keep: Tk 500 steps, and bigger ones for more. */
+fun roundUp(gap: Long, months: Int): Long {
+    val each = (gap + months - 1) / months
+    val step = if (each >= 20_000_00) 5_000_00 else if (each >= 10_000_00) 1_000_00 else 500_00
+    return (each + step - 1) / step * step
 }
 
 /** To the nearest Tk 50, for "about", without its sign. */

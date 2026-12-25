@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.core
 import java.time.LocalDate
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 
@@ -24,7 +25,7 @@ class PaydayTest {
 
     @Test
     fun `R29 a month starts from what you earned, not from what you have`() {
-        fun left(m: MonthMoney, plan: MonthPlan?) = (m.toUse(plan) - m.spent - m.sent - m.lent) / 100
+        fun left(m: MonthMoney, plan: MonthPlan?) = (m.toUse(plan) - m.spent - m.sent) / 100
         val month = MonthMoney(earned = 40_000_00, spent = 12_000_00)
         assertEquals(20_000, left(month, MonthPlan(save = true, 8_000_00)))
         assertEquals(28_000, left(month, null))
@@ -33,11 +34,39 @@ class PaydayTest {
         assertEquals(28_000, left(month, MonthPlan(save = false, 50_000_00)), "never more than you earned")
         assertEquals(20_000, left(month.copy(saved = 3_000_00), MonthPlan(save = true, 8_000_00)), "a DPS is part of the 8,000")
         assertEquals(19_000, left(month.copy(saved = 9_000_00), MonthPlan(save = true, 8_000_00)), "saved more than planned")
-        assertEquals(13_000, left(month.copy(sent = 2_000_00, lent = 5_000_00), MonthPlan(save = true, 8_000_00)))
+        assertEquals(18_000, left(month.copy(sent = 2_000_00), MonthPlan(save = true, 8_000_00)))
         assertEquals(20_000, left(month.copy(earned = 0, expected = 40_000_00), MonthPlan(save = true, 8_000_00)), "the salary is still to come")
         assertEquals(3_000, left(MonthMoney(0, spent = 2_000_00), MonthPlan(save = false, 5_000_00)), "a limit works with no income")
         assertEquals(28_000_00, month.copy(saved = 3_000_00).left, "savings aren't gone")
         assertEquals(listOf(true, true, false), listOf("City Bank DPS", "ডিপিএস", "Adpsa").map(::soundsLikeSaving))
+    }
+
+    @Test
+    fun `R51 three ways to put by for a price`() {
+        // Half a year, 9 months and 3, when nothing says what a month leaves
+        assertEquals(listOf(7_500_00L, 5_000_00L, 15_000_00L), paces(45_000_00, 2_950_00, 0))
+        // Your own usual one first: 11 months, with 17 and 5 beside it
+        assertEquals(listOf(4_000_00L, 2_500_00L, 8_500_00L), paces(45_000_00, 2_950_00, 4_100_00))
+        // What a usual month can't reach in three years goes by half a year
+        assertEquals(500_000_00L, paces(3_000_000_00, 0, 500_00).first())
+        assertEquals(listOf(500_00L, 1_000_00L), paces(3_950_00, 2_950_00, 0))
+        assertEquals(emptyList<Long>(), paces(1_000_00, 2_950_00, 500_00))
+    }
+
+    @Test
+    fun `R51 the first month that has the price`() {
+        val tv = SaveUp(60_000_00, 5_000_00, 20_000_00)
+        assertEquals(3, tv.ready)
+        assertEquals(65_000_00, tv.at(3))
+        assertEquals(listOf(0, 1, 2, 3), tv.shown)
+        // Enough at this month's end already, or never with nothing put by
+        assertEquals(0, tv.copy(price = 5_000_00).ready)
+        assertEquals(null, tv.copy(each = 0).ready)
+        // Far off, the months are picked, with the first and the ready one
+        assertEquals(listOf(0, 2, 4, 7, 9, 11), tv.copy(each = 5_000_00).shown)
+        // Three years is the most it looks ahead
+        assertEquals(36, SaveUp(36, 0, 1).ready)
+        assertEquals(null, SaveUp(37, 0, 1).ready)
     }
 
     @Test
@@ -48,6 +77,8 @@ class PaydayTest {
         assertEquals(today.plusDays(7), a.shortOn, "7 days take Tk 4,900 of Tk 5,500, the 8th the rest")
         assertEquals(today, a.after(tk(9_000)).shortOn)
         assertEquals(tk(0), a.after(tk(9_000)).perDay)
+        val month = MonthMoney(earned = 40_000_00, saved = 3_000_00)
+        assertEquals(listOf(7_000_00L, 0L, 0L), listOf(month, month.copy(saved = 12_000_00), MonthMoney(0)).map { it.spare(MonthPlan(save = false, 30_000_00)) }, "a deposit can't pay for it")
     }
 
     @Test
@@ -69,5 +100,23 @@ class PaydayTest {
         assertEquals(day("2027-01-25"), nextPayday(pays + day("2026-12-22"), day("2026-12-23")), "it came early, so the next one is January's")
         assertNull(nextPayday(pays, day("2027-01-10")), "no salary for 46 days")
         assertNull(nextPayday(emptyList(), today))
+    }
+
+    @Test fun `what's left tells your income unless a limit stands in for it`() {
+        val m = MonthMoney(earned = 5_000_000, saved = 500_000)
+        assertTrue(m.tellsIncome(null))
+        assertTrue(m.tellsIncome(MonthPlan(save = true, 1_000_000)))
+        assertFalse(m.tellsIncome(MonthPlan(save = false, 3_000_000)))
+        assertTrue(m.tellsIncome(MonthPlan(save = false, 9_000_000)), "a limit above what there is falls back to the income")
+        assertFalse(MonthMoney(earned = 0).tellsIncome(MonthPlan(save = false, 3_000_000)))
+    }
+
+    @Test
+    fun `a plan is kept as text and older ones still read`() {
+        val plan = MonthPlan(false, 20_000_00, mapOf(2L to 10_000_00L, 7L to 500_00L))
+        assertEquals(plan, MonthPlan.of(plan.code()))
+        assertEquals(MonthPlan(true, 8_000_00), MonthPlan.of("save 800000"))
+        assertEquals(null, MonthPlan.of("save"))
+        assertEquals(MonthPlan(false, 5), MonthPlan.of("spend 5 x=1 2="))
     }
 }

@@ -6,17 +6,17 @@ Each flow says what starts it, the steps, what can branch off, and where it ends
 
 ## App map (confirmed 2026-12-20)
 
-Four tabs along the bottom, plus Settings behind a gear icon at the top.
+Four tabs along the bottom, plus Settings behind a gear icon at the top of Home.
 
 | Tab | What's there |
 | --- | --- |
-| **Home** | The payday answer on top, "where did my money go" below (R18). A **+** button to add cash. |
-| **Entries** | Every entry, newest first, with search and filters (R21). The Unread SMS list sits here too. |
+| **Home** | Left to spend on top, or Spent so far with no plan (R71). Then Where it went, the latest entries, and **+ Add**. |
+| **Entries** | Every entry, newest first, or the month as a calendar, with search and filters (R21, R74). What needs a look, unread SMS too, opens from here one at a time. |
 | **Plan** | Bills and installments, daily costs, budgets, savings goals. |
 | **People** | Lending and borrowing, family. |
 | Settings (gear) | Language (first), accounts, categories, receivers and rules, payday and cycle, currency, lock, Hide salary, Hide balances, backup and restore, Recently deleted, notifications, Ignored SMS, export, About. |
 
-There's no eye button in the top bars: **Hide salary** and **Hide balances** are switches in Settings (R42, R65); Hide salary is also offered on the salary question in A1.
+An eye on Home, beside the gear, hides all money on every page (R70). **Hide salary** and **Hide balances** are switches in Settings (R42, R65); Hide salary is also offered on the salary question in A1.
 
 ## A. Getting started
 
@@ -29,9 +29,9 @@ Starts when: the app is opened for the first time.
 3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 13 and newer, the notification popup follows on the same screen, because the fake-SMS warning (R59) needs it *(owner decision, 21 Dec; 07 decision 1)*. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9).
 4. **Reading your SMS.** A progress bar while the last 6 months are read (R2), then a result: "Found 214 money SMS: bKash 120, Nagad 40, DBBL 54. 3 couldn't be read; they're in Unread."
    - If none are found: "No money SMS yet. New ones will be picked up as they arrive, and you can add entries by hand. Bank not listed? Tell us." It then goes on to step 5.
-5. **Your accounts.** Every account found (bKash, Nagad, DBBL ••1234, card ••5678), all ticked as "mine". Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*.
+5. **Your accounts.** Every account found (bKash, Nagad, DBBL ••1234, card ••5678), all ticked as "mine". Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*. No balance or total shows here: whose they are doesn't need it, and there's no PIN yet *(owner, 25 Dec)*.
 6. **Cash on you now** (optional). The starting amount for the Cash wallet (R22), so the payday answer counts it. It can be skipped.
-7. **How do you count your month?** *(built 23 Dec, before the cash step)* The three ways of R28, and "This is my salary" with what was found, on unless you switch it off. No fixed day comes with R27.
+7. **How do you count your month?** *(built 23 Dec, before the cash step)* The three ways of R28, and "This is my salary" with what was found, on unless you switch it off. Its amount shows as dots; a tap shows it for 5 seconds *(owner, 25 Dec)*. No fixed day comes with R27.
    - A tick under it offers "Hide my salary in the app", unticked (R42).
 8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43). Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
 9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later; with neither chosen it's No *(my call)*. On Android 8 and 9, Android then asks for the folder. **Not now** skips this; the monthly reminder (R61) will ask again.
@@ -72,26 +72,26 @@ Branches:
 
 1. Unlock (A3).
 2. Catch-up quietly reads any SMS the background listener missed (R4). If it finds any, a short message says "3 new entries".
-3. Home shows, at the top, **free to spend**, **days to payday**, **safe per day** and the forecast sentence (R29). Below that: Spent and In, the category chart with changes from last cycle (R54), the top receivers, the Family support line, and the latest entries.
-4. If there are Unread SMS, Home shows "3 SMS need a look" (F1).
+3. Home shows, at the top, **Left to spend** with how much that is a day, or **Spent so far** with no plan (R29, R71). Below that: Can I afford it? and My money, Where it went with the three biggest, and the latest entries. Where it went opens every category with its bar and the change from last month (R54), and what isn't counted as spent.
+4. If there are Unread SMS, Home shows "3 SMS to sort when you have time" (F1).
 
 ### B3. Adding cash spending
 
 Three ways in:
 
-- **+** on Home or Entries.
+- **+ Add** on Home or Entries.
 - The **quick settings tile**: swipe down from the top of the phone and tap "Add cash" (R53).
 - The **Add** button on the widget.
 
 Steps:
 
 1. An amount pad opens. From the tile or the widget, it opens over whatever is on screen, without unlocking, because it can only add (R53).
-2. Category chips, most used first. Optional: note, date (defaults to now), event tag.
+2. The seven categories you use most, each with its picture, and **More**. Optional: note, date (defaults to today), event tag. For money that came in, who gave it instead, with the last three names a tap away.
 3. **Save.** The Cash wallet goes down by that amount.
 
 Branch, more than your cash: when a new spend, dated after the last count, would take the wallet from zero or more to below zero, the app asks what's on you now. **Update and save** sets the wallet to it (Tk 760, a spend of Tk 900, Tk 300 now: the Tk 440 gap is noted as cash from elsewhere). **Save anyway** leaves it below zero, and it isn't asked again until the wallet is back at zero or more *(my call)*.
 
-Save returns you to where + Cash was tapped.
+Save returns you to where + Add was tapped.
 
 **Count**, beside what the Cash wallet has, opens Count your cash (R22): what came and went since the last count, what should be on you, and what is. The difference becomes Cash, not itemised, or cash from elsewhere when there's more.
 
@@ -108,9 +108,10 @@ Entry detail shows every field plus the original SMS (R20). From there:
 - **Amount, name and date:** Edit, for an entry you added (the add sheet) or made from an SMS (its form).
 - **Change category:** asks "Just this one, or all from Shwapno?" (R15, R14).
 - **Mark as a transfer** (E2), **a loan** (E4) or **family** (E5).
+- **Split** (R73): with how many, evenly or your own amounts, names optional. The others' shares show on their pages, and tapping one opens the payment.
 - **Add a note or photo** (R41), or **add an event tag** (G2).
 - **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide, or Category, which changes only those and no rule *(my call)*. No swipe to hide (21 Dec). Hiding one side of a paired transfer hides the other side too, so the totals stay right *(my call)*.
-- **Hide and Delete** sit at the very end of the page as quiet grey text (21 Dec); Share and Download are icons at the top right.
+- **Hide and Delete** are last in the menu at the top right, and ask first (25 Dec).
 - **Delete** (entries you added; SMS entries are only hidden, and a count's entry is neither, with **Count your cash** on its page, *my call*): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
 - **Finding hidden entries:** each cycle's list ends with "2 hidden entries"; tap it for the hidden list, open one, Show again. In that list you can also tick several and show them again together *(my call)*. Filter › Hidden also lists them (21 Dec).
 
@@ -150,11 +151,23 @@ Branches:
 2. Home says "Salary not arrived yet (expected the 25th)" and the old cycle continues (R50). Free to spend still shows; safe per day is replaced by the late notice *(my call)*.
 3. The new cycle starts by itself when the salary SMS arrives, or by hand with "Start new cycle" (for example when the salary came in cash).
 
-### C4. Can I afford it?
+### C4. Plan my month
 
-1. Home → **Can I afford it?** → type an amount (R51).
-2. One sentence answers: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd".
+1. Home → the figure → the plan, or **Plan my month** when there's no plan, or Plan → the month's plan. While the salary is hidden, it asks for the PIN or fingerprint first (R42).
+2. What came in shows on top, split into **Savings**, **Family support** and **Pocket money** (R29). Without a plan it's a first guess.
+3. **−** and **+** move an amount by Tk 500, or tap it to type one, and the others move so every taka has a place *(owner, 25 Dec: `design/mockups/plan-note`)*. **Add a part** takes any category; Saved or invested opens Savings instead.
+4. **Use this plan.** It carries on each month until you change it. The Plan tab then shows what's left of the pocket money, a bar for each part, and the bills by their day. **Remove the plan** goes back to Spent so far.
+
+### C5. Can I afford it?
+
+1. Home → **Can I afford it?** → type a price (R51). When it isn't an easy yes: **When?** → pick what to put by a month, or type your own; what you have for it already; the sum.
+2. One answer: yes with what a day still has, yes but tight, or not now with the month it would be.
 3. Close. Nothing is saved.
+
+### C6. Your reports
+
+1. Home → **My money** → **Reports**, with a lock → PIN or fingerprint → every report (R72): a month's bar or row opens it, and this month's is an estimate.
+2. Out of sight: Settings → **Reports** → Hide Reports. Then on Home, hold the small print under the green → PIN or fingerprint. Settings → Reports → **Open reports** always works.
 
 ## D. Bills and plans
 
@@ -173,7 +186,7 @@ Branches:
 
 ### D3. A bill comes due
 
-1. A reminder N days before: "DESCO, about Tk 1,200, due on the 5th." (R34)
+1. A reminder 2 days before: "DESCO, about Tk 1,200, due on the 5th." (R34) The bill's page has a switch to turn it off.
 2. A matching payment SMS marks it paid by itself (R33). An installment moves on to "8 of 12 paid" (R52).
 3. If the due date passes unpaid, an overdue card on Home offers **Mark paid** or **Skip this time**.
 
@@ -194,6 +207,7 @@ Branches:
 
 1. A bKash cash out or ATM SMS → entry type **Cash out** → the Cash wallet goes up (R22).
 2. Spent doesn't change; the fee goes under Fees (R17).
+3. Its page offers what the plan still keeps, like family's: one tap writes it down as cash given (R22). Counting your cash asks the same about what's missing.
 
 ### E2. Moving money between your own accounts
 
@@ -206,11 +220,16 @@ Branches:
 
 ### E4. Lending and borrowing
 
-1. A send-money entry → "What was this?" → **I lent it** → pick or name the person, once for a number (R37). The due date comes with M3.
+1. A send-money entry → "What was this?" → **I lent it**. It's saved at once, and "Who did you lend it to?" can stay empty (R37). A number with a name fills it in. The due date comes with M3.
 2. People shows "Rafi owes you Tk 2,000". Spent doesn't change (R38).
-3. When money later arrives from the same number, its page says "Rafi owes you Tk 2,000" under **They paid me back**, which takes it off the balance. Partial amounts are fine.
+3. When money comes back to an account: its page → **They paid me back**. "Which loan is it for?" can stay on "Not written down before", or a loan you pick goes down by it. Partial amounts are fine.
 4. Borrowing works the same way from a received entry, with **I borrowed it**, and back with **I paid back a loan**. The payday answer subtracts what's due before payday.
 5. A reminder comes on the due date (R39).
+6. A payment you made for someone: its page → **For someone else** → who. It leaves Spent, and they owe you. Cash they give back: Add → Got → their name, with **Paying you back** on.
+7. My money lists who owes you and whom you owe.
+8. People → **Settled** beside a loan closes it with one tap. The bar offers **Add to cash** and Undo.
+9. A loan's page → **Got some back** → the amount, and whether it goes to Cash. **Lent more** adds to the same loan.
+10. A loan that no SMS shows: People → **Add a loan** → the amount, and a name if you like.
 
 ### E5. Family support
 
@@ -255,7 +274,7 @@ Branches:
 
 ### G1. Into a category
 
-1. Home chart → a category → its total, the change from last cycle (R54), its receivers ranked by amount, and its entries (R19).
+1. Where it went → a category → its total, the change from last month (R54), a bar for each day, where it was spent, and its entries (R19).
 
 ### G2. An event: a trip, Eid or a wedding
 
@@ -285,9 +304,14 @@ Branches:
 
 With no fixed income (C2), the same switch reads **Hide income** and hides the expected amount, the money you confirm as arrived, and every total it's part of.
 
+### H1a. Hide all money (R70)
+
+1. Home → the eye → every amount on every page shows as dots.
+2. The eye again → PIN or fingerprint, when the lock is on → they're back.
+
 ### H1b. Hide balances (R65)
 
-1. Settings → **Hide balances** on → Money now, each account's balance, the Cash wallet, an entry's balance after, and the balance inside SMS text show as dots. Spending, safe to spend and the payday answer stay visible.
+1. Settings → **Hide total and balances** on, or the eye beside the total on My money → Money now, each account's balance, the Cash wallet, an entry's balance after, and the balance inside SMS text show as dots. Spending, safe to spend and the payday answer stay visible.
 2. Tap one to see it for 5 seconds.
 
 ### H2. Backing up
@@ -312,9 +336,9 @@ By hand:
 
 ### H4. Forgot the PIN
 
-1. Lock screen → **Forgot PIN?** explains that the PIN can't be recovered, because there's no server.
-2. If fingerprint was set up, it still opens the app, and the PIN can be changed in Settings.
-3. If not: clear the app's data in Android Settings, then restore a backup (H3).
+1. Lock screen → **Forgot PIN?** asks for the recovery code that came with the PIN. The right one → choose a new PIN, which comes with a new code (R43).
+2. No code: if fingerprint was set up, it still opens the app, and a new code or PIN can be made in Settings → Lock.
+3. Neither: clear the app's data in Android Settings, then restore a backup (H3).
 
 ### H5. Export
 
@@ -326,12 +350,12 @@ By hand:
 
 From one entry or one bill (21 Dec):
 
-- **An entry:** Entry detail → **Share** or **Download** (icons at the top right) → **PDF** or **Picture** → the step above → Share: Android's share sheet (WhatsApp, Messenger, print); Download: saved to Downloads, and the bar offers **Open**. The page says it was made from the SMS and isn't an official receipt.
+- **An entry:** Entry detail, or Needs a look → **Share** (top right) → its receipt, with **Add the original SMS** (off) and **Picture** or **PDF** → **Send**: Android's share sheet; **Save**: Pictures or Downloads (R49).
 - **A bill:** Plan → Bills → the bill → **Share** or **Download** (top right) → pick the period (this year is picked) → a PDF of every payment (it holds no salary or balance, so the step above is skipped) → the same sheet.
 
 ### H6. Language
 
-1. Settings → Language → বাংলা, English or the phone's language (R47). It changes at once, with no restart.
+1. Settings → Language → the phone's language, which comes first, বাংলা or English (R47). It changes at once, with no restart.
 
 ### H7. Spending in another currency (R63)
 
@@ -357,9 +381,9 @@ From one entry or one bill (21 Dec):
 
 **Setup:** Welcome · SMS explanation · Reading progress and result · Your accounts · Cash on you now · Payday setup · Lock setup · Backup setup · Restore found · Lock screen
 
-**Home:** Home · Can I afford it? sheet · Category page · Tag page · Year view
+**Home:** Home · Plan my month · Can I afford it? sheet · Category page · Tag page · Year view
 
-**Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and Download at the top right) · Share or Download sheet (PDF or picture, what this copy hides) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · More than your cash · Count your cash · Unread SMS · Help add this preview
+**Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and a menu at the top right) · Send the receipt sheet (picture or PDF, with or without the SMS) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · More than your cash · Count your cash · Unread SMS · Help add this preview
 
 **Plan:** Bills and installments list · One bill (payment history, Share, Download) · Bill edit · Daily costs list · Daily cost edit · Days off (government holidays, own days off) · Budgets · Goals list · Goal edit
 

@@ -49,6 +49,22 @@
             </intent-filter>
         </receiver>
 
+        <!-- Daily costs at 9 pm (R64), and the answers on their notification. -->
+        <receiver
+            android:name=".reading.Evening"
+            android:exported="false" />
+
+        <!-- A receipt you send (R49), readable only by the app you pick. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.receipt"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared" />
+        </provider>
+
         <!-- Keeps the app's language (R47) on Android 8–12; newer ones keep it themselves (07 section 5). -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

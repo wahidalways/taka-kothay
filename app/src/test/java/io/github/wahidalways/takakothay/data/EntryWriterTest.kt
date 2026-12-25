@@ -1,5 +1,9 @@
 package io.github.wahidalways.takakothay.data
 
+import java.time.YearMonth
+import io.github.wahidalways.takakothay.ui.totals
+import io.github.wahidalways.takakothay.ui.months
+import io.github.wahidalways.takakothay.core.MonthWay
 import android.database.sqlite.SQLiteDatabase
 import io.github.wahidalways.takakothay.core.BillAnswer
 import io.github.wahidalways.takakothay.core.BillStatus
@@ -16,7 +20,10 @@ import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.cashBalance
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
-import io.github.wahidalways.takakothay.ui.owed
+import io.github.wahidalways.takakothay.ui.addsTo
+import io.github.wahidalways.takakothay.ui.boughtFor
+import io.github.wahidalways.takakothay.ui.debts
+import io.github.wahidalways.takakothay.ui.toCore
 import io.github.wahidalways.takakothay.ui.sums
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -34,7 +41,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.time.Instant
+import io.github.wahidalways.takakothay.ui.day
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.regex.Pattern
 
 /** The entry writer on a real Room database, run as Android 8.0 (M1.5's Done-when in docs/10-build-plan.md). */
@@ -587,6 +596,27 @@ class EntryWriterTest {
         assertEquals(Triple(76_000L, EntryKind.CASH_FROM_ELSEWHERE to 8_000L, 146_000L), state())
     }
 
+    @Test fun `R22 what a count found missing goes to family once, told then or later`() = runBlocking {
+        val family = dao.categories().first().first { it.builtInKey == "family" }.id
+        val sun = sat19 + day
+        db.countCash(1_500_000, sat19)
+        db.countCash(200_000, sun, given = mapOf(family to 1_000_000))
+        assertEquals(Triple(200_000L, EntryKind.CASH_NOT_ITEMISED to 300_000L, 1_300_000L), state())
+        assertEquals(CashHeld(200_000, sun, 300_000), db.cashHeld())
+        // Counted again at once: family's stays written, and only the rest changes
+        val again = db.toCount(sun + minute)
+        assertEquals(500_000L, again.expectedMinor)
+        db.countCash(250_000, sun + minute, again.corrects?.id)
+        assertEquals(Triple(250_000L, EntryKind.CASH_NOT_ITEMISED to 250_000L, 1_250_000L), state())
+
+        // Remembered after a count: dated by it, it comes off what was missing, and undone it's back
+        db.countCash(50_000, sun + day)
+        val late = db.addCash(spend(150_000, db.cashHeld().countedAt), sun + day + minute)
+        assertEquals(Triple(50_000L, EntryKind.CASH_NOT_ITEMISED to 50_000L, 1_450_000L), state())
+        db.setDeleted(late, sun + day + 2 * minute)
+        assertEquals(Triple(50_000L, EntryKind.CASH_NOT_ITEMISED to 200_000L, 1_450_000L), state())
+    }
+
     @Test fun `R66 cash from before a count, deleted or hidden, changes that count and not the wallet, and so does bringing it back`() = runBlocking {
         mockup()
         val (atm, rickshaw) = rows().filter { it.source != "count" }.map { it.id }
@@ -798,12 +828,15 @@ class EntryWriterTest {
             old.getJSONArray("setupQueries").let { q -> for (i in 0 until q.length()) sql.execSQL(q.getString(i)) }
             sql.execSQL("INSERT INTO category (id, builtInKey, name, colour) VALUES (2, 'groceries', 'Bazar', 'groceries')")
             sql.execSQL("INSERT INTO account (id, kind, senderId, name, numberTail, subId, currency, isOwn, noSalaryQuestion) VALUES (1, 'wallet', 'bkash', '', '', '', 'BDT', 1, 0)")
+            // Money you sent that an older version called income with the rest from that number
+            sql.execSQL("INSERT INTO entry (id, accountId, direction, type, countAs, amountMinor, currency, occurredAt, name, categoryOneOff, note, photoFile, source, isSalary, amountCheck, noRepaymentQuestion) VALUES (1, 1, 'out', 'send_money', 'in', 50000, 'BDT', 1, '', 0, '', '', 'sms', 0, '', 0)")
             sql.version = 1
         }
         val now = AppDb.open(app, "old.db")
         assertFalse("the copy goes after a good open", upgradeCopy(file).exists())
         assertEquals("and gets the category that came later", listOf(CategoryRow(2, "groceries", "Bazar", "groceries"), CategoryRow(3, "saved", "", "other")), now.dao().categories().first())
         assertEquals(listOf(1L), now.dao().ownAccountIds())
+        assertEquals("what you sent waits for your answer again", CountAs.SPENT to true, now.dao().entry(1)!!.let { it.countAs to it.toCore().waits })
         now.close()
     }
 
@@ -861,6 +894,28 @@ class EntryWriterTest {
         assertFalse(sort())
     }
 
+    @Test fun `R64 a daily cost adds each missed day once, a deleted day stays gone, and a question waits`() = runBlocking {
+        dao.saveDailyCost(DailyCostRow(name = "Office transport", amountMinor = 150_00, categoryId = dao.builtInCategory("transport"), weekdays = "SUNDAY,MONDAY,TUESDAY", startsOn = "2026-12-20"))
+        db.addDaily(LocalDateTime.parse("2026-12-20T20:59"))
+        assertEquals(0, dao.entryLines().first().size)
+        repeat(2) { db.addDaily(LocalDateTime.parse("2026-12-21T21:00")) }
+        val on = dao.entryLines().first()
+        assertEquals(listOf("2026-12-21", "2026-12-20"), on.map { it.day.toString() })
+        assertEquals(listOf("Office transport", 150_00L, EntryKind.CASH_SPEND, dao.builtInCategory("transport")), on[0].let { listOf(it.who, it.amountMinor, it.type, it.categoryId) })
+        db.setDeleted(on[0].id, sat19)
+        db.addDaily(LocalDateTime.parse("2026-12-21T22:00"))
+        assertEquals("not today", 1, dao.entryLines().first().size)
+
+        val cost = db.daily().first().costs.single()
+        val tuesday = LocalDate.of(2026, 12, 22)
+        db.answerDaily(cost, tuesday, 300_00)
+        db.answerDaily(cost, tuesday, null)
+        assertEquals("the first answer stays", 300_00L, dao.entryLines().first().first().amountMinor)
+        db.unanswerDaily(cost, tuesday)
+        assertEquals(1, dao.entryLines().first().size)
+        assertFalse(tuesday in db.daily().first().costs.single().answered)
+    }
+
     @Test fun `R33 a bill paid in cash adds the spend, and Undo takes both back`() = runBlocking {
         val on = LocalDate.of(2026, 12, 10)
         dao.saveBill(BillRow(name = "Rent", amountMinor = 900_000, firstDueOn = "$on", total = 1))
@@ -876,6 +931,19 @@ class EntryWriterTest {
         assertTrue(db.bills().first().isEmpty())
         db.cleanUp()
         assertTrue(dao.bills().first().isEmpty())
+    }
+
+    @Test fun `one buy written twice becomes one, and Undo makes it two again`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val food = dao.builtInCategory("food")!!
+        suspend fun put(type: EntryKind, category: Long?) = dao.insertEntry(EntryRow(accountId = 1, direction = Direction.OUT, type = type, amountMinor = 900_00, currency = Money.BDT, occurredAt = sat19, categoryId = category, source = "sms"))
+        val ids = listOf(put(EntryKind.CASH_SPEND, food), put(EntryKind.PAYMENT, null))
+        suspend fun lines() = dao.entryLines().first().associateBy { it.id }
+        val (hand, told) = ids.map { lines().getValue(it) }
+        db.sameSpend(hand, told)
+        assertEquals(mapOf(told.id to food), lines().mapValues { it.value.categoryId })
+        db.twoSpends(hand, told)
+        assertEquals(mapOf(hand.id to food, told.id to null), lines().mapValues { it.value.categoryId })
     }
 
     @Test fun `R26 one salary marked finds the others`() = runBlocking {
@@ -907,7 +975,7 @@ class EntryWriterTest {
         fun got(taka: String, at: Long) = Sms("bKash", "You have received Tk $taka from 01800000321. Fee Tk 0.00. Balance Tk 1,275.50. TrxID BKX50TEST${n++} at 19/12/2026 15:20", at)
         suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.sentWaiting, it.gotWaiting).map { m -> m.minor / 100 } }
         suspend fun last() = dao.entriesBetween(0, Long.MAX_VALUE).maxBy { it.occurredAt }.id
-        suspend fun owed() = dao.entryLines().first().owed().map { Triple(it.who, it.side, it.money.minor / 100) }
+        suspend fun owed() = debts().filter { it.open }.map { Triple(it.who, it.side, it.money.minor / 100) }
         val w = writer()
 
         w.write(dbbl("10,000.00", "4,150.00", sat19))
@@ -949,6 +1017,151 @@ class EntryWriterTest {
         db.pick(sent, 1)
         assertEquals(listOf(10_000L, 500L, 0L, 0L), figures())
         assertNull(dao.entry(sent)!!.loanId)
+    }
+
+    @Test fun `R67 what someone sent you is income, and what you sent them isn't`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val rafi = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
+        suspend fun moved(taka: Long, way: Direction, at: Long) = dao.insertEntry(EntryRow(
+            accountId = 1, direction = way, type = if (way == Direction.IN) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = rafi,
+        ))
+        val sent = moved(300, Direction.OUT, sat19)
+        moved(200, Direction.IN, sat19 + minute)
+        val before = db.setIncome(moved(500, Direction.IN, sat19 + day))
+        assertEquals("both that came, and what went still waits", listOf(700L, 300L, 0L), sums().let { listOf(it.inflow, it.sentWaiting, it.gotWaiting).map { m -> m.minor / 100 } })
+        assertEquals(CountAs.SPENT, dao.entry(sent)!!.countAs)
+        db.pick(sent, 1)
+        assertEquals("so it can still be spending", 300L, sums().spent.minor / 100)
+        db.putBack(before)
+        assertEquals(listOf(0L, 0L, 700L), sums().let { listOf(it.inflow, it.sentWaiting, it.gotWaiting).map { m -> m.minor / 100 } })
+    }
+
+    @Test fun `R24 a number that's always your own is in no total, until you say otherwise`() = runBlocking {
+        val w = writer()
+        fun got(trx: String, at: Long) = Sms("bKash", "You have received Tk 500.00 from 01711000482. Fee Tk 0.00. Balance Tk 5,240.00. TrxID $trx at 21/12/2026 10:05", at)
+        for (i in 0..1) w.write(got("BKX4ZQ81P$i", sat19 + i * day))
+        val number = rows().first().receiverId!!
+        val before = db.setAlwaysOwn(number, true)
+        w.write(got("BKX4ZQ81P2", sat19 + 2 * day))
+        assertEquals("the two that waited, and the next one", List(3) { CountAs.TRANSFER }, rows().map { it.countAs })
+        db.putBack(before)
+        assertEquals(null, dao.receiver(number)!!.own)
+        assertEquals(2, rows().count { it.toCore().waits })
+        // Asked, and only that once
+        db.setAlwaysOwn(number, false)
+        w.write(got("BKX4ZQ81P3", sat19 + 3 * day))
+        assertEquals(3, rows().count { it.toCore().waits })
+    }
+
+    private suspend fun debts() = debts(dao.loans().first(), dao.entryLines().first(), dao.loanNotes().first())
+
+    @Test fun `R37 a loan needs no name, and settles with one tap`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val number = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
+        suspend fun moved(taka: Long, at: Long, back: Boolean = false, from: Long? = null) = dao.insertEntry(EntryRow(
+            accountId = 1, direction = if (back) Direction.IN else Direction.OUT, type = if (back) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = from,
+        ))
+        suspend fun open() = debts().filter { it.open }.map { it.who to it.money.minor / 100 }
+
+        val one = moved(6_000, sat19, from = number)
+        db.setLoan(one, LoanSide.LENT)
+        db.setLoan(moved(500, sat19 + 1), LoanSide.LENT)
+        assertEquals("each on its own", listOf(null to 6_000L, null to 500L), open())
+        val back = moved(1_000, sat19 + day, back = true, from = number)
+        db.setLoan(back, LoanSide.LENT)
+        assertEquals("the same number paid a part back", listOf(null to 5_000L, null to 500L), open())
+        db.setPaidBack(back, null)
+        assertEquals("or it was for one you never wrote down", listOf(null to 6_000L, null to 500L), open())
+        assertEquals("which isn't earned", 0L, sums().let { it.inflow.minor + it.gotWaiting.minor })
+
+        val note = db.settleLoan(debts().first().id, sat19 + 2 * day)!!
+        assertEquals(listOf(null to 500L), open())
+        assertNull("nothing left to settle", db.settleLoan(note.loanId, sat19 + 2 * day))
+        dao.removeLoanNote(note.id)
+        assertEquals("undone", listOf(null to 6_000L, null to 500L), open())
+        db.noteToCash(db.settleLoan(note.loanId, sat19 + 2 * day)!!, sat19 + 2 * day)
+        assertEquals("paid in cash", listOf(null to 500L) to 600_000L, open() to db.cashHeld().minor)
+
+        val rafi = db.nameLoan(debts().first { it.open }.id, "Rafi")
+        db.addToLoan(null, LoanSide.LENT, null, MadeEntry(CountAs.SPENT, 200_000, "", null, null, sat19 + 3 * day), sat19 + 3 * day, cash = false)
+        assertEquals("round the wallet", 600_000L, db.cashHeld().minor)
+        assertEquals("named later, it joins what Rafi owes", rafi, db.nameLoan(debts().first { it.open }.id, "rafi"))
+        assertEquals(listOf<Pair<String?, Long>>("Rafi" to 2_500L), open())
+        db.addToLoan(rafi, LoanSide.LENT, null, MadeEntry(CountAs.IN, 100_000, "", null, null, sat19 + 4 * day), sat19 + 4 * day, cash = true)
+        assertEquals(listOf(2_500L, 1_000L, 1_500L, 7_000L), debts().first().let { listOf(it.given / 100, it.back / 100, it.money.minor / 100, db.cashHeld().minor / 100) })
+        db.settleLoan(rafi, sat19 + 5 * day)
+        db.setLoan(moved(300, sat19 + 6 * day), LoanSide.LENT, "Rafi")
+        assertEquals("a new loan starts from nothing", listOf(300L, 0L), debts().first().let { listOf(it.given / 100, it.back / 100) })
+    }
+
+    @Test fun `R73 a split leaves only your share as spending, and the rest is owed to you`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        // As the app adds it up, from the list's own lines
+        suspend fun spent() = dao.entryLines().first().totals(YearMonth.of(2026, 12), MonthWay.CALENDAR.months(emptyList()), dao.categories().first().toCore()).spent.minor / 100
+        suspend fun owed() = debts().filter { it.open }.map { it.who to it.money.minor / 100 }.toSet()
+        val dinner = dao.insertEntry(EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = 180_000, currency = Money.BDT, occurredAt = sat19, source = "hand", name = "Kacchi Bhai", categoryId = 1))
+        db.split(dinner, listOf("Rafi" to 60_000L, null to 60_000L))
+        assertEquals(600L to setOf("Rafi" to 600L, null to 600L), spent() to owed())
+        assertEquals("the list says your share, and the slip all of it", 60_000L to 180_000L, dao.entryLines().first().single().let { it.spentMinor to it.amountMinor })
+        assertEquals("a tap on it opens what you paid", listOf(dinner, dinner), debts().map { it.moves.single().line!!.id })
+
+        // The one with no name pays some back, and stays who they were when the split changes
+        val nameless = dao.loans().first().single { it.who == null }.id
+        db.addToLoan(nameless, LoanSide.LENT, null, MadeEntry(CountAs.IN, 10_000, "", null, null, sat19 + day), sat19 + day, cash = false)
+        val before = db.split(dinner, listOf("Rafi" to 40_000L, null to 50_000L))
+        assertEquals(900L to setOf("Rafi" to 400L, null to 400L), spent() to owed())
+        db.putSharesBack(dinner, before)
+        assertEquals(600L to setOf("Rafi" to 600L, null to 500L), spent() to owed())
+
+        // Hidden or deleted, nobody owes for it, and back again they do
+        db.setDeleted(dinner, sat19 + day)
+        assertEquals(setOf<Any>(), owed())
+        db.setDeleted(dinner, null)
+        assertEquals(setOf("Rafi" to 600L, null to 500L), owed())
+        assertTrue("never more than was paid", runCatching { db.split(dinner, listOf("Rafi" to 180_001L)) }.isFailure)
+        db.split(dinner, emptyList())
+        assertEquals(1_800L to setOf<Any>(), spent() to owed())
+
+        db.split(dinner, listOf("Rafi" to 60_000L))
+        db.setDeleted(dinner, sat19)
+        dao.removeEntry(dinner)
+        dao.removeSharesLeft()
+        assertEquals(0, dao.sharesOf(dinner).size)
+    }
+
+    @Test fun `R68 paid for someone else, a refund and a loan back in cash`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.gotWaiting).map { m -> m.minor / 100 } }
+        suspend fun owed() = debts().filter { it.open }.map { it.who to it.money.minor / 100 }
+        fun shop(taka: Long, category: Long?, at: Long) = EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", name = "Star Tech", categoryId = category)
+        fun came(taka: Long, at: Long) = shop(taka, null, at).copy(direction = Direction.IN, type = EntryKind.RECEIVED, countAs = CountAs.IN, name = "")
+
+        val laptop = dao.insertEntry(shop(11_900, 1, sat19))
+        val more = dao.insertEntry(shop(100, 1, sat19 + minute))
+        assertEquals(listOf(12_000L, 0L, 0L), figures())
+        listOf(laptop, more).forEach { db.setLoan(it, LoanSide.LENT, "Rafi") }
+        assertEquals("theirs, not your spending", listOf(0L, 0L, 0L) to listOf("Rafi" to 12_000L), figures() to owed())
+        assertEquals("it keeps the shop's name", setOf("Rafi" to "Star Tech"), dao.entryLines().first().map { it.who to it.shop }.toSet())
+        val back = dao.insertEntry(came(11_000, sat19 + day))
+        db.setLoan(back, LoanSide.LENT, "Rafi")
+        assertEquals(listOf(0L, 0L, 0L) to listOf("Rafi" to 1_000L), figures() to owed())
+        db.addCash(MadeEntry(CountAs.IN, 100_000, "Rafi", null, null, sat19 + 2 * day), sat19 + 2 * day, loan = dao.loans().first().single().id)
+        assertEquals("the last of it in cash isn't earned", listOf(0L, 0L, 0L) to emptyList<Any>(), figures() to owed())
+        assertEquals("but it's in your wallet", 100_000L, db.cashHeld().minor)
+        db.notLoan(more)
+        assertEquals("yours after all, in its old category", listOf(100L, 1L), listOf(figures()[0], dao.entry(more)!!.categoryId))
+
+        val shoe = dao.insertEntry(shop(2_000, 6, sat19 + 3 * day))
+        val refund = dao.insertEntry(came(500, sat19 + 4 * day))
+        assertEquals(listOf(2_100L, 0L, 500L), figures())
+        val lines = dao.entryLines().first()
+        assertEquals("the newest that cost as much, not what was Rafi's", listOf(shoe), lines.boughtFor(lines.first { it.id == refund }).map { it.id })
+        val before = db.setRefund(refund, 6)
+        assertEquals(listOf(1_600L, 0L, 0L), figures())
+        assertEquals("off its own category", 150_000L, dao.entryLines().first().sumOf { it.addsTo(6, dao.categories().first().toCore()) })
+        db.putBack(before)
+        assertEquals(listOf(2_100L, 0L, 500L), figures())
+        assertNull(dao.entry(refund)!!.categoryId)
     }
 
     @Test fun `a debit card's SMS go to its bank's account, whichever came first`() = runBlocking {

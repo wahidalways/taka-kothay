@@ -26,6 +26,7 @@ class BillsTest {
         assertEquals(internet, on("2026-12-21", null), "the first time")
         assertEquals(internet, on("2026-12-20", "2027-01-30"), "the clock was ahead")
         assertEquals(emptyList<Any>(), on("2026-12-20", "2026-12-19", link3.copy(answers = mapOf(day("2026-12-22") to paid(1_050)))), "paid already")
+        assertEquals(emptyList<Any>(), on("2026-12-20", "2026-12-19", link3.copy(remind = false)), "its switch is off")
     }
 
     @Test

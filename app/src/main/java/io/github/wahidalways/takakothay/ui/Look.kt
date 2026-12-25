@@ -33,18 +33,29 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Lang
+import io.github.wahidalways.takakothay.data.Accent
 import io.github.wahidalways.takakothay.data.Theme
 
-/** The phone tokens of design/mockups/instrument.css, by the same names. A chart's own colours join with the chart. */
+/** Every colour in the app, from design/mockups/home-note-colours (owner, 25 Dec): [paletteOf] makes them from the note you choose. A screen never writes a colour of its own (LookTest): it takes one from here, so all of them match in light and dark. */
 @Immutable
 data class Colours(
     val page: Color, val card: Color, val raised: Color, val top: Color, val nav: Color,
-    /** An entry's receipt slip. */
-    val paper: Color,
+    /** An entry's receipt slip, and the shade at its foot. */
+    val paper: Color, val paperFoot: Color,
     val ink: Color, val ink2: Color, val ink3: Color, val rule: Color, val rule2: Color,
     val acc: Color, val onAcc: Color, val accText: Color, val accCtr: Color, val onAccCtr: Color,
     val scrim: Color,
+    /** Home's top and the first page: the note's colour, darker at night. */
+    val band: Color,
+    /** What can be tapped on [band], and its lines. */
+    val bandBright: Color, val bandLine: Color,
+    /** A button on [band]. */
+    val bandCtr: Color, val onBandCtr: Color,
+    /** More than came in, in words: amber, as it isn't an error. */
+    val short: Color,
     val axis: Color, val barHi: Color,
+    /** The three biggest on Home's bar: the note's own, its pair, and a pale one of its own. */
+    val first: Color, val second: Color, val third: Color,
     /** Accounts are grey steps, because colour means category. */
     val accounts: List<Color>,
     /** The bar that offers Undo. */
@@ -59,36 +70,70 @@ private fun categories(food: Long, groceries: Long, family: Long, bills: Long, t
     mapOf("food" to food, "groceries" to groceries, "family" to family, "bills" to bills, "transport" to transport, "shopping" to shopping, "other" to other)
         .mapValues { Color(it.value) }
 
-private val Light = Colours(
-    page = Color(0xFFEEF1EF), card = Color.White, raised = Color(0xFFF2F4F3), top = Color.White, nav = Color.White, paper = Color.White,
-    ink = Color(0xFF1D1E1E), ink2 = Color(0xFF4E504F), ink3 = Color(0xFF6A6C6B), rule = Color(0x141D1E1E), rule2 = Color(0x291D1E1E),
-    acc = Color(0xFF28694E), onAcc = Color.White, accText = Color(0xFF205D44), accCtr = Color(0xFFCBE8D9), onAccCtr = Color(0xFF184A36),
-    scrim = Color(0x52000000),
-    axis = Color(0xFFC6C8C7), barHi = Color(0xFF414342), accounts = listOf(Color(0xFF313332), Color(0xFF626463), Color(0xFF979998), Color(0xFFCCCECD)),
-    inv = Color(0xFF2C2E2D), onInv = Color(0xFFF0F2F1), accInv = Color(0xFF91C9AE),
+/** A note's colours: its [top] and [accent] by day, both at night, and the [pair] that goes with them, by day and at night (owner, 25 Dec). */
+private class Note(top: Long, accent: Long, topDark: Long, accentDark: Long, pair: Long, pairDark: Long) {
+    val top = Color(top)
+    val accent = Color(accent)
+    val topDark = Color(topDark)
+    val accentDark = Color(accentDark)
+    val pair = Color(pair)
+    val pairDark = Color(pairDark)
+}
+
+private val notes = mapOf(
+    Accent.GREEN to Note(0xFF17403A, 0xFF17594D, 0xFF12302B, 0xFF83CDB8, 0xFFD08A2E, 0xFFD99A45),
+    Accent.BLUE to Note(0xFF1B3D62, 0xFF1F5288, 0xFF152C46, 0xFF93BFEC, 0xFFDB7B5C, 0xFFE08F74),
+    Accent.PURPLE to Note(0xFF46304F, 0xFF6A4678, 0xFF33243A, 0xFFCBAAD9, 0xFF93A04A, 0xFFA9B663),
+    Accent.PINK to Note(0xFF7D2F49, 0xFF97395A, 0xFF55222F, 0xFFEFA3B8, 0xFF3E8E8A, 0xFF5AA9A4),
+    Accent.BROWN to Note(0xFF5E3425, 0xFF874A33, 0xFF40261C, 0xFFE2AB92, 0xFF4C86A8, 0xFF6BA3C4),
+    Accent.BLACK to Note(0xFF24282B, 0xFF33393D, 0xFF1D2022, 0xFFC3CBD0, 0xFFB08D3E, 0xFFC7A457),
+)
+
+/** What its note looks like in the list you choose from. */
+fun Accent.note(): Color = notes.getValue(this).top
+
+/** [part] of the way from this to [other], as CSS's color-mix does it: Compose's lerp goes another way. */
+private fun Color.mix(other: Color, part: Float) = Color(red + (other.red - red) * part, green + (other.green - green) * part, blue + (other.blue - blue) * part)
+
+internal fun paletteOf(accent: Accent, dark: Boolean): Colours = notes.getValue(accent).let { if (dark) dark(it) else light(it) }
+
+private fun light(note: Note) = Colours(
+    page = Color(0xFFEEF1EF), card = Color.White, raised = Color(0xFFF1F4F2), top = Color.White, nav = Color.White, paper = Color(0xFFFFFEFA), paperFoot = Color(0xFFF5F3EB),
+    ink = Color(0xFF18211E), ink2 = Color(0xFF4A5652), ink3 = Color(0xFF5C6864), rule = Color(0x20244A3C), rule2 = Color(0x3D244A3C),
+    acc = note.accent, onAcc = Color.White, accText = note.accent, accCtr = Color.White.mix(note.accent, 0.18f), onAccCtr = note.top,
+    scrim = Color(0x52000000), band = note.top, bandBright = note.accentDark.mix(Color.White, 0.15f), bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = Band.ink, onBandCtr = note.top, short = Color(0xFF8A5A00),
+    axis = Color(0xFFC5CDCA), barHi = Color(0xFF3C4744), first = note.accent, second = note.pair, third = Color(0xFFCDD5D2).mix(note.accent, 0.45f), accounts = listOf(Color(0xFF2C3532), Color(0xFF5C6864), Color(0xFF929D99), Color(0xFFC8D0CD)),
+    inv = Color(0xFF18211E), onInv = Band.ink, accInv = note.accentDark,
     categories = categories(0xFF4F7CC4, 0xFFE07B39, 0xFF2A9D8F, 0xFFD6A12A, 0xFFB85C8A, 0xFF6F8F3A, 0xFFB4B4BA),
 )
 
-private val Dark = Colours(
-    page = Color(0xFF131413), card = Color(0xFF1D1E1E), raised = Color(0xFF282928), top = Color(0xFF303231), nav = Color(0xFF181A19), paper = Color(0xFF2A2C2B),
-    ink = Color(0xFFE8EAE9), ink2 = Color(0xFFB9BBBA), ink3 = Color(0xFF9A9C9B), rule = Color(0x14E8EAE9), rule2 = Color(0x29E8EAE9),
-    acc = Color(0xFF3F795F), onAcc = Color.White, accText = Color(0xFF91C9AE), accCtr = Color(0xFF254134), onAccCtr = Color(0xFFBBE2CE),
-    scrim = Color(0x99000000),
-    axis = Color(0xFF414342), barHi = Color(0xFFCFD1D0), accounts = listOf(Color(0xFFDCDFDD), Color(0xFFA3A5A4), Color(0xFF707271), Color(0xFF464847)),
-    inv = Color(0xFFE8EAE9), onInv = Color(0xFF1D1E1E), accInv = Color(0xFF205D44),
+private fun dark(note: Note) = Colours(
+    page = Color(0xFF101513), card = Color(0xFF18201D), raised = Color(0xFF222B28), top = Color(0xFF222B28), nav = Color(0xFF101513), paper = Color(0xFF222B28), paperFoot = Color(0xFF1D2522),
+    ink = Color(0xFFE9EFEC), ink2 = Color(0xFFB4BFBB), ink3 = Color(0xFF94A19C), rule = Color(0x16E9EFEC), rule2 = Color(0x2CE9EFEC),
+    acc = note.accentDark, onAcc = note.topDark, accText = note.accentDark, accCtr = note.topDark.mix(note.accentDark, 0.22f), onAccCtr = Band.ink,
+    scrim = Color(0x99000000), band = note.topDark, bandBright = note.accentDark, bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = note.topDark.mix(note.accentDark, 0.22f), onBandCtr = Band.ink, short = Color(0xFFE9BE7C),
+    axis = Color(0xFF3C4744), barHi = Color(0xFFCDD5D2), first = NightInk.mix(note.accentDark, 0.72f), second = note.pairDark, third = Color(0xFF3C4744).mix(note.accentDark, 0.35f), accounts = listOf(Color(0xFFDCE3E0), Color(0xFFA0ABA7), Color(0xFF6B7672), Color(0xFF434D4A)),
+    inv = Color(0xFFE9EFEC), onInv = Color(0xFF18211E), accInv = note.accent,
     categories = categories(0xFF6B93D6, 0xFFD07A3C, 0xFF3BB0A1, 0xFFBF9630, 0xFFC86F9F, 0xFF8AA955, 0xFF5C5C64),
 )
 
-/** The band is the same graphite in both themes. */
+private val NightInk = Color(0xFF111111)
+
+/** What stands on the band is the same in both themes. */
 object Band {
-    val back = Color(0xFF1F2120)
-    val ink = Color(0xFFF0F2F1)
-    val ink2 = Color(0xFFAFB2B0)
-    val acc = Color(0xFF66A185)
-    val short = Color(0xFFF08F87)
+    val back: Color @Composable @ReadOnlyComposable get() = colours.band
+    val ink = Color(0xFFF1F7F4)
+    val ink2 = Color(0xD9F1F7F4) // let through, so it suits every note's colour
+    val acc: Color @Composable @ReadOnlyComposable get() = colours.bandLine
+    /** What fills or can be tapped, brighter than [acc]. */
+    val bright: Color @Composable @ReadOnlyComposable get() = colours.bandBright
+    val short = Color(0xFFE9BE7C) // amber: a tight month isn't an error
 }
 
-private val LocalColours = staticCompositionLocalOf { Light }
+/** The note you chose, for a receipt that is always drawn by day. */
+internal val LocalAccent = staticCompositionLocalOf { Accent.GREEN }
+
+private val LocalColours = staticCompositionLocalOf { paletteOf(Accent.GREEN, false) }
 
 val colours: Colours @Composable @ReadOnlyComposable get() = LocalColours.current
 
@@ -112,10 +157,10 @@ private val Type = Typography(
     headlineLarge = style(28, 36, FontWeight.Medium),
     headlineSmall = style(22, 28, FontWeight.Medium),
     titleLarge = style(20, 28, FontWeight.Medium),
-    bodyLarge = style(15, 20),
+    bodyLarge = style(16, 22),
     bodyMedium = style(14, 20),
     bodySmall = style(12, 16),
-    labelLarge = style(15, 20, FontWeight.Medium),
+    labelLarge = style(16, 22, FontWeight.Medium),
     labelMedium = style(13, 16),
 )
 
@@ -144,13 +189,13 @@ private fun batterySaver(): Boolean {
 }
 
 @Composable
-fun Look(dark: Boolean, content: @Composable () -> Unit) {
-    val c = if (dark) Dark else Light
+fun Look(dark: Boolean, accent: Accent = Accent.GREEN, content: @Composable () -> Unit) {
+    val c = remember(dark, accent) { paletteOf(accent, dark) }
     // Material's own parts (buttons, the sheet, radios) read the same colours
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         background = c.page, onBackground = c.ink, surface = c.page, onSurface = c.ink, onSurfaceVariant = c.ink2,
-        surfaceContainerLow = c.top, surfaceContainerHigh = c.top, primary = c.acc, onPrimary = c.onAcc, secondaryContainer = c.raised,
+        surfaceContainerLow = c.top, surfaceContainerHigh = c.top, primary = c.acc, onPrimary = c.onAcc, secondaryContainer = c.raised, onSecondaryContainer = c.ink,
         outline = c.ink3, outlineVariant = c.rule2, scrim = c.scrim,
     )
-    CompositionLocalProvider(LocalColours provides c) { MaterialTheme(scheme, typography = Type, content = content) }
+    CompositionLocalProvider(LocalColours provides c, LocalAccent provides accent) { MaterialTheme(scheme, typography = Type, content = content) }
 }

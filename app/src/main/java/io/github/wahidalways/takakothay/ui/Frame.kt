@@ -8,12 +8,15 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,12 +25,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
@@ -38,9 +43,11 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,12 +58,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,6 +109,8 @@ class Nav(
     val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val entries: (EntriesView) -> Unit,
     val cover: (Boolean) -> Unit, val bar: () -> Int,
     val undoable: (done: String, act: suspend () -> Unit, back: (suspend () -> Unit)?) -> Unit,
+    /** [undoable], with something else to do about it beside Undo. */
+    val undoableOr: (done: String, also: Pair<String, suspend () -> Unit>, act: suspend () -> Unit, back: suspend () -> Unit) -> Unit,
 )
 
 /** The one Undo bar. The app keeps it, so it stays when you go to another page or turn the phone. */
@@ -105,13 +118,23 @@ class UndoBar(private val scope: CoroutineScope) {
     val host = SnackbarHostState()
 
     /** One after the other: the bar never says it's done before it is, and Undo never runs before what it undoes. */
-    fun run(done: String, undo: String, act: suspend () -> Unit, back: (suspend () -> Unit)?) {
+    fun run(done: String, undo: String, act: suspend () -> Unit, also: Pair<String, suspend () -> Unit>? = null, back: (suspend () -> Unit)?) {
         scope.launch(Dispatchers.Main) {
             act()
             host.currentSnackbarData?.dismiss()
-            if (host.showSnackbar(done, undo.takeIf { back != null }, duration = if (back == null) SnackbarDuration.Short else SnackbarDuration.Long) == SnackbarResult.ActionPerformed) back?.invoke()
+            if (also != null) {
+                var chose = false
+                val result = host.showSnackbar(TwoWays(done, undo, also.first) { chose = true })
+                if (result == SnackbarResult.ActionPerformed) back?.invoke() else if (chose) also.second()
+            } else if (host.showSnackbar(done, undo.takeIf { back != null }, duration = if (back == null) SnackbarDuration.Short else SnackbarDuration.Long) == SnackbarResult.ActionPerformed) back?.invoke()
         }
     }
+}
+
+/** The Undo bar with one more thing to do on it. */
+private class TwoWays(override val message: String, override val actionLabel: String, val also: String, val onAlso: () -> Unit) : SnackbarVisuals {
+    override val duration = SnackbarDuration.Long
+    override val withDismissAction = false
 }
 
 /** A page is in a tab's stack at most once, so an entry, its See all and the same entry again can't pile up. */
@@ -150,11 +173,15 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Frame(
-    undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
-    entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, plan: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, people: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
+    entry: @Composable (EntryPlace, Nav) -> Unit, look: @Composable (LookPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
+    /** Once no report is in the stack you're on: they ask who you are again (R72). */
+    onReportsLeft: () -> Unit = {},
+    /** The tabs where something waits for you: a dot, instead of a card on Home (owner, 25 Dec). */
+    waiting: Set<NavKey> = emptySet(),
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
@@ -172,31 +199,48 @@ fun Frame(
     }
     var covered by remember { mutableStateOf(false) }
     var barHeight by remember { mutableIntStateOf(0) }
+    // How far the bar stands above the bottom of a page without the tabs
+    var rise by remember { mutableIntStateOf(0) }
     val undoText = stringResource(R.string.undo)
-    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { barHeight }) { done, act, undone -> undo.run(done, undoText, act, undone) }
+    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
 
+    val reading = stack.any { it is Private }
+    // Only after one was open: a notice proves it's you just before it opens its report
+    var read by remember { mutableStateOf(false) }
+    LaunchedEffect(reading) { if (reading) read = true else if (read) onReportsLeft() }
     LaunchedEffect(asked) { if (asked != null) { stack.open(asked); onAsked() } }
 
     val places = entryProvider<NavKey> {
         entry<HomePlace> { home(nav) }
         entry<CategoryPlace> { category(it, nav) }
+        entry<WentPlace> { went(it, nav) }
         entry<EntriesPlace> { entries(view, { view = it }, nav) }
         entry<EntryPlace> { entry(it, nav) }
+        entry<LookPlace> { look(it, nav) }
         entry<SearchPlace> { search(it, nav) }
         entry<HiddenPlace> { hidden(it, nav) }
         entry<MakePlace> { make(it, nav) }
         entry<CountPlace> { count(nav) }
         entry<MoneyPlace> { money(nav) }
+        entry<ReportsPlace> { report(it, nav) }
+        entry<ReportPlace> { report(it, nav) }
+        entry<YearPlace> { report(it, nav) }
         entry<PlanPlace> { plan(nav) }
+        entry<SplitPlace> { split(nav) }
         entry<BillPlace> { bill(it, nav) }
         entry<BillFormPlace> { billForm(it, nav) }
+        entry<DailyPlace> { daily(it, nav) }
+        entry<DaysOffPlace> { daysOff(nav) }
         entry<PeoplePlace> { people(nav) }
+        entry<LoanPlace> { loan(it, nav) }
         entry<SettingsPlace> { settings(it, nav) }
     }
     val shown = stacks.mapValues { (_, s) -> rememberDecoratedNavEntries(s, listOf(rememberSaveableStateHolderNavEntryDecorator(), Settled), places) }
 
     // While typing, the keyboard sits where the tabs are
     val tabs = (stack.size == 1 || stack.last() is SearchPlace) && !covered && !WindowInsets.isImeVisible
+    val high = with(LocalDensity.current) { 64.dp.roundToPx() }
+    SideEffect { rise = if (tabs) 0 else high }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             NavDisplay(
@@ -207,11 +251,18 @@ fun Frame(
             // Without the tabs it stands as high, clear of a selection's bar and of a form's Save
             val lift = if (tabs) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 64.dp)
             SnackbarHost(undo.host, Modifier.align(Alignment.BottomCenter).then(lift).onSizeChanged { barHeight = it.height }) {
-                Snackbar(it, shape = RoundedCornerShape(8.dp), containerColor = colours.inv, contentColor = colours.onInv, actionColor = colours.accInv)
+                val two = it.visuals as? TwoWays
+                if (two == null) Snackbar(it, shape = RoundedCornerShape(8.dp), containerColor = colours.inv, contentColor = colours.onInv, actionColor = colours.accInv)
+                else Snackbar(Modifier.padding(12.dp), shape = RoundedCornerShape(8.dp), containerColor = colours.inv, contentColor = colours.onInv, actionOnNewLine = true, action = {
+                    FlowRow(horizontalArrangement = Arrangement.End) {
+                        TextButton({ two.onAlso(); it.dismiss() }) { Text(two.also, color = colours.accInv) }
+                        TextButton(it::performAction) { Text(two.actionLabel, color = colours.accInv) }
+                    }
+                }) { Text(two.message) }
             }
         }
         // The tab you're on goes back to its first page
-        if (tabs) TabBar(tab) { if (it == tab) stack.toTop() else tab = it }
+        if (tabs) TabBar(tab, waiting) { if (it == tab) stack.toTop() else tab = it }
     }
 }
 
@@ -220,22 +271,26 @@ fun SettingsButton(nav: Nav, tint: Color = colours.ink2) = IconButton({ nav.open
 
 /** `.tabs` */
 @Composable
-private fun TabBar(chosen: Tab, onChoose: (Tab) -> Unit) = Column(Modifier.background(colours.nav).windowInsetsPadding(WindowInsets.navigationBars)) {
+private fun TabBar(chosen: Tab, waiting: Set<NavKey>, onChoose: (Tab) -> Unit) = Column(Modifier.background(colours.nav).windowInsetsPadding(WindowInsets.navigationBars)) {
     HorizontalDivider(color = colours.rule)
     Row(Modifier.fillMaxWidth().selectableGroup()) {
         Tab.entries.forEach { t ->
             val on = t == chosen
+            val waits = if (t.place in waiting) stringResource(R.string.needs_look) else null
+            // A tap shows round the icon, not on the whole square
+            val taps = remember { MutableInteractionSource() }
             Column(
-                Modifier.weight(1f).selectable(on, role = Role.Tab) { onChoose(t) }.heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 6.dp),
-                Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+                Modifier.weight(1f).selectable(on, taps, null, role = Role.Tab) { onChoose(t) }.semantics { if (waits != null) contentDescription = waits }.heightIn(min = 68.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(56.dp, 28.dp).background(if (on) colours.accCtr else colours.nav, RoundedCornerShape(14.dp)), Alignment.Center) {
-                    Glyph(t.icon, null, Modifier.size(20.dp), if (on) colours.onAccCtr else colours.ink2)
+                Box(Modifier.clip(CircleShape).indication(taps, LocalIndication.current).padding(horizontal = 18.dp, vertical = 4.dp)) {
+                    Glyph(t.icon, null, Modifier.size(24.dp), if (on) colours.accText else colours.ink3)
+                    if (waits != null) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(8.dp).background(colours.short, CircleShape))
                 }
                 Text(
                     stringResource(t.title), style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(8.sp, 12.sp), // a quarter of the width is little at the largest font (Q8)
-                    color = if (on) colours.ink else colours.ink2, fontWeight = if (on) FontWeight.Medium else null,
+                    autoSize = TextAutoSize.StepBased(8.sp, 13.sp), // a quarter of the width is little at the largest font (Q8)
+                    color = if (on) colours.accText else colours.ink2, fontWeight = if (on) FontWeight.Medium else null,
                 )
             }
         }

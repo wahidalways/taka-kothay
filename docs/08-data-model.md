@@ -66,6 +66,7 @@ Rows marked *(my call)* are proposals; the rest follow the shared contract with 
 | `daily_cost`, `daily_cost_part`, `daily_cost_day`, `day_off`, `holiday_choice` | A daily cost, its parts and its days, and the days off | M2 |
 | `person` | Someone you know: a named number (R16), family (R40) or someone with a loan | M1 (names, R16); `isFamily` used from M3 |
 | `loan` | Money lent or borrowed | M1 (what is owed), M3 (due dates) |
+| `loan_note` | A loan's money that went through no account or Cash of yours | M2 |
 | `event_tag`, `entry_tag` | An event tag, and which entries carry it | M3 |
 | `exchange_rate` | A fetched rate | M3 |
 | `budget` | A category's limit per cycle | M4 |
@@ -228,6 +229,7 @@ Serves R21, R55, R57.
 | `name` | How the app shows a shop | Shwapno |
 | `personId` | For a number with a name, the person (R16). A name is a person even without a loan (People mockup) | empty (01711•••482: Rafi) |
 | `income` | 1 once you called money from here income: the next one counts by itself, unless that person owes you then | 0 |
+| `own` | 1 when it's always your own account, so money to and from it is a transfer by itself; 0 when that was only once (R24). Since version 14, which also puts back money you sent that an older version had called income | empty: not asked yet |
 | `noBillSuggestion` | 1 after Not a bill (flow D1) or Not now on Family's bill offer (flow E5) *(my call: both stop the offer)* | 0 |
 
 For now `:sms` cleans a key only by putting it in capitals with single spaces, and a number in its 11-digit form, so a shop's branches stay apart (SHWAPNO-MIRPUR 10) until the samples show which part is the branch *(my call, M1.5)*.
@@ -284,17 +286,34 @@ Serves R13, R15, R17, R19, R35, R40, R66.
 | Column | What it holds | Example |
 | --- | --- | --- |
 | `id` | Key | |
-| `personId` | | Rafi |
+| `personId` | Empty for a loan without a name *(owner, 25 Dec)* | Rafi |
 | `side` | lent or borrowed | lent |
 | `dueOn` | *(M3)* The optional due date (R37) | 2026-12-31 |
 | `remind` | *(M3)* The due-date reminder (R39); on unless switched off | 1 |
-| `settledAt` | *(M3)* When you marked it Settled: closed without more money (People mockup) | empty |
 
-- A loan's money is its entries (`entry.loanId`, counted as loan): what was given or taken, and every repayment, whole or partial (R37). What's owed is given minus paid back, and nothing once it's settled; Settled makes no entry, so the unpaid part never becomes spending (People mockup). Sumi's loan in the People mockup: Tk 3,000 sent Mon 2 Nov, Tk 1,000 back Fri 20 Nov, so she owes Tk 2,000.
+- A loan's money is its entries (`entry.loanId`, counted as loan): what was given or taken, and every repayment, whole or partial (R37). What's owed is given minus paid back. Settled writes the rest as paid back in a `loan_note`, not an entry, so it's in no total and no account; **Add to cash** turns that note into a Cash entry *(owner, 25 Dec)*. Sumi's loan in the People mockup: Tk 3,000 sent Mon 2 Nov, Tk 1,000 back Fri 20 Nov, so she owes Tk 2,000.
 - Built early, in M1 *(owner, 23 Dec)*: one running loan each way for a person, in the order the money moved. More back than was given, as for a loan from before the app, leaves nothing owed and never turns the loan round *(my call)*.
+- A loan without a name stands by itself. Naming it moves its money into the loan that person already has on that side, if there is one *(my call)*.
+- An entry counted as loan with no `loanId` is money back for a loan never written down: out of every total, and on nobody's page.
 - **Index:** `loan.personId`: a person's page and the People totals.
 
-Serves R16, R37–R40.
+### `loan_note`
+
+Since version 11.
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `loanId` | The loan | Rafi's |
+| `direction` | in or out, as for an entry | in |
+| `amountMinor` | | 300000 |
+| `occurredAt` | When | 25 Dec |
+| `entryId` | The payment this is someone's share of (R73), since version 12 | empty |
+
+- **A share:** the payment's spent amount is its `amountMinor` less its shares. The shares of a hidden or deleted payment, or one no longer counted as spent, count for nothing.
+- **Indexes:** `loanId`; `entryId`.
+
+Serves R16, R37–R40, R73.
 
 ## Bills
 
@@ -310,6 +329,8 @@ Serves R16, R37–R40.
 | `everyMonths` | 1 for monthly; 2, 3 or 6; 12 for yearly (R31) | 1 |
 | `total`, `paidBefore` | An installment or DPS: how many in all, and how many were paid before it was added (R52). Empty and 0 for a bill that goes on. There is no separate kind *(my call)* | empty (Phone EMI: 12, 7) |
 | `saving` | 1 for a DPS or another deposit: what pays it is Saved or invested, not Spent, and it fills the amount to save (R29). Its switch starts on when the name says so *(my call)* | 0 |
+| `remind` | 1 to be reminded 2 days before (R34), since version 13 | 1 |
+| `categoryId` | The part of the plan it comes out of; 0 for pocket money, empty until you say (R31) | empty |
 | `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1), by the first payment matched, or by the one you pick | Link3 |
 | `deletedAt` | When it went to Recently deleted (R66) | empty |
 
@@ -341,13 +362,13 @@ Serves R29, R31–R34, R40 (a monthly family amount as a bill), R49, R52.
 | `name` | | Office transport |
 | `amountMinor`, `currency` | One day's amount; always cash (R64) | 15000, BDT |
 | `categoryId` | | Transport |
-| `weekdays` | The days it runs | SUN,MON,TUE,WED,THU |
-| `addMode` | auto (Add by itself) or ask (Ask me each day) | auto |
-| `startsOn`, `stoppedOn` | When it began, and when you stopped it | 2026-12-20, empty |
+| `weekdays` | The days it runs | SUNDAY,MONDAY,TUESDAY,WEDNESDAY,THURSDAY |
+| `asks` | Ask me each day (1), or added by itself (0) | 0 |
+| `startsOn`, `stoppedAt` | The first evening it goes by, moved on when its days or the way it's added change, and when you stopped it | 2026-12-20, empty |
 
 Edits apply from then on; entries already made keep their amounts, and so do they after Stop (R64).
 
-### `daily_cost_part`
+### `daily_cost_part` (not built, 23 Dec)
 
 | Column | What it holds | Example |
 | --- | --- | --- |
@@ -358,9 +379,8 @@ Edits apply from then on; entries already made keep their amounts, and so do the
 
 | Column | What it holds | Example |
 | --- | --- | --- |
-| `dailyCostId`, `day` | The key: one row per daily cost per day | Office transport, 2026-12-20 |
-| `answer` | asked (the 9 pm question is waiting), added or not today | added |
-| `entryId` | The cash entry made for that day, at the usual amount or a changed one | Office transport, −Tk 150, Sun 20 Dec, 9:00 pm |
+| `costId`, `day` | The key: one row per answered day. No row: not come yet, or still asked | Office transport, 2026-12-20 |
+| `entryId` | The cash entry made for that day, at the usual amount or a changed one; empty for not today | Office transport, −Tk 150, Sun 20 Dec, 9:00 pm |
 
 ### `day_off` and `holiday_choice`
 
@@ -371,7 +391,7 @@ Edits apply from then on; entries already made keep their amounts, and so do the
 | `holiday_choice.holidayKey` | Key: a holiday in the app's list | bd-2027-bangla-new-year |
 | `holiday_choice.counted` | 0 when you untick a holiday; 1 when you tick one that starts unticked, like Chaitra Sankranti | 0 |
 
-- **The government holiday list** isn't in the database. It's a data file inside the app, one per year from the Cabinet Division's gazette, read by `:core`'s holiday logic, so the R64 Check runs as a JVM test *(my call on where)*. Each holiday has a key, its names in English and Bangla, its first and last day, whether it "May move a day", and whether it starts ticked. Only your changes are stored, so a new year's file needs no database change.
+- **The government holiday list** isn't in the database. It's a list in `:core` (Daily.kt) from the Cabinet Division's gazette, so the R64 Check runs as a JVM test *(my call on where)*. Each holiday has a key, its names in English and Bangla, its first and last day, whether it "May move a day", and whether it starts ticked. Only your changes are stored, so a new year's file needs no database change.
 - Days off apply to every daily cost *(my call; owner decision 7)*.
 - **Index:** `daily_cost_day.entryId`, for following the link back from an entry.
 
@@ -476,14 +496,22 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | Key | Holds | Example | For |
 | --- | --- | --- | --- |
 | `theme` | system, light or dark | system | Q11 |
-| `hideSalary`, `hideBalances` | on or off | off, off | R42, R65 |
+| `accent` | green, blue, purple, pink, brown or black | green | R71 |
+| `hideSalary`, `hideBalances` | on or off | off; unset | R42, R65 |
+| `reportsPin`, `reportsTell`, `reportsAway` | whether reports ask for the PIN each time, tell you when one is ready, and are out of sight | on, on, off | R72 |
+| `reportToldFor` | the newest month whose report you were told about; not in a backup | 2026-11 | R72 |
+| `balancesStartHidden` | on once setup is done; while `hideBalances` is unset, balances are hidden | unset for whoever used the app before 25 Dec | R65 |
+| `hideAll` | on or off; not in a backup | off | R70 |
+| `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
-| `monthPlan` | What to save or spend each month, "save" or "spend" and the amount in paisa; empty until you say | save 800000 | R29 |
+| `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
+| `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one | empty | R22, R29 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
 | `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
 | `nextMoneyOn`, `nextMoneyMinor`, `nextMoneyCurrency` | No fixed day: when money is next expected, and how much if known | empty | R27 |
 | `pinHash` | The PIN scrambled one way (a salted, slow hash), never the PIN itself | | R43 |
+| `recoveryHash` | The recovery code scrambled the same way; goes off with the PIN, and never into a backup | | R43 |
 | `fingerprintUnlock`, `lockAfterSeconds` | The fingerprint is off until you say yes to it, and goes off with the PIN | on, 60 | R43 |
 | `wrongPins`, `pinWaitUntil` | Wrong PINs since the last right one, and when the next can be tried: from the 5th on, each costs 30 seconds *(my call)* | 5, Sun 20 Dec, 1:30 pm | R43 |
 | `backupDaily`, `backupFolder`, `backupGoogleCopy`, `backupPhotos` | The automatic backup's choices; the folder is the one Android gave access to | on, Documents/Taka Kothay, off, off | R62 |
@@ -524,7 +552,8 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Any other money received, named or not | Nothing yet: it waits as "Other money in" until you say you earned it, or it was a loan or something else *(owner, 23 Dec)*. Earned is remembered for a named sender | 01552•••907 Tk 1,000 |
 | Cash got (R23) | In: you said so by adding it *(my call)* | |
 | Money saved or invested (R68) | Nothing but its fee, on its own line | DPS Tk 3,000 |
-| Received, and "Something else" | None, such as a refund, a gift or investment money back | |
+| A refund (R68) | Spent, with money coming in: it comes off its category *(owner, 25 Dec)* | Tk 500 back for food: Food is Tk 500 less |
+| Received, and "Something else" | None, such as a gift or investment money back | |
 | Cash out, ATM withdrawal (R22) | Transfer into the Cash wallet | Tk 2,000, Fri 18 Dec: the wallet goes up Tk 2,000 |
 | Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)*. Marked as not yours, it waits as Other money in and the wallet keeps its cash | |
 | Cash spend you add (R23) | Spent, out of the Cash wallet | Rickshaw Tk 60 |
@@ -532,12 +561,12 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Cash from elsewhere (a count found more, or setup's cash) | None: the wallet goes up, In doesn't | |
 | Between your own accounts (R24), card bill payment (R25) | Transfer | DBBL to bKash Tk 2,000 |
 | Add money that finds no pair (a bank that sends no SMS, flow E2) | Transfer, since Add Money comes from a bank or card in your name *(my call)* | |
-| Loan given or taken, and repayments (R37, R38) | Loan | Rafi Tk 500 |
+| Loan given or taken, a payment for someone else, and repayments (R37, R38) | Loan | Rafi Tk 500 |
 | An account that isn't yours | Nothing | a parent's bank SMS |
 
 For one cycle, over entries on your own accounts that aren't hidden or deleted:
 
-- **Spent** = the amounts of spent entries, without what's in Saved or invested, + every fee.
+- **Spent** = the amounts of spent entries, less refunds, without what's in Saved or invested, + every fee.
 - **In**, on screen **Earned** = the amounts of in entries that you or the salary rule confirmed.
 - **Family support** = the spent entries in Family support: inside Spent, on their own line (R40).
 
@@ -558,7 +587,7 @@ The wallet's balance = its own entries (in minus out) + the entries whose `count
 
 From the Add cash mockup: the last count was Tk 140. The cash out on Fri 18 Dec adds Tk 2,000 and the rickshaw on Sat 19 Dec takes Tk 60, so Tk 2,080 should be on you. You count Tk 760 on Sun 20 Dec. `cash_count` keeps 76000 counted and 208000 expected, and an entry "Cash, not itemised" of Tk 1,320 (2,080 − 760) counts as spent in this cycle. The wallet is now Tk 760, as Home shows. Home and Entries include it (redrawn 21 Dec, owner decision): Entries shows 95 entries, Tk 39,960 out and Tk 2,145 today, Home's Spent is Tk 39,960 with a Cash, not itemised line (R22), and the pace is Tk 1,336 a day (Tk 34,730 ÷ 26), leaving about Tk 700 on payday.
 
-Saturday's forgotten Tk 60, added after Sunday's count, makes Tk 1,260 not itemised instead of Tk 1,320. The wallet stays Tk 760 and this example's cash spending stays Tk 1,380 (60 + 60 + 1,260). Left alone, the wallet would say Tk 700 and the Tk 60 would count as spent twice for good. Deleting or hiding one works the same way round: without Saturday's rickshaw, Tk 1,380 isn't itemised and Tk 760 is still on you. Cash dated before the wallet started counts in Spent or In but never moves the wallet *(my call, M1.11)*.
+Saturday's forgotten Tk 60, added after Sunday's count, makes Tk 1,260 not itemised instead of Tk 1,320. The wallet stays Tk 760 and this example's cash spending stays Tk 1,380 (60 + 60 + 1,260). Left alone, the wallet would say Tk 700 and the Tk 60 would count as spent twice for good. What you say went to a part of the plan while counting is such an entry too, dated just before the count *(owner, 25 Dec)*. Deleting or hiding one works the same way round: without Saturday's rickshaw, Tk 1,380 isn't itemised and Tk 760 is still on you. Cash dated before the wallet started counts in Spent or In but never moves the wallet *(my call, M1.11)*.
 
 R22's Check, with a step it doesn't have, a count: a Tk 5,000 withdrawal puts Tk 5,000 in the wallet and nothing in Spent. Tk 3,200 of cash spends leave Tk 1,800 in the wallet and Tk 3,200 in their categories. You count Tk 0, so Tk 1,800 becomes Cash, not itemised. Spent is Tk 5,000 (3,200 + 1,800), not Tk 8,200, because the withdrawal itself never counted. Until you count, the Tk 1,800 stays in the wallet. As written, R22's Check shows Tk 1,800 as Cash, not itemised without a count; this model meets it only after one, so the Check needs the owner's yes (owner decision 3).
 
@@ -634,8 +663,8 @@ Office transport: Tk 150, Sun to Thu, Add by itself.
 
 - **Set aside:** for each day from today to the day before payday, a running daily cost holds back its amount when the day is one of its weekdays, isn't a day off (your own, or a ticked holiday) and has no entry yet: no `daily_cost_day` row, or a row that says asked, since an asked day hasn't been added (R29). An earlier day of this cycle still waiting (asked, or with no row because the 9 pm job ran late) is held back too until it's answered *(my call)*. On Sun 20 Dec, with payday Thu 24 Dec: Sun, Mon, Tue and Wed, 4 × Tk 150 = Tk 600 (R64 Check).
 - **9 pm Sunday:** the entry is made (source daily cost) and the day's row says added. Sunday is no longer held back (Tk 450 for Mon to Wed), and the wallet is Tk 150 lower, so free to spend doesn't move.
-- **Ask me each day:** at 9 pm the row says asked. Yes or Change makes the entry (added); Not today makes none (not today). A row still asked after its day ends waits in Needs a look *(my call: R64 says "unanswered" without saying when)*.
-- **Not today on an added day** moves its entry to Recently deleted and sets the row to not today; Restore brings both back (R66).
+- **Ask me each day:** Yes or another amount makes the entry; Not today saves a row with none. A day with no answer waits on Home for a week *(my call)*.
+- **An added day you didn't go:** delete its entry. The row stays, so it isn't added again; Restore brings it back (R66).
 - **Holidays:** 2027's list has the Eid-ul-Fitr holidays from Mon 8 to Fri 12 Mar, ticked. Mon 8, Tue 9, Wed 10 and Thu 11 Mar get no entry and hold nothing back; Fri 12 isn't an office day anyway (R64 Check). Sun 7 Mar is Shab-e-Qadr, also on the list, so that day is off too.
 - **The pace** leaves out entries whose source is daily cost (R29).
 

@@ -18,6 +18,9 @@ data class Bill(
     val total: Int? = null, val paidBefore: Int = 0, val receiverId: Long? = null, val answers: Map<LocalDate, BillAnswer> = emptyMap(),
     /** A DPS or another deposit: it fills what you plan to save, and isn't Spent. */
     val saving: Boolean = false,
+    /** The part of the plan it comes out of, [POCKET] for none of them, or empty until you say. */
+    val categoryId: Long? = null,
+    val remind: Boolean = true,
 ) {
     val paid: Int get() = paidBefore + answers.values.count { it.status == BillStatus.PAID }
 
@@ -44,6 +47,11 @@ data class Bill(
      */
     fun dueFor(day: LocalDate): LocalDate? = dues().takeWhile { it <= day.plusDays(10) }.lastOrNull()?.takeIf { it !in answers }
 
+    companion object {
+        /** Paid from your pocket money, so no part of the plan keeps it. */
+        const val POCKET = 0L
+    }
+
     /** Within 20% (R33), or any amount for one that changes each time. */
     fun fits(minor: Long): Boolean = isAbout || near(minor, amount.minor)
 }
@@ -63,7 +71,7 @@ fun List<Bill>.dues(to: LocalDate): List<Due> = flatMap { b -> b.open(to).map { 
 fun List<Bill>.reminders(today: LocalDate, last: LocalDate?): List<Due> {
     val to = today.plusDays(REMIND_BEFORE)
     val from = maxOf(today, minOf(last?.plusDays(REMIND_BEFORE + 1) ?: today, to))
-    return dues(to).filter { it.on >= from }
+    return filter { it.remind }.dues(to).filter { it.on >= from }
 }
 
 private const val REMIND_BEFORE = 2L
@@ -94,10 +102,10 @@ fun sameName(a: String, b: String): Boolean {
     return x.isNotEmpty() && y.isNotEmpty() && (x.containsAll(y) || y.containsAll(x))
 }
 
-/** Whether a bill's [name] says it's a deposit, to fill in its switch. */
+/** Whether the [name] of a bill or a category says it's a deposit. */
 fun soundsLikeSaving(name: String): Boolean = SAVING.containsMatchIn(name.lowercase())
 
-private val SAVING = Regex("""(?<![a-z])(dps|fdr)(?![a-z])|ডিপিএস|এফডিআর|সঞ্চয়|সঞ্চয়""")
+private val SAVING = Regex("""(?<![a-z])(dps|fdr|savings?)(?![a-z])|ডিপিএস|এফডিআর|সঞ্চয়|সঞ্চয়""")
 
 private val WORD = Regex("""[\p{L}\p{M}\p{N}]+""")
 

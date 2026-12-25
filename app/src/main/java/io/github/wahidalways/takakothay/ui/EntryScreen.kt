@@ -4,16 +4,22 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,15 +29,17 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -41,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -50,44 +60,57 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
-import io.github.wahidalways.takakothay.core.Money
-import io.github.wahidalways.takakothay.core.salaryMonth
-import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.LoanSide
-import io.github.wahidalways.takakothay.core.defaultCountAs
+import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.salaryMonth
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.Answered
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryParts
 import io.github.wahidalways.takakothay.data.EntryRow
+import io.github.wahidalways.takakothay.data.LoanNoteRow
 import io.github.wahidalways.takakothay.data.PersonRow
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.earlierToTag
 import io.github.wahidalways.takakothay.data.joinOwn
+import io.github.wahidalways.takakothay.data.maybeSalary
+import io.github.wahidalways.takakothay.data.nameLoan
 import io.github.wahidalways.takakothay.data.nameNumber
+import io.github.wahidalways.takakothay.data.notLoan
+import io.github.wahidalways.takakothay.data.MadeEntry
+import io.github.wahidalways.takakothay.data.WITH_PEOPLE
+import io.github.wahidalways.takakothay.data.addCash
+import io.github.wahidalways.takakothay.data.notSalary
 import io.github.wahidalways.takakothay.data.ownMatches
 import io.github.wahidalways.takakothay.data.pick
 import io.github.wahidalways.takakothay.data.putBack
+import io.github.wahidalways.takakothay.data.putSharesBack
+import io.github.wahidalways.takakothay.data.setAlwaysOwn
 import io.github.wahidalways.takakothay.data.setDeleted
 import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.setIncome
-import io.github.wahidalways.takakothay.data.notSalary
 import io.github.wahidalways.takakothay.data.setLoan
+import io.github.wahidalways.takakothay.data.setPaidBack
+import io.github.wahidalways.takakothay.data.setRefund
 import io.github.wahidalways.takakothay.data.setSalary
-import io.github.wahidalways.takakothay.data.setUncounted
 import io.github.wahidalways.takakothay.data.setTransfer
+import io.github.wahidalways.takakothay.data.setUncounted
+import io.github.wahidalways.takakothay.data.split
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.unjoin
 import io.github.wahidalways.takakothay.sms.Sender
@@ -95,7 +118,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
+import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -103,24 +128,30 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, LENT, BORROWED, SALARY }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SMS, SHARE, DELETE }
+
+/** The ones that ask what the money was: closed when it turns out to be something else. */
+private val ABOUT = setOf(Ask.CATEGORY, Ask.WHICH, Ask.EARLIER)
+
+/** The entry's page as one of the things to look at (design/mockups/receipt-note-6): only its question, [moves] at its foot, and [onDone] once it's answered or gone. */
+class EntryStep(val moves: Moves, val onDone: () -> Unit)
 
 /**
- * design/mockups/04-entry-detail.html. Later steps add the rest of what's drawn: Event tag, Note and Receipt photo
- * (M3), Share and Download (M4).
+ * design/mockups/entry-note (owner, 25 Dec): the slip on the note's green, up to three things to do under it, and the
+ * rest in the menu. Later steps add the Event tag and Receipt photo (M3).
  */
 @Composable
-fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
-    TopBar("", nav.back)
+fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, step: EntryStep? = null) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+    val name = if (step == null) "" else stringResource(R.string.needs_look)
     val scroll = rememberScrollState()
     // Read together, or joining a pair would show its other half until the list catches up. With when cash was last counted
     val (sides, lines, counted) = produceState<Triple<List<EntryParts>, List<EntryLine>, Long>?>(null, place, data) {
         value = Triple(db.dao().entryParts(place.id), data.lines, db.dao().cashCounts().firstOrNull()?.countedAt ?: 0)
-    }.value ?: return@Column
+    }.value ?: return@Column NoteBar(name, null, nav, false, {}) {}
     // Deleted here, or gone for good since
-    LaunchedEffect(sides.isEmpty()) { if (sides.isEmpty()) nav.gone(place) }
+    LaunchedEffect(sides.isEmpty()) { if (sides.isEmpty()) { if (step == null) nav.gone(place) else step.onDone() } }
     // The list's own line, so both say the same. A pair's is its debit, whichever side was opened
-    val e = lines.firstOrNull { l -> sides.any { it.entry.id == l.id } } ?: return@Column
+    val e = lines.firstOrNull { l -> sides.any { it.entry.id == l.id } } ?: return@Column NoteBar(name, null, nav, false, {}) {}
     val main = sides.first { it.entry.id == e.id }
     val receiver = main.receiver
     val rule = main.rule?.takeIf { it.deletedAt == null }
@@ -130,16 +161,23 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
 
     val spent = hasCategory(e.countAs, e.type)
     val shown = e.hiddenAt == null
+    // Changed to something else, a hidden salary would show its amount
+    val guard = guard(Secret.SALARY.takeIf { e.maybeSalary })
+    val edit = guard(if (e.maybeSalary) Secret.SALARY else Secret.ALL)
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
+    // The plan's part you're typing cash for
+    var giving by rememberSaveable { mutableStateOf<Long?>(null) }
     val inCash = data.accounts.any { it.id == e.accountId && it.kind == "cash" }
     // Money sent, or that came in, which only you know the reason of. Asked until answered, and again when you change it
     val personal = shown && !e.paired && e.countAs != CountAs.TRANSFER && e.type in PERSONAL
     var again by rememberSaveable { mutableStateOf(false) }
     val asking = personal && (e.waits || again)
     // While a question is open, a new SMS can make this half of a pair
-    LaunchedEffect(spent, personal) { if (!spent && !personal && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN && ask != Ask.SALARY) ask = null }
-    val owed = remember(lines) { lines.owed() }
+    LaunchedEffect(spent, personal) { if (!spent && !personal && ask in ABOUT) ask = null }
+    // Answered, and with it what the answer still asked
+    if (step != null) LaunchedEffect(asking, ask) { if (!asking && ask == null) step.onDone() }
+    val owed = data.owed
     val closing by justChanged(ask)
     fun pick(category: Long) {
         ask = null
@@ -156,6 +194,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val loanSaved = stringResource(R.string.loan_saved)
     val incomeSaved = receiver?.let { stringResource(R.string.income_saved, e.who.orEmpty()) } ?: stringResource(R.string.income_saved_one)
     val uncounted = stringResource(R.string.uncounted_saved)
+    val mineAgain = stringResource(R.string.for_someone_off)
+    val refundSaved = stringResource(R.string.refund_saved)
     val salarySaved = stringResource(R.string.salary_saved)
     val salaryOff = stringResource(R.string.salary_off)
     fun answer(done: String, save: suspend () -> Answered) {
@@ -163,16 +203,31 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         var before = Answered(emptyList())
         nav.undoable(done, { before = save() }) { db.putBack(before) }
     }
-    // A number with a name is that person, and anyone else needs one
-    fun loan(side: LoanSide) {
-        if (receiver?.personId != null) answer(loanSaved) { db.setLoan(e.id, side, null) } else ask = if (side == LoanSide.LENT) Ask.LENT else Ask.BORROWED
+    fun salary(sure: Boolean = false) { if (!sure && data.salaryAgain(e)) ask = Ask.AGAIN else { ask = null; answer(salarySaved) { db.setSalary(e.id) } } }
+    // Saved at once: who it was can be said after, or never (owner, 25 Dec)
+    fun loan(side: LoanSide) = answer(loanSaved) { db.setLoan(e.id, side) }
+    val debt = data.debts.firstOrNull { it.id == e.loanId }
+    fun name(who: String) {
+        ask = null
+        if (debt != null && who != debt.who) scope.launch { if (debt.who == null) db.nameLoan(debt.id, who) else db.setLoan(e.id, debt.side, who) }
     }
 
+    val canRemember = receiver != null && main.entry.type in WITH_PEOPLE && NUMBER.containsMatchIn(receiver.key)
+    // Joined with its other half, the page shows that one's receiver
+    var asked by rememberSaveable { mutableStateOf(0L) }
+    val ownSaved = stringResource(R.string.own_saved)
+    val ownOff = stringResource(R.string.own_off_done)
+    fun always(id: Long, on: Boolean) {
+        var before = Answered(emptyList())
+        nav.undoable(if (on) ownSaved else ownOff, { before = db.setAlwaysOwn(id, on) }) { db.putBack(before) }
+    }
     val alone = stringResource(R.string.move_done)
     val joined = stringResource(R.string.own_joined)
     fun join(other: EntryRow?) {
         again = false
         var before = emptyList<EntryRow>()
+        // Asked once: what you say is remembered for that number
+        if (receiver != null && receiver.own == null && canRemember) { asked = receiver.id; ask = Ask.ALWAYS }
         nav.undoable(other?.let { joined.format(texts.account(it.accountId), texts.at(it.occurredAt, today)) } ?: alone, { before = db.joinOwn(e.id, other?.id) }) { db.unjoin(before) }
     }
     // One that fits joins at once, and anything less sure is yours to pick
@@ -184,96 +239,135 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         }
     }
 
-    Column(Modifier.weight(1f).settled(Unit) { closing }.verticalScroll(scroll).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 32.dp), Arrangement.spacedBy(12.dp)) {
-        if (!shown) HiddenBanner { scope.launch { db.setHidden(setOf(e.id), null) } }
-        Slip(remember(e, sides, texts, today) { texts.slip(e, sides.map { it.entry }, today) }, faded = !shown)
+    val splitOn = e.splitMinor > 0
+    val canSplit = shown && spent && !e.waits && !e.paired && !e.saved && e.direction == Direction.OUT && e.currency == Money.BDT && e.amountMinor >= 200
+    var splitting by rememberSaveable { mutableStateOf(false) }
+    // What the others owe while you're choosing, before it's saved
+    var theirs by rememberSaveable { mutableStateOf(0L) }
+    LaunchedEffect(canSplit) { if (!canSplit) splitting = false }
+    val was = produceState<List<Share>?>(null, e.id, data) {
+        val who = db.dao().loans().first().associate { it.id to it.who }
+        value = db.dao().sharesOf(e.id).map { Share(who[it.loanId], it.amountMinor) }
+    }.value
+    val known = produceState<List<String>?>(null) {
+        // Who owes you now is most likely who you eat out with
+        value = (data.debts.sortedByDescending { it.moves.first().at }.mapNotNull { it.who } + db.dao().people().map { it.name }).distinct()
+    }.value
+    val splitSaved = stringResource(R.string.split_saved)
+    val splitGone = stringResource(R.string.split_gone)
+    fun split(shares: List<Share>) {
+        splitting = false
+        var before = emptyList<LoanNoteRow>()
+        nav.undoable(if (shares.isEmpty()) splitGone else splitSaved, { before = db.split(e.id, shares.map { it.who to it.minor }) }) { db.putSharesBack(e.id, before) }
+    }
 
-        val number = receiver != null && texts.byWho(e) && NUMBER.containsMatchIn(receiver.key)
-        @Composable
-        fun rows(asking: Boolean) = buildList<@Composable () -> Unit> {
-            // A pair comes apart first, or its two sides would differ
-            if (shown && main.entry.source == "hand" && !e.paired && e.countAs != CountAs.LOAN && !uncounted(e)) add {
-                TapRow(R.string.amount_name_date, stringResource(R.string.edit)) {
-                    val smsId = main.entry.smsId
-                    if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id))
-                }
-            }
-            if (spent && !asking) add { TapRow(R.string.category, e.categoryId?.let(texts::category), e.categoryId?.let(texts::colour)) { ask = Ask.CATEGORY } }
-            if (number) add { TapRow(R.string.name_number, e.who.takeIf { receiver?.personId != null }) { ask = Ask.NAME } }
-            if (!asking && personal) add { TapRow(R.string.what_was_this, texts.answer(e)) { again = true } }
-            if (!asking && personal && e.countAs == CountAs.IN) add {
-                SwitchRow(stringResource(R.string.is_salary), null, e.isSalary) { on -> if (on) answer(salarySaved) { db.setSalary(e.id) } else answer(salaryOff) { db.notSalary(e.id) } }
-            }
-            val salaryFor = e.salaryMonth
-            if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add { TapRow(R.string.counts_for, texts.month(salaryFor, today)) { ask = Ask.SALARY } }
-            if (!asking && !personal && canSwitch(e)) add {
-                OwnSwitch(e.countAs == CountAs.TRANSFER, alone = !e.paired && e.type.defaultCountAs() != CountAs.TRANSFER) { on -> if (on) own() else scope.launch { db.setTransfer(e.id, false) } }
+    val number = receiver != null && texts.byWho(e) && NUMBER.containsMatchIn(receiver.key)
+    val sms = sides.mapNotNull { it.sms }
+    val theirLoan = e.countAs == CountAs.LOAN
+    val between = e.countAs == CountAs.TRANSFER
+    val salaryFor = e.salaryMonth
+    val hidden = stringResource(R.string.hidden_done)
+    val more = if (!shown) emptyList() else buildList<Triple<Int, Int, () -> Unit>> {
+        // A pair comes apart first, or its two sides would differ. So does a split, as its shares are of this amount
+        if (main.entry.source == "hand" && !e.paired && !theirLoan && !e.refund && !uncounted(e) && !splitOn) add(R.drawable.ic_edit, R.string.edit_entry) {
+            val smsId = main.entry.smsId
+            edit { if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id)) }
+        }
+        if (asking) add(R.drawable.ic_message, R.string.note) { ask = Ask.NOTE }
+        // Naming the loan names its number too
+        if (number && (asking || debt == null || debt.who != null)) add(R.drawable.ic_tag, R.string.name_number) { ask = Ask.NAME }
+        if (!asking && personal && spent && !splitOn) add(R.drawable.ic_bag, R.string.what_was_this) { guard { again = true } }
+        if (!asking && personal && e.countAs == CountAs.IN) if (e.isSalary) add(R.drawable.ic_in, R.string.not_salary) { guard { answer(salaryOff) { db.notSalary(e.id) } } } else add(R.drawable.ic_in, R.string.is_salary) { salary() }
+        if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add(R.drawable.ic_plan, R.string.counts_for) { ask = Ask.SALARY }
+        if (e.type in BOUGHT && !e.paired && (spent || theirLoan) && !splitOn) if (theirLoan) add(R.drawable.ic_people, R.string.my_spending) { answer(mineAgain) { db.notLoan(e.id) } } else add(R.drawable.ic_people, R.string.for_someone) { loan(LoanSide.LENT) }
+        if (!asking && !personal && !theirLoan && canSwitch(e) && !splitOn) if (between) add(R.drawable.ic_wallet, R.string.not_between_own) { scope.launch { db.setTransfer(e.id, false) } } else add(R.drawable.ic_wallet, R.string.between_own) { own() }
+        if (between && canRemember) add(R.drawable.ic_check, if (receiver.own == true) R.string.own_off else R.string.own_on) { always(receiver.id, receiver.own != true) }
+        if (sms.isNotEmpty()) add(R.drawable.ic_message, R.string.see_sms) { ask = Ask.SMS }
+        if (!e.type.fromCount) if (sms.isNotEmpty()) add(R.drawable.ic_hide, R.string.hide_entry) {
+            splitting = false
+            nav.undoable(hidden, { db.setHidden(setOf(e.id), System.currentTimeMillis()) }) { db.setHidden(setOf(e.id), null) }
+            page.launch { scroll.animateScrollTo(0) } // where Show again now is
+        } else add(R.drawable.ic_delete, R.string.delete) { ask = Ask.DELETE }
+    }.let { all -> if (step == null) all else all.filter { it.second in LOOKING }.sortedBy { LOOKING.indexOf(it.second) } }
+
+    var bar by remember { mutableIntStateOf(0) }
+    NoteBar(name, null, nav, false, { bar = it }) {
+        IconButton({ ask = Ask.SHARE }) { Glyph(R.drawable.ic_share, stringResource(R.string.share), Modifier.size(24.dp), Band.ink) }
+        More(more)
+    }
+    if (step != null) NoteTop(bar) { Spacer(Modifier.height(4.dp)) }
+    Column(Modifier.weight(1f).then(if (step == null) Modifier else Modifier.swipes(step.moves)).settled(Unit) { closing }.verticalScroll(scroll).then(if (step == null) Modifier.navigationBarsPadding() else Modifier).imePadding().padding(bottom = if (step == null) 32.dp else 16.dp)) {
+        Box(Modifier.padding(bottom = 16.dp)) {
+            // The green ends behind the slip, so the paper stands half on it
+            if (step == null) Spacer(Modifier.matchParentSize().padding(bottom = 84.dp).background(Band.back).waves(bar))
+            val owedNow = if (splitting) theirs else e.splitMinor
+            Box(Modifier.padding(horizontal = 12.dp).padding(top = if (step == null) 4.dp else 20.dp)) {
+                Slip(remember(e, sides, texts, today, owedNow) { texts.slip(e, sides.map { it.entry }, today, owedNow) }, faded = !shown)
             }
         }
-        if (asking || rows(false).isNotEmpty()) Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
-            // The row under your finger changes with an answer, so it takes no taps until it stands still
-            AnimatedContent(asking, transitionSpec = { fade() }) { question ->
-                Column(Modifier.settled(this), Arrangement.spacedBy(4.dp)) {
-                    if (question) {
-                        fun debt(side: LoanSide) = owed.firstOrNull { it.side == side && it.who == e.who }
-                        WhatWasThis(if (e.direction == Direction.OUT) listOfNotNull(
-                            Reply(R.string.spending, stringResource(R.string.pick_category), opens = true) { ask = Ask.CATEGORY },
-                            data.offered.firstOrNull { it.builtInKey == "family" }?.let { Reply(R.string.cat_family, stringResource(R.string.family_small)) { pick(it.id) } },
-                            data.offered.firstOrNull { it.builtInKey == "saved" }?.let { Reply(R.string.cat_saved, stringResource(R.string.saved_small)) { pick(it.id) } },
-                            Reply(R.string.i_lent, stringResource(R.string.i_lent_small)) { loan(LoanSide.LENT) },
-                            Reply(R.string.i_repaid, debt(LoanSide.BORROWED)?.let { stringResource(R.string.you_owe_them, it.who, it.money.text(lang)) } ?: stringResource(R.string.i_repaid_small)) { loan(LoanSide.BORROWED) },
-                            Reply(R.string.to_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
-                        ) else listOfNotNull(
-                            Reply(R.string.income, stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { answer(incomeSaved) { db.setIncome(e.id) } },
-                            Reply(R.string.my_salary, stringResource(R.string.my_salary_small)) { answer(salarySaved) { db.setSalary(e.id) } },
-                            Reply(R.string.they_repaid_me, debt(LoanSide.LENT)?.let { stringResource(R.string.they_owe_you, it.who, it.money.text(lang)) } ?: stringResource(R.string.they_repaid_small)) { loan(LoanSide.LENT) },
-                            Reply(R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { loan(LoanSide.BORROWED) },
-                            Reply(R.string.from_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
-                            Reply(R.string.something_else, stringResource(R.string.something_else_small)) { answer(uncounted) { db.setUncounted(e.id) } },
-                        ))
-                    }
-                    rows(question).let { if (it.isNotEmpty()) Rows(it) }
-                    if (!question && spent && !e.saved && shown && receiver != null) Rows(listOf<@Composable () -> Unit>({
-                        val month = data.months.of(e.day)
-                        // By name, as the line says: someone's two numbers add up
-                        val all = remember(lines, e) { lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && data.months.of(it.day) == month && it.who == e.who }.sums() }
-                        TapRow(
-                            if (month == data.months.of(today)) stringResource(R.string.who_this_cycle, e.who.orEmpty())
-                            else stringResource(R.string.who_in_month, e.who.orEmpty(), texts.month(month, today)),
-                            pluralStringResource(R.plurals.payments, all.count, all.count.toLong().lakh(lang), all.out.text(lang)), stringResource(R.string.see_all),
-                        ) { nav.open(SearchPlace(e.who.orEmpty(), System.nanoTime())) }
-                    }))
-                }
+        if (!shown) Box(Modifier.padding(horizontal = 20.dp)) { HiddenBanner { scope.launch { db.setHidden(setOf(e.id), null) } } }
+
+        val tiles = listOfNotNull(
+            if (!shown || asking) null
+            else if (spent) Do(data.categories.firstOrNull { it.id == e.categoryId }?.let { iconOf(it.builtInKey) } ?: R.drawable.ic_tag, e.categoryId?.let(texts::category) ?: stringResource(R.string.category_add)) { if (splitting) splitting = false; ask = Ask.CATEGORY }
+            else if (personal) Do(if (e.direction == Direction.OUT) R.drawable.ic_out else R.drawable.ic_in, if (e.isSalary) stringResource(R.string.salary) else texts.answer(e)) { guard { again = true } }
+            else null,
+            if (canSplit && !asking) Do(R.drawable.ic_people, stringResource(if (splitOn) R.string.split_done else R.string.split_it), on = splitting) { splitting = !splitting; theirs = e.splitMinor } else null,
+            if (shown && !asking) Do(R.drawable.ic_message, stringResource(R.string.note)) { ask = Ask.NOTE } else null,
+        )
+        // What's under your finger changes with an answer, so it takes no taps until it stands still
+        AnimatedContent(asking, transitionSpec = { fade() }) { question ->
+            Column(Modifier.settled(this)) {
+                if (question) {
+                    fun owes(side: LoanSide) = owed.firstOrNull { it.side == side && it.who != null && it.who == e.who }
+                    WhatWasThis(if (e.direction == Direction.OUT) listOfNotNull(
+                        // First when they're someone you owe: it's most likely that
+                        owes(LoanSide.BORROWED)?.let { Reply(R.drawable.ic_check, R.string.i_repaid, stringResource(R.string.you_owe_them, it.who.orEmpty(), it.money.text(lang))) { loan(LoanSide.BORROWED) } },
+                        Reply(R.drawable.ic_people, R.string.i_lent, stringResource(R.string.i_lent_small)) { loan(LoanSide.LENT) },
+                        data.offered.firstOrNull { it.builtInKey == "family" }?.let { Reply(R.drawable.ic_home, R.string.cat_family, stringResource(R.string.family_small)) { pick(it.id) } },
+                        Reply(R.drawable.ic_bag, R.string.spending, stringResource(R.string.pick_category)) { ask = Ask.CATEGORY },
+                        Reply(R.drawable.ic_wallet, R.string.to_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
+                        data.offered.firstOrNull { it.builtInKey == "saved" }?.let { Reply(R.drawable.ic_plan, R.string.cat_saved, stringResource(R.string.saved_small)) { pick(it.id) } },
+                        Reply(R.drawable.ic_check, R.string.i_repaid, stringResource(R.string.i_repaid_small)) { loan(LoanSide.BORROWED) }.takeIf { owes(LoanSide.BORROWED) == null },
+                    ) else listOfNotNull(
+                        owes(LoanSide.LENT)?.let { Reply(R.drawable.ic_check, R.string.they_repaid_me, stringResource(R.string.they_owe_you, it.who.orEmpty(), it.money.text(lang))) { guard { loan(LoanSide.LENT) } } },
+                        Reply(R.drawable.ic_in, R.string.income, stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { guard { answer(incomeSaved) { db.setIncome(e.id) } } },
+                        Reply(R.drawable.ic_bag, R.string.my_salary, stringResource(R.string.my_salary_small)) { salary() },
+                        Reply(R.drawable.ic_check, R.string.they_repaid_me, stringResource(R.string.they_repaid_small)) { guard { loan(LoanSide.LENT) } }.takeIf { owes(LoanSide.LENT) == null },
+                        Reply(R.drawable.ic_wallet, R.string.from_own, stringResource(R.string.to_own_small)) { guard { own() } }.takeIf { canSwitch(e) },
+                        Reply(R.drawable.ic_back, R.string.refund, stringResource(R.string.refund_small)) { guard { ask = Ask.REFUND } },
+                        Reply(R.drawable.ic_people, R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { guard { loan(LoanSide.BORROWED) } },
+                        Reply(R.drawable.ic_tag, R.string.something_else, stringResource(R.string.something_else_small)) { guard { answer(uncounted) { db.setUncounted(e.id) } } },
+                    ), if (step == null) R.string.what_was_this else R.string.why_sent)
+                } else if (step == null) Tiles(tiles)
             }
         }
 
-        val sms = sides.mapNotNull { it.sms }
-        if (sms.isNotEmpty()) Panel {
-            Text(stringResource(if (sms.size == 1) R.string.sms_source else R.string.sms_source_2), Modifier.padding(bottom = 8.dp).semantics { heading() }, colours.ink3, style = MaterialTheme.typography.labelMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body, Money(e.amountMinor, e.currency).takeIf { e.isSalary }) } }
+        if (step != null) {} // answered, and on to the next one
+        else if (splitting && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
+        else if (shown && !asking && theirLoan) Column(Modifier.padding(horizontal = 8.dp)) {
+            if (debt != null && e.direction == debt.side.given) LoanWho(db, debt, ::name) { ask = Ask.WHO }
+            else LoanWhich(owed.filter { it.side.back == e.direction } + listOfNotNull(debt?.takeIf { !it.open }), e.loanId, texts, today) { scope.launch { db.setPaidBack(e.id, it) } }
         }
-
-        val deleted = stringResource(R.string.deleted)
-        when {
-            !shown -> {}
-            e.type.fromCount -> {
-                SecondButton(stringResource(R.string.count_title), Modifier.fillMaxWidth()) { nav.open(CountPlace) }
-                Text(stringResource(R.string.count_why), Modifier.fillMaxWidth(), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+        else if (shown && !asking && spent && !e.saved && e.who != null && e.currency == Money.BDT && texts.byWho(e)) Visits(e, lines, data, texts, today, nav)
+        if (shown && spent && e.currency != Money.BDT) Text(stringResource(R.string.abroad_note, e.currency), Modifier.padding(horizontal = 24.dp, vertical = 16.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        remember(data, e, today) { data.givenFrom(e, today) }?.let { cash ->
+            val given = stringResource(R.string.given_saved)
+            FromCash(cash, data, texts, nav, onOther = { giving = it }) { (category, minor) ->
+                var id = 0L
+                val now = System.currentTimeMillis()
+                nav.undoable(given, { id = db.addCash(MadeEntry(CountAs.SPENT, minor, "", category, null, cash.at ?: now), now) }) { db.setDeleted(id, System.currentTimeMillis()) }
             }
-            sms.isNotEmpty() -> Foot(R.drawable.ic_hide, R.string.hide_entry, stringResource(R.string.hide_why)) {
-                scope.launch { db.setHidden(setOf(e.id), System.currentTimeMillis()) }
-                page.launch { scroll.animateScrollTo(0) } // where Show again now is
-            }
-            else -> veil(Secret.SALARY.takeIf { e.isSalary }).let { veil -> Foot(
-                R.drawable.ic_trash, R.string.delete,
-                // Dated at or before a count, it was in what you counted
-                if (!inCash) stringResource(R.string.delete_gap)
-                else if (e.occurredAt <= counted) stringResource(R.string.delete_same)
-                else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, veil.of(Money(e.amountMinor, e.currency).exact(lang))),
-            ) { nav.undoable(deleted, { db.setDeleted(e.id, System.currentTimeMillis()) }) { db.setDeleted(e.id, null) } } }
+        }
+        if (e.type.fromCount && shown) Column(Modifier.padding(horizontal = 24.dp), Arrangement.spacedBy(8.dp)) {
+            SecondButton(stringResource(R.string.count_title), Modifier.fillMaxWidth()) { nav.open(CountPlace) }
+            Text(stringResource(R.string.count_why), Modifier.fillMaxWidth(), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
         }
     }
 
+    if (step != null) MoveBar(step.moves, nav)
+
+    giving?.let { CashSheet(data, texts, db, scope, category = it) { giving = null } }
     when (ask) {
         Ask.CATEGORY -> CategorySheet(data, texts, db, e.categoryId, onClose = { if (ask == Ask.CATEGORY) ask = null }, onPick = ::pick)
         Ask.WHICH, Ask.EARLIER -> if (receiver != null) {
@@ -298,11 +392,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             ask = null
             scope.launch { db.nameNumber(receiver.id, name) }
         }
-        Ask.LENT, Ask.BORROWED -> WhoSheet(db, receiver?.takeIf { it.kind != "number" }?.name ?: main.entry.name, onClose = { if (ask == Ask.LENT || ask == Ask.BORROWED) ask = null }) { name ->
-            val side = if (ask == Ask.LENT) LoanSide.LENT else LoanSide.BORROWED
-            ask = null
-            answer(loanSaved) { db.setLoan(e.id, side, name) }
-        }
+        Ask.WHO -> WhoSheet(db, if (e.type in BOUGHT) "" else receiver?.takeIf { it.kind != "number" }?.name ?: main.entry.name, onClose = { if (ask == Ask.WHO) ask = null }, ::name)
+        Ask.REFUND -> RefundSheet(e, remember(lines, e) { lines.boughtFor(e) }, data, texts, today, onClose = { if (ask == Ask.REFUND) ask = null }) { ask = null; answer(refundSaved) { db.setRefund(e.id, it) } }
         Ask.SALARY -> Sheet({ if (ask == Ask.SALARY) ask = null }) { close ->
             SheetTitle(stringResource(R.string.salary_which))
             Column(Modifier.selectableGroup()) {
@@ -313,11 +404,169 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 }
             }
         }
+        Ask.AGAIN -> Question(stringResource(R.string.salary_again), { ask = null }, stringResource(R.string.salary_again_body), R.string.salary_both, R.string.cancel) { salary(sure = true) }
         Ask.EDIT -> CashSheet(data, texts, db, scope, main.entry) { ask = null }
         Ask.OWN -> produceState<List<EntryRow>?>(null, e.id) { value = db.ownMatches(e.id) }.value?.let { matches ->
             OwnSheet(e, matches, texts, today, onClose = { if (ask == Ask.OWN) ask = null }) { ask = null; join(it) }
         }
+        Ask.NOTE -> Sheet({ if (ask == Ask.NOTE) ask = null }) { close ->
+            var typed by rememberSaveable { mutableStateOf(e.note) }
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            SheetTitle(stringResource(R.string.note), Modifier.padding(bottom = 12.dp))
+            Well { Typing(typed, stringResource(R.string.note_hint), { typed = it.take(200) }, Modifier.focusRequester(focus)) }
+            // Emptied, it goes
+            MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 20.dp)) { close { ask = null; scope.launch { db.dao().setNote(e.id, typed.trim()) } } }
+        }
+        Ask.SMS -> Sheet({ ask = null }) {
+            SheetTitle(stringResource(if (sms.size == 1) R.string.sms_source else R.string.sms_source_2), Modifier.padding(bottom = 12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }
+        }
+        Ask.ALWAYS -> Question(
+            stringResource(R.string.own_ask), { ask = null; scope.launch { db.setAlwaysOwn(asked, false) } }, stringResource(R.string.own_ask_body), R.string.own_always, R.string.own_once,
+            onClose = { ask = null }, // not answered, so it's asked again next time
+        ) { ask = null; always(asked, true) }
+        Ask.SHARE -> {
+            val slip = remember(e, sides, texts, today) { texts.slip(e, sides.map { it.entry }, today) }
+            val trx = sides.firstNotNullOfOrNull { it.entry.trxId }
+            val id = stringResource(R.string.trx_id)
+            ShareSheet(
+                if (trx == null) slip else slip.copy(rows = slip.rows + (id to trx)), "TakaKothay-${e.day}-${e.id}", nav,
+                if (sms.isEmpty()) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }),
+            ) { ask = null }
+        }
+        Ask.DELETE -> {
+            val deleted = stringResource(R.string.deleted)
+            val veil = veil(Secret.SALARY.takeIf { e.maybeSalary })
+            Question(
+                stringResource(R.string.delete_ask), { ask = null },
+                // Dated at or before a count, it was in what you counted
+                if (!inCash) stringResource(R.string.delete_gap)
+                else if (e.occurredAt <= counted) stringResource(R.string.delete_same)
+                else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, veil.of(Money(e.amountMinor, e.currency).exact(lang))),
+                R.string.delete, R.string.cancel,
+            ) { ask = null; nav.undoable(deleted, { db.setDeleted(e.id, System.currentTimeMillis()) }) { db.setDeleted(e.id, null) } }
+        }
         null -> {}
+    }
+}
+
+/** On cash you took out (design/mockups/cash-out-note): what of it went to the plan's parts, and one tap for what's still kept. Nothing needs an answer. */
+@Composable
+private fun FromCash(cash: CashGiven, data: EntriesData, texts: EntryTexts, nav: Nav, onOther: (Long) -> Unit, onGive: (Pair<Long, Long>) -> Unit) {
+    if (cash.given.isEmpty() && cash.offers.isEmpty()) return
+    fun icon(category: Long?) = iconOf(data.categories.firstOrNull { it.id == category }?.builtInKey)
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(if (cash.offers.isEmpty()) R.string.given_from else R.string.given_ask), Modifier.padding(horizontal = 4.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        cash.offers.forEach { o ->
+            GiveRow(icon(o.first), texts.category(o.first), stringResource(R.string.kept_plain)) { MainButton(stringResource(R.string.i_gave, Money(o.second).text(lang))) { onGive(o) } }
+        }
+        cash.offers.firstOrNull()?.let { QuietButton(stringResource(R.string.gave_other)) { onOther(it.first) } }
+        cash.given.take(5).forEach { g ->
+            GiveRow(icon(g.categoryId), texts.category(g.categoryId ?: 0), texts.day(g.day), Modifier.clickable(role = Role.Button) { nav.open(EntryPlace(g.id)) }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MoneyText(Money(g.amountMinor), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+                    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+                }
+            }
+        }
+        if (cash.given.isEmpty()) Text(stringResource(R.string.given_help), Modifier.padding(horizontal = 4.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** One part with its answer beside it, or under it in large text. */
+@Composable
+private fun GiveRow(@DrawableRes icon: Int, name: String, small: String, tap: Modifier = Modifier, end: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).then(tap).border(1.dp, colours.rule2, shape).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Glyph(icon, null, Modifier.size(24.dp), colours.accText)
+            Column(Modifier.weight(1f)) {
+                Text(name, fontWeight = FontWeight.Medium)
+                Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+            }
+            if (!largeText) end()
+        }
+        if (largeText) end()
+    }
+}
+
+/** The menu: what's asked for less often, so the page stays calm. */
+@Composable
+private fun More(options: List<Triple<Int, Int, () -> Unit>>) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (options.isNotEmpty()) Box {
+        IconButton({ open = true }) { Glyph(R.drawable.ic_more, stringResource(R.string.more_to_do), Modifier.size(24.dp), Band.ink) }
+        DropdownMenu(open, { open = false }, containerColor = colours.top, shape = RoundedCornerShape(12.dp)) {
+            options.forEach { (icon, text, act) -> DropdownMenuItem({ Text(stringResource(text), style = MaterialTheme.typography.bodyLarge) }, { open = false; act() }, Modifier.heightIn(min = 48.dp), { Glyph(icon, null, Modifier.size(20.dp), colours.accText) }) }
+        }
+    }
+}
+
+/** Adds an option with its picture. */
+private fun MutableList<Triple<Int, Int, () -> Unit>>.add(@DrawableRes icon: Int, @StringRes text: Int, act: () -> Unit) = add(Triple(icon, text, act))
+
+/** The menu while looking through what waits, in this order: the question itself is on the page. */
+private val LOOKING = listOf(R.string.see_sms, R.string.name_number, R.string.hide_entry)
+
+private class Do(@param:DrawableRes val icon: Int, val text: String, val on: Boolean = false, val act: () -> Unit)
+
+/** Up to three things to do with it, side by side, and under each other in large text. */
+@Composable
+private fun Tiles(tiles: List<Do>) {
+    val large = largeText
+    if (large) Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) { tiles.forEach { DoTile(it, true, Modifier.fillMaxWidth()) } }
+    else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) { tiles.forEach { DoTile(it, tiles.size == 1, Modifier.weight(1f).fillMaxHeight()) } }
+}
+
+@Composable
+private fun DoTile(d: Do, flat: Boolean, modifier: Modifier) {
+    val shape = RoundedCornerShape(12.dp)
+    val box = modifier.clip(shape).then(if (d.on) Modifier.background(colours.acc) else Modifier.border(1.dp, colours.rule2, shape)).clickable(role = Role.Button, onClick = d.act)
+    val ink = if (d.on) colours.onAcc else colours.ink
+    val icon = @Composable { Glyph(d.icon, null, Modifier.size(22.dp), if (d.on) colours.onAcc else colours.accText) }
+    // After a sheet closes this is what changed, so TalkBack says it
+    val said = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    if (flat) Row(box.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { icon(); Text(d.text, said, ink, fontWeight = FontWeight.Medium) }
+    else Column(box.heightIn(min = 72.dp).padding(horizontal = 6.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        icon()
+        Text(d.text, said, ink, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** What went to the same one that month: how often, how much, how big a part of its category, and the last two. By name, as the line says: someone's two numbers add up. */
+@Composable
+private fun Visits(e: EntryLine, lines: List<EntryLine>, data: EntriesData, texts: EntryTexts, today: LocalDate, nav: Nav) {
+    val month = data.months.of(e.day)
+    val spent = remember(lines, e) { lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && !it.waits && !it.saved && it.currency == Money.BDT && data.months.of(it.day) == month } }
+    val all = spent.filter { it.who == e.who }
+    val who = e.who.orEmpty()
+    Row(
+        Modifier.padding(top = 16.dp).fillMaxWidth().clickable(role = Role.Button) { nav.open(SearchPlace(who, System.nanoTime())) }.heightIn(min = 48.dp).padding(horizontal = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Text(
+            if (month == data.months.of(today)) stringResource(R.string.who_this_cycle, who) else stringResource(R.string.who_in_month, who, texts.month(month, today)),
+            Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.see_all), color = colours.accText, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.accText)
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+            Text(pluralStringResource(R.plurals.times, all.count { !it.refund }, all.count { !it.refund }.toLong().lakh(lang)), Modifier.weight(1f))
+            MoneyText(Money(all.sumOf { it.spentMinor }), style = MaterialTheme.typography.labelLarge)
+        }
+        val part = e.categoryId?.let { c -> spent.filter { it.categoryId == c }.let { its -> its.filter { it.who == e.who }.sumOf { it.spentMinor }.toFloat() / its.sumOf { it.spentMinor }.coerceAtLeast(1) } }?.coerceIn(0f, 1f) ?: 0f
+        if (part > 0) {
+            Box(Modifier.fillMaxWidth().height(8.dp).background(colours.axis)) { Box(Modifier.fillMaxWidth(part).height(8.dp).background(colours.first).engraved()) }
+            // Under a half percent it would say 0
+            Text(stringResource(R.string.part_of, texts.category(e.categoryId ?: 0), (part * 100).roundToLong().coerceAtLeast(1).lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    all.filter { it.id != e.id }.take(2).forEachIndexed { i, v ->
+        PlainRow(texts.day(v.day, today), texts.accountShort(v.accountId), v.spentMinor, i == 0, lead = { Glyph(if (v.refund) R.drawable.ic_in else R.drawable.ic_out, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText) }) { nav.open(EntryPlace(v.id)) }
     }
 }
 
@@ -326,7 +575,7 @@ private val PERSONAL = setOf(EntryKind.SEND_MONEY, EntryKind.TRANSFER, EntryKind
 
 /** Whose loan it is (R37): someone you've named before, or a new name. */
 @Composable
-private fun WhoSheet(db: AppDb, name: String, onClose: () -> Unit, onPick: (String) -> Unit) = Sheet(onClose) { answer ->
+internal fun WhoSheet(db: AppDb, name: String, onClose: () -> Unit, onPick: (String) -> Unit) = Sheet(onClose) { answer ->
     val people = produceState<List<PersonRow>?>(null) { value = db.dao().people() }.value ?: return@Sheet
     SheetTitle(stringResource(R.string.loan_who))
     if (people.isNotEmpty()) FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
@@ -348,10 +597,22 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
             Line(
                 texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)),
                 onTap = { answer { onPick(m) } },
-            ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = Secret.SALARY.takeIf { m.isSalary }) }
+            ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = Secret.SALARY.takeIf { m.maybeSalary }) }
         }
     })
     QuietButton(stringResource(R.string.own_none), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { onPick(null) } }
+}
+
+/** "What was it for?" (R68): what you bought that the money can be back for, or only which category. */
+@Composable
+private fun RefundSheet(e: EntryLine, bought: List<EntryLine>, data: EntriesData, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (Long?) -> Unit) = Sheet(onClose) { answer ->
+    SheetTitle(stringResource(R.string.refund_for))
+    Text(stringResource(R.string.refund_body, Money(e.amountMinor, e.currency).text(lang)), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    if (bought.isNotEmpty()) Rows(bought.map<EntryLine, @Composable () -> Unit> { b ->
+        { Line(texts.title(b), listOfNotNull(b.categoryId?.let(texts::category), texts.day(b.day, today)).joinToString(", "), onTap = { answer { onPick(b.categoryId) } }) { MoneyText(Money(b.amountMinor, b.currency)) } }
+    })
+    Text(stringResource(if (bought.isEmpty()) R.string.pick_category else R.string.refund_other), Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }, fontWeight = FontWeight.Medium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { data.byUse().filter { it.builtInKey != "saved" }.forEach { c -> Chip(texts.category(c), false) { answer { onPick(c.id) } } } }
 }
 
 /** A phone or account number, which a name reads better than. A shop or the bank's own words have one already. */
@@ -364,7 +625,7 @@ private fun canSwitch(e: EntryLine) = e.hiddenAt == null && !e.type.fromCount &&
 /** `.banner` */
 @Composable
 private fun HiddenBanner(onShow: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colours.card).heightIn(min = 64.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colours.raised).heightIn(min = 64.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Glyph(R.drawable.ic_hide, null, Modifier.size(20.dp))
@@ -388,76 +649,54 @@ internal fun Rows(rows: List<@Composable () -> Unit>) = GroupCard(padding = Padd
     }
 }
 
-/** A part you can set, with what it is now, or Add. */
-@Composable
-private fun TapRow(@StringRes label: Int, value: String?, dot: String? = null, onTap: () -> Unit) = TapRow(onTap, { Text(stringResource(label)) }) {
-    if (dot != null) Dot(colours.category(dot))
-    Text(value ?: stringResource(R.string.add), color = if (value == null) colours.ink3 else colours.ink2, style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
-private fun TapRow(label: String, small: String, value: String, onTap: () -> Unit) = TapRow(onTap, {
-    Text(label)
-    Text(small, Modifier.padding(top = 2.dp), colours.ink3, style = MaterialTheme.typography.bodySmall)
-}) { Text(value, color = colours.ink2, style = MaterialTheme.typography.bodyMedium) }
-
-/** `.r`. A long value drops under its label. */
-@Composable
-private fun TapRow(onTap: () -> Unit, label: @Composable ColumnScope.() -> Unit, value: @Composable () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-) {
-    FlowRow(Modifier.weight(1f), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.padding(end = 8.dp), content = label)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { value() }
-    }
-    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
-}
-
-/** "Between my own accounts" (R24). [alone] says no other half is known, whose SMS may have come hours apart. */
-@Composable
-private fun OwnSwitch(on: Boolean, alone: Boolean, onChange: (Boolean) -> Unit) =
-    SwitchRow(stringResource(R.string.between_own), if (on) stringResource(if (alone) R.string.between_own_alone else R.string.between_own_small) else null, on, onChange)
-
 /** The whole row is the switch. */
 @Composable
-internal fun SwitchRow(text: String, small: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+internal fun SwitchRow(text: String, small: String?, on: Boolean, side: Dp = 16.dp, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = side, vertical = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
         Text(text)
         if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
-    Switch(
-        on, null,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = colours.onAcc, checkedTrackColor = colours.acc,
-            uncheckedThumbColor = colours.ink3, uncheckedTrackColor = colours.raised, uncheckedBorderColor = colours.ink3,
-        ),
-    )
+    OnOff(on)
 }
 
-private class Reply(@param:StringRes val text: Int, val small: String, val opens: Boolean = false, val act: () -> Unit)
-
-/** `.ask`: money to or from someone is in no total until you say what it was (08). */
+/** The switch itself, only drawn: its row is what you tap. */
 @Composable
-private fun WhatWasThis(replies: List<Reply>) = GroupCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-    Text(stringResource(R.string.what_was_this), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    replies.forEachIndexed { i, r ->
-        if (i > 0) HorizontalDivider(color = colours.rule)
-        Answer(stringResource(r.text), r.small, on = null, opens = r.opens, onTap = r.act)
-    }
-}
+internal fun OnOff(on: Boolean) = Switch(
+    on, null,
+    colors = SwitchDefaults.colors(
+        checkedThumbColor = colours.onAcc, checkedTrackColor = colours.acc,
+        uncheckedThumbColor = colours.ink3, uncheckedTrackColor = colours.raised, uncheckedBorderColor = colours.ink3,
+    ),
+)
 
-/** Hide or Delete, quiet at the very end, with what it does and why it's not the other one (R20). */
+private class Reply(@param:DrawableRes val icon: Int, @param:StringRes val text: Int, val small: String, val act: () -> Unit)
+
+/** Money to or from someone is in no total until you say what it was (08). The four likeliest, and the rest behind More. */
 @Composable
-private fun Foot(@DrawableRes icon: Int, @StringRes text: Int, why: String, onTap: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-    TextButton(onTap, Modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) {
-        Glyph(icon, null, Modifier.padding(end = 8.dp).size(20.dp), colours.ink3)
-        Text(stringResource(text), color = colours.ink3)
+private fun WhatWasThis(replies: List<Reply>, @StringRes title: Int) = Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    Text(stringResource(title), Modifier.semantics { heading() }, textAlign = TextAlign.Center, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
+    Spacer(Modifier.height(16.dp))
+    val shape = RoundedCornerShape(12.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val across = if (largeText) 1 else 2
+        (if (all) replies else replies.take(4)).chunked(across).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
+                row.forEach { r ->
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(shape).border(1.dp, colours.rule2, shape).clickable(role = Role.Button, onClick = r.act).padding(14.dp)) {
+                        Glyph(r.icon, null, Modifier.size(22.dp), colours.accText)
+                        Text(stringResource(r.text), Modifier.padding(top = 8.dp), fontWeight = FontWeight.Medium)
+                        Text(r.small, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                if (row.size < across) Spacer(Modifier.weight(1f))
+            }
+        }
     }
-    Text(why, color = colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+    if (!all && replies.size > 4) QuietButton(stringResource(R.string.show_more), Modifier.padding(top = 8.dp)) { all = true }
 }
 
 /** The categories you can pick, the ones you use most first. */

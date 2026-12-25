@@ -4,8 +4,10 @@ import android.os.Build
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -30,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,12 +42,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -53,13 +57,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Backups
-import io.github.wahidalways.takakothay.data.Nightly
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.data.Accent
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.MoneyDao
+import io.github.wahidalways.takakothay.data.Nightly
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.sms.Sender
@@ -70,7 +75,7 @@ import kotlinx.serialization.Serializable
 
 // design/mockups/09-settings. Later steps add the rows for what they bring: Payday and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, BACKUP, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, BACKUP, LOCK, PIN, REPORTS, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
 
 /** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
 @Serializable
@@ -79,7 +84,7 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 @Composable
 fun SettingsScreen(
     data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, scope: CoroutineScope,
-    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
+    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav, onReports: () -> Unit, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
     when (place.page) {
@@ -95,6 +100,7 @@ fun SettingsScreen(
         SettingsPage.BACKUP -> BackupPage(backups, nightly, store, texts, scope, nav)
         SettingsPage.LOCK -> LockPage(store, scope, nav)
         SettingsPage.PIN -> PinPage(store, onOpen, nav)
+        SettingsPage.REPORTS -> ReportsPage(store, scope, nav, onReports)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
         SettingsPage.ABOUT -> AboutPage(nav)
@@ -116,11 +122,17 @@ private fun MainPage(
 ) {
     var language by rememberSaveable { mutableStateOf(false) }
     var background by rememberSaveable { mutableStateOf(false) }
+    var balancesToo by rememberSaveable { mutableStateOf(false) }
     val rules = db.read { rules() }?.count { it.listed }
     val deleted = db.deleted(data, texts)?.size
     val ignored = db.ignored()?.size
     val theme = store.theme.collectAsState(null).value
+    val accent = store.accent.collectAsState(null).value
     val secrets = LocalSecrets.current
+    val prove = LocalProve.current
+    val reveal = LocalReveal.current
+    // Anyone may hide a figure; showing it again takes you
+    fun hide(secret: Secret, on: Boolean) = { scope.launch { store.setHides(secret, on) }; Unit }.let { if (on) it() else reveal(it) }
     val last = store.lastBackup.collectAsState(null).value
     val locks = store.lock.collectAsState(null).value
     val cameLate = store.cameLate.collectAsState(0).value
@@ -128,6 +140,13 @@ private fun MainPage(
     val version = version()
     fun open(page: SettingsPage): () -> Unit = { nav.open(SettingsPlace(page)) }
 
+    val offer = pinOffer(nav)
+    // A balance before payday and after it tells the salary
+    if (balancesToo) Question(stringResource(R.string.balances_too), { balancesToo = false; offer() }, stringResource(R.string.balances_too_body), R.string.hide_too, R.string.not_now) {
+        balancesToo = false
+        hide(Secret.BALANCE, true)
+        offer()
+    }
     Page(stringResource(R.string.settings), nav) {
         // First, and in both languages, so someone in the wrong one still finds it
         card("language", rows = listOf {
@@ -144,10 +163,11 @@ private fun MainPage(
             { Line(stringResource(R.string.categories), onTap = open(SettingsPage.CATEGORIES)) { Count(data.offered.size) } },
             { Line(stringResource(R.string.rules), stringResource(R.string.rules_detail), onTap = open(SettingsPage.RULES)) { Count(rules) } },
         ))
-        card("safety", R.string.safety, rows = listOf(
-            { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = open(SettingsPage.LOCK)) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
-            { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> scope.launch { store.setHides(Secret.SALARY, on) } } },
-            { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { on -> scope.launch { store.setHides(Secret.BALANCE, on) } } },
+        card("safety", R.string.safety, R.string.hide_needs_pin.takeIf { secrets.isNotEmpty() && locks != null && locks.pin == null }, rows = listOf(
+            { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = { prove(open(SettingsPage.LOCK)) }) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
+            { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> hide(Secret.SALARY, on); if (on) { if (secrets.hide(Secret.BALANCE)) offer() else balancesToo = true } } },
+            { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { on -> hide(Secret.BALANCE, on); if (on) offer() } },
+            { Line(stringResource(R.string.reports), stringResource(R.string.reports_who), onTap = { prove(open(SettingsPage.REPORTS)) }) },
             { Line(stringResource(R.string.backup), if (last == null) null else if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, texts.at(last)), onTap = open(SettingsPage.BACKUP)) },
             { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } },
         ))
@@ -164,14 +184,16 @@ private fun MainPage(
                     Text(stringResource(R.string.theme), Modifier.padding(end = 12.dp))
                     Segments(
                         listOf(
+                            // First, as it's right for most (owner, 25 Dec)
+                            Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
                             Theme.LIGHT to stringResource(R.string.theme_light),
                             Theme.DARK to stringResource(R.string.theme_dark),
-                            Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
                         ),
                         theme,
                     ) { scope.launch { if (it != null) store.setTheme(it) } }
                 }
             },
+            { Notes(accent) { scope.launch { store.setAccent(it) } } },
             { Line(stringResource(R.string.ignored_sms), stringResource(R.string.ignored_detail), onTap = open(SettingsPage.IGNORED)) { Count(ignored) } },
         ))
         card("about", rows = listOf { Line(stringResource(R.string.about), stringResource(R.string.about_detail, version), onTap = open(SettingsPage.ABOUT)) })
@@ -179,6 +201,30 @@ private fun MainPage(
     }
     if (language) LanguageSheet { language = false }
     if (background) BackgroundSheet(cameLate.takeIf { reads == Reads.LATE }, onAppInfo) { background = false }
+}
+
+/** The app's colour, picked from small notes. */
+@Composable
+private fun Notes(chosen: Accent?, onChoose: (Accent) -> Unit) = Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)) {
+    val names = mapOf(
+        Accent.GREEN to R.string.accent_green, Accent.BLUE to R.string.accent_blue, Accent.PURPLE to R.string.accent_purple,
+        Accent.PINK to R.string.accent_pink, Accent.BROWN to R.string.accent_brown, Accent.BLACK to R.string.accent_black,
+    )
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Text(stringResource(R.string.accent), Modifier.padding(end = 12.dp))
+        if (chosen != null) Text(stringResource(names.getValue(chosen)), color = colours.ink2)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+        names.forEach { (accent, name) ->
+            val label = stringResource(name)
+            Box(Modifier.weight(1f).selectable(accent == chosen, role = Role.RadioButton) { onChoose(accent) }.heightIn(min = 52.dp).semantics { contentDescription = label }, Alignment.Center) {
+                val shape = RoundedCornerShape(6.dp)
+                Box(Modifier.fillMaxWidth().height(34.dp).clip(shape).background(accent.note()).waves().border(1.dp, colours.rule2, shape), Alignment.Center) {
+                    if (accent == chosen) Glyph(R.drawable.ic_check, null, Modifier.size(20.dp), Band.ink)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -207,7 +253,7 @@ private fun LanguageSheet(onClose: () -> Unit) = ModalBottomSheet(onClose) {
     val chosen = remember { AppCompatDelegate.getApplicationLocales().get(0)?.language }
     Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).selectableGroup()) {
         SheetTitle(stringResource(R.string.language), Modifier.padding(bottom = 8.dp))
-        listOf("bn" to R.string.language_bangla, "en" to R.string.language_english, null to R.string.language_phone).forEach { (code, name) ->
+        listOf(null to R.string.language_phone, "bn" to R.string.language_bangla, "en" to R.string.language_english).forEach { (code, name) ->
             Row(
                 Modifier.fillMaxWidth().selectable(code == chosen, role = Role.RadioButton) {
                     onClose()

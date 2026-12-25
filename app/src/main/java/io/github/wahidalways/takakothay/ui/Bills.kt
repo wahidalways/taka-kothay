@@ -3,7 +3,6 @@ package io.github.wahidalways.takakothay.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,12 +10,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -39,9 +37,8 @@ import io.github.wahidalways.takakothay.core.BillStatus
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.LikelyBill
 import io.github.wahidalways.takakothay.core.Money
-import io.github.wahidalways.takakothay.core.MonthPlan
+import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
-import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.soundsLikeSaving
@@ -51,20 +48,22 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.BillBefore
 import io.github.wahidalways.takakothay.data.BillRow
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.answerBill
 import io.github.wahidalways.takakothay.data.payBills
 import io.github.wahidalways.takakothay.data.paying
 import io.github.wahidalways.takakothay.data.unanswerBill
 import io.github.wahidalways.takakothay.sms.Sender
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.LocalDate
-import kotlin.math.abs
 
 // Bills (R31 to R34, R52; design/mockups/07-plan). One form makes them all: an installment or a DPS is a bill that ends
-// after some payments (my call). Budgets, goals and daily costs join the Plan tab later.
+// after some payments (my call). Budgets and goals join the Plan tab later.
 
 @Serializable
 data class BillPlace(val id: Long) : NavKey
@@ -79,61 +78,37 @@ internal fun dueText(due: Due, today: LocalDate): String = stringResource(if (du
 
 /** "7 of 12 paid", only for one that ends. */
 @Composable
-private fun progress(b: Bill): String? = b.total?.let { stringResource(R.string.n_of_paid, b.paid.toLong().lakh(lang), it.toLong().lakh(lang)) }
+internal fun progress(b: Bill): String? = b.total?.let { stringResource(R.string.n_of_paid, b.paid.toLong().lakh(lang), it.toLong().lakh(lang)) }
 
 @Composable
-private fun amountOf(b: Bill): String = b.amount.exact(lang).let { if (b.isAbout) stringResource(R.string.about_amount, it) else it }
+internal fun amountOf(b: Bill): String = b.amount.exact(lang).let { if (b.isAbout) stringResource(R.string.about_amount, it) else it }
 
+/** "Tk 5,000 in DPS": which of your savings [month]'s money went to. */
 @Composable
-fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan) -> Unit) = Column(Modifier.fillMaxSize()) {
-    TopBar(stringResource(R.string.tab_plan)) { SettingsButton(nav) }
-    val texts = rememberTexts(data, senders)
-    val today = Instant.now().dhakaDate()
-    val late = remember(data, today) { data.bills.dues(today.minusDays(1)) }
-    val likely = remember(data, today) { data.likelyBills(today).take(3) }
-    val (going, ended) = data.bills.partition { it.next != null }
-    var planning by rememberSaveable { mutableStateOf(false) }
-    if (planning) PlanSheet(data.plan, remember(data, today) { data.monthMoney(data.months.of(today), today) }.income, { planning = false }, onPlan)
-    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
-        item("month") {
-            Column(Modifier.padding(bottom = 12.dp)) {
-                Rows(listOf {
-                    val plan = data.plan
-                    Line(stringResource(R.string.plan_month), plan?.let { Money(it.minor).text(lang).let { sum -> stringResource(if (plan.save) R.string.plan_saves else R.string.plan_spends, sum) } } ?: stringResource(R.string.plan_ask), onTap = { planning = true })
-                })
-            }
-        }
-        late.forEach { item("late ${it.bill.id} ${it.on}") { Column(Modifier.padding(bottom = 12.dp)) { LateBill(it, data, texts, db, nav) } } }
-        if (data.bills.isEmpty()) item("none") {
-            Panel(Modifier.padding(bottom = 12.dp)) {
-                Text(stringResource(R.string.bills_none), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(R.string.bills_none_body), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        likely.forEach { l -> item("likely ${l.receiverId}") { Column(Modifier.padding(bottom = 12.dp)) { MaybeBill(l, db, nav) } } }
-        fun row(b: Bill, on: LocalDate?): @Composable () -> Unit = {
-            Line(b.name, listOfNotNull(on?.let { dueText(Due(b, it), today) }, progress(b)).joinToString(", "), onTap = { nav.open(BillPlace(b.id)) }) { Text(amountOf(b)) }
-        }
-        // A late one is above, so here it's its next one
-        card("bills", R.string.coming_bills, rows = going.map { b -> b to (b.open(today.plusYears(2)).firstOrNull { it >= today } ?: b.next) }.sortedBy { it.second }.map { (b, on) -> row(b, on) })
-        card("ended", R.string.ended_bills, rows = ended.map { row(it, null) })
-        item("add") { SecondButton(stringResource(R.string.add_bill), Modifier.fillMaxWidth().padding(top = 12.dp)) { nav.open(BillFormPlace()) } }
-    }
-}
+internal fun depositNote(data: EntriesData, month: YearMonth, texts: EntryTexts): String? =
+    remember(data, month) { data.deposits(month) }.map { (id, sum) -> stringResource(R.string.saved_there, sum.text(lang), texts.category(id)) }.joinToString(", ").ifEmpty { null }
 
 /** One that wasn't paid by its day (R34). */
 @Composable
 internal fun LateBill(due: Due, data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav) =
-    Ask(stringResource(R.string.late_title, due.bill.name, due.on.shortText(lang)), stringResource(R.string.late_body, amountOf(due.bill))) { BillAnswers(due, data, texts, db, nav) }
+    Ask(stringResource(R.string.late_title, due.bill.name), stringResource(R.string.late_body, amountOf(due.bill), due.on.shortText(lang))) { BillAnswers(due, data, texts, db, nav) }
 
-/** Paid, which asks how, and Skip this time. */
+/** Paid, which asks how, and Skip this time. On the bill's own page Paid is [main]. */
 @Composable
-private fun BillAnswers(due: Due, data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav) {
+private fun BillAnswers(due: Due, data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav, main: Boolean = false) {
     var paying by rememberSaveable(due.bill.id, due.on.toString()) { mutableStateOf(false) }
     val paid = stringResource(R.string.bill_paid_done, due.bill.name)
     val skipped = stringResource(R.string.bill_skipped_done, due.bill.name)
-    TonalButton(stringResource(R.string.bill_paid)) { paying = true }
-    SecondButton(stringResource(R.string.bill_skip)) { nav.answer(db, due, BillStatus.SKIPPED, skipped) }
+    val skip = { nav.answer(db, due, BillStatus.SKIPPED, skipped) }
+    if (main) {
+        // Right after one is paid, a second tap would pay the next month too
+        if (due.on <= Instant.now().dhakaDate().plusDays(15)) MainButton(stringResource(R.string.bill_is_paid), R.drawable.ic_check, Modifier.fillMaxWidth()) { paying = true }
+        else SecondButton(stringResource(R.string.bill_paid_early)) { paying = true }
+        QuietButton(stringResource(R.string.bill_skip), onClick = skip)
+    } else {
+        TonalButton(stringResource(R.string.bill_paid)) { paying = true }
+        SecondButton(stringResource(R.string.bill_skip), onClick = skip)
+    }
     if (paying) PaidSheet(due, data, texts, { paying = false }) { entry, cash -> paying = false; nav.answer(db, due, BillStatus.PAID, paid, entry, cash) }
 }
 
@@ -163,16 +138,18 @@ private fun PaidSheet(due: Due, data: EntriesData, texts: EntryTexts, onClose: (
 internal fun MaybeBill(l: LikelyBill, db: AppDb, nav: Nav) {
     val amount = l.amount.exact(lang).let { if (l.isAbout) stringResource(R.string.about_amount, it) else it }
     val no = stringResource(R.string.not_bill_done, l.name)
+    val form = guard(Secret.ALL)
     Ask(stringResource(R.string.likely_bill, l.name), stringResource(R.string.likely_bill_body, amount)) {
-        TonalButton(stringResource(R.string.add_bill)) { nav.open(BillFormPlace(likely = l.receiverId)) }
+        TonalButton(stringResource(R.string.add_bill)) { form { nav.open(BillFormPlace(likely = l.receiverId)) } }
         SecondButton(stringResource(R.string.not_bill)) { nav.undoable(no, { db.dao().setNoBill(l.receiverId, true) }) { db.dao().setNoBill(l.receiverId, false) } }
     }
 }
 
 /** One bill: what's next, and every due date you answered or a payment did. */
 @Composable
-fun BillScreen(data: EntriesData, place: BillPlace, senders: Map<String, Sender>, db: AppDb, nav: Nav) {
+fun BillScreen(data: EntriesData, place: BillPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
     val b = data.bills.firstOrNull { it.id == place.id }
+    val form = guard(Secret.ALL)
     LaunchedEffect(b == null) { if (b == null) nav.gone(place) }
     if (b == null) return
     val texts = rememberTexts(data, senders)
@@ -180,29 +157,49 @@ fun BillScreen(data: EntriesData, place: BillPlace, senders: Map<String, Sender>
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
     val next = b.next
     val deleted = stringResource(R.string.deleted)
-    Page(b.name, nav) {
-        item("next") {
-            Panel(Modifier.padding(top = 4.dp)) {
-                Text(if (next == null) stringResource(R.string.all_paid) else dueText(Due(b, next), today), color = colours.ink3, style = MaterialTheme.typography.labelMedium)
-                MoneyFigure(b.amount, Modifier.padding(top = 8.dp), size = 32.sp)
-                listOfNotNull(stringResource(R.string.amount_changes).takeIf { b.isAbout }, everyText(b.everyMonths), progress(b)).let {
-                    Text(it.joinToString(", "), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    val done = b.answers.entries.filter { it.value.status != BillStatus.OPEN }.sortedByDescending { it.key }
+    // Who the SMS will name, once a payment to them is known
+    val payee = if (next == null || b.receiverId == null) null else done.firstNotNullOfOrNull { (_, a) -> data.lines.firstOrNull { it.id == a.entryId }?.who }
+    NotePage(b.name, null, nav, {}, top = {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+            Text(if (next == null) stringResource(R.string.all_paid) else dueText(Due(b, next), today), Modifier.padding(top = 4.dp), Band.ink2)
+            MoneyFigure(b.amount, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = b.amount.minor % 100 != 0L)
+            Text(listOfNotNull(next?.takeIf { it >= today }?.let { untilText(it, today) }, everyText(b.everyMonths), stringResource(R.string.amount_changes).takeIf { b.isAbout }, progress(b)).inOneLine(), Modifier.padding(top = 4.dp), Band.ink)
+        }
+    }) {
+        if (next != null) item("answer") {
+            Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+                BillAnswers(Due(b, next), data, texts, db, nav, main = true)
+                if (payee != null) Text(stringResource(R.string.bill_by_sms, payee), Modifier.fillMaxWidth().padding(bottom = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (done.isNotEmpty()) item("payments") {
+            Column {
+                PartHead(stringResource(R.string.bill_payments))
+                done.forEachIndexed { i, (on, a) ->
+                    val e = data.lines.firstOrNull { it.id == a.entryId }
+                    val paid = a.status == BillStatus.PAID
+                    val small = if (!paid) stringResource(R.string.bill_skipped) else if (e == null) on.dayMonth(lang) else stringResource(R.string.day_and, e.day.dayMonth(lang), texts.accountShort(e.accountId))
+                    PlainRow(texts.month(YearMonth.from(on), today), small, a.amount.minor.takeIf { paid }, i == 0, lead = {
+                        Glyph(if (paid) R.drawable.ic_check else R.drawable.ic_then, null, Modifier.padding(end = 14.dp).size(22.dp), if (paid) colours.accText else colours.ink3)
+                    }) { asking = on.toString() }
                 }
-                if (next != null) FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) { BillAnswers(Due(b, next), data, texts, db, nav) }
             }
         }
-        card("payments", R.string.bill_payments, rows = b.answers.entries.filter { it.value.status != BillStatus.OPEN }.sortedByDescending { it.key }.map { (on, a) -> {
-            Line(texts.day(on, today), stringResource(if (a.status == BillStatus.PAID) R.string.bill_paid else R.string.bill_skipped), onTap = { asking = on.toString() }) {
-                if (a.status == BillStatus.PAID) MoneyText(a.amount, exact = a.amount.minor % 100 != 0L)
-            }
-        } })
-        card("change", rows = listOf { Line(stringResource(R.string.change_bill), onTap = { nav.open(BillFormPlace(b.id)) }) })
-        item("delete") {
-            QuietButton(stringResource(R.string.delete), Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                nav.undoable(deleted, { db.dao().setBillDeleted(b.id, System.currentTimeMillis()) }) { db.dao().setBillDeleted(b.id, null) }
+        item("this") {
+            Column {
+                if (next != null || done.isNotEmpty()) Gap()
+                PartHead(stringResource(R.string.this_bill))
+                if (next != null) SwitchRow(stringResource(R.string.bill_remind), null, b.remind, 24.dp) { scope.launch { db.dao().setBillRemind(b.id, it) } }
+                PlainRow(stringResource(R.string.change_bill), stringResource(R.string.change_bill_small), null, next == null) { form { nav.open(BillFormPlace(b.id)) } }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    QuietButton(stringResource(R.string.delete)) {
+                        nav.undoable(deleted, { db.dao().setBillDeleted(b.id, System.currentTimeMillis()) }) { db.dao().setBillDeleted(b.id, null) }
+                    }
+                    Text(stringResource(R.string.delete_bill_note), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
-        item("why") { Note(R.string.delete_bill_note) }
     }
     val on = asking?.let(LocalDate::parse)
     val a = b.answers[on]
@@ -225,7 +222,8 @@ private fun everyText(months: Int): String = when (months) {
 }
 
 @Composable
-fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
+fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
+    val texts = rememberTexts(data, senders)
     TopBar(stringResource(if (place.id == null) R.string.add_bill else R.string.change_bill), nav.back)
     val today = Instant.now().dhakaDate()
     // As they were when the form opened
@@ -244,6 +242,8 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
     var paid by rememberSaveable { mutableStateOf(was?.takeIf { it.total != null }?.paid?.toString().orEmpty()) }
     // By its name until you say
     var saving by rememberSaveable { mutableStateOf(was?.saving) }
+    // What the app takes it for until you say
+    var part by rememberSaveable { mutableStateOf(was?.categoryId) }
     var pad by rememberSaveable { mutableStateOf(false) }
     var dates by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -261,6 +261,13 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
                 }
             }
             Field(R.string.repeats) { Choice(everyText(every), R.string.repeats, listOf(1, 2, 3, 6, 12).map { it to everyText(it) }) { every = it } }
+            val parts = data.plan?.parts?.keys.orEmpty()
+            if (parts.isNotEmpty() && !(saving ?: soundsLikeSaving(name))) {
+                val pocket = stringResource(R.string.pocket)
+                val guess = data.partOf(Bill(was?.id ?: 0, name, Money(minor), about, today, answers = was?.answers.orEmpty(), categoryId = part)) ?: Bill.POCKET
+                val shown = parts.map { it to texts.category(it) } + (Bill.POCKET to pocket)
+                Field(R.string.bill_part) { Choice(shown.first { it.first == guess }.second, R.string.bill_part, shown) { part = it } }
+            }
         }
         Panel(padding = PaddingValues(vertical = 4.dp)) {
             SwitchRow(stringResource(R.string.amount_changes), stringResource(R.string.amount_changes_small), about) { about = it }
@@ -298,7 +305,7 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
                     db.dao().saveBill(row.copy(
                         name = name.trim(), amountMinor = minor, isAbout = about, firstDueOn = if (moved) on.toString() else row.firstDueOn, everyMonths = every,
                         total = all.takeIf { ends }, paidBefore = if (ends) made - (was?.let { it.paid - it.paidBefore } ?: 0) else 0,
-                        saving = saving ?: soundsLikeSaving(name),
+                        saving = saving ?: soundsLikeSaving(name), categoryId = part,
                     ))
                     db.payBills()
                 }

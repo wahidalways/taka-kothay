@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +50,7 @@ import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.RuleLine
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.maybeSalary
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.accountLines
 import io.github.wahidalways.takakothay.data.cashHeld
@@ -77,15 +77,19 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, db: AppDb, nav: 
             line.balance?.let { Amount(it.now, shortDay(it.at.toEpochMilli()), secret = Secret.BALANCE) }
         }
     }
-    Page(title, nav) {
-        card("own", R.string.accounts_yours, rows = own.map(::row) + {
-            Line(stringResource(R.string.cash_wallet), stringResource(R.string.cash_wallet_detail), onTap = { nav.open(CountPlace) }) {
-                Amount(Money(cash.minor), stringResource(R.string.counted, shortDay(cash.countedAt)), secret = Secret.BALANCE)
+    AccountsAway { show ->
+        Page(title, nav) {
+            if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
+                card("own", R.string.accounts_yours, rows = own.map(::row) + {
+                    Line(stringResource(R.string.cash_wallet), stringResource(R.string.cash_wallet_detail), onTap = { nav.open(CountPlace) }) {
+                        Amount(Money(cash.minor), stringResource(R.string.counted, shortDay(cash.countedAt)), secret = Secret.BALANCE)
+                    }
+                })
+                if (others.isEmpty()) card("others", R.string.accounts_others, rows = listOf { Quiet(R.string.accounts_none) })
+                else card("others", R.string.accounts_others, rows = others.map(::row))
             }
-        })
-        if (others.isEmpty()) card("others", R.string.accounts_others, rows = listOf { Quiet(R.string.accounts_none) })
-        else card("others", R.string.accounts_others, rows = others.map(::row))
-        card("banks", rows = listOf { BanksLine(nav) })
+            card("banks", rows = listOf { BanksLine(nav) })
+        }
     }
 }
 
@@ -133,7 +137,7 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
             if (gaps.isEmpty()) null else ({
                 val (left, came) = gaps.map { it.moved.minor }.partition { it < 0 }
                 val sums = listOfNotNull(R.string.gaps_left.takeIf { left.isNotEmpty() }?.let { stringResource(it, Money(-left.sum()).text(lang)) }, R.string.gaps_came.takeIf { came.isNotEmpty() }?.let { stringResource(it, Money(came.sum()).text(lang)) })
-                Line(stringResource(R.string.gaps), sums.joinToString(", "), onTap = { nav.open(SettingsPlace(SettingsPage.GAPS, id.toString())) }) { Count(gaps.size) }
+                Line(stringResource(R.string.gaps), sums.joinToString(", ").let { if (LocalSecrets.current.hide(Secret.BALANCE)) it.withoutMoney() else it }, onTap = { nav.open(SettingsPlace(SettingsPage.GAPS, id.toString())) }) { Count(gaps.size) }
             }),
         ))
         card("cards", R.string.cards, R.string.cards_note, cards.map { c -> { Line(texts.tail(c.tail), onTap = { asking = c.id }) } })
@@ -302,7 +306,7 @@ internal fun AppDb.deleted(data: EntriesData, texts: EntryTexts): List<Deleted>?
             val spent = e.countAs == CountAs.SPENT
             Deleted(
                 "entry ${e.id}", texts.title(e), e.deletedAt ?: 0, res.getString(R.string.restore_entry), Money(if (spent) -e.amountMinor else e.amountMinor, e.currency), e.countAs == CountAs.IN,
-                texts.accountShort(e.accountId), Secret.SALARY.takeIf { e.isSalary }, { db.setDeleted(e.id, null) }, { dao.removeEntry(e.id) },
+                texts.accountShort(e.accountId), Secret.SALARY.takeIf { e.maybeSalary }, { db.setDeleted(e.id, null) }, { dao.removeEntry(e.id) },
             )
         }
         val ofCategories = data.categories.filter { it.deletedAt != null }.map { c ->
@@ -405,7 +409,7 @@ internal fun IgnoredGroupPage(kind: IgnoredKind, texts: EntryTexts, db: AppDb, s
                 // To Needs a look, where Make an entry takes over. A fake is nobody's money
                 if (kind != IgnoredKind.FAKE) SecondButton(stringResource(R.string.money_sms), Modifier.padding(top = 12.dp)) {
                     scope.launch { db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis()) }
-                    nav.entries(EntriesView(looking = true))
+                    nav.open(LookPlace(Look.Sms.key(sms.id)))
                 }
             }
         }

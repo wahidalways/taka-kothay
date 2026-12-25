@@ -60,9 +60,11 @@ body:
       options:
         - label: No real phone number is left.
           required: true
-        - label: No real account or card number is left. Only the last 4 digits may stay.
+        - label: No real account or card number is left, not even the last 4 digits.
           required: true
         - label: No real person's name is left.
+          required: true
+        - label: No real amount, balance, date or time is left.
           required: true
         - label: No real transaction ID is left.
           required: true

@@ -28,17 +28,17 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 9
+internal const val VERSION = 14
 
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
-        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class,
-        BillRow::class, BillPaymentRow::class,
+        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class, LoanNoteRow::class,
+        BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -68,6 +68,11 @@ abstract class AppDb : RoomDatabase() {
     /** A phone from before version 7 gets the category too. */
     class AddSaved : AutoMigrationSpec {
         override fun onPostMigrate(db: SupportSQLiteDatabase) = addStarter(db, "saved")
+    }
+
+    /** Calling someone's money income once marked what you'd sent them too. That goes back to waiting for your answer. */
+    class SentIsNotIncome : AutoMigrationSpec {
+        override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL("UPDATE entry SET countAs = 'spent', known = 0 WHERE direction = 'out' AND countAs = 'in'")
     }
 
     /** R13's starter categories, made with the database. Colours by name; the ones without their own take Other's grey (08). */
@@ -115,7 +120,7 @@ data class EntryLine(
     val hiddenAt: Long?,
     /** You called it income. */
     val known: Boolean = false,
-    /** The loan it's part of while it counts as one (R37). [who] is then its person. */
+    /** The loan it's part of while it counts as one (R37). [who] is then its person. Paid back with none, it's for a loan you never wrote down. */
     val loanId: Long? = null,
     val loanSide: LoanSide? = null,
     val isSalary: Boolean = false,
@@ -125,12 +130,31 @@ data class EntryLine(
     /** Put into savings, a DPS or an investment, so not Spent. */
     val saved: Boolean = false,
     val receiverId: Long? = null,
+    /** What the entry itself names while it's part of a loan: the shop, when you paid there for someone else. */
+    val shop: String? = null,
+    /** What the others owe you of it, when you split it (R73). */
+    val splitMinor: Long = 0,
 ) {
     val paired: Boolean get() = otherType != null
 
     /** Not sorted yet, so in no total: see `:core`'s [io.github.wahidalways.takakothay.core.waits]. */
     val waits: Boolean get() = waits(type, countAs, if (direction == Direction.OUT) categoryId != null else known)
+
+    /** Money back for something you bought: Spent's own way round (R68). */
+    val refund: Boolean get() = countAs == CountAs.SPENT && direction == Direction.IN
+
+    /** What it adds to Spent once it counts there: only your own share of one you split. */
+    val spentMinor: Long get() = if (refund) -amountMinor else amountMinor - splitMinor
+
+    /** Your salary, or money that came and you haven't said what it is: with your salary hidden, its amount is too (R42). */
+    val maybeSalary: Boolean get() = isSalary || direction == Direction.IN && waits
 }
+
+/** [EntryLine.maybeSalary], for an entry on its own. */
+val EntryRow.maybeSalary: Boolean get() = isSalary || direction == Direction.IN && waits(type, countAs, known)
+
+/** A loan with its person's name, once it has one. */
+data class LoanLine(val id: Long, val side: LoanSide, val who: String?)
 
 /** An account with what setup's accounts step and Settings show: how many SMS made entries, and its balance. */
 data class AccountLine(val account: AccountRow, val sms: Int, val balance: Balance?)
@@ -146,6 +170,10 @@ data class Checks(
     val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: Long, val moves: List<Move> = emptyList(),
     /** What each of your banks and wallets holds, as far as its SMS say, and your cash (R29). */
     val balances: Map<Long, Balance> = emptyMap(), val cashMinor: Long = 0,
+    /** When you last counted your cash (R22). */
+    val countedAt: Long = 0,
+    /** What that count found gone with nothing written about it. */
+    val unwrittenMinor: Long = 0,
 ) {
     val newGaps: List<Gap> get() = gaps.filter { it.to.toEpochMilli() >= startedAt }
 }
@@ -195,7 +223,9 @@ interface MoneyDao {
            CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt,
            e.known, l.id AS loanId, l.side AS loanSide, e.isSalary AND e.countAs = 'in' AS isSalary, e.salaryFor,
            e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary,
-           e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId
+           e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId,
+           CASE WHEN l.id IS NOT NULL THEN COALESCE(NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) END AS shop,
+           CASE WHEN e.countAs = 'spent' THEN (SELECT COALESCE(SUM(n.amountMinor), 0) FROM loan_note n WHERE n.entryId = e.id) ELSE 0 END AS splitMinor
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId
@@ -356,7 +386,7 @@ interface MoneyDao {
     suspend fun entriesBetween(from: Long, to: Long): List<EntryRow>
 
     /** What a move between your own accounts can be made of (R24): the few that [possibleMoves] looks at. */
-    @Query("SELECT * FROM entry WHERE pairEntryId IS NULL AND deletedAt IS NULL AND hiddenAt IS NULL AND apart = 0 AND (type = 'received' AND countAs = 'in' OR type IN ('transfer', 'send_money') AND countAs = 'spent')")
+    @Query("SELECT * FROM entry WHERE pairEntryId IS NULL AND deletedAt IS NULL AND hiddenAt IS NULL AND apart = 0 AND (type = 'received' AND countAs = 'in' OR type IN ('transfer', 'send_money') AND countAs = 'spent' OR type IN ('received', 'transfer', 'send_money') AND countAs = 'transfer' AND receiverId IN (SELECT id FROM receiver WHERE own = 1))")
     suspend fun movable(): List<EntryRow>
 
     /** What came in, which a salary can be one of (R26). */
@@ -392,6 +422,10 @@ interface MoneyDao {
 
     @Query("SELECT id FROM receiver WHERE kind = 'number'")
     suspend fun numbers(): List<Long>
+
+    /** The ones you said are always your own account (R24). */
+    @Query("SELECT id FROM receiver WHERE own = 1")
+    suspend fun ownReceivers(): List<Long>
 
     @Query("SELECT * FROM receiver WHERE id = :id")
     suspend fun receiver(id: Long): ReceiverRow?
@@ -452,6 +486,45 @@ interface MoneyDao {
     @Query("UPDATE receiver_rule SET categoryId = :to WHERE categoryId = :from")
     suspend fun moveRules(from: Long, to: Long)
 
+    @Query("UPDATE daily_cost SET categoryId = :to WHERE categoryId = :from")
+    suspend fun moveDailyCosts(from: Long, to: Long)
+
+    @Query("SELECT * FROM daily_cost WHERE stoppedAt IS NULL ORDER BY id")
+    fun dailyCosts(): Flow<List<DailyCostRow>>
+
+    @Upsert
+    suspend fun saveDailyCost(row: DailyCostRow)
+
+    @Query("UPDATE daily_cost SET stoppedAt = :at WHERE id = :id")
+    suspend fun stopDailyCost(id: Long, at: Long?)
+
+    @Query("SELECT * FROM daily_cost_day")
+    fun dailyDays(): Flow<List<DailyDayRow>>
+
+    @Query("SELECT * FROM daily_cost_day WHERE costId = :costId AND day = :day")
+    suspend fun dailyDay(costId: Long, day: String): DailyDayRow?
+
+    @Upsert
+    suspend fun saveDailyDay(row: DailyDayRow)
+
+    @Query("DELETE FROM daily_cost_day WHERE costId = :costId AND day = :day")
+    suspend fun removeDailyDay(costId: Long, day: String)
+
+    @Query("SELECT * FROM day_off ORDER BY fromOn")
+    fun daysOff(): Flow<List<DayOffRow>>
+
+    @Upsert
+    suspend fun saveDayOff(row: DayOffRow)
+
+    @Query("DELETE FROM day_off WHERE id = :id")
+    suspend fun removeDayOff(id: Long)
+
+    @Query("SELECT * FROM holiday_choice")
+    fun holidayChoices(): Flow<List<HolidayChoiceRow>>
+
+    @Upsert
+    suspend fun saveHolidayChoice(row: HolidayChoiceRow)
+
     /** Each night's part of Recently deleted (R66): what was deleted [before] a time. */
     @Query("DELETE FROM entry WHERE deletedAt < :before")
     suspend fun removeEntriesDeleted(before: Long)
@@ -480,6 +553,7 @@ interface MoneyDao {
         val other = checkNotNull(builtInCategory("other"))
         moveEntries(id, other)
         moveRules(id, other)
+        moveDailyCosts(id, other)
         deleteCategory(id)
     }
 
@@ -502,6 +576,12 @@ interface MoneyDao {
 
     @Upsert
     suspend fun saveBill(row: BillRow): Long
+
+    @Query("UPDATE bill SET categoryId = :part WHERE id = :id")
+    suspend fun setBillPart(id: Long, part: Long)
+
+    @Query("UPDATE bill SET remind = :on WHERE id = :id")
+    suspend fun setBillRemind(id: Long, on: Boolean)
 
     @Upsert
     suspend fun saveBillPayment(row: BillPaymentRow)
@@ -538,8 +618,55 @@ interface MoneyDao {
     @Query("SELECT id FROM loan WHERE personId = :personId AND side = :side")
     suspend fun loanId(personId: Long, side: LoanSide): Long?
 
+    @Query("SELECT l.id, l.side, p.name AS who FROM loan l LEFT JOIN person p ON p.id = l.personId")
+    fun loans(): Flow<List<LoanLine>>
+
+    @Query("SELECT * FROM loan WHERE id = :id")
+    suspend fun loan(id: Long): LoanRow?
+
+    /** The loans with no name that money to or from this receiver is part of. */
+    @Query("SELECT DISTINCT l.id FROM loan l JOIN entry e ON e.loanId = l.id WHERE l.side = :side AND l.personId IS NULL AND e.receiverId = :receiverId AND e.countAs = 'loan' AND e.deletedAt IS NULL ORDER BY l.id")
+    suspend fun namelessLoans(receiverId: Long, side: LoanSide): List<Long>
+
     @Insert
     suspend fun insertLoan(row: LoanRow): Long
+
+    @Query("UPDATE loan SET personId = :personId WHERE id = :id")
+    suspend fun setLoanPerson(id: Long, personId: Long)
+
+    @Query("UPDATE entry SET loanId = :to WHERE loanId = :from")
+    suspend fun moveLoanEntries(from: Long, to: Long)
+
+    @Query("UPDATE loan_note SET loanId = :to WHERE loanId = :from")
+    suspend fun moveLoanNotes(from: Long, to: Long)
+
+    @Query("DELETE FROM loan WHERE id = :id")
+    suspend fun removeLoan(id: Long)
+
+    @Query("SELECT * FROM loan_note n WHERE (entryId IS NULL OR EXISTS (SELECT 1 FROM entry e WHERE e.id = n.entryId AND e.countAs = 'spent' AND e.hiddenAt IS NULL AND e.deletedAt IS NULL))")
+    fun loanNotes(): Flow<List<LoanNoteRow>>
+
+    @Query("SELECT * FROM loan_note n WHERE loanId = :loanId AND (entryId IS NULL OR EXISTS (SELECT 1 FROM entry e WHERE e.id = n.entryId AND e.countAs = 'spent' AND e.hiddenAt IS NULL AND e.deletedAt IS NULL))")
+    suspend fun notesOf(loanId: Long): List<LoanNoteRow>
+
+    @Insert
+    suspend fun insertLoanNote(row: LoanNoteRow): Long
+
+    @Query("SELECT * FROM loan_note WHERE entryId = :entryId ORDER BY id")
+    suspend fun sharesOf(entryId: Long): List<LoanNoteRow>
+
+    @Query("DELETE FROM loan_note WHERE entryId = :entryId")
+    suspend fun removeShares(entryId: Long)
+
+    /** For [cleanUp]: the shares of payments that are gone for good. */
+    @Query("DELETE FROM loan_note WHERE entryId IS NOT NULL AND entryId NOT IN (SELECT id FROM entry)")
+    suspend fun removeSharesLeft()
+
+    @Query("UPDATE entry SET note = :note WHERE id = :id")
+    suspend fun setNote(id: Long, note: String)
+
+    @Query("DELETE FROM loan_note WHERE id = :id")
+    suspend fun removeLoanNote(id: Long)
 
     @Query("SELECT * FROM entry WHERE loanId = :loanId AND countAs = 'loan' AND hiddenAt IS NULL AND deletedAt IS NULL ORDER BY occurredAt, id")
     suspend fun loanEntries(loanId: Long): List<EntryRow>

@@ -72,7 +72,8 @@ class EntryTexts(
     fun title(e: EntryLine): String = when {
         e.otherType == EntryKind.ADD_MONEY -> res.getString(R.string.add_money_from, accountShort(e.accountId))
         e.paired -> res.getString(R.string.transfer)
-        else -> e.who?.takeIf { byWho(e) } ?: kind(e)
+        // Paid for someone else: where it went, as before. Who owes it is on its page
+        else -> e.shop?.takeIf { e.type in BOUGHT } ?: e.who?.takeIf { byWho(e) } ?: kind(e)
     }
 
     /** One in Recently deleted, which is in no list: what you typed, or what it was. */
@@ -84,17 +85,31 @@ class EntryTexts(
     /** What you said money to or from a person was. */
     fun answer(e: EntryLine): String = res.getString(
         when (e.countAs) {
-            CountAs.SPENT -> if (e.saved) R.string.cat_saved else R.string.spending
+            CountAs.SPENT -> if (e.refund) R.string.refund else if (e.saved) R.string.cat_saved else R.string.spending
             CountAs.IN -> R.string.came_in
             CountAs.TRANSFER -> R.string.transfer
             CountAs.NONE -> R.string.not_counted
-            CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid)
-            else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+            CountAs.LOAN -> loanText(e)
         },
     )
 
+    /** "Sat 12 Dec, bKash", "by hand" for cash, and first the shop when you paid there for someone, or split it. */
+    fun where(m: LoanMove, today: LocalDate): String = listOfNotNull(
+        if (m.note != null) m.line?.let(::title) else m.line?.shop?.takeIf { m.line.type in BOUGHT }, day(m.day, today),
+        m.line?.let { if (accountById[it.accountId]?.kind == "cash") res.getString(R.string.by_hand) else accountShort(it.accountId) },
+    ).joinToString(", ")
+
     /** What happened. Money a wallet moves isn't a bank transfer. */
     private fun kind(e: EntryLine): String = res.getString(if (e.type == EntryKind.TRANSFER && accountById[e.accountId]?.kind == "bank") R.string.kind_transfer else kind(e.type))
+
+    /** The same as a sentence, for the slip. */
+    private fun happened(e: EntryLine): String = when (e.type) {
+        EntryKind.PAYMENT, EntryKind.CARD_PURCHASE -> res.getString(R.string.you_paid)
+        EntryKind.BILL_PAY -> res.getString(R.string.you_paid_bill)
+        EntryKind.SEND_MONEY, EntryKind.TRANSFER -> res.getString(if (e.direction == Direction.OUT) R.string.you_sent else R.string.you_received)
+        EntryKind.RECEIVED -> res.getString(R.string.you_received)
+        else -> kind(e)
+    }
 
     /** "3 entries are now Food" */
     fun tagged(n: Int, category: Long): String = res.getQuantityString(R.plurals.now_in, n, n.toLong().lakh(lang), category(category))
@@ -113,6 +128,15 @@ class EntryTexts(
         ).joinToString(", ")
     }
 
+    /** The list's small line: the account, and only what the row's picture and amount don't say. */
+    fun brief(e: EntryLine): String = listOfNotNull(
+        res.getString(loanText(e)).takeIf { e.countAs == CountAs.LOAN },
+        accounts(e),
+        e.feeMinor.takeIf { it > 0 }?.let { res.getString(R.string.fee, Money(it, e.currency).text(lang)) },
+        e.salaryMonth?.let { if (way == MonthWay.CALENDAR) res.getString(R.string.salary) else res.getString(R.string.salary_for, month(it, e.day)) },
+        res.getString(R.string.from_count).takeIf { e.type.fromCount },
+    ).joinToString(", ")
+
     /** bKash, or DBBL to bKash when the money stayed with you. */
     private fun accounts(e: EntryLine): String {
         val own = accountShort(e.accountId)
@@ -121,38 +145,37 @@ class EntryTexts(
     }
 
     /**
-     * What [e]'s slip says: every part of R7 its SMS gave (R20). [sides] is its entry, or both of a pair, whose fees are
-     * already added up in [e].
+     * What [e]'s slip says (R20). [sides] is its entry, or both of a pair, whose fees are already added up in [e]. What
+     * else its SMS gave, like the balance, is in the SMS itself, behind the page's menu. [split] is what the others owe
+     * while you're still choosing it.
      */
-    fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate): SlipText {
+    fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate, split: Long = e.splitMinor): SlipText {
         val spent = e.countAs == CountAs.SPENT
         fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang)
-        fun balanceOf(s: EntryRow) = res.getString(R.string.balance_after, accountShort(s.accountId))
+        val happened = if (e.paired) title(e) else happened(e)
+        // The name you'd see in the list, when there is one
+        val who = title(e).takeIf { byWho(e) && it != kind(e) }
         return SlipText(
-            title = title(e),
-            under = listOfNotNull(
-                if (e.waits) res.getString(R.string.not_sorted_yet) else if (e.countAs == CountAs.LOAN || uncounted(e)) answer(e) else if (hasCategory(e.countAs, e.type)) e.categoryId?.let(::category) ?: res.getString(R.string.not_tagged_yet) else null,
-                accounts(e),
-                res.getString(R.string.from_count).takeIf { e.type.fromCount },
-            ).joinToString(", "),
-            dot = e.categoryId?.let(::colour),
-            money = Money(if (spent) -e.amountMinor else e.amountMinor, e.currency),
-            plus = e.countAs == CountAs.IN,
+            what = happened.takeIf { who != null },
+            title = who ?: happened,
+            money = Money(e.amountMinor, e.currency),
+            plus = e.countAs == CountAs.IN || e.refund,
             note = if (spent || e.feeMinor == 0L || e.hiddenAt != null) null else res.getString(R.string.fee_counts, money(e.feeMinor)),
             at = at(e.occurredAt, today),
             rows = buildList {
-                add(res.getString(R.string.type) to if (e.otherType == EntryKind.ADD_MONEY) res.getString(R.string.kind_add_money) else kind(e))
-                if (e.feeMinor > 0 || sides.any { it.feeMinor != null }) add(res.getString(R.string.fee_label) to money(e.feeMinor))
-                // The account the money reached comes first
-                sides.sortedBy { it.direction }.forEach { s -> s.balanceAfterMinor?.let { add(balanceOf(s) to money(it, s.currency)) } }
-                sides.mapNotNull { it.trxId }.let { if (it.isNotEmpty()) add(res.getString(R.string.trx_id) to it.joinToString(", ")) }
+                if (split > 0) {
+                    add(res.getString(R.string.your_share) to money(e.amountMinor - split))
+                    add(res.getString(R.string.comes_back) to money(split))
+                }
+                if (e.feeMinor > 0) add(res.getString(R.string.fee_label) to money(e.feeMinor))
+                add(res.getString(R.string.account) to accounts(e))
                 // The title already names everyone else
                 if (e.type in NAMED_BY_KIND && !e.paired && e.receiverKey != null) add(res.getString(if (e.direction == Direction.OUT) R.string.name_out else R.string.name_in) to e.who.orEmpty())
-                if (sides.any { it.source == "hand" }) add(res.getString(R.string.added) to res.getString(if (sides.any { it.smsId != null }) R.string.added_from_sms else R.string.added_by_you))
-                if (e.type == EntryKind.CASH_SPEND) add(res.getString(R.string.paid_from) to res.getString(R.string.cash_wallet))
+                if (e.type.fromCount) add(res.getString(R.string.added) to res.getString(R.string.from_count))
+                else if (sides.any { it.source == "hand" }) add(res.getString(R.string.added) to res.getString(if (sides.any { it.smsId != null }) R.string.added_from_sms else R.string.added_by_you))
+                if (e.note.isNotEmpty()) add(res.getString(R.string.note) to e.note)
             },
-            salary = e.isSalary,
-            balances = sides.filter { it.balanceAfterMinor != null }.map(::balanceOf).toSet(),
+            salary = e.maybeSalary,
         )
     }
 
@@ -218,5 +241,16 @@ fun rememberTexts(accounts: List<AccountRow>, senders: Map<String, Sender>, cate
 @Composable
 fun rememberTexts(data: EntriesData, senders: Map<String, Sender>): EntryTexts = rememberTexts(data.accounts, senders, data.categories, data.months.way)
 
+/** What a shop or a company got. Money to a person asks what it was by itself. */
+internal val BOUGHT = setOf(EntryKind.PAYMENT, EntryKind.BILL_PAY, EntryKind.MOBILE_RECHARGE, EntryKind.CARD_PURCHASE)
+
 /** You said it's something else, so it's in no total. A count's "Cash from elsewhere" says so itself. */
 internal fun uncounted(e: EntryLine) = e.countAs == CountAs.NONE && !e.type.fromCount
+
+/** What a loan's money was. With no loan it was paid back for one you never wrote down. */
+@StringRes
+internal fun loanText(e: EntryLine): Int {
+    val given = e.direction == e.loanSide?.given
+    return if (given && e.type in BOUGHT) R.string.for_someone
+    else if (e.direction == Direction.OUT) (if (given) R.string.you_lent else R.string.you_repaid) else if (given) R.string.you_borrowed else R.string.they_repaid
+}

@@ -1,6 +1,8 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.compose.ui.semantics.selected
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -19,12 +21,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -42,7 +46,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,19 +54,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -71,19 +79,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.toBanglaDigits
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.sms.withoutAmount
 import io.github.wahidalways.takakothay.sms.withoutBalance
 
@@ -97,16 +105,17 @@ fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = fals
     Text(text, modifier.then(veil.over(text)), color = color, style = style, maxLines = 1)
 }
 
-/** `.fig`: one amount as the page's big reading, to the poisha when it has any unless it's a sum, not [exact]. A long one shrinks to stay on its line. */
+/** `.fig`: one amount as the page's big reading, to the poisha when it has any unless it's a sum, not [exact]. One being [typed] always shows. A long one shrinks to stay on its line. */
 @Composable
 fun MoneyFigure(
     money: Money, modifier: Modifier = Modifier, plus: Boolean = false, colour: Color = if (plus) colours.accText else colours.ink,
-    unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true, secret: Secret? = null,
+    unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true, secret: Secret? = null, typed: Boolean = false,
 ) {
     val veil = veil(secret)
-    val text = veil.of((if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang))
+    fun of(money: String) = if (typed) money else veil.of(money)
+    val text = of((if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang))
     val at = text.indexOfFirst { it.isDigit() || it == '•' }
-    Row(modifier.then(if (secret in LocalSecrets.current) veil.over(text) else Modifier.clearAndSetSemantics { contentDescription = text })) {
+    Row(modifier.then(if (!typed && LocalSecrets.current.hide(secret)) veil.over(text) else Modifier.clearAndSetSemantics { contentDescription = text })) {
         Text(
             text.take(at).trim(), Modifier.alignByBaseline().padding(end = 6.dp), unit,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal, lineHeightStyle = Tight),
@@ -114,7 +123,7 @@ fun MoneyFigure(
         Text(
             text.drop(at), Modifier.alignByBaseline(), colour, autoSize = TextAutoSize.StepBased(22.sp, size),
             // The reading's own font draws the dots at the top of the line
-            style = (if (veil.on) MaterialTheme.typography.headlineSmall else Reading).copy(lineHeight = size, lineHeightStyle = Tight), maxLines = 1,
+            style = (if (veil.on && !typed) MaterialTheme.typography.headlineSmall else Reading).copy(lineHeight = size, lineHeightStyle = Tight), maxLines = 1,
         )
     }
 }
@@ -153,6 +162,14 @@ fun GroupCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingVal
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) { Text(text, textAlign = TextAlign.Center) }
+
+/** The one thing a page is for, with a picture of it. */
+@Composable
+fun MainButton(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Button(onClick, modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp)) {
+        Glyph(icon, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)
+        Text(text, textAlign = TextAlign.Center)
+    }
 
 /** `.btn.tonal`: an answer that weighs as much as the one on the next card. */
 @Composable
@@ -206,32 +223,46 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
 fun SecondButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.rule2)) { Text(text, color = colours.ink, textAlign = TextAlign.Center) }
 
-/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. */
+/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. With [bare] the keys have no panel, and with [onSave] Save stands beside them too, quiet until it's [ready]. */
 @Composable
-fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false) {
+fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false, ready: Boolean = true, bare: Boolean = false, save: String? = null, @DrawableRes saveIcon: Int = R.drawable.ic_check, onSave: (() -> Unit)? = null) {
+    val open = bare || onSave != null
     val lang = lang
-    Column(
-        Modifier.fillMaxWidth().then(if (pin) Modifier else Modifier.background(colours.top, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
-        Arrangement.spacedBy(8.dp),
+    val gap = if (open) 0.dp else 8.dp
+    // Counted, not measured: Save is as high as the four rows, and Bangla digits come out higher than they ask for
+    val row = if (open) with(LocalDensity.current) { maxOf(54.dp, 32.sp.toDp()) } else 52.dp
+    Row(
+        Modifier.fillMaxWidth().then(if (pin || open) Modifier else Modifier.background(colours.top, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))).navigationBarsPadding()
+            .padding(start = 12.dp, end = if (open) 16.dp else 12.dp, top = if (open) 8.dp else 16.dp, bottom = 4.dp),
     ) {
-        listOf("123", "456", "789", " 0<").forEach { row ->
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                row.forEach { key ->
-                    if (pin && key == ' ') return@forEach Spacer(Modifier.weight(1f))
-                    val bare = key == ' ' || key == '<'
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (bare) Color.Transparent else if (pin) colours.card else colours.raised)
-                            .clickable(role = Role.Button) { if (key == '<') onDelete() else onType(if (key == ' ') "000" else key.toString()) }.heightIn(min = 52.dp),
-                        Alignment.Center,
-                    ) {
-                        if (key == '<') Glyph(R.drawable.ic_delete, stringResource(R.string.pad_delete), Modifier.size(24.dp))
-                        else Text(
-                            (if (bare) "000" else key.toString()).let { if (lang == Lang.BN) it.toBanglaDigits() else it },
-                            color = if (bare) colours.ink2 else colours.ink, fontSize = if (bare) 17.sp else 24.sp, lineHeight = 28.sp,
-                        )
+        Column(Modifier.weight(1f), Arrangement.spacedBy(gap)) {
+            listOf("123", "456", "789", " 0<").forEach { keys ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap)) {
+                    keys.forEach { key ->
+                        if (pin && key == ' ') return@forEach Spacer(Modifier.weight(1f))
+                        val side = key == ' ' || key == '<'
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (side || open) Color.Transparent else if (pin) colours.card else colours.raised)
+                                .clickable(role = Role.Button) { if (key == '<') onDelete() else onType(if (key == ' ') "000" else key.toString()) }.then(if (open) Modifier.height(row) else Modifier.heightIn(min = row)),
+                            Alignment.Center,
+                        ) {
+                            if (key == '<') Glyph(R.drawable.ic_delete, stringResource(R.string.pad_delete), Modifier.size(24.dp), if (open) colours.ink else colours.ink2)
+                            else Text(
+                                (if (side) "000" else key.toString()).let { if (lang == Lang.BN) it.toBanglaDigits() else it },
+                                color = if (side && !open) colours.ink2 else colours.ink, fontSize = if (side) (if (open) 20.sp else 17.sp) else if (open) 27.sp else 24.sp, lineHeight = 28.sp,
+                                fontWeight = if (open) FontWeight.Medium else null,
+                            )
+                        }
                     }
                 }
             }
+        }
+        if (onSave != null) Column(
+            Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp).size(88.dp, row * 4 - 8.dp).alpha(if (ready) 1f else 0.45f).clip(RoundedCornerShape(16.dp)).background(colours.acc).clickable(role = Role.Button, onClick = onSave),
+            Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+        ) {
+            Glyph(saveIcon, null, Modifier.size(28.dp), colours.onAcc)
+            Text(save ?: stringResource(R.string.save_short), color = colours.onAcc, fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -246,41 +277,42 @@ fun typeOn(minor: Long, key: String?, first: Boolean = false): Long {
     }
 }
 
-/** `.fab`: + Cash. It moves up while the Undo bar shows. */
+/** `.fab`: Add, for money no SMS tells of (R23, owner 25 Dec). It moves up while the Undo bar shows. */
 @Composable
-fun CashButton(nav: Nav, modifier: Modifier = Modifier, onTap: () -> Unit) {
-    val label = stringResource(R.string.add_cash)
+fun AddButton(nav: Nav, modifier: Modifier = Modifier, @StringRes text: Int = R.string.add_it, @StringRes label: Int = R.string.add_label, onTap: () -> Unit) {
+    val label = stringResource(label)
     Button(
-        onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).heightIn(min = 56.dp).semantics { contentDescription = label },
-        shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
+        onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).heightIn(min = 52.dp).semantics { contentDescription = label },
+        shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(colours.acc, colours.onAcc), elevation = ButtonDefaults.buttonElevation(4.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
     ) {
         Glyph(R.drawable.ic_plus, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)
-        Text(stringResource(R.string.cash), fontWeight = FontWeight.Medium)
+        Text(stringResource(text), fontWeight = FontWeight.Medium)
     }
 }
 
-/** `.fc`: a filter chip, 32 high with 48 to tap (Q8). [dot] is a category's colour. */
+/** `.fc`: a filter chip, 32 high with 48 to tap (Q8). [dot] is a category's colour. A [solid] one is a page's own switch: bigger, and filled while it's on. */
 @Composable
 fun Chip(
     text: String, on: Boolean, @DrawableRes after: Int? = null, dot: Color? = null, ticks: Boolean = false,
-    @DrawableRes before: Int? = null, beforeLabel: String? = null, onClick: () -> Unit,
+    @DrawableRes before: Int? = null, beforeLabel: String? = null, solid: Boolean = false, onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(if (solid) 10.dp else 8.dp)
     // A tap shows on the drawn chip, not on all you can tap
     val taps = remember { MutableInteractionSource() }
-    val tint = if (on) colours.onAccCtr else colours.ink2
+    val tint = if (solid) (if (on) colours.onAcc else colours.ink) else if (on) colours.onAccCtr else colours.ink2
     Box(
-        (if (ticks) Modifier.toggleable(on, taps, null, role = Role.Checkbox) { onClick() } else Modifier.clickable(taps, null, role = Role.Button, onClick = onClick)).heightIn(min = 48.dp),
+        (if (ticks) Modifier.toggleable(on, taps, null, role = Role.Checkbox) { onClick() } else Modifier.clickable(taps, null, role = Role.Button, onClick = onClick)).then(if (solid) Modifier.semantics { selected = on } else Modifier).heightIn(min = 48.dp),
         Alignment.Center,
     ) {
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).indication(taps, LocalIndication.current).then(if (on) Modifier.background(colours.accCtr) else Modifier.border(1.dp, colours.rule2, RoundedCornerShape(8.dp)))
-                .heightIn(min = 32.dp).padding(horizontal = 12.dp),
+            Modifier.clip(shape).indication(taps, LocalIndication.current).then(if (on) Modifier.background(if (solid) colours.acc else colours.accCtr) else Modifier.border(1.dp, colours.rule2, shape))
+                .heightIn(min = if (solid) 36.dp else 32.dp).padding(horizontal = 12.dp),
             Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
         ) {
             if (before != null) Glyph(before, beforeLabel, Modifier.size(16.dp), tint)
             if (ticks && on) Glyph(R.drawable.ic_check, null, Modifier.size(16.dp), tint)
             if (dot != null) Dot(dot)
-            Text(text, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Medium else null)
+            Text(text, color = tint, style = if (solid) MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp) else MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Medium else null)
             if (after != null) Glyph(after, null, Modifier.size(16.dp), tint)
         }
     }
@@ -325,13 +357,20 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = C
         Text(from, Modifier.padding(end = 8.dp), colours.ink2, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
         Text(at, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
+    SmsText(body, salary, MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp))
+}
+
+/** An SMS as it came, with dots for what you hide. */
+@Composable
+internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
     val secrets = LocalSecrets.current
     // Only one that has something to hide takes a tap
     val hidden = remember(body, salary, secrets) {
+        if (Secret.ALL in secrets) return@remember body.dotted()
         val without = if (Secret.BALANCE in secrets) body.withoutBalance() else body
         if (salary != null && Secret.SALARY in secrets) without.withoutAmount(salary.minor) else without
     }
     val veil = veil(*(if (hidden == body) emptyArray() else secrets.toTypedArray()))
     val text = if (veil.on) hidden else body
-    Text(text, veil.over(text), color = colours.ink2, style = MaterialTheme.typography.labelMedium, lineHeight = 20.sp)
+    Text(text, veil.over(text), color = colours.ink2, style = style)
 }

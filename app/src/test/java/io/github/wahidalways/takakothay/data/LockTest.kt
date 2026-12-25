@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import io.github.wahidalways.takakothay.core.MonthPlan
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -57,8 +58,49 @@ class LockTest {
         assertEquals(0L, s.pinWait.first())
         assertFalse("a clock set back doesn't lock you out", s.waiting(until = 10_000_000, now = 0))
 
+        assertFalse("no code yet", s.tryCode("", now = 100_000))
+        val code = s.newCode()
+        assertTrue(s.lock.first().hasCode)
+        assertTrue("however it's typed", s.tryCode(code.lowercase().replace(" ", "-"), now = 100_000))
+        val newer = s.newCode()
+        assertFalse("a new code takes the old one's place", s.tryCode(code, now = 100_000))
+        assertTrue(s.tryCode(newer, now = 100_000))
+
+        s.setHides(Secret.SALARY, true)
+        s.setHides(Secret.ALL, true)
+        s.fromBackup("""{"hideSalary":false,"hideBalances":false}""")
+        assertEquals("a restore never shows what's hidden here", setOf(Secret.SALARY, Secret.ALL), s.hides.first())
+        s.setHides(Secret.SALARY, false)
+        s.setHides(Secret.ALL, false)
+
         s.setPin(null)
+        assertFalse("the code goes with the PIN", s.lock.first().hasCode)
         assertNull(s.lock.first().pin)
         assertFalse("the fingerprint goes with the PIN", s.lock.first().fingerprint)
+
+        // The month's plan comes back with a backup, its parts too (R29)
+        val plan = MonthPlan(save = false, 20_000_00, mapOf(2L to 10_000_00L))
+        s.setMonthPlan(plan)
+        val kept = s.forBackup("en", 1)
+        s.setMonthPlan(null)
+        assertNull(s.monthPlan.first())
+        s.fromBackup(kept)
+        assertEquals(plan, s.monthPlan.first())
+
+        // Balances start hidden (R65)
+        s.fromBackup("{}")
+        assertEquals("someone who already used the app keeps what they had", emptySet<Secret>(), s.hides.first())
+        s.setSetupDone()
+        assertEquals("after setup they start hidden", setOf(Secret.BALANCE), s.hides.first())
+        s.setShownAnyway()
+        assertTrue("the warning comes once", s.shownAnyway.first())
+        assertEquals("and they stay dots", setOf(Secret.BALANCE), s.hides.first())
+        s.setPin("1234")
+        s.setPin(null)
+        assertFalse("with the PIN gone, it warns again", s.shownAnyway.first())
+        s.fromBackup("""{"hideBalances":false}""")
+        assertEquals("a restore doesn't show them", setOf(Secret.BALANCE), s.hides.first())
+        s.setHides(Secret.BALANCE, false)
+        assertEquals("switched off, they stay off", emptySet<Secret>(), s.hides.first())
     }
 }

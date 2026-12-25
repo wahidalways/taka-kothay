@@ -11,18 +11,22 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.DailyCost
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.shortText
+import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.ui.exact
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 
-/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
+/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46), a daily cost's question (R64) and "Back up now?" (R61) and a month's report (R72). The payment notice with its category buttons (R45) comes later. */
 class Alerts(private val appContext: Context) {
     private val manager = NotificationManagerCompat.from(appContext)
 
@@ -37,7 +41,13 @@ class Alerts(private val appContext: Context) {
             NotificationChannelCompat.Builder(BILL, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_bill)).build(),
         )
         manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(DAILY, NotificationManagerCompat.IMPORTANCE_LOW).setName(context.getString(R.string.daily_costs)).build(),
+        )
+        manager.createNotificationChannel(
             NotificationChannelCompat.Builder(OVER, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_over)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(REPORT, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.reports)).build(),
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(BACKUP, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_backup)).build(),
@@ -85,9 +95,9 @@ class Alerts(private val appContext: Context) {
         )
     }
 
-    /** A tap opens the bill. The amount stays off a lock screen that hides content (07 section 9). */
+    /** A tap opens the bill. The amount stays off a lock screen that hides content (07 section 9), and off the notice too with [noAmount] (R70). */
     @SuppressLint("MissingPermission")
-    fun billDue(due: Due) {
+    fun billDue(due: Due, noAmount: Boolean) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
         val amount = due.bill.amount.exact(context.lang)
@@ -95,18 +105,18 @@ class Alerts(private val appContext: Context) {
             .setContentTitle(context.getString(R.string.remind_bill, due.bill.name, due.on.shortText(context.lang)))
         manager.notify(
             "bill ${due.bill.id}".hashCode(),
-            notice().setContentText(if (due.bill.isAbout) context.getString(R.string.about_amount, amount) else amount)
+            notice().setContentText(if (noAmount) null else if (due.bill.isAbout) context.getString(R.string.about_amount, amount) else amount)
                 .setContentIntent(opening(FIRST_BILL + due.bill.id.toInt()) { putExtra(MainActivity.OPEN_BILL, due.bill.id) })
                 .setPublicVersion(notice().build()).setAutoCancel(true).build(),
         )
     }
 
-    /** You'd go over this month by about [by] (R46). A tap opens the app. The amount stays off a lock screen that hides content. */
+    /** You'd go over this month by about [by] (R46), empty when that would tell a hidden salary (R42). A tap opens the app. The amount stays off a lock screen that hides content. */
     @SuppressLint("MissingPermission")
-    fun goingOver(by: Money) {
+    fun goingOver(by: Money?) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
-        val body = context.getString(R.string.over_end, by.exact(context.lang))
+        val body = if (by == null) context.getString(R.string.pace_over) else context.getString(R.string.over_end, by.exact(context.lang))
         fun notice() = NotificationCompat.Builder(context, OVER).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.remind_over))
         manager.notify(
             OVER.hashCode(),
@@ -114,6 +124,39 @@ class Alerts(private val appContext: Context) {
                 .setPublicVersion(notice().build()).setAutoCancel(true).build(),
         )
     }
+
+    /** [month]'s report is ready (R72), without a figure, as anyone may see the notice. A tap opens it, behind the PIN. */
+    @SuppressLint("MissingPermission")
+    fun reportReady(month: YearMonth) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        manager.notify(
+            REPORT.hashCode(),
+            NotificationCompat.Builder(context, REPORT).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.report_ready, month.month.text(context.lang, long = true)))
+                .setContentText(context.getString(R.string.report_ready_body)).setContentIntent(opening(4) { putExtra(MainActivity.OPEN_REPORT, month.toString()) }).setAutoCancel(true).build(),
+        )
+    }
+
+    /** "Office transport, Tk 150 today?" (R64). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the app, where the question waits too. */
+    @SuppressLint("MissingPermission")
+    fun askDaily(cost: DailyCost, day: LocalDate, noAmount: Boolean) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        fun answer(action: String, code: Int) = PendingIntent.getBroadcast(
+            appContext, (cost.id * 2 + code).toInt(), Intent(appContext, Evening::class.java).setAction(action).putExtra(Evening.COST, cost.id).putExtra(Evening.DAY, day.toString()),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        fun notice() = NotificationCompat.Builder(context, DAILY).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.daily_ask, cost.name))
+        manager.notify(
+            daily(cost),
+            notice().setContentText(cost.amount.exact(context.lang).takeIf { !noAmount }).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
+                .addAction(0, context.getString(R.string.daily_yes), answer(Evening.YES, 0)).addAction(0, context.getString(R.string.daily_no), answer(Evening.NO, 1)).build(),
+        )
+    }
+
+    fun answeredDaily(cost: DailyCost) = manager.cancel(daily(cost))
+
+    private fun daily(cost: DailyCost) = "daily ${cost.id}".hashCode()
 
     /** Android's page for the app's notifications, with a switch for each kind (R46). */
     fun openSwitches(from: Context) = from.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName))
@@ -128,7 +171,9 @@ class Alerts(private val appContext: Context) {
 
     private companion object {
         const val BILL = "bill"
+        const val REPORT = "report"
         const val OVER = "over"
+        const val DAILY = "daily"
         const val FIRST_BILL = 100
         const val BACKUP = "backup"
         const val FAKE = "fake"

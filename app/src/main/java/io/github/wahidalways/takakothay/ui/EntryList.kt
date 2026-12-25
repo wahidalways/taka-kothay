@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import java.time.temporal.ChronoUnit
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -31,6 +32,8 @@ data class Filter(
     val waiting: Direction? = null,
     /** The one month of [When.MONTH]. */
     val month: YearMonth? = null,
+    /** Only what was spent in this one, which Spent leaves out. */
+    val currency: String? = null,
 ) : Serializable {
     /** The time it's limited to. This cycle has no limit in the list, which scrolls on into earlier cycles. */
     private fun holds(e: EntryLine, today: LocalDate, months: Months): Boolean = when (time) {
@@ -44,6 +47,7 @@ data class Filter(
     fun shows(e: EntryLine, today: LocalDate, months: Months): Boolean =
         (kinds.isEmpty() || e.countAs in kinds && !e.waits && !e.saved) &&
             (waiting == null || e.waits && e.direction == waiting) &&
+            (currency == null || e.currency == currency && e.countAs == CountAs.SPENT && e.direction == Direction.OUT) &&
             (accounts.isEmpty() || e.accountId in accounts || e.otherAccountId in accounts) &&
             (categories.isEmpty() || e.categoryId in categories) &&
             holds(e, today, months)
@@ -51,18 +55,26 @@ data class Filter(
     /** What the summary and the sheet's button count: the days picked, or this cycle. */
     fun counts(e: EntryLine, today: LocalDate, months: Months): Boolean = shows(e, today, months) && (time != When.THIS || months.of(e) == months.of(today))
 
-    /** Only When is picked: whole cycles, so each can end with its start line and its hidden ones. */
-    val wholeCycles: Boolean get() = kinds.isEmpty() && waiting == null && accounts.isEmpty() && categories.isEmpty() && time in setOf(When.THIS, When.LAST, When.MONTH)
+    /** Nothing but When is picked. */
+    val all: Boolean get() = kinds.isEmpty() && waiting == null && currency == null && accounts.isEmpty() && categories.isEmpty()
+
+    /** The one month it shows, or null for some days of your own. */
+    fun month(today: LocalDate, months: Months): YearMonth? = when (time) {
+        When.THIS -> months.of(today)
+        When.LAST -> months.before(months.of(today))
+        When.MONTH -> month
+        When.WEEK, When.DATES -> null
+    }
 
     private companion object {
         const val serialVersionUID = 2L
     }
 }
 
-/** What the Entries tab shows: what needs a look, or the list under [filter]. */
-data class EntriesView(val looking: Boolean = false, val filter: Filter = Filter()) : Serializable {
+/** What the Entries tab shows: the list under [filter], or its month as a [calendar]. */
+data class EntriesView(val calendar: Boolean = false, val filter: Filter = Filter()) : Serializable {
     private companion object {
-        const val serialVersionUID = 1L
+        const val serialVersionUID = 2L
     }
 }
 
@@ -93,7 +105,7 @@ data class Sums(val count: Int, val out: Money, val inflow: Money)
 fun List<EntryLine>.sums(): Sums = Sums(
     size,
     // shortcut: taka only, until other currencies come with their rates (R63, M3)
-    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits && !it.saved) it.amountMinor else 0 }),
+    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits && !it.saved) it.spentMinor else 0 }),
     Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.amountMinor else 0 }),
 )
 
@@ -104,21 +116,36 @@ sealed interface ListRow {
     data class Hidden(val month: YearMonth, val n: Int) : ListRow
 }
 
-/** The list under [filter]: days newest first, and after each whole cycle its start line and how many are hidden (R20). */
+/** The list under [filter]: days newest first, and after each cycle its start line, with how many are hidden (R20) unless only some kinds are picked. */
 fun listRows(lines: List<EntryLine>, filter: Filter, today: LocalDate, months: Months): List<ListRow> {
     val (hidden, shown) = lines.filter { filter.shows(it, today, months) }.partition { it.hiddenAt != null }
-    if (!filter.wholeCycles) return days(shown)
+    if (filter.time == When.WEEK || filter.time == When.DATES) return days(shown)
     // One month alone keeps its salary, though that came before it began
     fun of(e: EntryLine) = if (filter.time == When.THIS) months.of(e.day) else months.of(e)
     val byMonth = shown.groupBy(::of)
-    val hiddenBy = hidden.groupingBy(::of).eachCount()
+    val hiddenBy = if (filter.all) hidden.groupingBy(::of).eachCount() else emptyMap()
     return (byMonth.keys + hiddenBy.keys).sortedDescending().flatMap { m ->
         days(byMonth[m].orEmpty()) + ListRow.CycleStart(m) + listOfNotNull(hiddenBy[m]?.let { ListRow.Hidden(m, it) })
     }
 }
 
+/** What a day took, as its head in the list says it: a refund doesn't make that day's shopping smaller. */
+fun List<EntryLine>.dayOut(): Money = filter { !it.refund }.sums().out
+
+/** [dayOut] of each day from [start] to [end], for the bars and the calendar. */
+fun List<EntryLine>.perDay(start: LocalDate, end: LocalDate): List<Long> = groupBy { it.day }.let { by ->
+    (0..ChronoUnit.DAYS.between(start, end)).map { by[start.plusDays(it)].orEmpty().dayOut().minor }
+}
+
+/** [start] to [end] in weeks, which begin on Saturday here. Null is a day of the month beside it. */
+fun weeks(start: LocalDate, end: LocalDate): List<List<LocalDate?>> {
+    val lead = (start.dayOfWeek.value + 1) % 7
+    val days = List(lead) { null } + (0..ChronoUnit.DAYS.between(start, end)).map(start::plusDays)
+    return days.chunked(7).map { it + List(7 - it.size) { null } }
+}
+
 private fun days(lines: List<EntryLine>): List<ListRow> = lines.groupBy { it.day }.flatMap { (day, on) ->
-    listOf(ListRow.Day(day, on.sums().out)) + on.mapIndexed { i, e -> ListRow.Line(e, i == 0, i == on.lastIndex) }
+    listOf(ListRow.Day(day, on.dayOut())) + on.mapIndexed { i, e -> ListRow.Line(e, i == 0, i == on.lastIndex) }
 }
 
 /**

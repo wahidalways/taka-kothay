@@ -28,8 +28,14 @@ private val Context.store by preferencesDataStore("settings")
 /** Q11: System follows the phone; on Android 8 and 9, which have no dark mode, it follows Battery saver. */
 enum class Theme { LIGHT, DARK, SYSTEM }
 
+/** The app's own colour, each after a taka note but the last (owner, 25 Dec). */
+enum class Accent { GREEN, BLUE, PURPLE, PINK, BROWN, BLACK }
+
 /** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
-enum class Secret { SALARY, BALANCE }
+enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL }
+
+/** As [Settings.reports] keeps it. */
+data class Reports(val pin: Boolean = true, val tell: Boolean = true, val away: Boolean = false)
 
 /** The app's single values, in DataStore (08 "Settings in DataStore"). */
 class Settings(private val store: DataStore<Preferences>) {
@@ -38,6 +44,10 @@ class Settings(private val store: DataStore<Preferences>) {
     val theme: Flow<Theme> = store.data.map { p -> Theme.entries.firstOrNull { it.name.lowercase() == p[THEME] } ?: Theme.SYSTEM }.distinctUntilChanged()
 
     suspend fun setTheme(theme: Theme) = store.edit { it[THEME] = theme.name.lowercase() }
+
+    val accent: Flow<Accent> = store.data.map { p -> Accent.entries.firstOrNull { it.name.lowercase() == p[ACCENT] } ?: Accent.GREEN }.distinctUntilChanged()
+
+    suspend fun setAccent(accent: Accent) = store.edit { it[ACCENT] = accent.name.lowercase() }
 
     private suspend fun prefs() = store.data.first()
 
@@ -71,18 +81,34 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun setMonthWay(way: MonthWay) = store.edit { it[MONTH_WAY] = way.name.lowercase() }
 
     /** What you plan to save or spend each month (R29), empty until you say. Kept as "save 800000". */
-    val monthPlan: Flow<MonthPlan?> = store.data.map { p ->
-        p[MONTH_PLAN]?.split(' ')?.let { (way, minor) -> minor.toLongOrNull()?.let { MonthPlan(way == "save", it) } }
-    }.distinctUntilChanged()
+    val monthPlan: Flow<MonthPlan?> = store.data.map { p -> p[MONTH_PLAN]?.let(MonthPlan::of) }.distinctUntilChanged()
 
-    suspend fun setMonthPlan(plan: MonthPlan) = store.edit { it[MONTH_PLAN] = "${if (plan.save) "save" else "spend"} ${plan.minor}" }
+    suspend fun setMonthPlan(plan: MonthPlan?) = store.edit { if (plan == null) it.remove(MONTH_PLAN) else it[MONTH_PLAN] = plan.code() }
 
     /** What shows as dots (R42, R65). */
-    val hides: Flow<Set<Secret>> = store.data.map { p -> Secret.entries.filter { p[it.key] ?: false }.toSet() }.distinctUntilChanged()
+    val hides: Flow<Set<Secret>> = store.data.map(::hidden).distinctUntilChanged()
+
+    /** Balances start hidden for whoever set the app up since 25 Dec, until the switch is touched. */
+    private fun hidden(p: Preferences) = Secret.entries.filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
 
     suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
 
-    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES }
+    /** Who may see your reports (R72): [pin] asks each time, [tell] says when a month's is ready, and [away] takes them out of My money. */
+    val reports: Flow<Reports> = store.data.map { Reports(it[REPORTS_PIN] ?: true, it[REPORTS_TELL] ?: true, it[REPORTS_AWAY] ?: false) }.distinctUntilChanged()
+
+    suspend fun setReports(r: Reports) = store.edit { it[REPORTS_PIN] = r.pin; it[REPORTS_TELL] = r.tell; it[REPORTS_AWAY] = r.away }
+
+    /** The newest month whose report you were told about, so each comes once. */
+    suspend fun reportToldFor(): YearMonth? = store.data.first()[REPORT_TOLD_FOR]?.let(YearMonth::parse)
+
+    suspend fun setReportToldFor(month: YearMonth) = store.edit { it[REPORT_TOLD_FOR] = month.toString() }
+
+    /** Whether you chose "Show anyway" with no PIN set, so the warning isn't shown again (R65). A PIN, or turning it off, forgets it. */
+    val shownAnyway: Flow<Boolean> = store.data.map { it[SHOWN_ANYWAY] ?: false }.distinctUntilChanged()
+
+    suspend fun setShownAnyway() = store.edit { it[SHOWN_ANYWAY] = true }
+
+    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES; Secret.ALL -> HIDE_ALL }
 
     /** The banks and wallets you turned off, by rule file. */
     val banksOff: Flow<Set<String>> = store.data.map { it[BANKS_OFF] ?: emptySet() }.distinctUntilChanged()
@@ -94,7 +120,10 @@ class Settings(private val store: DataStore<Preferences>) {
         if (on) it[SENDERS_READ] = (it[SENDERS_READ] ?: emptySet()) - id
     }
 
-    suspend fun setSetupDone() = store.edit { it[SETUP_DONE] = true }
+    suspend fun setSetupDone() = store.edit {
+        it[SETUP_DONE] = true
+        it[BALANCES_START_HIDDEN] = true
+    }
 
     suspend fun setSmsAsked() = store.edit { it[SMS_ASKED] = true }
 
@@ -143,6 +172,11 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setMorningPassOn(day: LocalDate) = store.edit { it[MORNING_PASS_ON] = day.toString() }
 
+    /** The notes under Needs a look you said OK to, each once. */
+    val noted: Flow<Set<String>> = store.data.map { it[NOTED].orEmpty() }.distinctUntilChanged()
+
+    suspend fun setNoted(note: String) = store.edit { it[NOTED] = it[NOTED].orEmpty() + note }
+
     /** The last month you were told you'd go over, so each month says it once (R46). */
     suspend fun overToldIn(): YearMonth? = store.data.first()[OVER_TOLD_IN]?.let(YearMonth::parse)
 
@@ -164,10 +198,16 @@ class Settings(private val store: DataStore<Preferences>) {
             SETS.filter { json.has(it.name) }.map { key -> key to json.getJSONArray(key.name).let { a -> (0 until a.length()).map(a::getString).toSet() } }
     }
 
-    /** In place of this phone's. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
+    /** In place of this phone's, but what's hidden here stays hidden, or a restore would show it without the PIN. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
     suspend fun fromBackup(backup: String) = store.edit {
+        val hidden = hidden(it)
+        val away = it[REPORTS_AWAY] ?: false
+        val asks = it[REPORTS_PIN] ?: true
         IN_BACKUP.forEach { key -> it -= key }
         it.putAll(*read(backup).toTypedArray())
+        hidden.forEach { s -> it[s.key] = true }
+        if (away) it[REPORTS_AWAY] = true
+        if (asks) it[REPORTS_PIN] = true
         it[CAUGHT_UP_TO]?.let { at -> it[CAUGHT_UP_TO] = at - DAY }
     }
 
@@ -175,16 +215,23 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun takeLanguage(): String? = prefs()[LANGUAGE]?.also { _ -> store.edit { it -= LANGUAGE } }
 
     /** R43. */
-    val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 60) }.distinctUntilChanged()
+    val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 60, it[RECOVERY] != null) }.distinctUntilChanged()
 
     /** A new PIN, or empty to turn the lock and its fingerprint off. */
     suspend fun setPin(pin: String?) {
         val hash = pin?.let { withContext(Dispatchers.Default) { Pin.hash(it) } }
         store.edit {
-            if (hash != null) it[PIN] = hash else { it -= PIN; it -= FINGERPRINT }
+            if (hash != null) it[PIN] = hash else { it -= PIN; it -= FINGERPRINT; it -= RECOVERY }
+            it -= SHOWN_ANYWAY
             it -= WRONG_PINS
             it -= PIN_WAIT
         }
+    }
+
+    /** A new recovery code in place of the one before, to show once. */
+    suspend fun newCode(): String = RecoveryCode.new().also { code ->
+        val hash = withContext(Dispatchers.Default) { Pin.hash(RecoveryCode.plain(code)) }
+        store.edit { it[RECOVERY] = hash }
     }
 
     suspend fun setFingerprint(on: Boolean) = store.edit { it[FINGERPRINT] = on }
@@ -195,12 +242,19 @@ class Settings(private val store: DataStore<Preferences>) {
     val pinWait: Flow<Long> = store.data.map { it[PIN_WAIT] ?: 0 }.distinctUntilChanged()
 
     /**
-     * Whether [pin] opens the app. The try is written down before it's checked, so stopping the app doesn't get it for
+     * Whether [pin] opens the app. With no PIN set, anything does.
+     */
+    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean = prefs()[PIN]?.let { attempt(pin, it, now) } ?: true
+
+    /** Whether [code] is the recovery code. It shares the PIN's tries and waits. */
+    suspend fun tryCode(code: String, now: Long = System.currentTimeMillis()): Boolean = prefs()[RECOVERY]?.let { attempt(RecoveryCode.plain(code), it, now) } ?: false
+
+    /**
+     * Whether [typed] is what [hash] was made from. The try is written down before it's checked, so stopping the app doesn't get it for
      * free. From the 5th wrong one on, each costs 30 seconds (my call).
      * shortcut: the phone's own clock, so changing the date skips the wait; count from the phone's start if that matters.
      */
-    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean {
-        val hash = prefs()[PIN] ?: return true
+    private suspend fun attempt(typed: String, hash: String, now: Long): Boolean {
         var free = false
         store.edit {
             free = !waiting(it[PIN_WAIT] ?: 0, now)
@@ -210,7 +264,7 @@ class Settings(private val store: DataStore<Preferences>) {
                 if (n >= FREE_TRIES) it[PIN_WAIT] = now + PIN_WAITS
             }
         }
-        if (!free || !withContext(Dispatchers.Default) { Pin.matches(pin, hash) }) return false
+        if (!free || !withContext(Dispatchers.Default) { Pin.matches(typed, hash) }) return false
         store.edit { it -= WRONG_PINS; it -= PIN_WAIT }
         return true
     }
@@ -223,6 +277,7 @@ class Settings(private val store: DataStore<Preferences>) {
         const val PIN_WAITS = 30_000L
         const val DAY = 24 * 60 * 60_000L
         val PIN = stringPreferencesKey("pinHash")
+        val RECOVERY = stringPreferencesKey("recoveryHash")
         val FINGERPRINT = booleanPreferencesKey("fingerprintUnlock")
         val LOCK_AFTER = intPreferencesKey("lockAfterSeconds")
         val WRONG_PINS = intPreferencesKey("wrongPins")
@@ -231,7 +286,15 @@ class Settings(private val store: DataStore<Preferences>) {
         val MONTH_PLAN = stringPreferencesKey("monthPlan")
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
+        val HIDE_ALL = booleanPreferencesKey("hideAll")
+        val BALANCES_START_HIDDEN = booleanPreferencesKey("balancesStartHidden")
+        val SHOWN_ANYWAY = booleanPreferencesKey("shownAnyway")
+        val REPORTS_PIN = booleanPreferencesKey("reportsPin")
+        val REPORTS_TELL = booleanPreferencesKey("reportsTell")
+        val REPORTS_AWAY = booleanPreferencesKey("reportsAway")
+        val REPORT_TOLD_FOR = stringPreferencesKey("reportToldFor")
         val THEME = stringPreferencesKey("theme")
+        val ACCENT = stringPreferencesKey("accent")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val CAME_LATE = longPreferencesKey("cameLate")
         val FIRST_IMPORT_DONE = booleanPreferencesKey("firstImportDone")
@@ -248,10 +311,11 @@ class Settings(private val store: DataStore<Preferences>) {
         val LAST_BACKUP_REMINDER_AT = longPreferencesKey("lastBackupReminderAt")
         val MORNING_PASS_ON = stringPreferencesKey("morningPassOn")
         val OVER_TOLD_IN = stringPreferencesKey("overToldIn")
+        val NOTED = stringSetPreferencesKey("noted")
         val LANGUAGE = stringPreferencesKey("language")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)
-        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, LANGUAGE)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY)
+        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS

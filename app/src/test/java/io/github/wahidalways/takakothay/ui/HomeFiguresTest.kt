@@ -6,6 +6,8 @@ import io.github.wahidalways.takakothay.core.BillAnswer
 import io.github.wahidalways.takakothay.core.BillStatus
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
+import io.github.wahidalways.takakothay.core.Daily
+import io.github.wahidalways.takakothay.core.DailyCost
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
@@ -13,11 +15,14 @@ import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
+import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.data.AccountRow
+import io.github.wahidalways.takakothay.data.CashHeld
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -100,6 +105,14 @@ class HomeFiguresTest {
         assertEquals("spending on 30 Nov is December's from payday to payday", 700_000L + 1_012_700L, all.totals(december, MonthWay.PAYDAY.months(all), categories).spent.minor)
     }
 
+    @Test fun `R54 this month so far stands beside the last one as far in`() {
+        val november = listOf(line("2026-11-20", 100, "Shwapno", food), line("2026-11-21", 200, "Shwapno", food), line("2026-10-20", 400, "Shwapno", food), line("2026-11-05", 50, "Hidden", food, hidden = true))
+        fun spent(today: LocalDate?) = november.before(december, Months(), today).sumOf { it.addsTo(food, categories) } / 100
+        assertEquals("up to the 20th", 100L, spent(today))
+        assertEquals("a past month against all of the one before", 300L, spent(null))
+        assertEquals("the 31st has no day in November", 300L, spent(LocalDate.of(2026, 12, 31)))
+    }
+
     @Test fun `R19 a category's page adds up to its row on Home`() {
         val home = lines.totals(december, Months(), categories)
         for (id in listOf(food, family, fees, other, null)) assertEquals("$id", home.byCategory[id]?.minor ?: 0, lines.counted(december, Months()).sumOf { it.addsTo(id, categories) })
@@ -107,13 +120,6 @@ class HomeFiguresTest {
         assertEquals("a deleted category counts as Other (R66)", 30_000L, home.byCategory[other]?.minor)
         val where = lines.counted(december, Months()).ranked({ it.who }) { it.addsTo(food, categories) }
         assertEquals(listOf("Foodpanda 92000 2", "Star Kabab 90000 1"), where.map { "${it.name} ${it.money.minor} ${it.count}" })
-    }
-
-    @Test fun `who got the most leaves out cash counts, cash outs and fees`() {
-        assertEquals(
-            listOf("Ammu 600000 2", "Foodpanda 92000 1", "Star Kabab 90000 1", "Shwapno 64000 null", "Gift shop 30000 5"),
-            lines.counted(december, Months()).receivers().map { "${it.name} ${it.money.minor} ${it.categoryId}" },
-        )
     }
 
     @Test fun `flow A1 step 10 counts down the 5 biggest over every cycle`() {
@@ -134,14 +140,14 @@ class HomeFiguresTest {
         val a = base.monthAnswer(today)!!
         assertEquals("December's salary isn't here yet, so November's again; Tk 13,127 is spent", 45_000L - 13_127, base.left())
         assertEquals(4_500_000L to 0L, base.monthMoney(december, today).let { it.expected to it.earned })
-        assertEquals("Tk 10,127 in 20 days", 1_012_700L / 20, a.pace.minor)
+        assertEquals("Tk 4,117 in 20 days: family is no daily pace", 411_700L / 20, a.pace.minor)
         assertEquals("to the month's end", LocalDate.of(2027, 1, 1) to 12L, a.until to a.days)
         assertEquals("came, so nothing is expected", 0L, base.copy(lines = base.lines + pay("2026-12-19")).monthMoney(december, today).expected)
         assertEquals("next month's is no reason to expect this one", 0L, EntriesData(listOf(pay("2026-12-20")), base.accounts, base.categories, emptyList(), base.checks, MonthWay.SALARY_NEXT).monthMoney(december, today).expected)
 
         val tight = base.copy(plan = MonthPlan(save = false, 15_000_00))
         assertNull("on track", base.overBy(today, null))
-        assertEquals("Tk 1,873 left, 12 days at Tk 506", Money(4_200_00), tight.overBy(today, YearMonth.of(2026, 11)))
+        assertEquals("Tk 1,873 left, 12 days at Tk 205.85", Money(600_00), tight.overBy(today, YearMonth.of(2026, 11)))
         assertNull("said once a month", tight.overBy(today, december))
 
         val plan = base.copy(plan = MonthPlan(save = true, 8_000_00))
@@ -154,8 +160,8 @@ class HomeFiguresTest {
 
         fun loan(on: String, taka: Long, side: LoanSide, back: Boolean) = line(on, taka, "Rafi", kind = if ((side == LoanSide.LENT) == back) EntryKind.RECEIVED else EntryKind.SEND_MONEY, countAs = CountAs.LOAN).copy(loanId = 1, loanSide = side)
         fun with(vararg on: EntryLine) = plan.copy(lines = plan.lines + on).left()
-        assertEquals(18_873L, with(loan("2026-12-05", 5000, LoanSide.LENT, back = false)))
-        assertEquals(20_873L, with(loan("2026-12-05", 5000, LoanSide.LENT, back = false), loan("2026-12-09", 2000, LoanSide.LENT, back = true)))
+        assertEquals("lent is owed to you, not gone", 23_873L, with(loan("2026-12-05", 5000, LoanSide.LENT, back = false)))
+        assertEquals(23_873L, with(loan("2026-12-05", 5000, LoanSide.LENT, back = false), loan("2026-12-09", 2000, LoanSide.LENT, back = true)))
         assertEquals("borrowed money is no income", 23_873L, with(loan("2026-12-05", 5000, LoanSide.BORROWED, back = false)))
         assertEquals("borrowed and paid back in one month", 23_873L, with(loan("2026-12-05", 5000, LoanSide.BORROWED, back = false), loan("2026-12-09", 5000, LoanSide.BORROWED, back = true)))
         assertEquals("sent and not sorted", 21_873L, with(line("2026-12-11", 2000, "Karim", kind = EntryKind.SEND_MONEY)))
@@ -163,13 +169,228 @@ class HomeFiguresTest {
         val none = base.copy(lines = lines)
         assertNull("nothing earned and no limit", none.monthAnswer(today))
         assertEquals("a limit on its own", 15_000L - 10_127, none.copy(plan = MonthPlan(save = false, 15_000_00)).left())
-        assertEquals("one big shop on the 1st isn't a pace", Money((50_000L + 700_000L) / 2), lines.pace(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), 7))
+        assertEquals("one big shop on the 1st isn't a pace", Money((50_000L + 700_000L) / 2), lines.pace(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), setOf(7L)))
     }
 
-    @Test fun `whole percents`() {
-        assertEquals(25L, Money(982_000).percentOf(Money(3_996_000)))
-        assertEquals(1L, Money(1).percentOf(Money(3_996_000)))
-        assertEquals(100L, Money(5).percentOf(Money(5)))
-        assertEquals(0L, Money(0).percentOf(Money(0)))
+    @Test fun `R29 pocket money is what the plan's parts leave`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val home = line("2026-12-05", 10_000, "Ammu", family, EntryKind.SEND_MONEY).copy(known = true)
+        val lunch = line("2026-12-10", 3_600, "Star Kabab", food)
+        val base = EntriesData(listOf(lunch, pay), listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = MonthPlan(save = false, 20_000_00, mapOf(family to 10_000_00L)))
+        fun left(vararg more: EntryLine, of: EntriesData = base) = of.copy(lines = more.toList() + of.lines).monthAnswer(today)!!.free.minor / 100
+        assertEquals("family's 10,000 is kept", 6_400L, left())
+        assertEquals("and sending it changes nothing", 6_400L, left(home))
+        assertEquals("nor before you say it was family's", 6_400L, left(home.copy(categoryId = null, known = false)))
+        assertEquals("more than planned comes out of your pocket", 4_400L, left(home, line("2026-12-06", 2_000, "Ammu", family)))
+        assertEquals("a cash out isn't spending", 6_400L, left(home, line("2026-12-11", 5_000, "Agent", kind = EntryKind.CASH_OUT)))
+        assertEquals("family's is no daily pace", 3_600_00L / 20, base.copy(lines = listOf(home, lunch, pay)).monthAnswer(today)!!.pace.minor)
+        assertEquals("what isn't in the plan is saved", 25_000_00L, base.monthMoney(december, today).aside(base.plan))
+        assertEquals("a deleted category keeps nothing", 16_400L, left(of = base.copy(plan = MonthPlan(false, 20_000_00, mapOf(gone to 10_000_00L)))))
+    }
+
+    @Test fun `R72 the month's estimate adds up to what your pace leaves`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val home = line("2026-12-05", 4_000, "Ammu", family, EntryKind.SEND_MONEY).copy(known = true)
+        val lunch = line("2026-12-10", 3_600, "Star Kabab", food)
+        val data = EntriesData(listOf(lunch, home, pay), listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = MonthPlan(save = false, 20_000_00, mapOf(family to 10_000_00L)))
+        val e = data.estimate(today)!!
+        // 12 days at Tk 180 on top of the Tk 3,600, and family's 10,000 whole
+        assertEquals(listOf(family to 10_000_00L), e.parts)
+        assertEquals(listOf(3_600_00L, 2_150_00L, 25_000_00L), listOf(e.pocket, e.ahead, e.aside))
+        assertEquals(29_250_00L, e.left)
+        assertEquals(31_400_00L, e.most)
+        assertEquals("it's the plan's share and what Home says is left", e.aside + data.monthAnswer(today)!!.left.about().minor, e.left)
+        val limit = data.copy(lines = listOf(lunch), plan = MonthPlan(save = false, 10_000_00)).estimate(today)!!
+        assertEquals("with no income, what you'd spend", 5_750_00L, limit.out)
+        assertNull(data.copy(lines = listOf(lunch), plan = null).estimate(today))
+        assertEquals(listOf(YearMonth.of(2026, 11)), data.copy(lines = data.lines + line("2026-11-03", 100, "Pathao")).over(today))
+    }
+
+    @Test fun `R29 nothing is kept twice, and one big buy is no habit`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val meals = listOf(300L, 200, 400, 300, 300).mapIndexed { i, taka -> line("2026-12-1$i", taka, "Star Kabab", food) }
+        val base = EntriesData(meals + pay, listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = MonthPlan(false, 20_000_00, mapOf(other to 2_000_00L)))
+        fun EntriesData.left() = monthAnswer(today)!!.free.minor / 100
+        assertEquals("1,500 on food and 2,000 kept", 16_500L, base.left())
+        val ride = DailyCost(1, "Bus", Money(100_00), other, DayOfWeek.entries.toSet(), asks = false, startsOn = today)
+        assertEquals("12 days of Tk 100 come out of those 2,000", 16_500L, base.copy(daily = Daily(listOf(ride))).left())
+        val tv = line("2026-12-15", 15_000, "Star Tech", gone)
+        assertEquals("a day counts for 3 usual ones at most", (1_500_00L + 900_00) / 20, base.copy(lines = base.lines + tv).monthAnswer(today)!!.pace.minor)
+
+        val dps = Bill(4, "DPS", Money(3_000_00), false, LocalDate.of(2026, 12, 5), saving = true)
+        val free = base.copy(plan = null, bills = listOf(dps))
+        val paid = line("2026-12-05", 3_000, "City Bank", saved).copy(saved = true)
+        assertEquals(listOf(40_500L, 40_500L), listOf(free, free.copy(lines = free.lines + paid)).map { it.left() })
+        val known = dps.copy(id = 5, answers = mapOf(LocalDate.of(2026, 12, 5) to BillAnswer(BillStatus.PAID, Money(3_000_00), paid.id)))
+        assertEquals("one that paid another bill leaves this one due", 37_500L, free.copy(lines = free.lines + paid, bills = listOf(dps, known)).left())
+    }
+
+    @Test fun `a smaller salary and cash you didn't write down are asked about once`() {
+        fun pay(on: String, taka: Long) = line(on, taka, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        fun data(vararg on: EntryLine, cash: Long = 5_000, counted: Long = 0) = EntriesData(on.sortedByDescending { it.occurredAt }, emptyList(), rows, emptyList(), Checks(emptyList(), emptyList(), 0, cashMinor = cash * 100, countedAt = counted), MonthWay.CALENDAR, plan = MonthPlan(false, 20_000_00))
+        val less = data(pay("2026-12-01", 30_000), pay("2026-11-01", 45_000))
+        assertEquals(Money(30_000_00) to Money(45_000_00), less.lessPay(today))
+        assertNull("no plan to change", less.copy(plan = null).lessPay(today))
+        assertNull("said OK", less.copy(noted = setOf(payNote(december))).lessPay(today))
+        assertNull("about the same", data(pay("2026-12-01", 44_000), pay("2026-11-01", 45_000)).lessPay(today))
+        assertNull("not here yet", data(pay("2026-11-01", 45_000)).lessPay(today))
+
+        val atm = line("2026-12-16", 5_000, "ATM", kind = EntryKind.ATM_WITHDRAWAL)
+        assertEquals(atm, data(atm).cashOut(today))
+        assertNull("two days ago", data(line("2026-12-18", 5_000, "ATM", kind = EntryKind.ATM_WITHDRAWAL)).cashOut(today))
+        fun wrote(taka: Long, category: Long) = line("2026-12-17", taka, null, category, EntryKind.CASH_SPEND)
+        assertEquals("a little written down and most still there", atm, data(atm, wrote(60, food), cash = 4_940).cashOut(today))
+        assertNull("most of it written down", data(atm, wrote(3_000, food), cash = 2_000).cashOut(today))
+        val planned = MonthPlan(false, 20_000_00, mapOf(family to 3_000_00L))
+        assertEquals("family's share says nothing about the rest", atm, data(atm, wrote(3_000, family), cash = 2_000).copy(plan = planned).cashOut(today))
+        assertNull("counted since", data(atm, counted = atm.occurredAt + 1).cashOut(today))
+        assertNull("said not now", data(atm).copy(noted = setOf(cashNote(atm.id))).cashOut(today))
+    }
+
+    private fun figures(on: List<EntryLine>, plan: MonthPlan?) =
+        EntriesData(on.sortedByDescending { it.occurredAt }, emptyList(), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = plan)
+
+    @Test fun `R29 a limit stays whole when little comes in and there's no salary`() {
+        val limit = MonthPlan(save = false, 8_000_00)
+        fun left(vararg l: EntryLine) = figures(l.toList(), limit).monthAnswer(today)?.free?.minor
+        val gift = line("2026-12-05", 500, "Friend", kind = EntryKind.RECEIVED).copy(known = true)
+        assertEquals("nothing in, a gift, and more than the limit", listOf(8_000_00L, 8_000_00L, 8_000_00L), listOf(left(), left(gift), left(gift.copy(amountMinor = 9_000_00))))
+        assertEquals("a salary smaller than the limit is all there is", 6_000_00L, left(gift.copy(amountMinor = 6_000_00, isSalary = true)))
+    }
+
+    @Test fun `R31 a bill the plan keeps money for is kept once, and paying it changes nothing`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(known = true, isSalary = true)
+        val rent = line("2026-12-19", 8_000, "Landlord", other, EntryKind.BILL_PAY)
+        val plan = MonthPlan(save = false, 18_000_00, mapOf(food to 8_000_00L))
+        val due = LocalDate.of(2026, 12, 18)
+        val bill = Bill(7, "Rent", Money(8_000_00), false, due)
+        val said = bill.copy(categoryId = food)
+        fun left(bills: List<Bill>, vararg l: EntryLine) = figures(listOf(pay) + l, plan).copy(bills = bills).monthAnswer(today)!!.free.minor
+        assertEquals("not said, said, paid", listOf(2_000_00L, 10_000_00L, 10_000_00L), listOf(
+            left(listOf(bill)), left(listOf(said)), left(listOf(said.copy(answers = mapOf(due to BillAnswer(BillStatus.PAID, bill.amount, rent.id)))), rent),
+        ))
+        assertEquals("asked until you say", listOf(7L, null, null), listOf(bill, said, bill.copy(categoryId = Bill.POCKET)).map { figures(listOf(pay), plan).copy(bills = listOf(it)).billToPlace(today)?.id })
+    }
+
+    @Test fun `R29 says when the plan's money isn't in your accounts`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(known = true, isSalary = true)
+        val d = figures(listOf(pay), MonthPlan(save = false, 20_000_00))
+        fun held(vararg taka: Long?) = d.copy(checks = d.checks.copy(balances = taka.mapIndexedNotNull { i, t -> t?.let { i + 1L to Balance(Money(it * 100), Instant.EPOCH, Money(it * 100), Instant.EPOCH) } }.toMap()), accounts = taka.indices.map { AccountRow(it + 1L, "bank", "dbbl", currency = Money.BDT) }).shortNow(today)
+        assertEquals("enough, nearly, far less, one not known, no account", listOf(false, false, true, false, false), listOf(held(20_000), held(18_500), held(3_000), held(3_000, null), held()))
+    }
+
+    @Test fun `one buy written twice and a second salary are asked about`() {
+        val hand = line("2026-12-18", 900, null, food, EntryKind.CASH_SPEND)
+        val told = line("2026-12-19", 900, "Shwapno")
+        fun pair(vararg l: EntryLine) = figures(l.toList(), null).twice(today)?.let { it.first.id to it.second.id }
+        assertEquals(hand.id to told.id, pair(hand, told))
+        assertNull("three days apart", pair(hand.copy(occurredAt = hand.occurredAt - 2 * 86_400_000L), told))
+        assertNull("you said they're two", figures(listOf(hand, told), null).copy(noted = setOf(twiceNote(hand, told))).twice(today))
+        assertNull("another amount", pair(hand, told.copy(amountMinor = 800_00)))
+
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true)
+        val again = line("2026-12-02", 45_000, "Bank", kind = EntryKind.RECEIVED)
+        assertEquals("the same one, a small extra, itself", listOf(true, false, false), listOf(again, again.copy(amountMinor = 9_000_00), pay).map { figures(listOf(pay, again), null).salaryAgain(it) })
+        val late = line("2026-12-19", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true)
+        assertEquals("two days on, which is another month's, and a month on", listOf(true, false), listOf("2026-12-21", "2027-01-19").map { figures(listOf(late), null).salaryAgain(line(it, 45_000, "Office", kind = EntryKind.RECEIVED)) })
+    }
+
+    @Test fun `each unsorted money sent this month is a look of its own, and none once it's sorted`() {
+        val (one, two) = line("2026-12-18", 6_000, "01700000000", kind = EntryKind.SEND_MONEY) to line("2026-12-19", 500, "01800000000", kind = EntryKind.SEND_MONEY)
+        val before = line("2026-11-18", 700, "01700000000", kind = EntryKind.SEND_MONEY)
+        fun keys(vararg l: EntryLine) = figures(l.toList(), null).looks(today).map { it.key }
+        assertEquals("the newest first, and not last month's", listOf("sent ${two.id}", "sent ${one.id}"), keys(one, two, before))
+        assertEquals("one lent, one family's, one hidden", emptyList<String>(), keys(one.copy(countAs = CountAs.LOAN), two.copy(categoryId = family), two.copy(hiddenAt = 1)))
+    }
+
+    @Test fun `R22 cash you took out offers what the plan still keeps, once`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val atm = line("2026-12-05", 15_000, "ATM", kind = EntryKind.ATM_WITHDRAWAL)
+        fun cash(on: String, taka: Long, category: Long?, kind: EntryKind = EntryKind.CASH_SPEND) = line(on, taka, null, category, kind).copy(accountId = 9)
+        fun data(vararg on: EntryLine, unwritten: Long = 0, counted: Long = 0) = EntriesData(
+            (on.toList() + atm + pay).sortedByDescending { it.occurredAt }, listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT), AccountRow(9, "cash", "", currency = Money.BDT)), rows, emptyList(),
+            Checks(emptyList(), emptyList(), 0, cashMinor = 15_000_00, countedAt = counted, unwrittenMinor = unwritten * 100), MonthWay.CALENDAR, plan = MonthPlan(false, 20_000_00, mapOf(family to 10_000_00L)),
+        )
+        fun offers(d: EntriesData, of: EntryLine = atm) = d.givenFrom(of, today)?.offers?.map { it.second / 100 }
+        assertEquals(listOf(10_000L), offers(data()))
+        val gave = cash("2026-12-06", 6_000, family)
+        assertEquals("the rest of it", listOf(4_000L), offers(data(gave)))
+        assertEquals(listOf(gave), data(gave, cash("2026-12-06", 60, food)).givenFrom(atm, today)?.given)
+        assertEquals("all given", emptyList<Long>(), offers(data(cash("2026-12-06", 10_000, family))))
+        val small = line("2026-12-10", 4_000, "ATM", kind = EntryKind.ATM_WITHDRAWAL)
+        assertEquals("no more than you took out, and only from the last one", listOf(4_000L) to emptyList<Long>(), data(small).let { offers(it, small) to offers(it) })
+        val lost = data(cash("2026-12-12", 3_000, null, EntryKind.CASH_NOT_ITEMISED), unwritten = 3_000, counted = atm.occurredAt + 5)
+        assertEquals("counted since: from what was missing, dated by then", listOf(family to 3_000_00L) to atm.occurredAt + 5, lost.givenFrom(atm, today)!!.let { it.offers to it.at })
+        assertNull("no plan of last month's", data().givenFrom(atm.copy(occurredAt = pay.occurredAt - 86_400_000), today))
+        assertNull("not cash", data().givenFrom(pay, today))
+
+        fun left(vararg on: EntryLine) = data(*on).monthAnswer(today)!!.free.minor / 100
+        assertEquals("family told apart from what else is gone", 7_000L, left(cash("2026-12-12", 3_000, null, EntryKind.CASH_NOT_ITEMISED), cash("2026-12-12", 10_000, family)))
+        val held = CashHeld(2_000_00, atm.occurredAt + 5, 13_000_00)
+        fun late(minor: Long, category: Long?, h: CashHeld = held) = data().mayBeLate(h, minor * 100, category, today)
+        assertEquals("family's, more than you have, a snack, nothing missing", listOf(true, true, false, false), listOf(late(1_000, family), late(3_000, null), late(100, food), late(1_000, family, held.copy(unwritten = 0))))
+        assertEquals("last month's count", false, late(3_000, null, held.copy(countedAt = pay.occurredAt - 86_400_000)))
+    }
+
+    @Test fun `your own DPS category is part of the one Savings`() {
+        val dps = CategoryRow(40, name = "DPS", colour = "other")
+        val rows = rows + dps + CategoryRow(41, name = "ডিপিএস", colour = "other", deletedAt = 1) + CategoryRow(42, name = "Tea", colour = "other")
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val paid = line("2026-12-05", 5_000, "City Bank", dps.id)
+        val lines = listOf(line("2026-12-10", 600, "Star Kabab", food), line("2026-12-09", 100, "Mama", 42), paid, pay).saving(rows)
+        assertEquals("only what went into it", listOf(paid.id), lines.filter { it.saved }.map { it.id })
+        val data = EntriesData(lines, listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = MonthPlan(save = false, 20_000_00))
+        val money = data.monthMoney(december, today)
+        assertEquals("not spent, but saved", 700_00L to 5_000_00L, money.spent to money.saved)
+        assertEquals("so what's left stays", 19_300_00L, data.monthAnswer(today)!!.free.minor)
+        assertEquals("inside the 25,000 the plan saves", 25_000_00L, money.aside(data.plan))
+        assertEquals(listOf(dps.id to Money(5_000_00)), data.deposits(december))
+        assertEquals("a deleted one counts as Other", setOf(saved, dps.id), rows.toCore().savings)
+    }
+
+    @Test fun `what you have lasts as long as your full months say`() {
+        fun data(vararg on: EntryLine) = EntriesData(on.sortedByDescending { it.occurredAt }, emptyList(), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR)
+        val some = data(line("2026-09-28", 100, "Shwapno"), line("2026-10-05", 20_000, "Shwapno"), line("2026-11-05", 10_000, "Shwapno"), line("2026-12-05", 90_000, "Shwapno"))
+        assertEquals("30,000 at 15,000 a month, not by September's few days nor by December", 60L, some.lasts(30_000_00, today))
+        assertNull("nothing to last", some.lasts(0, today))
+        assertNull("only a part of a month to go by", data(line("2026-11-28", 100, "Shwapno"), line("2026-12-05", 100, "Shwapno")).lasts(30_000_00, today))
+        assertEquals("more spent than earned", -10_000_00L, some.leftIn(YearMonth.of(2026, 11), today))
+    }
+
+    @Test fun `savings lately are the average of the full months`() {
+        val d = figures(listOf(
+            line("2026-12-10", 47000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true), line("2026-11-20", 10000, "Shwapno"), line("2026-11-10", 40000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true),
+            line("2026-10-20", 20000, "Shwapno"), line("2026-10-10", 40000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true), line("2026-09-15", 100, "Shwapno"),
+        ), null)
+        assertEquals(25_000_00L to 2, d.savedLately(today))
+        assertNull("nothing to go by", figures(emptyList(), null).savedLately(today))
+    }
+
+    @Test fun `a step lands on the next 500`() {
+        assertEquals(listOf(500_00L, 1_500_00L, 1_500_00L), listOf(0L, 1_000_00L, 1_200_00L).map { stepped(it, true) })
+        assertEquals(listOf(0L, 0L, 500_00L, 1_000_00L), listOf(0L, 5_00L, 1_000_00L, 1_200_00L).map { stepped(it, false) })
+    }
+
+    @Test fun `splitting gives every taka a place`() {
+        val guess = Split.of(null, 45_000_00, family to 10_000_00)
+        assertEquals(listOf(9_000_00L, 26_000_00L, 10_000_00L), listOf(guess.savings, guess.pocket, guess.parts[family]))
+        val split = guess.save(25_000_00)
+        assertEquals(listOf(25_000_00L, 10_000_00L), listOf(split.savings, split.pocket))
+        assertEquals("a bigger part comes out of pocket money", 8_000_00L to 25_000_00L, split.part(family, 12_000_00).let { it.pocket to it.savings })
+        assertEquals("and then out of savings", 0L to 23_000_00L, split.part(family, 22_000_00).let { it.pocket to it.savings })
+        assertEquals("less pocket money is more saved", 27_000_00L, split.copy(pocket = 8_000_00).savings)
+        assertEquals(MonthPlan(false, 20_000_00, mapOf(family to 10_000_00L)), split.plan())
+        assertEquals("it opens as it was", split, Split.of(split.plan(), 45_000_00, family to 1))
+        assertEquals("an older plan to save 8,000", 37_000_00L, Split.of(MonthPlan(true, 8_000_00), 45_000_00, family to 1).pocket)
+        assertEquals("no salary yet", 0L, Split.of(null, 0, family to 0).pocket)
+    }
+
+    @Test fun `money that came could be your salary until you say what it is`() {
+        val came = line("2026-12-10", 60_000, "Office", kind = EntryKind.RECEIVED)
+        assertEquals(true, came.maybeSalary)
+        assertEquals("your salary, always", true, came.copy(known = true, isSalary = true).maybeSalary)
+        assertEquals("other income", false, came.copy(known = true).maybeSalary)
+        assertEquals("a loan", false, came.copy(countAs = CountAs.LOAN).maybeSalary)
+        assertEquals("what you sent", false, line("2026-12-10", 500, "Ammu", kind = EntryKind.SEND_MONEY).maybeSalary)
     }
 }

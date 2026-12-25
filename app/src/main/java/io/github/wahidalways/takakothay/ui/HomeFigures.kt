@@ -1,32 +1,51 @@
 package io.github.wahidalways.takakothay.ui
 
+import io.github.wahidalways.takakothay.data.SmsRow
+import io.github.wahidalways.takakothay.data.CardRow
+import io.github.wahidalways.takakothay.core.Move
+import io.github.wahidalways.takakothay.core.Gap
+import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.Balance
+import io.github.wahidalways.takakothay.core.Bill
 import io.github.wahidalways.takakothay.core.Categories
 import io.github.wahidalways.takakothay.core.Category
+import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Cycle
+import io.github.wahidalways.takakothay.core.DHAKA
+import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Entry
+import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthMoney
 import io.github.wahidalways.takakothay.core.Months
+import io.github.wahidalways.takakothay.core.Part
 import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
+import io.github.wahidalways.takakothay.core.WAITS
 import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dues
+import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.nextPayday
 import io.github.wahidalways.takakothay.core.owed
+import io.github.wahidalways.takakothay.core.salaryMonth
+import io.github.wahidalways.takakothay.core.sameName
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.LoanLine
+import io.github.wahidalways.takakothay.data.LoanNoteRow
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 // What Home and a category's page show, worked out from the Entries list's own lines without any Android, so both
 // always say the same and the PC tests cover it.
@@ -36,15 +55,28 @@ fun List<EntryLine>.counted(month: YearMonth, months: Months): List<EntryLine> =
 
 fun List<CategoryRow>.toCore() = Categories(map { Category(it.id, it.builtInKey, it.name, it.deletedAt?.let(Instant::ofEpochMilli)) })
 
+/** With what went into your own savings categories, like DPS, as saved too, which the database can't tell from their names. */
+fun List<EntryLine>.saving(categories: List<CategoryRow>): List<EntryLine> {
+    val savings = categories.toCore().savings
+    return map { if (!it.saved && it.countAs == CountAs.SPENT && it.categoryId in savings) it.copy(saved = true) else it }
+}
+
 /** [month]'s Spent, In and categories (R18), by `:core`'s rules. */
 fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categories): Totals {
     val entries = counted(month, months).map {
         Entry(
-            it.id, it.accountId, it.direction, it.type, Money(it.amountMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
+            it.id, it.accountId, it.direction, it.type, Money(it.amountMinor - it.splitMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
             fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, known = it.known,
         )
     }
     return totals(entries, ALL, entries.map { it.accountId }.toSet(), categories)
+}
+
+/** The month before [month], only as far in as [today] is into this one, or all of it with no [today] (R54). */
+fun List<EntryLine>.before(month: YearMonth, months: Months, today: LocalDate?): List<EntryLine> {
+    val last = months.before(month)
+    val until = today?.let { months.start(last).plusDays(ChronoUnit.DAYS.between(months.start(month), it)) }
+    return counted(last, months).filter { until == null || !it.day.isAfter(until) }
 }
 
 /** Every day: which month an entry counts in is already settled by [counted]. */
@@ -52,37 +84,54 @@ private val ALL = Cycle(LocalDate.MIN, null)
 
 /** What an entry adds to a category in [totals]: its amount, and under Fees its fee (R17). Null is what isn't tagged yet. */
 fun EntryLine.addsTo(category: Long?, categories: Categories): Long =
-    (if (hasCategory(countAs, type) && !waits && categories.countedAs(categoryId) == category) amountMinor else 0) + (if (category == categories.fees) feeMinor else 0)
+    (if (hasCategory(countAs, type) && !waits && categories.countedAs(categoryId) == category) spentMinor else 0) + (if (category == categories.fees) feeMinor else 0)
 
-/** One receiver with what it got, and the category most of that is under. */
-data class Rank(val name: String, val money: Money, val count: Int, val categoryId: Long?)
+/** One receiver with what it got. */
+data class Rank(val name: String, val money: Money, val count: Int)
 
-/** The biggest first. [name] null leaves an entry out, and so does [minor] 0. */
-fun List<EntryLine>.ranked(name: (EntryLine) -> String?, minor: (EntryLine) -> Long): List<Rank> = filter { minor(it) > 0 }
+/** The biggest first. [name] null leaves an entry out, and so does [minor] 0. One whose refunds took it all back is gone. */
+fun List<EntryLine>.ranked(name: (EntryLine) -> String?, minor: (EntryLine) -> Long): List<Rank> = filter { minor(it) != 0L }
     .groupBy(name).mapNotNull { (who, on) ->
-        who?.let { Rank(it, Money(on.sumOf(minor)), on.size, on.groupBy { e -> e.categoryId }.maxBy { (_, same) -> same.sumOf(minor) }.key) }
-    }.sortedByDescending { it.money.minor }
+        who?.let { Rank(it, Money(on.sumOf(minor)), on.count { e -> minor(e) > 0 }) }
+    }.filter { it.money.minor > 0 }.sortedByDescending { it.money.minor }
 
-/** Who got the most (R18). A name you typed for cash counts too, and fees don't: the receiver never got them. */
-fun List<EntryLine>.receivers(): List<Rank> = ranked({ it.who }) { if (hasCategory(it.countAs, it.type) && !it.waits && !it.saved) it.amountMinor else 0 }
+/** One time a loan's money moved: [line] or, round your accounts, [note]. With both it's a share of what you paid there (R73). */
+data class LoanMove(val at: Long, val direction: Direction, val minor: Long, val line: EntryLine? = null, val note: LoanNoteRow? = null)
 
-/** What's still owed between you and someone, on one [side] (R37). */
-data class Owed(val who: String, val side: LoanSide, val money: Money)
+/**
+ * Money between you and someone, on one [side] (R37). [who] is empty until you say. [given] is what was lent since
+ * nothing was owed last, and [money] what's still owed of it. [moves] has the newest first.
+ */
+data class Debt(val id: Long, val who: String?, val side: LoanSide, val given: Long, val money: Money, val moves: List<LoanMove>) {
+    val back: Long get() = given - money.minor
+    val open: Boolean get() = money.minor > 0
+}
 
-/** Every open loan, the biggest first. */
-fun List<EntryLine>.owed(): List<Owed> = filter { it.loanSide != null && it.hiddenAt == null && it.currency == Money.BDT }.groupBy { it.loanId }.values.mapNotNull { on ->
-    val side = on.first().loanSide ?: return@mapNotNull null
-    val left = side.owed(on.sortedWith(compareBy({ it.occurredAt }, { it.id })).map { it.direction to it.amountMinor })
-    Owed(on.first().who.orEmpty(), side, Money(left)).takeIf { left > 0 }
-}.sortedByDescending { it.money.minor }
+/** Every loan with money in it, the most owed first and the settled ones last, the newest of those first. */
+fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow>): List<Debt> {
+    val paid = notes.mapNotNull { it.entryId }.toSet().let { ids -> lines.filter { it.id in ids }.associateBy { it.id } }
+    val moved = lines.filter { it.loanId != null && it.hiddenAt == null && it.currency == Money.BDT }.sortedBy { it.id }.groupBy { it.loanId }
+    val noted = notes.groupBy { it.loanId }
+    return loans.mapNotNull { l ->
+        val moves = (moved[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, line = it) } + noted[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, line = paid[it.entryId], note = it) }).sortedBy { it.at }
+        if (moves.isEmpty()) return@mapNotNull null
+        var given = 0L
+        var left = 0L
+        moves.forEach { m ->
+            if (m.direction == l.side.given) given = m.minor + if (left == 0L) 0 else given
+            left = l.side.owed(listOf(l.side.given to left, m.direction to m.minor))
+        }
+        Debt(l.id, l.who, l.side, given, Money(left), moves.reversed())
+    }.sortedWith(compareByDescending<Debt> { it.money.minor }.thenByDescending { it.moves.first().at })
+}
 
 /** A receiver on Home's first-time card. [newest] is its newest entry that isn't tagged, empty once all are. */
 data class ToTag(val key: String, val name: String, val money: Money, val count: Int, val newest: EntryLine?)
 
 /** The 5 who got the most in every cycle together, tagged or not, so the card can count down (R14, flow A1 step 10). */
-fun List<EntryLine>.biggest(): List<ToTag> = filter { it.hiddenAt == null && it.currency == Money.BDT && it.receiverKey != null && hasCategory(it.countAs, it.type) }
+fun List<EntryLine>.biggest(): List<ToTag> = filter { it.hiddenAt == null && it.currency == Money.BDT && it.receiverKey != null && !it.refund && hasCategory(it.countAs, it.type) }
     .groupBy { it.receiverKey.orEmpty() }
-    .map { (key, on) -> ToTag(key, on.first().who ?: key, Money(on.sumOf { it.amountMinor }), on.size, on.firstOrNull { it.categoryId == null }) }
+    .map { (key, on) -> ToTag(key, on.first().who ?: key, Money(on.sumOf { it.spentMinor }), on.size, on.firstOrNull { it.categoryId == null }) }
     .sortedByDescending { it.money.minor }.take(5)
 
 /** The account kinds whose balance is money you have. A credit card's is what you can still borrow. */
@@ -99,19 +148,46 @@ fun EntriesData.held(): List<Held> = accounts.filter { it.isOwn && it.kind in HO
 
 /**
  * What [month] earned and where that went (R29, owner 23 Dec). In the month of [today], until its salary comes, the last
- * one is expected again. Paying back what you borrowed takes from the month, unless you borrowed it in the same one; the
- * borrowed money itself is never income.
+ * one is expected again. A deposit you made that no bill knows is most likely the one that's due, so it isn't kept twice.
  */
 fun EntriesData.monthMoney(month: YearMonth, today: LocalDate): MonthMoney {
     val totals = lines.totals(month, months, categories.toCore())
     val pays = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT }
     val open = month == months.of(today)
     val last = pays.maxByOrNull { it.occurredAt }?.takeIf { open && months.of(it) < month && ChronoUnit.DAYS.between(it.day, today) <= 45 && pays.none { p -> months.of(p) == month } }
-    fun out(side: LoanSide) = lines.counted(month, months).filter { it.loanSide == side }.sumOf { if (it.direction == Direction.OUT) it.amountMinor else -it.amountMinor }
+    val due = if (open) duesBy(today).filter { it.bill.saving }.sumOf { it.bill.amount.minor } else 0
+    val unknown = lines.counted(month, months).filter { it.saved && it.id !in billed }.sumOf { it.spentMinor }
     return MonthMoney(
-        totals.inflow.minor, last?.amountMinor ?: 0, totals.spent.minor, totals.sentWaiting.minor, out(LoanSide.LENT) + out(LoanSide.BORROWED).coerceAtLeast(0),
-        totals.saved.minor + if (open) duesBy(today).filter { it.bill.saving }.sumOf { it.bill.amount.minor } else 0,
+        totals.inflow.minor, last?.amountMinor ?: 0, totals.spent.minor, totals.sentWaiting.minor, totals.saved.minor + (due - unknown).coerceAtLeast(0),
+        last != null || pays.any { months.of(it) == month },
     )
+}
+
+/** What [month] left you, savings and all. A salary still expected isn't left over yet. */
+fun EntriesData.leftIn(month: YearMonth, today: LocalDate): Long = monthMoney(month, today).let { it.left - it.expected }
+
+/**
+ * How many days [minor] lasts at what your last full months took, 3 at most: a month is 30 days. Null with none to go by.
+ * The month your entries begin in is most likely only a part of one, so it doesn't count.
+ */
+fun EntriesData.lasts(minor: Long, today: LocalDate): Long? {
+    val all = lastFull(today)
+    val each = all.sumOf { m -> monthMoney(m, today).let { it.spent + it.sent } } / all.size.coerceAtLeast(1)
+    return if (minor <= 0 || each <= 0) null else minor * 30 / each
+}
+
+/** Your last full months, 3 at most. */
+private fun EntriesData.lastFull(today: LocalDate): List<YearMonth> {
+    val now = months.of(today)
+    return lines.filter { it.hiddenAt == null }.map { months.of(it.day) }.filter { it < now }.distinct().sortedDescending().dropLast(1).take(3)
+}
+
+/** What a month usually leaves you to put by, over your last full ones: deposits are gone already. 0 with none to go by. */
+fun EntriesData.usuallyLeft(today: LocalDate): Long = lastFull(today).map { m -> monthMoney(m, today).let { it.left - it.expected - it.saved } }.ifEmpty { listOf(0L) }.average().toLong().coerceAtLeast(0)
+
+/** What your last full months put by, deposits and all, and how many they are. Null with none to go by. */
+fun EntriesData.savedLately(today: LocalDate): Pair<Long, Int>? = lastFull(today).takeIf { it.isNotEmpty() }?.let { all ->
+    all.map { m -> monthMoney(m, today).let { it.left - it.expected } }.average().toLong() to all.size
 }
 
 /** The day after this month's last one. Payday to payday, the month is open until the salary comes. */
@@ -119,19 +195,135 @@ private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).le
     months.end(m)?.plusDays(1) ?: nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today) ?: YearMonth.from(today).plusMonths(1).atDay(1)
 }
 
+/** What paid a bill, and which. */
+private val EntriesData.paidBy: Map<Long, Bill> get() = bills.flatMap { b -> b.answers.values.mapNotNull { a -> a.entryId?.let { it to b } } }.toMap()
+private val EntriesData.billed: Set<Long> get() = paidBy.keys
+
+/**
+ * The part of the plan [bill] comes out of: what you said, or else where its last payment went, or a part of the same name.
+ * [Bill.POCKET] is none of them, and null is that nobody knows (owner, 25 Dec).
+ */
+fun EntriesData.partOf(bill: Bill): Long? {
+    val parts = plan?.parts?.keys.orEmpty()
+    bill.categoryId?.let { return if (it in parts) it else Bill.POCKET }
+    val paid = bill.answers.values.mapNotNull { it.entryId }.toSet()
+    return lines.filter { it.id in paid && it.categoryId in parts }.maxByOrNull { it.occurredAt }?.categoryId
+        ?: categories.firstOrNull { it.id in parts && it.deletedAt == null && it.name.isNotEmpty() && sameName(it.name, bill.name) }?.id
+}
+
+/**
+ * A bill due this month that may be one of the plan's parts too, which would keep its money twice, to ask which (owner, 25 Dec).
+ * Family's and Bills' own say nothing about it.
+ */
+fun EntriesData.billToPlace(today: LocalDate): Bill? {
+    val own = categories.filter { it.builtInKey == "family" || it.builtInKey == "bills" }.map { it.id }.toSet()
+    return if (plan?.parts.orEmpty().keys.all { it in own }) null else duesBy(today).map { it.bill }.firstOrNull { !it.saving && partOf(it) == null }
+}
+
+/** What your daily costs still take this month, a day at a time, with the days still waiting for an answer. */
+private fun EntriesData.dailyLeft(today: LocalDate, of: Daily = daily): Map<LocalDate, Long> =
+    of.ahead(maxOf(months.start(months.of(today)), today.minusDays(WAITS)), maxOf(today, until(today).minusDays(1)))
+
 /** The due dates left in this month, late ones too: those are still to pay (my call). */
 private fun EntriesData.duesBy(today: LocalDate): List<Due> = bills.dues(maxOf(today, until(today).minusDays(1)))
 
-/** What's left to spend this month (R29), or null with nothing to start from: no income, and no limit you set. */
+/**
+ * The plan's parts in [month]. What a part doesn't need any more stops being kept: what you used, and money sent to
+ * people that isn't sorted yet is most likely family's, so it isn't taken off twice. The same goes for Bills and the bills still due, and for a daily cost of the same category.
+ * A bill counts in the part it comes out of, whatever category its payment has.
+ */
+fun EntriesData.parts(month: YearMonth, today: LocalDate): List<Part> {
+    val planned = plan?.parts.orEmpty()
+    if (planned.isEmpty()) return emptyList()
+    val totals = lines.totals(month, months, categories.toCore())
+    val bills = categories.firstOrNull { it.builtInKey == "bills" }?.id
+    fun part(b: Bill) = partOf(b) ?: bills
+    val dues = duesBy(today).filter { !it.bill.saving }
+    val paid = paidBy.let { by -> lines.counted(month, months).mapNotNull { l -> by[l.id]?.takeIf { l.countAs == CountAs.SPENT && !l.waits && !l.saved && !it.saving && partOf(it) != null }?.let { l to part(it) } } }
+    return planned.mapNotNull { (id, on) ->
+        val category = categories.firstOrNull { it.id == id && it.deletedAt == null } ?: return@mapNotNull null
+        val used = (totals.byCategory[id]?.minor ?: 0) + paid.sumOf { (l, part) -> if (part == id && l.categoryId != id) l.spentMinor else if (part != id && l.categoryId == id) -l.spentMinor else 0 }
+        val gone = (if (category.builtInKey == "family") totals.sentWaiting.minor else 0) + dues.filter { part(it.bill) == id }.sumOf { it.bill.amount.minor } + dailyLeft(today, daily.copy(costs = daily.costs.filter { it.categoryId == id })).values.sum()
+        Part(id, on, used, (on - used - gone).coerceAtLeast(0))
+    }
+}
+
+/** What's left to spend this month (R29), your pocket money once the plan has parts, or null with nothing to start from: no income, and no limit you set. */
 fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? {
     val month = months.of(today)
     val m = monthMoney(month, today)
     if (m.income == 0L && plan?.save != false) return null
+    val parts = parts(month, today)
     return PaydayAnswer(
-        Money(m.toUse(plan) - m.spent - m.sent - m.lent),
-        lines.pace(months.start(month), today, categories.firstOrNull { it.builtInKey == "bills" }?.id, bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()),
+        Money(m.toUse(plan) - m.spent - m.sent - parts.sumOf { it.kept }),
+        lines.pace(months.start(month), today, categories.filter { it.builtInKey == "bills" || it.builtInKey == "family" }.map { it.id }.toSet() + parts.map { it.category }, billed + daily.costs.flatMap { it.answered.values.filterNotNull() }),
         today, until(today), duesBy(today).filter { !it.bill.saving },
+        dailyLeft(today),
     )
+}
+
+/**
+ * How this month would end at your pace (R72). [income] is with a salary still expected, and 0 when only a limit is known.
+ * [parts] is what each part of the plan used and still keeps, [pocket] what you spent besides, and [sent] what isn't sorted.
+ * [due] is what bills and daily costs still take, and [ahead] what the days left would, about. [aside] is what stays by the plan.
+ */
+data class Estimate(val income: Long, val parts: List<Pair<Long, Long>>, val pocket: Long, val sent: Long, val due: Long, val ahead: Long, val aside: Long, val days: Long) {
+    /** What it all takes. */
+    val out: Long get() = parts.sumOf { it.second } + pocket + sent + due + ahead
+    val left: Long get() = income - out
+
+    /** Were not another taka spent. */
+    val most: Long get() = left + ahead
+}
+
+/** Null with nothing to go by, as for [monthAnswer]. */
+fun EntriesData.estimate(today: LocalDate): Estimate? {
+    val a = monthAnswer(today) ?: return null
+    val month = months.of(today)
+    val m = monthMoney(month, today)
+    val parts = parts(month, today)
+    // To the nearest 50, as everywhere the pace is guessed, and what's ahead is what that leaves
+    val end = a.left.about().minor * if (a.left.minor < 0) -1 else 1
+    return Estimate(
+        if (m.limitOnly(plan)) 0 else m.income, parts.map { it.category to it.used + it.kept }, m.spent - parts.sumOf { it.used }, m.sent, a.dues.sumOf { it.bill.amount.minor } + a.daily.values.sum(),
+        a.free.minor - end, m.aside(plan), a.days,
+    )
+}
+
+/** The months that are over and have entries, the newest first. */
+fun EntriesData.over(today: LocalDate): List<YearMonth> = months.of(today).let { now -> lines.filter { it.hiddenAt == null }.map { months.of(it) }.filter { it < now }.distinct().sortedDescending() }
+
+/**
+ * Whether your accounts and cash hold less than the plan still counts on, a tenth or more (owner, 25 Dec): the salary is
+ * late, or something was never written down. Not when an account's balance isn't known. No sum is said, as it would tell the total.
+ */
+fun EntriesData.shortNow(today: LocalDate): Boolean {
+    val answer = monthAnswer(today) ?: return false
+    val held = held()
+    if (held.isEmpty() || held.any { it.balance == null }) return false
+    val have = held.sumOf { it.balance?.now?.minor ?: 0 } + checks.cashMinor.coerceAtLeast(0)
+    val needs = answer.free.minor.coerceAtLeast(0) + answer.dues.sumOf { it.bill.amount.minor } + answer.daily.values.sum() + parts(months.of(today), today).sumOf { it.kept }
+    return have * 10 < needs * 9
+}
+
+/**
+ * Cash you wrote down and a payment an SMS told, of the same amount within a day: most likely one buy, counted twice
+ * (owner, 25 Dec). Looked for over the last 30 days, until you say. Never what a daily cost or a bill added.
+ */
+fun EntriesData.twice(today: LocalDate): Pair<EntryLine, EntryLine>? {
+    val added = daily.costs.flatMap { it.answered.values.filterNotNull() }.toSet() + billed
+    val spent = lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && it.currency == Money.BDT && ChronoUnit.DAYS.between(it.day, today) in 0..30 }
+    val told = spent.filter { it.type != EntryKind.CASH_SPEND && !it.type.fromCount && !it.paired }.groupBy { it.amountMinor }
+    return spent.filter { it.type == EntryKind.CASH_SPEND && it.id !in added }.firstNotNullOfOrNull { hand ->
+        told[hand.amountMinor].orEmpty().firstOrNull { abs(ChronoUnit.DAYS.between(hand.day, it.day)) <= 1 && twiceNote(hand, it) !in noted }?.let { hand to it }
+    }
+}
+
+fun twiceNote(hand: EntryLine, told: EntryLine) = "same ${hand.id} ${told.id}"
+
+/** Whether the month [e] would be the salary of, or the 10 days around it, has one about as big already: two SMS for one salary would double what you earned (owner, 25 Dec). */
+fun EntriesData.salaryAgain(e: EntryLine): Boolean = lines.any {
+    it.id != e.id && it.isSalary && it.hiddenAt == null && it.currency == e.currency && (it.salaryMonth == salaryMonth(e.day) || abs(ChronoUnit.DAYS.between(it.day, e.day)) <= 10) && minOf(it.amountMinor, e.amountMinor) * 5 >= maxOf(it.amountMinor, e.amountMinor) * 4
 }
 
 /** How much you'd go over by the end of this month at your pace, or null when it lasts or [told] says you know (R46). */
@@ -139,15 +331,131 @@ fun EntriesData.overBy(today: LocalDate, told: YearMonth?): Money? =
     if (told == months.of(today)) null else monthAnswer(today)?.left?.takeIf { it.minor < 0 }?.about()
 
 /**
- * What you spend a day, without Bills and what [paid] a bill (R29). Since the month's [start], or while that's under a week ago over the last 30
- * days, as one big shop on the 1st says little (my call).
+ * What you spend a day, without the categories that are [apart], like Bills, family and the plan's parts, and what [paid]
+ * a bill or was a daily cost (R29, R64). Since the month's [start], or while that's under a week ago over the last 30
+ * days. A day counts for no more than 3 usual ones: one big buy is no habit (owner, 25 Dec).
  */
-fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, bills: Long?, paid: Set<Long> = emptySet()): Money {
+fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, apart: Set<Long>, paid: Set<Long> = emptySet()): Money {
     val first = minOfOrNull { it.day } ?: return Money(0)
     val from = if (ChronoUnit.DAYS.between(start, today) >= 6) start else maxOf(first, today.minusDays(29))
-    val out = filter { it.hiddenAt == null && it.day in from..today && it.id !in paid && (it.categoryId == null || it.categoryId != bills) }.sums().out
-    return Money(out.minor / (ChronoUnit.DAYS.between(from, today) + 1))
+    val each = filter { it.hiddenAt == null && it.day in from..today && it.id !in paid && it.categoryId !in apart }.groupBy { it.day }.values.map { it.sums().out.minor }.filter { it > 0 }.sorted()
+    val usual = each.getOrElse(each.size / 2) { 0 }
+    return Money(each.sumOf { minOf(it, usual * 3) } / (ChronoUnit.DAYS.between(from, today) + 1))
 }
 
-/** Whole percent of [all], never 0 for something. */
-fun Money.percentOf(all: Money): Long = if (all.minor == 0L || minor == 0L) 0 else ((minor * 100 + all.minor / 2) / all.minor).coerceAtLeast(1)
+/** Where something waits for you, which its tab shows with a dot. */
+fun EntriesData.waiting(today: LocalDate): Set<NavKey> = setOfNotNull(
+    EntriesPlace.takeIf { looks(today).isNotEmpty() },
+    PlanPlace.takeIf { bills.dues(today.minusDays(1)).isNotEmpty() || daily.waiting(LocalDateTime.now(DHAKA)).isNotEmpty() },
+)
+
+/** One thing to take a look at. [key] stays the same while it waits. */
+sealed class Look(val key: String) {
+    data class Pay(val on: List<EntryLine>) : Look("salary")
+    /** Money you sent, off what's left until you say what it was for. */
+    data class Sent(val entry: EntryLine) : Look("sent ${entry.id}")
+    data class LessPay(val now: Money, val last: Money) : Look("pay")
+    data class CashLeft(val out: EntryLine) : Look("cash")
+    data class PlaceBill(val bill: Bill) : Look("bill")
+    data class Twice(val hand: EntryLine, val told: EntryLine) : Look("twice")
+    data class Tag(val biggest: List<ToTag>) : Look("tag")
+    data class Card(val card: CardRow) : Look("card ${card.id}")
+    data class Moved(val move: Move) : Look("move ${move.into.id}")
+    data class Sms(val sms: SmsRow) : Look(key(sms.id)) {
+        companion object {
+            fun key(id: Long) = "sms $id"
+        }
+    }
+    data class Missing(val gap: Gap) : Look("gap ${gap.entryId}")
+}
+
+/**
+ * What needs a look, in the order it's asked: this month's money you sent (R68), cards whose account isn't known (R25),
+ * money that may be your own (R24), SMS no rule could read (R9), balances that don't follow (R60). [tagging] adds the
+ * first-time card.
+ */
+fun EntriesData.looks(today: LocalDate, tagging: Boolean = false): List<Look> = buildList {
+    lines.likelySalary(accounts, today).takeIf { it.isNotEmpty() }?.let { add(Look.Pay(it)) }
+    lines.counted(months.of(today), months).filter { it.waits && it.direction == Direction.OUT }.forEach { add(Look.Sent(it)) }
+    lessPay(today)?.let { (now, last) -> add(Look.LessPay(now, last)) }
+    cashOut(today)?.let { add(Look.CashLeft(it)) }
+    billToPlace(today)?.let { add(Look.PlaceBill(it)) }
+    twice(today)?.let { (hand, told) -> add(Look.Twice(hand, told)) }
+    if (tagging) lines.biggest().takeIf { all -> all.any { it.newest != null } }?.let { add(Look.Tag(it)) }
+    cardsToAsk.forEach { add(Look.Card(it)) }
+    checks.moves.forEach { add(Look.Moved(it)) }
+    unread.forEach { add(Look.Sms(it)) }
+    checks.newGaps.forEach { add(Look.Missing(it)) }
+}
+
+/**
+ * This month's salary and last month's, when it's over a twentieth less and you have a plan, until you say it's noted: a
+ * plan keeps what you spend, so your savings would shrink without a word (owner, 25 Dec).
+ */
+fun EntriesData.lessPay(today: LocalDate): Pair<Money, Money>? {
+    val month = months.of(today)
+    if (plan == null || payNote(month) in noted) return null
+    fun pay(m: YearMonth) = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT && months.of(it) == m }.sumOf { it.amountMinor }
+    val (now, last) = pay(month) to pay(months.before(month))
+    return (Money(now) to Money(last)).takeIf { now > 0 && now * 20 < last * 19 }
+}
+
+fun payNote(month: YearMonth) = "pay $month"
+
+/** Cash you took out of an account, which isn't spent yet. */
+val EntryLine.cashTaken: Boolean get() = hiddenAt == null && (type == EntryKind.CASH_OUT || type == EntryKind.ATM_WITHDRAWAL) && countAs == CountAs.TRANSFER && currency == Money.BDT
+
+/**
+ * The plan's parts that [upTo] of cash could have gone to this month, family first, each with what's still kept for it (R22).
+ * Not bills: those are paid from their own page.
+ */
+fun EntriesData.cashParts(today: LocalDate, upTo: Long): List<Pair<Long, Long>> {
+    val key = categories.associate { it.id to it.builtInKey }
+    return if (upTo <= 0) emptyList() else parts(months.of(today), today).filter { it.kept > 0 && key[it.category] != "bills" }
+        .sortedWith(compareByDescending<Part> { key[it.category] == "family" }.thenByDescending { it.kept }).take(3).map { it.category to minOf(it.kept, upTo) }
+}
+
+/**
+ * What of the cash you took out was [given] to the plan's parts, and what most likely still can be: [offers] (R22, owner 25 Dec).
+ * [at] is the count it was gone by, or null for now.
+ */
+data class CashGiven(val given: List<EntryLine>, val offers: List<Pair<Long, Long>>, val at: Long?)
+
+/** Null for an earlier month's: its plan is over. Only the last withdrawal offers any, or two pages would offer the same money. */
+fun EntriesData.givenFrom(out: EntryLine, today: LocalDate): CashGiven? {
+    if (!out.cashTaken || months.of(out) != months.of(today)) return null
+    val wallet = accounts.firstOrNull { it.kind == "cash" }?.id ?: return null
+    val next = lines.filter { it.cashTaken && it.occurredAt > out.occurredAt }.minOfOrNull { it.occurredAt }
+    val given = lines.filter {
+        it.accountId == wallet && it.hiddenAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && it.categoryId in plan?.parts.orEmpty() &&
+            it.occurredAt >= out.occurredAt && (next == null || it.occurredAt < next)
+    }
+    val gone = checks.unwrittenMinor.takeIf { it > 0 && checks.countedAt > out.occurredAt }
+    val left = out.amountMinor - given.sumOf { it.amountMinor }
+    return CashGiven(given, if (next != null) emptyList() else cashParts(today, minOf(left, gone ?: left)), checks.countedAt.takeIf { gone != null })
+}
+
+/**
+ * The last cash you took out, 3 to 14 days ago and most of it still in your cash, to ask how much is left (owner, 25 Dec).
+ * What went to the plan's parts since doesn't count as still to spend, so writing family's down doesn't hide the rest.
+ */
+fun EntriesData.cashOut(today: LocalDate): EntryLine? {
+    val last = lines.firstOrNull { it.cashTaken } ?: return null
+    val given = lines.filter { it.hiddenAt == null && it.type == EntryKind.CASH_SPEND && it.categoryId in plan?.parts.orEmpty() && it.occurredAt > last.occurredAt }.sumOf { it.amountMinor }
+    return last.takeIf {
+        ChronoUnit.DAYS.between(it.day, today) in 3..14 && checks.countedAt < it.occurredAt && checks.cashMinor > 0 && it.amountMinor > given &&
+            checks.cashMinor * 2 >= it.amountMinor - given && cashNote(it.id) !in noted
+    }
+}
+
+fun cashNote(id: Long) = "cash $id"
+
+/** What [refund] can be for (R68): what you bought up to 90 days before it for as much or more, the same shop first and then the newest. */
+fun List<EntryLine>.boughtFor(refund: EntryLine): List<EntryLine> = filter {
+    it.hiddenAt == null && !it.refund && it.countAs == CountAs.SPENT && !it.waits && !it.saved && !it.type.fromCount && it.currency == refund.currency && it.amountMinor >= refund.amountMinor &&
+        ChronoUnit.DAYS.between(it.day, refund.day) in 0..90
+}.sortedWith(compareByDescending<EntryLine> { it.receiverKey != null && it.receiverKey == refund.receiverKey }.thenByDescending { it.occurredAt }).take(6)
+
+/** What went into each of your own savings categories in [month], the most first. */
+fun EntriesData.deposits(month: YearMonth): List<Pair<Long, Money>> = lines.counted(month, months).filter { it.saved && it.categoryId != null && it.categoryId != categories.toCore().saved }
+    .groupBy { it.categoryId ?: 0 }.map { (id, on) -> id to Money(on.sumOf { it.spentMinor }) }.sortedByDescending { it.second.minor }

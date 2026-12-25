@@ -28,6 +28,9 @@ class Categories(list: List<Category>) {
     /** Money put into savings, a DPS or an investment: still yours, so it's never in Spent (owner, 23 Dec). */
     val saved: Long = key("saved")
 
+    /** [saved], and your own with a name like DPS: there's only one Savings, and those are parts of it (owner, 25 Dec). */
+    val savings: Set<Long> = byId.values.filter { it.id == saved || it.canDelete && it.deletedAt == null && soundsLikeSaving(it.name.orEmpty()) }.map { it.id }.toSet()
+
     /** While a category waits in Recently deleted, its entries keep their categoryId and count as Other (R13, R66). */
     fun countedAs(categoryId: Long?): Long? = categoryId?.let { if (byId[it]?.deletedAt != null) other else it }
 }

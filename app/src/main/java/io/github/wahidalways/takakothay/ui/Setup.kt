@@ -35,7 +35,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,10 +72,8 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Lang
-import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
@@ -210,6 +207,8 @@ private fun CycleDrawing(width: Dp, height: Dp) {
         late.animateTo(1f, tween(350))
         drawn = true
     }
+    val back = Band.back
+    val acc = Band.acc
     Canvas(Modifier.size(width, height)) {
         // The mockup's own units: 360 wide, 10 a day, 30 days, today on day 22. Its heights are stretched to fit
         val k = size.width / 360
@@ -229,23 +228,23 @@ private fun CycleDrawing(width: Dp, height: Dp) {
             for (d in 0..30) {
                 val long = d == 0 || d == 22 || d == 30
                 drawLine(
-                    if (long && d > 0) Band.acc else Band.ink2, Offset(x(d), base), Offset(x(d), base + if (long) 14 else 7),
+                    if (long && d > 0) acc else Band.ink2, Offset(x(d), base), Offset(x(d), base + if (long) 14 else 7),
                     if (long) 2f else 1f, alpha = if (long || d < 22) 1f else 0.45f,
                 )
             }
             val soFar = Path().also { part -> PathMeasure().apply { setPath(path, false) }.let { it.getSegment(0f, it.length * line.value, part) } }
-            drawPath(soFar, Band.acc, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(soFar, acc, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             // A path, because Android 8 draws a dashed line solid
             val ahead = Path().apply { moveTo(x(22), y(222f)); lineTo(x(30), y(262f)) }
-            drawPath(ahead, Band.acc, late.value, Stroke(2f, pathEffect = dash))
+            drawPath(ahead, acc, late.value, Stroke(2f, pathEffect = dash))
             fun ring(day: Int, y: Float, r: Float, alpha: Float) {
-                drawCircle(Band.back, r, Offset(x(day), y), alpha)
-                drawCircle(Band.acc, r, Offset(x(day), y), alpha, Stroke(2f))
+                drawCircle(back, r, Offset(x(day), y), alpha)
+                drawCircle(acc, r, Offset(x(day), y), alpha, Stroke(2f))
             }
             ring(7, y(84f), 4f, late.value)
             ring(15, y(162f), 4f, late.value)
-            drawCircle(Band.acc, 4f, Offset(x(0), y(44f)))
-            drawCircle(Band.acc, 5f, Offset(x(22), y(222f)), late.value)
+            drawCircle(acc, 4f, Offset(x(0), y(44f)))
+            drawCircle(acc, 5f, Offset(x(22), y(222f)), late.value)
             ring(30, y(262f), 5f, late.value)
         }
         val row = (base + 18) * k
@@ -397,7 +396,7 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
         3, stringResource(R.string.accounts_title), stringResource(R.string.accounts_body), onBack,
         foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(own.map { it.account.id }.toSet()) } },
     ) {
-        Panel(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
+        Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             lines.forEachIndexed { i, line ->
                 if (i > 0) HorizontalDivider(color = colours.rule)
                 val on = line.account.id !in others
@@ -411,28 +410,11 @@ fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () 
                         Text(texts.account(line.account.id))
                         Text(stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     }
-                    line.balance?.let { balance -> Column(horizontalAlignment = Alignment.End) {
-                        MoneyText(balance.now, style = MaterialTheme.typography.labelLarge, secret = Secret.BALANCE)
-                        Text(shortDay(balance.at.toEpochMilli()), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
-                    } }
-                }
-            }
-            // `.sum`, closed with a rule the khata way
-            if (own.any { it.balance != null }) {
-                val rule = colours.ink3
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text(stringResource(R.string.accounts_sum), Modifier.weight(1f).padding(start = 40.dp), style = MaterialTheme.typography.labelLarge)
-                    MoneyText(
-                        Money(own.sumOf { it.balance?.now?.minor ?: 0 }),
-                        Modifier.drawBehind {
-                            val px = 1.dp.toPx()
-                            listOf(0f, size.height - 3 * px, size.height - px).forEach { y -> drawLine(rule, Offset(0f, y), Offset(size.width, y), px) }
-                        }.padding(top = 7.dp, bottom = 7.dp),
-                        style = MaterialTheme.typography.labelLarge, secret = Secret.BALANCE,
-                    )
                 }
             }
         }
+        // No money yet: whose they are doesn't need it, and there's no PIN so far (owner, 25 Dec)
+        if (lines.any { it.balance != null }) Text(stringResource(R.string.accounts_later), Modifier.padding(horizontal = 16.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

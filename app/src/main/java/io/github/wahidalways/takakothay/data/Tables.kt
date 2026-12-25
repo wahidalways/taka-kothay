@@ -133,6 +133,8 @@ data class ReceiverRow(
     val noBillSuggestion: Boolean = false,
     /** Money from here is income, so the next one counts by itself. */
     @ColumnInfo(defaultValue = "0") val income: Boolean = false,
+    /** Your own account: always, or only that once. Empty until you're asked. */
+    val own: Boolean? = null,
 )
 
 @Entity(tableName = "receiver_rule", indices = [Index(value = ["receiverId"], unique = true)])
@@ -181,12 +183,28 @@ data class PersonRow(
     val isFamily: Boolean = false,
 )
 
-/** Money lent to or borrowed from someone (R37): one running loan each way for a person. Its money is the entries with its id. Due dates come with M3. */
+/**
+ * Money lent or borrowed (R37): one running loan each way for a person, or one of its own while it has no name. Its money
+ * is the entries with its id, and its [LoanNoteRow]s. Due dates come with M3.
+ */
 @Entity(tableName = "loan", indices = [Index("personId")])
 data class LoanRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val personId: Long,
+    /** Empty until you say who: a name is never asked for first (owner, 25 Dec). */
+    val personId: Long? = null,
     val side: LoanSide,
+)
+
+/** Money of a loan that's in no account here: "Settled", or a part that went round your accounts and the Cash wallet. */
+@Entity(tableName = "loan_note", indices = [Index("loanId"), Index("entryId")])
+data class LoanNoteRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val loanId: Long,
+    val direction: Direction,
+    val amountMinor: Long,
+    val occurredAt: Long,
+    /** The payment this is someone's share of (R73). It's owed only while that still counts as spent. */
+    val entryId: Long? = null,
 )
 
 /** A bill, or one that ends after [total] payments: an installment or a DPS (R31, R52). */
@@ -209,6 +227,10 @@ data class BillRow(
     val deletedAt: Long? = null,
     /** A DPS or another deposit, so it counts as saved and not as spent. */
     @ColumnInfo(defaultValue = "0") val saving: Boolean = false,
+    /** The part of the plan it comes out of, 0 for your pocket money, or empty until you say (R31). */
+    val categoryId: Long? = null,
+    /** Whether a reminder comes before it's due (R34). */
+    @ColumnInfo(defaultValue = "1") val remind: Boolean = true,
 )
 
 /** The answer for one due date. With none it's still to pay. */
@@ -222,6 +244,34 @@ data class BillPaymentRow(
     val amountMinor: Long,
     val answeredAt: Long,
 )
+
+/** Cash that goes out the same way on set days (R64). Stopped, it stays for its days. */
+@Entity(tableName = "daily_cost")
+data class DailyCostRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val amountMinor: Long,
+    val currency: String = Money.BDT,
+    val categoryId: Long? = null,
+    /** SUNDAY,MONDAY */
+    val weekdays: String,
+    /** Asked each day, or added by itself */
+    val asks: Boolean = false,
+    val startsOn: String,
+    val stoppedAt: Long? = null,
+)
+
+/** A day that's answered: added as [entryId], or with none not that day. */
+@Entity(tableName = "daily_cost_day", primaryKeys = ["costId", "day"])
+data class DailyDayRow(val costId: Long, val day: String, val entryId: Long? = null)
+
+/** Your own days off, one or a range, for every daily cost. */
+@Entity(tableName = "day_off")
+data class DayOffRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val fromOn: String, val toOn: String)
+
+/** A government holiday you ticked or unticked; the list itself is in the app. */
+@Entity(tableName = "holiday_choice")
+data class HolidayChoiceRow(@PrimaryKey val holidayKey: String, val counted: Boolean)
 
 /** Kinds are stored as lowercase words (08), never as enum positions. */
 class Words {

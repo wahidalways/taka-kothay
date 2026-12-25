@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import io.github.wahidalways.takakothay.core.Bill
+import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.data.AppDb
@@ -11,15 +12,18 @@ import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.data.Lock
 import io.github.wahidalways.takakothay.data.Nightly
+import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.bills
 import io.github.wahidalways.takakothay.data.checks
-import io.github.wahidalways.takakothay.data.Settings
+import io.github.wahidalways.takakothay.data.daily
 import io.github.wahidalways.takakothay.reading.Alerts
 import io.github.wahidalways.takakothay.reading.Inbox
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.UndoBar
+import io.github.wahidalways.takakothay.ui.saving
+import io.github.wahidalways.takakothay.ui.debts
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,8 +58,9 @@ class AppContainer(context: Context) {
     val nightly = Nightly(context, settings, backups)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
-    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: List<Long>, plan: MonthPlan? -> EntriesData(lines, accounts, categories, unread, checks, way, bills, no.toSet(), plan) } } }
-        .let { combine(it, settings.monthWay, db.bills(), db.dao().noBills(), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
+    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), plan, no.second, no.third) } } }
+        .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
+        .let { combine(it, db.dao().loans(), db.dao().loanNotes()) { data, loans, notes -> data.copy(debts = debts(loans, data.lines, notes)) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files, off = { settings.banksOff.first() })
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)

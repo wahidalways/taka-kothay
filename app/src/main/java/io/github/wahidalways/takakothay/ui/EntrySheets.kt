@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +34,6 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,12 +72,13 @@ import kotlinx.coroutines.launch
  * [content] gets a way to answer: the sheet slides away first and then acts, so a double tap's second tap can't land on
  * the page. [foot] stays put under it, for Save and the pad, until there's too little room. [held] while something's
  * typed: only Back and Close shut it then, not a brush of the thumb. [leave] slides it away for good. It takes no taps
- * just after it opens, or after a [window] over it opens or closes.
+ * just after it opens, or after a [window] over it opens or closes. [head] goes across its top in place of the handle.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Sheet(
     onClose: () -> Unit, held: Boolean = false, leave: Boolean = false, window: Boolean = false, foot: (@Composable ColumnScope.() -> Unit)? = null,
+    head: (@Composable ColumnScope.(answer: (() -> Unit) -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.(answer: (() -> Unit) -> Unit) -> Unit,
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -86,17 +88,22 @@ internal fun Sheet(
     // Also when the phone turned halfway: the new sheet would cut the slide short and stand there again
     LaunchedEffect(leave) { if (leave) try { state.hide() } finally { onClose() } }
     val tight = foot != null && tightForPad()
+    val answer = { act: () -> Unit -> if (state.targetValue != SheetValue.Hidden) scope.launch { state.hide() }.invokeOnCompletion { act() } }
     ModalBottomSheet(
-        onClose, sheetState = state, sheetGesturesEnabled = !held, containerColor = colours.top, scrimColor = colours.scrim,
+        onClose, sheetState = state, sheetGesturesEnabled = !held, containerColor = if (head == null) colours.top else Band.back, scrimColor = colours.scrim,
         // A tap on the handle shuts a sheet too, so a held one's is only drawn
-        dragHandle = if (held) null else ({ BottomSheetDefaults.DragHandle() }),
+        dragHandle = if (held || head != null) null else ({ BottomSheetDefaults.DragHandle() }),
+        // The green goes on behind the status bar, and what's under it behind the bar below
+        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.let { if (head == null) it else it.only(WindowInsetsSides.Top) } },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true, shouldDismissOnClickOutside = !held && !fresh),
     ) {
-        Column(Modifier.settled(Unit) { fresh }) {
-            if (held) BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics {})
+        Column(Modifier.settled(Unit) { fresh }.then(if (head == null) Modifier else Modifier.background(colours.nav))) {
+            if (held && head == null) BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics {})
+            if (!tight) head?.invoke(this, answer)
             Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+                if (tight) head?.invoke(this, answer)
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = if (foot == null) 24.dp else 8.dp)) {
-                    content { act -> if (state.targetValue != SheetValue.Hidden) scope.launch { state.hide() }.invokeOnCompletion { act() } }
+                    content(answer)
                 }
                 if (tight) foot?.invoke(this)
             }
@@ -230,8 +237,8 @@ fun WhichDialog(title: String, one: Pair<String, String>, every: Pair<String, St
 
 /** A question with two answers, such as "Also tag the 12 earlier ones?" (R14). A tap outside doesn't answer it. */
 @Composable
-fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRes yes: Int = R.string.yes, @StringRes no: Int = R.string.no, onYes: () -> Unit) = AlertDialog(
-    onNo, { QuietButton(stringResource(yes), onClick = onYes) }, dismissButton = { QuietButton(stringResource(no), onClick = onNo) },
+fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRes yes: Int = R.string.yes, @StringRes no: Int = R.string.no, onClose: () -> Unit = onNo, onYes: () -> Unit) = AlertDialog(
+    onClose, { QuietButton(stringResource(yes), onClick = onYes) }, dismissButton = { QuietButton(stringResource(no), onClick = onNo) },
     title = { Text(question, style = MaterialTheme.typography.titleLarge) }, text = body?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
     shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, textContentColor = colours.ink2, properties = DialogProperties(dismissOnClickOutside = false),
 )

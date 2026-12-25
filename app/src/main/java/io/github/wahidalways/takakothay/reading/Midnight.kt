@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.cleanUp
 import java.time.Duration
 import java.time.Instant
@@ -23,8 +24,10 @@ class Midnight(context: Context, params: WorkerParameters) : CoroutineWorker(con
         // First, so a night that fails doesn't end them all
         applicationContext.planMidnight()
         applicationContext.planMorning()
+        applicationContext.planEvening()
         return try {
             val c = applicationContext.container
+            c.db.addDaily()
             // First of the three, so an SMS that can't be read doesn't end the backups; the day's SMS are in already, as they come live
             c.nightly.run()
             c.db.cleanUp()

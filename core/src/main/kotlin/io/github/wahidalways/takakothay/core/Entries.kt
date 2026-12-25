@@ -45,13 +45,16 @@ fun waits(kind: EntryKind, countAs: CountAs, sorted: Boolean): Boolean = !sorted
 }
 
 /** Whose money a loan was: yours that you lent, or theirs that you borrowed (R37). */
-enum class LoanSide(val given: Direction) { LENT(Direction.OUT), BORROWED(Direction.IN) }
+enum class LoanSide(val given: Direction, val back: Direction) { LENT(Direction.OUT, Direction.IN), BORROWED(Direction.IN, Direction.OUT) }
 
 /**
  * What's still owed after a loan's [moves], the oldest first: given minus paid back. More back than was given, as with a
  * loan from before the app, leaves nothing owed and never turns the loan round.
  */
 fun LoanSide.owed(moves: List<Pair<Direction, Long>>): Long = moves.fold(0L) { left, (way, minor) -> if (way == given) left + minor else maxOf(0L, left - minor) }
+
+/** What each of [others] owes of [minor] when you all pay the same (R73), in whole taka. What doesn't divide is yours. */
+fun evenShare(minor: Long, others: Int): Long = (minor / (others + 1)).let { if (it >= 100) it / 100 * 100 else it }
 
 /** Only what counts as spent has a category, and "Cash, not itemised" keeps its own line instead (R13, R22). */
 fun hasCategory(countAs: CountAs, kind: EntryKind): Boolean = countAs == CountAs.SPENT && kind != EntryKind.CASH_NOT_ITEMISED
@@ -85,6 +88,9 @@ data class Entry(
     /** You called it income. */
     val known: Boolean = false,
 ) {
+    /** What it adds to Spent once it counts there: a refund takes its amount off (R68). */
+    val spentMinor: Long get() = if (direction == Direction.IN) -amount.minor else amount.minor
+
     val waits: Boolean get() = waits(kind, countAs, if (direction == Direction.OUT) categoryId != null else known)
 
     /** Hidden and deleted entries count for nothing anywhere (R20, R66). */
@@ -125,10 +131,11 @@ data class Move(val into: Entry, val from: List<Entry>)
 
 /**
  * What came into one of your accounts and may have come from another (R24): the same amount left it up to 3 days before.
- * A debit with a category was spending, and one you said wasn't between your accounts is left out.
+ * A debit with a category was spending, and one you said wasn't between your accounts is left out. One with a receiver in
+ * [mine], always your own account, is already marked and still looks for its other half.
  */
-fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<Move> {
-    fun open(e: Entry) = e.live && !e.apart && !e.known && e.pairEntryId == null && e.accountId in own && e.accountId != cashWallet && e.countAs == e.kind.defaultCountAs()
+fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long, mine: Set<Long> = emptySet()): List<Move> {
+    fun open(e: Entry) = e.live && !e.apart && !e.known && e.pairEntryId == null && e.accountId in own && e.accountId != cashWallet && (e.countAs == e.kind.defaultCountAs() || e.countAs == CountAs.TRANSFER && e.receiverId in mine)
     val outs = entries.filter { open(it) && it.canMove() && it.categoryId == null }.groupBy { it.amount }
     return entries.filter { it.kind == EntryKind.RECEIVED && open(it) }.mapNotNull { into ->
         outs[into.amount].orEmpty().filter { it.accountId != into.accountId && it.inTimeFor(into) }.takeIf { it.isNotEmpty() }?.let { Move(into, it) }
@@ -138,12 +145,12 @@ fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<
 /**
  * The moves with only one match either way, joined; the rest are asked about. Send money is always asked, as it mostly
  * goes to someone else, and so is money to or from one of [numbers], the receivers that are a mobile number: that's a
- * person's wallet (my calls). Returns the entries that change.
+ * person's wallet (my calls), unless it's in [mine]. Returns the entries that change.
  */
-fun joinMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long, numbers: Set<Long> = emptySet()): List<Entry> {
-    val moves = possibleMoves(entries, own, cashWallet)
+fun joinMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long, numbers: Set<Long> = emptySet(), mine: Set<Long> = emptySet()): List<Entry> {
+    val moves = possibleMoves(entries, own, cashWallet, mine)
     val uses = moves.flatMap { it.from }.groupingBy { it.id }.eachCount()
-    return moves.mapNotNull { m -> m.from.singleOrNull()?.takeIf { it.kind == EntryKind.TRANSFER && uses[it.id] == 1 && it.receiverId !in numbers && m.into.receiverId !in numbers }?.let { join(it, m.into) } }.flatten()
+    return moves.mapNotNull { m -> m.from.singleOrNull()?.takeIf { uses[it.id] == 1 && (it.receiverId in mine || m.into.receiverId in mine || it.kind == EntryKind.TRANSFER && it.receiverId !in numbers && m.into.receiverId !in numbers) }?.let { join(it, m.into) } }.flatten()
 }
 
 fun join(out: Entry, into: Entry): List<Entry> = listOf(

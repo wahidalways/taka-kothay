@@ -4,19 +4,24 @@ import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.wahidalways.takakothay.core.toAsciiDigits
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
 /** The lock as set in Settings (R43). [pin] is the PIN's salted hash, empty when the lock is off. */
-data class LockSetup(val pin: String?, val fingerprint: Boolean, val afterSeconds: Int)
+data class LockSetup(val pin: String?, val fingerprint: Boolean, val afterSeconds: Int, val hasCode: Boolean = false)
 
 /** Whether the app is open now. Only in memory, so a new start is locked. */
 class Lock(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     private var opened by mutableStateOf(false)
     private var leftAt by mutableStateOf<Long?>(null)
+
+    /** Whether you've proved it's you to see your reports (R72). Leaving them, or the app, ends it. */
+    var reports by mutableStateOf(false)
 
     fun open() { opened = true; leftAt = null }
 
@@ -27,6 +32,16 @@ class Lock(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     fun isOpen(afterSeconds: Int): Boolean = opened && leftAt.let { it == null || clock() - it < afterSeconds * 1000L }
 
     fun back(afterSeconds: Int) { opened = isOpen(afterSeconds); leftAt = null }
+}
+
+/** The code that lets you choose a new PIN when you forgot yours (R43): 12 letters and digits, none that look alike. Kept only as a hash, like the PIN. */
+object RecoveryCode {
+    private const val SIGNS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+    fun new(): String = SecureRandom().let { r -> List(12) { SIGNS[r.nextInt(SIGNS.length)] } }.chunked(4).joinToString(" ") { it.joinToString("") }
+
+    /** As it was made, however it was typed: small letters, no spaces, Bangla digits. */
+    fun plain(typed: String): String = typed.toAsciiDigits().uppercase(Locale.ROOT).filter { it in SIGNS }
 }
 
 /** A PIN scrambled one way: "rounds:salt:hash". Four digits can be guessed by trying them all, so it's the app's own folder that keeps the hash safe. */

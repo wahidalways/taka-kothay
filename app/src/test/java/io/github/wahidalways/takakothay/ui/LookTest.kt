@@ -1,0 +1,32 @@
+package io.github.wahidalways.takakothay.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import io.github.wahidalways.takakothay.data.Accent
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LookTest {
+    /** One palette for every screen, so a new one can't drift from the rest. */
+    @Test fun `only Look has colours of its own`() {
+        val own = File("src/main/java").walk().filter { it.extension == "kt" && it.name != "Look.kt" && "Color(0x" in it.readText() }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), own)
+    }
+
+    /** Q8: 4.5 to 1 for words, on everything they stand on. */
+    @Test fun `words can be read in light and dark`() {
+        for (c in Accent.entries.flatMap { listOf(paletteOf(it, false), paletteOf(it, true)) }) {
+            for (ink in listOf(c.ink, c.ink2, c.ink3, c.accText)) for (back in listOf(c.page, c.card, c.raised, c.top, c.nav, c.paper, c.paperFoot)) readable(ink, back)
+            for ((ink, back) in listOf(c.onAcc to c.acc, c.onAccCtr to c.accCtr, c.onInv to c.inv, c.accInv to c.inv, c.short to c.card, c.onBandCtr to c.bandCtr)) readable(ink, back)
+            for (ink in listOf(Band.ink, Band.ink2.compositeOver(c.band), c.bandBright, Band.short)) readable(ink, c.band)
+        }
+    }
+
+    private fun readable(ink: Color, back: Color) {
+        val (a, b) = listOf(ink.luminance(), back.luminance()).sortedDescending()
+        assertTrue("$ink on $back", (a + 0.05f) / (b + 0.05f) >= 4.5f)
+    }
+}

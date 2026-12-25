@@ -54,27 +54,26 @@ class EntryPageTest {
         val e = row(EntryKind.PAYMENT, 640, "2026-12-20T13:30", fee = 0, balance = 324_000, trx = "BLK8M2Q7RX")
         assertEquals(
             SlipText(
-                "Shwapno", "Groceries, bKash", "groceries", Money(-64_000), false, null, "Sun 20 Dec, 1:30 pm",
-                listOf("Type" to "Payment", "Fee" to "Tk 0", "bKash balance after" to "Tk 3,240", "Transaction ID" to "BLK8M2Q7RX"), balances = setOf("bKash balance after"),
+                "You paid", "Shwapno", Money(64_000), false, null, "Sun 20 Dec, 1:30 pm",
+                listOf("Account" to "bKash"),
             ),
             texts.slip(line(e, "Shwapno", 2), listOf(e), today),
         )
         // A part the SMS doesn't give is left out, a poisha shows, and another year says so
         val old = row(EntryKind.PAYMENT, 97, "2025-12-20T13:30").copy(amountMinor = 9_750)
         val slip = texts.slip(line(old, "Shwapno"), listOf(old), today)
-        assertEquals(listOf("Type" to "Payment"), slip.rows)
-        assertEquals("Not tagged yet, bKash", slip.under)
+        assertEquals(listOf("Account" to "bKash"), slip.rows)
         assertEquals("Sat 20 Dec 2025, 1:30 pm", slip.at)
-        assertEquals("−Tk 97.50", slip.money.exact(Lang.EN))
+        assertEquals("Tk 97.50", slip.money.exact(Lang.EN))
     }
 
-    @Test fun `R24 a pair's slip is one transfer with both balances, the account it reached first`() {
+    @Test fun `R24 a pair's slip is one transfer, and no balance shows on one`() {
         val debit = row(EntryKind.TRANSFER, 2000, "2026-12-19T11:19", account = 2, balance = 445_000)
         val top = row(EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20", fee = 0, balance = 498_500, trx = "BLJ0N5V2HD", id = 2)
         val slip = texts.slip(line(debit, countAs = CountAs.TRANSFER, other = top), listOf(debit, top), today)
-        assertEquals("Add money from DBBL" to "DBBL to bKash", slip.title to slip.under)
+        assertEquals("Add money from DBBL", slip.title)
         assertEquals("Tk 2,000", slip.money.exact(Lang.EN))
-        assertEquals(listOf("Type" to "Add money", "Fee" to "Tk 0", "bKash balance after" to "Tk 4,985", "DBBL balance after" to "Tk 4,450", "Transaction ID" to "BLJ0N5V2HD"), slip.rows)
+        assertEquals(listOf("Account" to "DBBL to bKash"), slip.rows)
 
         // Two banks joined by hand aren't an Add Money
         val into = row(EntryKind.RECEIVED, 2000, "2026-12-19T11:20", id = 2)
@@ -88,20 +87,34 @@ class EntryPageTest {
     @Test fun `R17 a cash out says its fee is spending, and who the agent was`() {
         val e = row(EntryKind.CASH_OUT, 2000, "2026-12-18T17:40", fee = 3_700)
         val slip = texts.slip(line(e, "01819000021", wallet = 3), listOf(e), today)
-        assertEquals("Cash out" to "bKash to Cash wallet", slip.title to slip.under)
+        assertEquals("Cash out", slip.title)
         assertEquals("The Tk 37 fee counts as spending, under Fees", slip.note)
-        assertEquals(listOf("Type" to "Cash out", "Fee" to "Tk 37", "Who it went to" to "01819000021"), slip.rows)
+        assertEquals(listOf("Fee" to "Tk 37", "Account" to "bKash to Cash wallet", "Who it went to" to "01819000021"), slip.rows)
         assertNull("hidden, it counts as nothing", texts.slip(line(e, wallet = 3).copy(hiddenAt = 1), listOf(e), today).note)
         assertNull("a payment's own fee needs no line", texts.slip(line(e.copy(type = EntryKind.PAYMENT)), listOf(e), today).note)
+    }
+
+    @Test fun `R20 a slip says what happened, over who it was with`() {
+        fun said(kind: EntryKind, who: String?) = row(kind, 500, "2026-12-20T13:30").let { texts.slip(line(it, who), listOf(it), today) }.let { it.what to it.title }
+        assertEquals("You sent money" to "Rafi", said(EntryKind.SEND_MONEY, "Rafi"))
+        assertEquals("You received money" to "Rafi", said(EntryKind.RECEIVED, "Rafi"))
+        assertEquals("no name, so only what happened", null to "You received money", said(EntryKind.RECEIVED, null))
     }
 
     @Test fun `R20 cash you added says so`() {
         val e = row(EntryKind.CASH_SPEND, 60, "2026-12-19T18:15", account = 3, source = "hand")
         val slip = texts.slip(line(e, "Rickshaw", 1), listOf(e), today)
-        assertEquals("Food, Cash", slip.under)
-        assertEquals(listOf("Type" to "Cash spend", "Added" to "By you, no SMS", "Paid from" to "Cash wallet"), slip.rows)
+        assertEquals(listOf("Account" to "Cash", "Added" to "By you, no SMS"), slip.rows)
         val count = row(EntryKind.CASH_NOT_ITEMISED, 1320, "2026-12-19T18:15", account = 3, source = "count")
-        assertEquals("Cash, from your count", texts.slip(line(count), listOf(count), today).under)
+        assertEquals("from your count", texts.slip(line(count), listOf(count), today).rows.last().second)
+    }
+
+    @Test fun `R73 a split says your share and what comes back`() {
+        val e = row(EntryKind.PAYMENT, 1800, "2026-12-18T20:40")
+        assertEquals(listOf("Your share" to "Tk 600", "Coming back to you" to "Tk 1,200", "Account" to "bKash"), texts.slip(line(e, "Kacchi Bhai", 1).copy(splitMinor = 120_000), listOf(e), today).rows)
+        assertEquals(listOf(Share("Rafi", 60_000), Share(null, 60_000)), shares(180_000, listOf("Rafi", "\n1"), null))
+        assertEquals("your own amounts, in either digits", listOf(Share("Rafi", 50_000), Share("Sadia", 70_000)), shares(180_000, listOf("Rafi", "Sadia", "Tanvir"), mapOf("Rafi" to "500", "Sadia" to "৭০০")))
+        assertEquals(12_000L, typedTaka("120.50"))
     }
 
     @Test fun `the pad's first key replaces an amount, and an SMS's poisha stay until a key`() {

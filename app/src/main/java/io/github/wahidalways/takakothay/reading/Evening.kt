@@ -1,0 +1,66 @@
+package io.github.wahidalways.takakothay.reading
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import io.github.wahidalways.takakothay.container
+import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.core.DHAKA
+import io.github.wahidalways.takakothay.core.EVENING
+import io.github.wahidalways.takakothay.core.dailyDay
+import io.github.wahidalways.takakothay.data.addDaily
+import io.github.wahidalways.takakothay.data.answerDaily
+import io.github.wahidalways.takakothay.data.daily
+import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/** The day's costs at 9 pm (R64): added by themselves, or asked about, and what you answer on the notification. */
+class Evening : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        val app = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val c = app.container
+                if (intent.action == null) {
+                    // First, so an evening that fails doesn't end them all
+                    app.planEvening()
+                    c.db.addDaily()
+                    val now = LocalDateTime.now(DHAKA)
+                    val noAmount = Secret.ALL in c.settings.hides.first()
+                    c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) -> c.alerts.askDaily(cost, day, noAmount) }
+                } else {
+                    val day = LocalDate.parse(intent.getStringExtra(DAY))
+                    c.db.daily().first().costs.firstOrNull { it.id == intent.getLongExtra(COST, 0) }?.let {
+                        c.db.answerDaily(it, day, it.amount.minor.takeIf { intent.action == YES })
+                        c.alerts.answeredDaily(it)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("TakaKothay", "evening: ${e.javaClass.name}")
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    companion object {
+        const val YES = "yes"
+        const val NO = "no"
+        const val COST = "cost"
+        const val DAY = "day"
+    }
+}
+
+/** Sets the next 9 pm alarm, inexact as the morning's. */
+fun Context.planEvening(now: LocalDateTime = LocalDateTime.now(DHAKA)) = getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+    AlarmManager.RTC_WAKEUP, dailyDay(now).plusDays(1).atTime(EVENING, 0).atZone(DHAKA).toInstant().toEpochMilli(),
+    PendingIntent.getBroadcast(this, 0, Intent(this, Evening::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+)
