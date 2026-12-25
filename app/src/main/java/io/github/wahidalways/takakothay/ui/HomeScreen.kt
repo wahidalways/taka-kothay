@@ -109,6 +109,7 @@ fun HomeScreen(
     val answer = remember(data, today, past) { if (past == null) data.monthAnswer(today) else null }
     val money = remember(data, today) { data.monthMoney(now, today) }
     val parts = remember(data, today) { data.parts(now, today) }
+    val notHere = remember(data, today) { data.shortNow(today) }
     // What went past a part comes out of the pocket money
     val forPocket = money.toUse(data.plan) - parts.sumOf { it.planned }
     val pocketSpent = totals.spent.minor - parts.sumOf { minOf(it.used, it.planned) }
@@ -149,6 +150,11 @@ fun HomeScreen(
                         val start = months.start(month)
                         val gone = if (pocket.days == 0L) null else (ChronoUnit.DAYS.between(start, today) + 1f) / ChronoUnit.DAYS.between(start, pocket.until)
                         PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true }
+                        // No sum with it: that would tell the total (R69)
+                        if (notHere && Secret.ALL !in secrets) Row(Modifier.clickable(role = Role.Button) { nav.open(MoneyPlace) }.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                            Text(stringResource(if (money.expected > 0) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
+                            Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.short)
+                        }
                     } else SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null })
                     if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null) { nav.open(MoneyPlace) }
                     else Spacer(Modifier.height(20.dp))
@@ -179,7 +185,7 @@ fun HomeScreen(
     // You've proved it's you, so its answer shows
     if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) {
         val told = tells || Secret.SALARY !in secrets
-        AffordSheet(answer, forPocket, if (told) money.spare(data.plan) else 0, now, if (told) remember(data, today) { money.spare(data.plan).takeIf { it > 0 } ?: data.usuallyLeft(today) } else 0) { affording = false }
+        AffordSheet(answer, forPocket, if (told) money.spare(data.plan) else 0, now, if (told) remember(data, today) { money.spare(data.plan).takeIf { it > 0 } ?: data.usuallyLeft(today) } else 0, notHere) { affording = false }
     }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
 }
@@ -347,6 +353,9 @@ fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>
         Apart(stringResource(R.string.got_waiting), totals.gotWaiting.minor, Filter(waiting = Direction.IN), Secret.SALARY),
         Apart(stringResource(R.string.lent_or_for), lines.filter { it.countAs == CountAs.LOAN && it.direction == Direction.OUT }.sumOf { it.amountMinor }, Filter(kinds = setOf(CountAs.LOAN))),
         Apart(stringResource(R.string.own_transfers), own, Filter(kinds = setOf(CountAs.TRANSFER))),
+    ).plus(
+        // Not in Spent until other currencies come with their rates (R63)
+        lines.filter { it.currency != Money.BDT && it.countAs == CountAs.SPENT && it.direction == Direction.OUT }.groupBy { it.currency }.map { (c, on) -> Apart(stringResource(R.string.spent_abroad, c), on.sumOf { it.amountMinor }, Filter(currency = c), currency = c) },
     ).filter { it.minor > 0 && (it.secret == null || it.secret !in secrets) }
 
     NotePage(stringResource(R.string.where_went), null, nav, { MonthLink(data, month, texts, today) { month = it } }, top = {
@@ -374,14 +383,14 @@ fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>
             Column {
                 Gap()
                 PartHead(stringResource(R.string.not_in_spent))
-                apart.forEachIndexed { i, a -> PlainRow(a.name, null, a.minor, i == 0, a.secret) { nav.entries(EntriesView(filter = if (open) a.filter else a.filter.copy(time = When.MONTH, month = month))) } }
+                apart.forEachIndexed { i, a -> PlainRow(a.name, null, a.minor, i == 0, a.secret, currency = a.currency) { nav.entries(EntriesView(filter = if (open) a.filter else a.filter.copy(time = When.MONTH, month = month))) } }
             }
         }
     }
 }
 
 /** A sum that isn't spending, with its list. */
-private class Apart(val name: String, val minor: Long, val filter: Filter, val secret: Secret? = null)
+private class Apart(val name: String, val minor: Long, val filter: Filter, val secret: Secret? = null, val currency: String = Money.BDT)
 
 /** Which month a page shows, and the way to another. */
 @Composable
@@ -438,7 +447,7 @@ private fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: L
 /** A name and its sum on one line, with [small] under the name and [lead] before it. */
 @Composable
 internal fun PlainRow(
-    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, lead: (@Composable RowScope.() -> Unit)? = null, onTap: () -> Unit,
+    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, currency: String = Money.BDT, lead: (@Composable RowScope.() -> Unit)? = null, onTap: () -> Unit,
 ) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -447,7 +456,7 @@ internal fun PlainRow(
             Text(name, style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
             if (small != null) Text(small, color = smallColour, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight))
         }
-        if (minor != null) MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge, secret = secret)
+        if (minor != null) MoneyText(Money(minor, currency), style = MaterialTheme.typography.labelLarge, secret = secret)
         Glyph(R.drawable.ic_right, null, Modifier.padding(start = 4.dp).size(16.dp), colours.ink3)
     }
 }

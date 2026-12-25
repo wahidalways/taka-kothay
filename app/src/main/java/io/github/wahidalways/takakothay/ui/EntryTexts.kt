@@ -93,9 +93,9 @@ class EntryTexts(
         },
     )
 
-    /** "Sat 12 Dec, bKash", "by hand" for cash, and first the shop when you paid there for someone. */
+    /** "Sat 12 Dec, bKash", "by hand" for cash, and first the shop when you paid there for someone, or split it. */
     fun where(m: LoanMove, today: LocalDate): String = listOfNotNull(
-        m.line?.shop?.takeIf { m.line.type in BOUGHT }, day(m.day, today),
+        if (m.note != null) m.line?.let(::title) else m.line?.shop?.takeIf { m.line.type in BOUGHT }, day(m.day, today),
         m.line?.let { if (accountById[it.accountId]?.kind == "cash") res.getString(R.string.by_hand) else accountShort(it.accountId) },
     ).joinToString(", ")
 
@@ -127,35 +127,36 @@ class EntryTexts(
     }
 
     /**
-     * What [e]'s slip says: every part of R7 its SMS gave (R20). [sides] is its entry, or both of a pair, whose fees are
-     * already added up in [e].
+     * What [e]'s slip says (R20). [sides] is its entry, or both of a pair, whose fees are already added up in [e]. What
+     * else its SMS gave, like the transaction ID, is in the SMS itself, behind the page's menu. [split] is what the
+     * others owe while you're still choosing it.
      */
-    fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate): SlipText {
+    fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate, split: Long = e.splitMinor): SlipText {
         val spent = e.countAs == CountAs.SPENT
+        val kind = if (e.otherType == EntryKind.ADD_MONEY) res.getString(R.string.kind_add_money) else kind(e)
         fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang)
-        fun balanceOf(s: EntryRow) = res.getString(R.string.balance_after, accountShort(s.accountId))
+        fun balanceOf(s: EntryRow) = if (e.paired) res.getString(R.string.balance_after, accountShort(s.accountId)) else res.getString(R.string.held_after)
         return SlipText(
             title = title(e),
-            under = listOfNotNull(
-                if (e.waits) res.getString(R.string.not_sorted_yet) else if (e.countAs == CountAs.LOAN || uncounted(e)) answer(e) else if (hasCategory(e.countAs, e.type)) e.categoryId?.let(::category) ?: res.getString(R.string.not_tagged_yet) else null,
-                accounts(e),
-                res.getString(R.string.from_count).takeIf { e.type.fromCount },
-            ).joinToString(", "),
-            dot = e.categoryId?.let(::colour),
-            money = Money(if (spent) -e.spentMinor else e.amountMinor, e.currency),
+            money = Money(e.amountMinor, e.currency),
             plus = e.countAs == CountAs.IN || e.refund,
             note = if (spent || e.feeMinor == 0L || e.hiddenAt != null) null else res.getString(R.string.fee_counts, money(e.feeMinor)),
             at = at(e.occurredAt, today),
             rows = buildList {
-                add(res.getString(R.string.type) to if (e.otherType == EntryKind.ADD_MONEY) res.getString(R.string.kind_add_money) else kind(e))
-                if (e.feeMinor > 0 || sides.any { it.feeMinor != null }) add(res.getString(R.string.fee_label) to money(e.feeMinor))
+                if (split > 0) {
+                    add(res.getString(R.string.your_share) to money(e.amountMinor - split))
+                    add(res.getString(R.string.comes_back) to money(split))
+                }
+                if (e.type !in BOUGHT && kind != title(e)) add(res.getString(R.string.type) to kind)
+                if (e.feeMinor > 0) add(res.getString(R.string.fee_label) to money(e.feeMinor))
+                add(res.getString(R.string.account) to accounts(e))
                 // The account the money reached comes first
                 sides.sortedBy { it.direction }.forEach { s -> s.balanceAfterMinor?.let { add(balanceOf(s) to money(it, s.currency)) } }
-                sides.mapNotNull { it.trxId }.let { if (it.isNotEmpty()) add(res.getString(R.string.trx_id) to it.joinToString(", ")) }
                 // The title already names everyone else
                 if (e.type in NAMED_BY_KIND && !e.paired && e.receiverKey != null) add(res.getString(if (e.direction == Direction.OUT) R.string.name_out else R.string.name_in) to e.who.orEmpty())
-                if (sides.any { it.source == "hand" }) add(res.getString(R.string.added) to res.getString(if (sides.any { it.smsId != null }) R.string.added_from_sms else R.string.added_by_you))
-                if (e.type == EntryKind.CASH_SPEND) add(res.getString(R.string.paid_from) to res.getString(R.string.cash_wallet))
+                if (e.type.fromCount) add(res.getString(R.string.added) to res.getString(R.string.from_count))
+                else if (sides.any { it.source == "hand" }) add(res.getString(R.string.added) to res.getString(if (sides.any { it.smsId != null }) R.string.added_from_sms else R.string.added_by_you))
+                if (e.note.isNotEmpty()) add(res.getString(R.string.note) to e.note)
             },
             salary = e.maybeSalary,
             balances = sides.filter { it.balanceAfterMinor != null }.map(::balanceOf).toSet(),

@@ -359,7 +359,7 @@ class MainActivity : AppCompatActivity() {
             went = { place, nav -> Green(); if (data != null) WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> Green(); if (data != null) CategoryScreen(data, place, c.senders, nav) },
             entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking == true, { c.scope.launch { c.settings.closeTagCard() } }) { c.scope.launch { c.settings.setNoted(it) } } },
-            entry = { place, nav -> if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
+            entry = { place, nav -> Green(); if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
             make = { place, nav ->
@@ -375,7 +375,7 @@ class MainActivity : AppCompatActivity() {
             plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav) },
             split = { nav -> if (data != null) SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
-            billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },
+            billForm = { place, nav -> if (data != null) BillForm(data, place, c.senders, c.db, c.scope, nav) },
             daily = { place, nav -> if (data != null) DailyForm(data, place, c.senders, c.db, c.scope, nav) },
             daysOff = { nav -> if (data != null) DaysOffPage(data, c.db, c.scope, nav) },
             people = { nav -> Green(); if (data != null) PeopleScreen(data, c.senders, c.db, c.scope, nav) },

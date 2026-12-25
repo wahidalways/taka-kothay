@@ -53,6 +53,9 @@ enum class LoanSide(val given: Direction, val back: Direction) { LENT(Direction.
  */
 fun LoanSide.owed(moves: List<Pair<Direction, Long>>): Long = moves.fold(0L) { left, (way, minor) -> if (way == given) left + minor else maxOf(0L, left - minor) }
 
+/** What each of [others] owes of [minor] when you all pay the same (R73), in whole taka. What doesn't divide is yours. */
+fun evenShare(minor: Long, others: Int): Long = (minor / (others + 1)).let { if (it >= 100) it / 100 * 100 else it }
+
 /** Only what counts as spent has a category, and "Cash, not itemised" keeps its own line instead (R13, R22). */
 fun hasCategory(countAs: CountAs, kind: EntryKind): Boolean = countAs == CountAs.SPENT && kind != EntryKind.CASH_NOT_ITEMISED
 

@@ -10,6 +10,7 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MOVE_WITHIN
 import io.github.wahidalways.takakothay.core.PAIR_WITHIN
 import io.github.wahidalways.takakothay.core.Pay
+import io.github.wahidalways.takakothay.core.again
 import io.github.wahidalways.takakothay.core.ReceiverRule
 import io.github.wahidalways.takakothay.core.balance
 import io.github.wahidalways.takakothay.core.cashBalance
@@ -406,6 +407,18 @@ suspend fun AppDb.unjoin(before: List<EntryRow>) = refit(before.map { it.id }.to
 suspend fun AppDb.setHidden(ids: Set<Long>, at: Long?) = refit(ids) { dao().setHidden(ids, at) }
 
 /** Moves an entry you added to Recently deleted (R66), or back with [at] empty. */
+/** Cash you wrote down that an SMS told too: [written] goes to Recently deleted, and what you said it was for goes to [told]. */
+suspend fun AppDb.sameSpend(written: EntryLine, told: EntryLine) = withTransaction {
+    if (told.categoryId == null) written.categoryId?.let { categorise(setOf(told.id), it) }
+    setDeleted(written.id, System.currentTimeMillis())
+}
+
+/** Undo for [sameSpend]. */
+suspend fun AppDb.twoSpends(written: EntryLine, told: EntryLine) = withTransaction {
+    setDeleted(written.id, null)
+    if (told.categoryId == null && written.categoryId != null && dao().entry(told.id)?.categoryId == written.categoryId) dao().setCategory(told.id, null, false)
+}
+
 suspend fun AppDb.setDeleted(id: Long, at: Long?): Int = refit(setOf(id)) { dao().setDeleted(id, at) }
 
 /**
@@ -528,6 +541,31 @@ suspend fun AppDb.nameLoan(id: Long, name: String): Long = withTransaction {
     there ?: id
 }
 
+/**
+ * Splits a payment (R73): each of [shares] is what someone owes you of it, by name or with none, and only the rest is
+ * your spending. None takes the split off. Returns the shares there were, for [putSharesBack].
+ */
+suspend fun AppDb.split(id: Long, shares: List<Pair<String?, Long>>): List<LoanNoteRow> = withTransaction {
+    val dao = dao()
+    val before = dao.sharesOf(id)
+    val e = dao.entry(id)?.takeIf { it.deletedAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT } ?: return@withTransaction before
+    require(shares.all { it.second > 0 } && shares.sumOf { it.second } <= e.amountMinor) { "more than was paid" }
+    // Someone with no name may have paid some back already, so they stay who they were
+    val nameless = before.map { it.loanId }.filter { dao.loan(it)?.personId == null }.toMutableList()
+    dao.removeShares(id)
+    shares.forEach { (who, minor) ->
+        val loan = who?.let { dao.loanWith(dao.personNamed(it), LoanSide.LENT) } ?: nameless.removeFirstOrNull() ?: dao.insertLoan(LoanRow(side = LoanSide.LENT))
+        dao.insertLoanNote(LoanNoteRow(loanId = loan, direction = Direction.OUT, amountMinor = minor, occurredAt = e.occurredAt, entryId = id))
+    }
+    before
+}
+
+/** Undo for [split]. */
+suspend fun AppDb.putSharesBack(id: Long, before: List<LoanNoteRow>) = withTransaction {
+    dao().removeShares(id)
+    before.forEach { dao().insertLoanNote(it) }
+}
+
 /** "Settled": all that's owed is back, wherever it went. Returns its note, for Undo and [noteToCash], or null with nothing owed. */
 suspend fun AppDb.settleLoan(id: Long, now: Long): LoanNoteRow? = withTransaction {
     val side = dao().loan(id)?.side ?: return@withTransaction null
@@ -621,7 +659,7 @@ suspend fun AppDb.findSalaries() = withTransaction {
     val found = last.values.flatMap { id ->
         pays.dropWhile { it.id != id }.fold(emptyList<Pay>()) { got, p ->
             val at = got.lastOrNull() ?: return@fold listOf(p)
-            if ((p.accountId == at.accountId && p.says || at.next(p)) && rows.getValue(p.id).salaryFor == null) got + p else got
+            if ((p.accountId == at.accountId && p.says && !at.again(p) || at.next(p)) && rows.getValue(p.id).salaryFor == null) got + p else got
         }.drop(1)
     }
     dao().updateEntries(found.map { rows.getValue(it.id).copy(isSalary = true, known = true) })
@@ -698,7 +736,7 @@ fun AppDb.checks(now: () -> Long = System::currentTimeMillis): Flow<Checks> = co
     }
     // Every one, however old: until it's answered, that cycle's Spent and In may both be too high
     val moves = possibleMoves(rows.map { it.toCore() }, accounts.filter { it.isOwn }.map { it.id }.toSet(), -1)
-    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt }, by.mapNotNull { (id, its) -> its.balance()?.let { id to it } }.toMap(), cashHeld().minor, dao().cashCounts().firstOrNull()?.countedAt ?: 0)
+    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt }, by.mapNotNull { (id, its) -> its.balance()?.let { id to it } }.toMap(), cashHeld().minor, dao().cashCounts().firstOrNull()?.countedAt ?: 0, dao().cashCounts().firstOrNull().undone().coerceAtLeast(0))
 }
 
 private const val GAP_WAITS = 24 * 60 * 60_000L
@@ -739,14 +777,18 @@ suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null, loan:
     id
 }
 
-/** What the Cash wallet holds (R22), and when it was last counted. With none yet that's now, as the first cash you add starts it. */
-data class CashHeld(val minor: Long, val countedAt: Long)
+/**
+ * What the Cash wallet holds (R22), and when it was last counted. With none yet that's now, as the first cash you add starts it.
+ * [unwritten] is what that count found gone with nothing written about it.
+ */
+data class CashHeld(val minor: Long, val countedAt: Long, val unwritten: Long = 0)
 
 /** Cash dated before the wallet started was gone before anyone counted, so it's read from the start on. */
 suspend fun AppDb.cashHeld(): CashHeld = withTransaction {
     val dao = dao()
     val started = dao.cashStartedAt() ?: return@withTransaction CashHeld(0, System.currentTimeMillis())
-    CashHeld(dao.cashIn(dao.entriesBetween(started, Long.MAX_VALUE)), dao.cashCounts().first().countedAt)
+    val last = dao.cashCounts().first()
+    CashHeld(dao.cashIn(dao.entriesBetween(started, Long.MAX_VALUE)), last.countedAt, last.undone().coerceAtLeast(0))
 }
 
 /** What [rows] put into the Cash wallet, less what they took: cash out of an account that isn't yours isn't on you. */
@@ -771,10 +813,14 @@ suspend fun AppDb.toCount(at: Long): ToCount = withTransaction {
 /** What the wallet gets back without this count's entry. */
 private fun CashCountRow?.undone(): Long = if (this == null) 0 else expectedMinor - countedMinor
 
-/** "Cash on you now", in setup and later (R22): the wallet becomes [countedMinor], with one entry for the difference. [corrects] is the count it replaces. */
-suspend fun AppDb.countCash(countedMinor: Long, at: Long, corrects: Long? = null) = withTransaction {
+/**
+ * "Cash on you now", in setup and later (R22): the wallet becomes [countedMinor], with one entry for the difference. [corrects] is the
+ * count it replaces. [given] is what of the difference went to which category: that's written down just before the count.
+ */
+suspend fun AppDb.countCash(countedMinor: Long, at: Long, corrects: Long? = null, given: Map<Long, Long> = emptyMap()) = withTransaction {
     val dao = dao()
     startCashWallet(at)
+    given.forEach { (category, minor) -> addCash(MadeEntry(CountAs.SPENT, minor, "", category, null, at - 1), at - 1) }
     val old = dao.cashCounts().firstOrNull { it.id == corrects }
     dao.saveWithDifference(
         CashCountRow(id = old?.id ?: 0, countedAt = at, countedMinor = countedMinor, expectedMinor = cashHeld().minor + old.undone(), currency = Money.BDT, entryId = old?.entryId),

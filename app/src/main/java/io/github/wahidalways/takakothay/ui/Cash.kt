@@ -116,10 +116,10 @@ fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb,
     if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }) { adding = false }
 }
 
-/** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. */
+/** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. A new one can begin with a [category]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, old: EntryRow? = null, onCount: (() -> Unit)? = null, onClose: () -> Unit) {
+fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, old: EntryRow? = null, onCount: (() -> Unit)? = null, category: Long? = null, onClose: () -> Unit) {
     val today = Instant.now().dhakaDate()
     val tiles = remember(data.categories) { data.byUse() }
     // Kept out here: a sheet is a window of its own, which forgets when Count your cash opens over this page
@@ -130,12 +130,13 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     var minor by rememberSaveable { mutableStateOf(old?.amountMinor ?: 0L) }
     var first by rememberSaveable { mutableStateOf(true) }
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
-    var category by rememberSaveable { mutableStateOf(old?.categoryId) }
+    var category by rememberSaveable { mutableStateOf(old?.categoryId ?: category) }
     // Empty is the moment of Save, so a count made from here comes before it
     var day by rememberSaveable { mutableStateOf<LocalDate?>(old?.let { Instant.ofEpochMilli(it.occurredAt).dhakaDate() }) }
     var dates by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var over by rememberSaveable { mutableStateOf(false) }
+    var late by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(false) }
     // Not once it's saved: the figures would change under the sheet as it slides away
@@ -147,24 +148,26 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         val from = old?.let { Instant.ofEpochMilli(it.occurredAt) } ?: now
         return (day?.let { from.on(it) } ?: from).toEpochMilli()
     }
-    fun save(onYou: Long? = null) {
+    fun save(onYou: Long? = null, on: Long? = null) {
         if (saved) return
         saved = true
         val now = Instant.now()
-        val made = MadeEntry(if (got) CountAs.IN else CountAs.SPENT, minor, name, category, null, at(now))
+        val made = MadeEntry(if (got) CountAs.IN else CountAs.SPENT, minor, name, category, null, on ?: at(now))
         val loan = debt?.id.takeIf { back }
         scope.launch { if (old == null) db.addCash(made, now.toEpochMilli(), onYou, loan) else db.edit(old.id, made) }
     }
 
-    fun trySave() {
+    fun trySave(asked: Boolean = false) {
         missing = minor == 0L
+        // Gone before the last count, it's in what that count found missing, and would be spent twice
+        if (!missing && !asked && old == null && !got && day == null && cash != null && data.mayBeLate(cash, minor, category, today)) { late = true; return }
         // Not for a day before the last count, which doesn't move the wallet, nor each time once it's below zero
         val short = old == null && !got && cash != null && cash.minor >= 0 && minor > cash.minor && at(Instant.now()) > cash.countedAt
         if (short) over = true else if (!missing) save()
     }
 
     val amount = remember { FocusRequester() }
-    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates, foot = {
+    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates || late, foot = {
         if (missing) Missing()
         // The keyboard and the pad take turns, and Save is there with both
         if (WindowInsets.isImeVisible) MainButton(
@@ -191,7 +194,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     }
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }
-    if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }, onSave = ::save)
+    if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }) { save(it) }
+    if (late && cash != null) LateAsk(cash, { late = false }, { late = false; trySave(asked = true) }) { late = false; save(on = cash.countedAt) }
 }
 
 /** The note's face: spent or got, the amount as its big figure, and under it your cash and the day, empty for today. */
@@ -286,6 +290,17 @@ internal fun Giver(name: String, on: Boolean, onTap: () -> Unit) = Box(Modifier.
     )
 }
 
+/** Whether cash you write now most likely went before the last count, this month's: it's more than you have, or for a part of the plan that count could have hit (R22, owner 25 Dec). */
+internal fun EntriesData.mayBeLate(cash: CashHeld, minor: Long, category: Long?, today: LocalDate): Boolean =
+    cash.unwritten > 0 && months.of(Instant.ofEpochMilli(cash.countedAt).dhakaDate()) == months.of(today) && (minor > cash.minor || cashParts(today, minor).any { it.first == category })
+
+/** "Was it before you counted?" Yes takes it out of what the count found missing. */
+@Composable
+internal fun LateAsk(cash: CashHeld, onClose: () -> Unit, onNo: () -> Unit, onYes: () -> Unit) = Question(
+    stringResource(R.string.before_count_ask), onNo, stringResource(R.string.before_count_body, Instant.ofEpochMilli(cash.countedAt).dhakaDate().shortText(lang), Money(cash.unwritten).text(lang)),
+    R.string.before_count_yes, R.string.before_count_no, onClose, onYes,
+)
+
 /** "More than your cash" (flow B3). A sheet where a dialog is drawn: the pad must be on it, as one under a dialog takes no taps. */
 @Composable
 internal fun OverSheet(has: Long, minor: Long, leave: Boolean, onClose: () -> Unit, onSave: (onYou: Long?) -> Unit) {
@@ -328,6 +343,11 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
     var pad by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf(false) }
+    // What of the difference went to the plan's parts, and the one whose amount you're typing
+    var given by rememberSaveable { mutableStateOf(emptyMap<Long, Long>()) }
+    var typing by rememberSaveable { mutableStateOf<Long?>(null) }
+    val gone = counted?.let { to.expectedMinor - it } ?: 0
+    val today = Instant.now().dhakaDate()
     val scroll = rememberScrollState()
     // What saving does with the difference is seen before it's saved, however long the page
     LaunchedEffect(counted, scroll.maxValue) { if (counted != null) scroll.animateScrollTo(scroll.maxValue) }
@@ -342,7 +362,18 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
             GroupCard(padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 Field(R.string.count_now) { AmountWell(counted, Modifier.clickable(role = Role.Button) { pad = true }) }
             }
-            counted?.let { GroupCard(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) { Gap(to.expectedMinor - it) } }
+            val parts = remember(data, gone) { data.cashParts(today, gone) }
+            if (parts.isNotEmpty()) GroupCard {
+                Text(stringResource(R.string.gone_ask, Money(gone).text(lang)), Modifier.padding(bottom = 4.dp).semantics { heading() }, fontWeight = FontWeight.Medium)
+                parts.forEach { (id, kept) ->
+                    val on = given[id]
+                    val room = gone - (given - id).values.sum()
+                    SwitchRow(texts.category(id), stringResource(R.string.kept_in_plan, Money(kept).text(lang)), on != null, side = 0.dp) { if (!it) given -= id else if (room > 0) given += id to minOf(kept, room) }
+                    if (on != null) AmountWell(on, Modifier.padding(bottom = 8.dp).clickable(role = Role.Button) { typing = id })
+                }
+            }
+            // All of it told, there's nothing more to say
+            if (counted != null && (given.isEmpty() || gone > given.values.sum())) GroupCard(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) { Gap(gone - given.values.sum()) }
         }
     }
     Column(Modifier.navigationBarsPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
@@ -352,13 +383,17 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
             // Never by itself: an untouched 0 would make the whole wallet spending
             if (now == null) { missing = true; pad = true } else if (!saved) {
                 saved = true
-                scope.launch { db.countCash(now, System.currentTimeMillis(), to.corrects?.id) }
+                scope.launch { db.countCash(now, System.currentTimeMillis(), to.corrects?.id, given) }
                 nav.gone(CountPlace)
             }
         }
         QuietButton(stringResource(R.string.add_remembered), Modifier.fillMaxWidth()) { adding = true }
     }
-    if (pad) PadSheet(counted, { counted = it; missing = false }) { pad = false }
+    if (pad) PadSheet(counted, { counted = it; given = emptyMap(); missing = false }) { pad = false }
+    typing?.let { id ->
+        // No more than went missing, and emptied it's off again
+        PadSheet(given[id], { given = given + (id to (it ?: 0).coerceAtMost(gone - (given - id).values.sum())) }) { typing = null; given = given.filterValues { it > 0 } }
+    }
     if (adding) CashSheet(data, texts, db, scope) { adding = false }
 }
 

@@ -78,6 +78,7 @@ fun LoanSheet(data: EntriesData, db: AppDb, scope: CoroutineScope, on: Debt?, mo
     var day by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var dates by rememberSaveable { mutableStateOf(false) }
     var over by rememberSaveable { mutableStateOf(false) }
+    var late by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(false) }
     val left = rememberSaveable { on?.money?.minor ?: 0L }
@@ -85,15 +86,16 @@ fun LoanSheet(data: EntriesData, db: AppDb, scope: CoroutineScope, on: Debt?, mo
     val out = (if (more) side.given else side.back) == Direction.OUT
 
     fun at(now: Instant) = (day?.let { now.on(it) } ?: now).toEpochMilli()
-    fun save(onYou: Long? = null) {
+    fun save(onYou: Long? = null, before: Long? = null) {
         if (saved) return
         saved = true
         val now = Instant.now()
-        val made = MadeEntry(if (out) CountAs.SPENT else CountAs.IN, minor, "", null, null, at(now))
+        val made = MadeEntry(if (out) CountAs.SPENT else CountAs.IN, minor, "", null, null, before ?: at(now))
         scope.launch { db.addToLoan(on?.id, side, name.trim().ifEmpty { null }, made, now.toEpochMilli(), inCash, onYou) }
     }
-    fun trySave() {
+    fun trySave(asked: Boolean = false) {
         missing = minor == 0L
+        if (!missing && !asked && out && inCash && day == null && cash != null && data.mayBeLate(cash, minor, null, today)) { late = true; return }
         // As for cash you spent: it asks what's on you when it's more than the wallet has
         val short = out && inCash && cash != null && cash.minor >= 0 && minor > cash.minor && at(Instant.now()) > cash.countedAt
         if (short) over = true else if (!missing) save()
@@ -101,7 +103,7 @@ fun LoanSheet(data: EntriesData, db: AppDb, scope: CoroutineScope, on: Debt?, mo
 
     val amount = remember { FocusRequester() }
     val typing = WindowInsets.isImeVisible
-    Sheet(onClose, held = minor != 0L || name.isNotEmpty(), leave = saved, window = dates, foot = {
+    Sheet(onClose, held = minor != 0L || name.isNotEmpty(), leave = saved, window = dates || late, foot = {
         if (missing) Missing()
         if (WindowInsets.isImeVisible) MainButton(
             if (minor == 0L) stringResource(R.string.save) else stringResource(R.string.save_amount, Money(minor).exact(lang)), Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -147,7 +149,8 @@ fun LoanSheet(data: EntriesData, db: AppDb, scope: CoroutineScope, on: Debt?, mo
         SwitchRow(stringResource(if (out) R.string.cash_out else R.string.cash_in), stringResource(if (out) R.string.cash_out_small else R.string.cash_in_small), inCash, side = 4.dp) { inCash = it }
     }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> d != today } }
-    if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }, onSave = ::save)
+    if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }) { save(it) }
+    if (late && cash != null) LateAsk(cash, { late = false }, { late = false; trySave(asked = true) }) { late = false; save(before = cash.countedAt) }
 }
 
 /** "Who did you lend it to?", which needs no answer: the names you've used, or a new one. */

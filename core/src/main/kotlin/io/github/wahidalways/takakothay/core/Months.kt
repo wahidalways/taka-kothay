@@ -39,8 +39,12 @@ class Months(val way: MonthWay = MonthWay.CALENDAR, salaries: List<Pair<LocalDat
 data class Pay(val id: Long, val accountId: Long, val who: String?, val on: LocalDate, val minor: Long, val says: Boolean = false)
 
 /** Whether [later] looks like the salary after [this]: into the same account from the same place, about a month on, within a fifth of it (my call). */
-fun Pay.next(later: Pay): Boolean = accountId == later.accountId && who == later.who && ChronoUnit.DAYS.between(on, later.on) in 24..38 &&
-    minOf(minor, later.minor) * 5 >= maxOf(minor, later.minor) * 4
+fun Pay.next(later: Pay): Boolean = accountId == later.accountId && who == later.who && ChronoUnit.DAYS.between(on, later.on) in 24..38 && about(later)
+
+private fun Pay.about(other: Pay) = minOf(minor, other.minor) * 5 >= maxOf(minor, other.minor) * 4
+
+/** Whether [other] is most likely the same salary told twice: into the same account within 10 days, about as much. Only you can say it's another one. */
+fun Pay.again(other: Pay): Boolean = accountId == other.accountId && kotlin.math.abs(ChronoUnit.DAYS.between(on, other.on)) <= 10 && about(other)
 
 /** [pay] with the ones before and after it that look like the same salary. */
 fun List<Pay>.like(pay: Pay): List<Pay> {
@@ -54,6 +58,6 @@ fun List<Pay>.like(pay: Pay): List<Pay> {
  */
 fun List<Pay>.likelySalary(today: LocalDate): List<Pay> {
     val now = filter { ChronoUnit.DAYS.between(it.on, today) in 0..45 }.sortedByDescending { it.minor }
-    return now.firstOrNull { it.says }?.let { s -> (like(s) + filter { it.says && it.accountId == s.accountId }).distinct().sortedBy { it.on } }
+    return now.firstOrNull { it.says }?.let { s -> (like(s) + filter { it.says && it.accountId == s.accountId }).distinct().sortedBy { it.on }.fold(emptyList<Pay>()) { got, p -> if (got.any { it.again(p) }) got else got + p } }
         ?: now.map { like(it) }.firstOrNull { it.size > 1 }.orEmpty()
 }

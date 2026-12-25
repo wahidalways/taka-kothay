@@ -112,6 +112,8 @@ import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.categorise
 import io.github.wahidalways.takakothay.data.paying
+import io.github.wahidalways.takakothay.data.sameSpend
+import io.github.wahidalways.takakothay.data.twoSpends
 import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.setSalaries
 import io.github.wahidalways.takakothay.data.tag
@@ -431,6 +433,7 @@ internal fun EntryRow(
                 e.hiddenAt != null -> R.string.hidden
                 e.countAs == CountAs.LOAN -> loanText(e)
                 e.refund -> R.string.refund
+                e.splitMinor > 0 -> R.string.your_share
                 uncounted(e) -> R.string.not_counted
                 e.countAs != CountAs.TRANSFER -> null
                 e.type == EntryKind.CASH_OUT || e.type == EntryKind.ATM_WITHDRAWAL -> R.string.to_cash
@@ -585,8 +588,9 @@ private fun FilterChips(filter: Filter, texts: EntryTexts, today: LocalDate, onO
     fun <T> chip(name: Int, chosen: Set<T>, one: @Composable (T) -> String) =
         Chip(chosen.singleOrNull()?.let { one(it) } ?: (stringResource(name) + if (chosen.isEmpty()) "" else " ${chosen.size.toLong().lakh(lang)}"), chosen.isNotEmpty(), R.drawable.ic_down, onClick = onOpen)
     Chip(timeName(filter, texts, today), true, R.drawable.ic_down, onClick = onOpen)
-    if (filter.waiting == null || filter.kinds.isNotEmpty()) chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
+    if (filter.waiting == null && filter.currency == null || filter.kinds.isNotEmpty()) chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
     if (filter.waiting != null) Chip(stringResource(waitingName(filter.waiting)), true, R.drawable.ic_down, onClick = onOpen)
+    if (filter.currency != null) Chip(stringResource(R.string.spent_abroad, filter.currency), true, R.drawable.ic_down, onClick = onOpen)
     chip(R.string.account, filter.accounts) { texts.accountShort(it) }
     chip(R.string.category, filter.categories) { texts.category(it) }
 }
@@ -614,8 +618,9 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
                 }
             }
             Group(R.string.kind) {
-                listOf(CountAs.SPENT, CountAs.IN, CountAs.TRANSFER, CountAs.LOAN).forEach { k -> Chip(stringResource(kindName(k)), k in f.kinds, ticks = true) { f = f.copy(kinds = f.kinds.flip(k), waiting = null) } }
-                listOf(Direction.OUT, Direction.IN).forEach { w -> Chip(stringResource(waitingName(w)), f.waiting == w, ticks = true) { f = f.copy(kinds = emptySet(), waiting = w.takeIf { f.waiting != w }) } }
+                listOf(CountAs.SPENT, CountAs.IN, CountAs.TRANSFER, CountAs.LOAN).forEach { k -> Chip(stringResource(kindName(k)), k in f.kinds, ticks = true) { f = f.copy(kinds = f.kinds.flip(k), waiting = null, currency = null) } }
+                listOf(Direction.OUT, Direction.IN).forEach { w -> Chip(stringResource(waitingName(w)), f.waiting == w, ticks = true) { f = f.copy(kinds = emptySet(), waiting = w.takeIf { f.waiting != w }, currency = null) } }
+                start.currency?.let { c -> Chip(stringResource(R.string.spent_abroad, c), f.currency == c, ticks = true) { f = f.copy(kinds = emptySet(), waiting = null, currency = c.takeIf { f.currency == null }) } }
                 Chip(stringResource(R.string.hidden), hidden, ticks = true) { hidden = !hidden }
             }
             Group(R.string.account) {
@@ -662,6 +667,8 @@ private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, scope: Cor
     val sent = remember(data, today) { data.monthMoney(data.months.of(today), today).sent }
     val less = remember(data, today) { data.lessPay(today) }
     val cash = remember(data, today) { data.cashOut(today) }
+    val billToPlace = remember(data, today) { data.billToPlace(today) }
+    val twice = remember(data, today) { data.twice(today) }
     val biggest = remember(data.lines) { data.lines.biggest() }
     val tags = tagging && biggest.any { it.newest != null }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
@@ -704,6 +711,19 @@ private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, scope: Cor
             Ask(stringResource(R.string.cash_ask, texts.day(out.day), Money(out.amountMinor).text(lang)), stringResource(R.string.cash_ask_body)) {
                 TonalButton(stringResource(R.string.count_title)) { nav.open(CountPlace) }
                 SecondButton(stringResource(R.string.not_now)) { onNoted(cashNote(out.id)) }
+            }
+        } }
+        billToPlace?.let { bill -> item("bill") {
+            Ask(stringResource(R.string.bill_part_ask, bill.name), stringResource(R.string.bill_part_body)) {
+                data.plan?.parts.orEmpty().keys.forEach { id -> TonalButton(texts.category(id)) { scope.launch { db.dao().setBillPart(bill.id, id) } } }
+                SecondButton(stringResource(R.string.pocket)) { scope.launch { db.dao().setBillPart(bill.id, Bill.POCKET) } }
+            }
+        } }
+        twice?.let { (hand, told) -> item("twice") {
+            val gone = stringResource(R.string.same_gone)
+            Ask(stringResource(R.string.same_ask, Money(hand.amountMinor).text(lang)), stringResource(R.string.same_body, texts.day(hand.day), texts.accountShort(told.accountId), texts.title(told))) {
+                TonalButton(stringResource(R.string.same_yes)) { nav.undoable(gone, { db.sameSpend(hand, told) }) { db.twoSpends(hand, told) } }
+                SecondButton(stringResource(R.string.same_no)) { onNoted(twiceNote(hand, told)) }
             }
         } }
         if (tags) item("tag") {

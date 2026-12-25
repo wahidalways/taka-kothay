@@ -115,7 +115,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                         val used = Money(part.used).text(lang)
                         Text(if (part.used >= part.planned) used else stringResource(R.string.of_planned, used, Money(part.planned).text(lang)))
                     }
-                } } + (if (plan == null || money.income == 0L) emptyList() else listOf {
+                } } + (if (plan == null || money.income == 0L || money.limitOnly(plan)) emptyList() else listOf {
                     // Going over takes from it. It'd tell a hidden salary, so it's one too (R42)
                     val saved = money.aside(plan) + minOf(answer?.free?.minor ?: 0, 0)
                     Line(stringResource(R.string.savings), depositNote(data, month, texts), onTap = { guard { nav.open(SplitPlace) } }) { MoneyText(Money(saved.coerceAtLeast(0)), secret = Secret.SALARY) }
@@ -255,7 +255,8 @@ private fun everyText(months: Int): String = when (months) {
 }
 
 @Composable
-fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
+fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
+    val texts = rememberTexts(data, senders)
     TopBar(stringResource(if (place.id == null) R.string.add_bill else R.string.change_bill), nav.back)
     val today = Instant.now().dhakaDate()
     // As they were when the form opened
@@ -274,6 +275,8 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
     var paid by rememberSaveable { mutableStateOf(was?.takeIf { it.total != null }?.paid?.toString().orEmpty()) }
     // By its name until you say
     var saving by rememberSaveable { mutableStateOf(was?.saving) }
+    // What the app takes it for until you say
+    var part by rememberSaveable { mutableStateOf(was?.categoryId) }
     var pad by rememberSaveable { mutableStateOf(false) }
     var dates by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -291,6 +294,13 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
                 }
             }
             Field(R.string.repeats) { Choice(everyText(every), R.string.repeats, listOf(1, 2, 3, 6, 12).map { it to everyText(it) }) { every = it } }
+            val parts = data.plan?.parts?.keys.orEmpty()
+            if (parts.isNotEmpty() && !(saving ?: soundsLikeSaving(name))) {
+                val pocket = stringResource(R.string.pocket)
+                val guess = data.partOf(Bill(was?.id ?: 0, name, Money(minor), about, today, answers = was?.answers.orEmpty(), categoryId = part)) ?: Bill.POCKET
+                val shown = parts.map { it to texts.category(it) } + (Bill.POCKET to pocket)
+                Field(R.string.bill_part) { Choice(shown.first { it.first == guess }.second, R.string.bill_part, shown) { part = it } }
+            }
         }
         Panel(padding = PaddingValues(vertical = 4.dp)) {
             SwitchRow(stringResource(R.string.amount_changes), stringResource(R.string.amount_changes_small), about) { about = it }
@@ -328,7 +338,7 @@ fun BillForm(data: EntriesData, place: BillFormPlace, db: AppDb, scope: Coroutin
                     db.dao().saveBill(row.copy(
                         name = name.trim(), amountMinor = minor, isAbout = about, firstDueOn = if (moved) on.toString() else row.firstDueOn, everyMonths = every,
                         total = all.takeIf { ends }, paidBefore = if (ends) made - (was?.let { it.paid - it.paidBefore } ?: 0) else 0,
-                        saving = saving ?: soundsLikeSaving(name),
+                        saving = saving ?: soundsLikeSaving(name), categoryId = part,
                     ))
                     db.payBills()
                 }

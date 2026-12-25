@@ -92,15 +92,17 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
     val today = Instant.now().dhakaDate()
     val month = data.months.of(today)
     val money = remember(data, today) { data.monthMoney(month, today) }
+    // Tk 500 a student earned isn't what a limit of Tk 8,000 is shared out of
+    val income = if (money.limitOnly(data.plan)) 0 else money.income
     val start = remember {
         val family = data.categories.firstOrNull { it.builtInKey == "family" && it.deletedAt == null }?.let { c ->
             c.id to listOf(month, month.minusMonths(1)).maxOf { data.lines.totals(it, data.months, data.categories.toCore()).byCategory[c.id]?.minor ?: 0 }
         }
-        Split.of(data.plan, money.income, family)
+        Split.of(data.plan, income, family)
     }
     // As text, which outlives the phone turning
     var kept by rememberSaveable { mutableStateOf(MonthPlan(false, start.pocket, start.parts).code()) }
-    val split = MonthPlan.of(kept)?.let { Split(money.income, it.minor, it.parts) } ?: start
+    val split = MonthPlan.of(kept)?.let { Split(income, it.minor, it.parts) } ?: start
     val change = { to: Split -> kept = MonthPlan(false, to.pocket, to.parts).code() }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -112,9 +114,9 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
     Column(Modifier.fillMaxSize().background(colours.nav)) {
         TopBar(stringResource(R.string.plan_month), nav.back)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp)) {
-            if (money.income > 0) {
+            if (income > 0) {
                 Text(stringResource(if (money.earned > 0) R.string.came_month else R.string.salary_expected), color = colours.ink2)
-                MoneyFigure(Money(money.income), Modifier.padding(top = 8.dp), size = 64.sp, exact = false)
+                MoneyFigure(Money(income), Modifier.padding(top = 8.dp), size = 64.sp, exact = false)
                 Row(Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth().height(8.dp), Arrangement.spacedBy(3.dp)) {
                     (listOf(split.savings to colours.acc) + split.parts.map { (id, minor) -> minor to shades.getValue(id) } + (split.pocket to light))
                         .filter { it.first > 0 }.forEach { (minor, colour) -> Box(Modifier.weight(minor.toFloat()).height(8.dp).background(colour, CircleShape)) }
@@ -132,15 +134,15 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
             }
         }
         Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            val over = money.income > 0 && split.savings < 0
-            if (money.income > 0) Text(
-                if (over) stringResource(R.string.plan_over, Money(-split.savings).text(lang)) else stringResource(R.string.all_placed, Money(money.income).text(lang)),
+            val over = income > 0 && split.savings < 0
+            if (income > 0) Text(
+                if (over) stringResource(R.string.plan_over, Money(-split.savings).text(lang)) else stringResource(R.string.all_placed, Money(income).text(lang)),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, if (over) colours.short else colours.ink2, textAlign = TextAlign.Center,
             )
             MainButton(stringResource(R.string.use_plan), Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 val plan = split.plan()
                 // Nothing said is no plan
-                onPlan(plan.takeIf { it.minor > 0 || money.income > 0 })
+                onPlan(plan.takeIf { it.minor > 0 || income > 0 })
                 nav.gone(SplitPlace)
             }
             Text(stringResource(if (data.plan == null) R.string.plan_guess else R.string.plan_carries), color = colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
@@ -152,7 +154,7 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
         val id = what.toLongOrNull()
         // From what it was when the pad opened: each digit on its own would push the others about
         val was by rememberSaveable(what) { mutableStateOf(kept) }
-        val base = MonthPlan.of(was)?.let { Split(money.income, it.minor, it.parts) } ?: split
+        val base = MonthPlan.of(was)?.let { Split(income, it.minor, it.parts) } ?: split
         var typed by rememberSaveable(what) { mutableStateOf(when { what == SAVINGS -> base.savings.coerceAtLeast(0); id != null -> base.parts[id] ?: 0; else -> base.pocket }) }
         PadSheet(typed, { key ->
             typed = key ?: 0

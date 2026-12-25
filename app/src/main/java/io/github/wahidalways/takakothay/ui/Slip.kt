@@ -2,6 +2,7 @@ package io.github.wahidalways.takakothay.ui
 
 import io.github.wahidalways.takakothay.data.Secret
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,9 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -40,26 +40,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.core.Money
 
-/** What an entry's slip says. [dot] is its category's colour, [note] the one line some kinds add under the figure, and [rows] its label and value pairs. [salary] and the rows named in [balances] can be hidden. */
-data class SlipText(val title: String, val under: String, val dot: String?, val money: Money, val plus: Boolean, val note: String?, val at: String, val rows: List<Pair<String, String>>, val salary: Boolean = false, val balances: Set<String> = emptySet())
+/** What an entry's slip says. [note] is the one line some kinds add under the figure, and [rows] its label and value pairs. [salary] and the rows named in [balances] can be hidden. */
+data class SlipText(val title: String, val money: Money, val plus: Boolean, val note: String?, val at: String, val rows: List<Pair<String, String>>, val salary: Boolean = false, val balances: Set<String> = emptySet())
 
 /** `.slip`: the receipt, the one real object on an entry's page. Hidden entries show it faded. */
 @Composable
 fun Slip(s: SlipText, faded: Boolean) = Column(
-    Modifier.padding(horizontal = 8.dp).fillMaxWidth().alpha(if (faded) .55f else 1f).background(colours.paper, Torn).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 29.dp),
+    Modifier.padding(horizontal = 8.dp).fillMaxWidth().background(colours.paper, Torn).border(1.dp, colours.rule, Torn).alpha(if (faded) .55f else 1f).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 29.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     Text(s.title, Modifier.semantics { heading() }, textAlign = TextAlign.Center, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        if (s.dot != null) Dot(colours.category(s.dot))
-        // After a sheet closes this line is what changed, so TalkBack says it
-        Text(s.under, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-    }
-    MoneyFigure(s.money, Modifier.padding(top = 16.dp), s.plus, secret = Secret.SALARY.takeIf { s.salary })
+    MoneyFigure(s.money, Modifier.padding(top = 8.dp), s.plus, secret = Secret.SALARY.takeIf { s.salary })
     if (s.note != null) Text(s.note, Modifier.padding(top = 8.dp), colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
     Text(s.at, Modifier.padding(top = if (s.note == null) 8.dp else 2.dp), if (s.note == null) colours.ink2 else colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
     if (s.rows.isNotEmpty()) {
-        Dots(colours.rule2, 4.dp, 3.dp, Modifier.padding(top = 20.dp, bottom = 16.dp).fillMaxWidth())
+        Dots(colours.rule2, 4.dp, 3.dp, Modifier.padding(top = 16.dp, bottom = 14.dp).fillMaxWidth())
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { s.rows.forEach { (label, value) -> SlipRow(label, value, Secret.BALANCE.takeIf { label in s.balances }) } }
     }
 }
@@ -95,20 +90,25 @@ private fun Dots(colour: Color, dash: Dp, gap: Dp, modifier: Modifier = Modifier
     },
 )
 
-/** Round corners above and a torn foot below: teeth 10 wide and 5 high. */
+/** Round corners above and a torn foot below: teeth about 10 wide and 5 high. */
 private object Torn : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
-        val (tooth, foot, round) = Triple(10.dp.toPx(), size.height - 5.dp.toPx(), CornerRadius(16.dp.toPx()))
+        val (tooth, foot, round) = Triple(10.dp.toPx(), size.height - 5.dp.toPx(), 12.dp.toPx())
         Outline.Generic(Path().apply {
-            addRoundRect(RoundRect(0f, 0f, size.width, foot, topLeftCornerRadius = round, topRightCornerRadius = round))
-            var x = (size.width / 2 - tooth / 2) % tooth - tooth
-            while (x < size.width) {
-                moveTo(maxOf(x, 0f), foot)
-                lineTo((x + tooth / 2).coerceIn(0f, size.width), size.height)
-                lineTo(minOf(x + tooth, size.width), foot)
-                close()
-                x += tooth
+            // All one line, so a border round it doesn't cross the foot
+            moveTo(0f, foot)
+            lineTo(0f, round)
+            arcTo(Rect(0f, 0f, round * 2, round * 2), 180f, 90f, false)
+            lineTo(size.width - round, 0f)
+            arcTo(Rect(size.width - round * 2, 0f, size.width, round * 2), 270f, 90f, false)
+            lineTo(size.width, foot)
+            val teeth = (size.width / tooth).toInt().coerceAtLeast(1)
+            val each = size.width / teeth
+            for (i in teeth - 1 downTo 0) {
+                lineTo((i + .5f) * each, size.height)
+                lineTo(i * each, foot)
             }
+            close()
         })
     }
 }

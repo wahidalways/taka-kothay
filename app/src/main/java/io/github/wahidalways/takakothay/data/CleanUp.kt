@@ -19,6 +19,7 @@ suspend fun AppDb.cleanUp(now: Long = System.currentTimeMillis()) = withTransact
     val lastDay = Instant.ofEpochMilli(now).dhakaDate().minusDays(RecentlyDeleted.KEEP_DAYS)
     val before = lastDay.plusDays(1).atStartOfDay(DHAKA).toInstant().toEpochMilli()
     dao.removeEntriesDeleted(before)
+    dao.removeSharesLeft()
     dao.removeRulesDeleted(before)
     dao.removeBillsDeleted(before)
     dao.removeBillPaymentsLeft()

@@ -237,8 +237,8 @@ fun WhichDialog(title: String, one: Pair<String, String>, every: Pair<String, St
 
 /** A question with two answers, such as "Also tag the 12 earlier ones?" (R14). A tap outside doesn't answer it. */
 @Composable
-fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRes yes: Int = R.string.yes, @StringRes no: Int = R.string.no, onYes: () -> Unit) = AlertDialog(
-    onNo, { QuietButton(stringResource(yes), onClick = onYes) }, dismissButton = { QuietButton(stringResource(no), onClick = onNo) },
+fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRes yes: Int = R.string.yes, @StringRes no: Int = R.string.no, onClose: () -> Unit = onNo, onYes: () -> Unit) = AlertDialog(
+    onClose, { QuietButton(stringResource(yes), onClick = onYes) }, dismissButton = { QuietButton(stringResource(no), onClick = onNo) },
     title = { Text(question, style = MaterialTheme.typography.titleLarge) }, text = body?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
     shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, textContentColor = colours.ink2, properties = DialogProperties(dismissOnClickOutside = false),
 )

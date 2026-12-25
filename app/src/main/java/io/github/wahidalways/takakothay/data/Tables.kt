@@ -194,13 +194,15 @@ data class LoanRow(
 )
 
 /** Money of a loan that's in no account here: "Settled", or a part that went round your accounts and the Cash wallet. */
-@Entity(tableName = "loan_note", indices = [Index("loanId")])
+@Entity(tableName = "loan_note", indices = [Index("loanId"), Index("entryId")])
 data class LoanNoteRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val loanId: Long,
     val direction: Direction,
     val amountMinor: Long,
     val occurredAt: Long,
+    /** The payment this is someone's share of (R73). It's owed only while that still counts as spent. */
+    val entryId: Long? = null,
 )
 
 /** A bill, or one that ends after [total] payments: an installment or a DPS (R31, R52). */
@@ -223,6 +225,8 @@ data class BillRow(
     val deletedAt: Long? = null,
     /** A DPS or another deposit, so it counts as saved and not as spent. */
     @ColumnInfo(defaultValue = "0") val saving: Boolean = false,
+    /** The part of the plan it comes out of, 0 for your pocket money, or empty until you say (R31). */
+    val categoryId: Long? = null,
 )
 
 /** The answer for one due date. With none it's still to pay. */

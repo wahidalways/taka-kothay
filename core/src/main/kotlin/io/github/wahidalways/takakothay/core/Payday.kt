@@ -67,26 +67,29 @@ data class Part(val category: Long, val planned: Long, val used: Long, val kept:
  * A month's own money (R29, owner 23 Dec): what you [earned] in it, never what your accounts hold. [expected] is the
  * salary that hasn't come yet. [sent] to people isn't sorted, and [saved] is what you put into
  * savings, with the deposits still due this month. Loans and what you paid for others are no part of it: they're owed,
- * neither earned nor spent (R38, owner 25 Dec).
+ * neither earned nor spent (R38, owner 25 Dec). [salaried] is that this month has a salary, here or expected.
  */
-data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long = 0, val sent: Long = 0, val saved: Long = 0) {
+data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long = 0, val sent: Long = 0, val saved: Long = 0, val salaried: Boolean = true) {
     val income: Long get() = earned + expected
 
     /** What isn't gone, with what you saved. */
     val left: Long get() = income - spent - sent
 
-    /** What the month has for bills and spending. A deposit fills the plan, so it isn't taken off twice. With no income known, a limit stands on its own. */
+    /** A limit that more came in than yet: with no salary, the first Tk 500 a student earns doesn't make it Tk 500 (owner, 25 Dec). */
+    fun limitOnly(plan: MonthPlan?): Boolean = plan != null && !plan.save && !salaried && income < plan.minor
+
+    /** What the month has for bills and spending. A deposit fills the plan, so it isn't taken off twice. With no salary, a limit stands on its own. */
     fun toUse(plan: MonthPlan?): Long = when {
         plan == null || plan.save -> income - maxOf(plan?.minor ?: 0, saved)
-        income == 0L -> plan.minor
+        income == 0L || !salaried -> plan.minor
         else -> minOf(plan.minor, income - saved)
     }
 
     /** Whether what's left to spend gives your income away: with what you spent beside it, anyone could add it up (R42). */
-    fun tellsIncome(plan: MonthPlan?): Boolean = income > 0 && (plan == null || plan.save || plan.minor > income - saved)
+    fun tellsIncome(plan: MonthPlan?): Boolean = income > 0 && (plan == null || plan.save || salaried && plan.minor > income - saved)
 
     /** What stays aside at the end of the month by [plan]. */
-    fun aside(plan: MonthPlan?): Long = if (income == 0L) 0 else income - toUse(plan)
+    fun aside(plan: MonthPlan?): Long = if (income == 0L) 0 else (income - toUse(plan)).let { if (salaried) it else it.coerceAtLeast(0) }
 
     /** What of [aside] could still pay for something: a deposit made or still due can't. */
     fun spare(plan: MonthPlan?): Long = (aside(plan) - saved).coerceAtLeast(0)

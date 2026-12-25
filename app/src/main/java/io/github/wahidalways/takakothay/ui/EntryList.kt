@@ -31,6 +31,8 @@ data class Filter(
     val waiting: Direction? = null,
     /** The one month of [When.MONTH]. */
     val month: YearMonth? = null,
+    /** Only what was spent in this one, which Spent leaves out. */
+    val currency: String? = null,
 ) : Serializable {
     /** The time it's limited to. This cycle has no limit in the list, which scrolls on into earlier cycles. */
     private fun holds(e: EntryLine, today: LocalDate, months: Months): Boolean = when (time) {
@@ -44,6 +46,7 @@ data class Filter(
     fun shows(e: EntryLine, today: LocalDate, months: Months): Boolean =
         (kinds.isEmpty() || e.countAs in kinds && !e.waits && !e.saved) &&
             (waiting == null || e.waits && e.direction == waiting) &&
+            (currency == null || e.currency == currency && e.countAs == CountAs.SPENT && e.direction == Direction.OUT) &&
             (accounts.isEmpty() || e.accountId in accounts || e.otherAccountId in accounts) &&
             (categories.isEmpty() || e.categoryId in categories) &&
             holds(e, today, months)
@@ -52,7 +55,7 @@ data class Filter(
     fun counts(e: EntryLine, today: LocalDate, months: Months): Boolean = shows(e, today, months) && (time != When.THIS || months.of(e) == months.of(today))
 
     /** Only When is picked: whole cycles, so each can end with its start line and its hidden ones. */
-    val wholeCycles: Boolean get() = kinds.isEmpty() && waiting == null && accounts.isEmpty() && categories.isEmpty() && time in setOf(When.THIS, When.LAST, When.MONTH)
+    val wholeCycles: Boolean get() = kinds.isEmpty() && waiting == null && currency == null && accounts.isEmpty() && categories.isEmpty() && time in setOf(When.THIS, When.LAST, When.MONTH)
 
     private companion object {
         const val serialVersionUID = 2L

@@ -93,19 +93,24 @@ internal fun NoteTop(above: Int, onHold: (() -> Unit)? = null, content: @Composa
 @Composable
 internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @Composable () -> Unit, top: @Composable ColumnScope.() -> Unit, tab: Boolean = false, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     var bar by remember { mutableIntStateOf(0) }
-    Row(Modifier.fillMaxWidth().onSizeChanged { bar = it.height }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        // A tab's first page has nowhere to go back to
-        if (tab) Spacer(Modifier.size(12.dp)) else IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
-        if (icon != null) Glyph(icon, null, Modifier.padding(end = 8.dp).size(22.dp), Band.ink)
-        Text(title, Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-        after()
-    }
+    NoteBar(title, icon, nav, tab, { bar = it }, after)
     val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = foot + 24.dp)) {
         item("top") { NoteTop(bar) { top() } }
         content()
     }
 }
+
+/** The bar of a page with a note's top, which stays while the page scrolls. [onHigh] says how high it is, for the waves under it. */
+@Composable
+internal fun NoteBar(title: String, @DrawableRes icon: Int?, nav: Nav, tab: Boolean, onHigh: (Int) -> Unit, after: @Composable () -> Unit) =
+    Row(Modifier.fillMaxWidth().onSizeChanged { onHigh(it.height) }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // A tab's first page has nowhere to go back to
+        if (tab) Spacer(Modifier.size(12.dp)) else IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
+        if (icon != null) Glyph(icon, null, Modifier.padding(end = 8.dp).size(22.dp), Band.ink)
+        Text(title, Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        after()
+    }
 
 /** A word to tap on the green. */
 @Composable

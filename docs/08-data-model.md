@@ -307,10 +307,12 @@ Since version 11.
 | `direction` | in or out, as for an entry | in |
 | `amountMinor` | | 300000 |
 | `occurredAt` | When | 25 Dec |
+| `entryId` | The payment this is someone's share of (R73), since version 12 | empty |
 
-- **Index:** `loanId`.
+- **A share:** the payment's spent amount is its `amountMinor` less its shares. The shares of a hidden or deleted payment, or one no longer counted as spent, count for nothing.
+- **Indexes:** `loanId`; `entryId`.
 
-Serves R16, R37–R40.
+Serves R16, R37–R40, R73.
 
 ## Bills
 
@@ -326,6 +328,7 @@ Serves R16, R37–R40.
 | `everyMonths` | 1 for monthly; 2, 3 or 6; 12 for yearly (R31) | 1 |
 | `total`, `paidBefore` | An installment or DPS: how many in all, and how many were paid before it was added (R52). Empty and 0 for a bill that goes on. There is no separate kind *(my call)* | empty (Phone EMI: 12, 7) |
 | `saving` | 1 for a DPS or another deposit: what pays it is Saved or invested, not Spent, and it fills the amount to save (R29). Its switch starts on when the name says so *(my call)* | 0 |
+| `categoryId` | The part of the plan it comes out of; 0 for pocket money, empty until you say (R31) | empty |
 | `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1), by the first payment matched, or by the one you pick | Link3 |
 | `deletedAt` | When it went to Recently deleted (R66) | empty |
 
@@ -500,7 +503,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
 | `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
-| `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal | empty | R22, R29 |
+| `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one | empty | R22, R29 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
 | `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
@@ -582,7 +585,7 @@ The wallet's balance = its own entries (in minus out) + the entries whose `count
 
 From the Add cash mockup: the last count was Tk 140. The cash out on Fri 18 Dec adds Tk 2,000 and the rickshaw on Sat 19 Dec takes Tk 60, so Tk 2,080 should be on you. You count Tk 760 on Sun 20 Dec. `cash_count` keeps 76000 counted and 208000 expected, and an entry "Cash, not itemised" of Tk 1,320 (2,080 − 760) counts as spent in this cycle. The wallet is now Tk 760, as Home shows. Home and Entries include it (redrawn 21 Dec, owner decision): Entries shows 95 entries, Tk 39,960 out and Tk 2,145 today, Home's Spent is Tk 39,960 with a Cash, not itemised line (R22), and the pace is Tk 1,336 a day (Tk 34,730 ÷ 26), leaving about Tk 700 on payday.
 
-Saturday's forgotten Tk 60, added after Sunday's count, makes Tk 1,260 not itemised instead of Tk 1,320. The wallet stays Tk 760 and this example's cash spending stays Tk 1,380 (60 + 60 + 1,260). Left alone, the wallet would say Tk 700 and the Tk 60 would count as spent twice for good. Deleting or hiding one works the same way round: without Saturday's rickshaw, Tk 1,380 isn't itemised and Tk 760 is still on you. Cash dated before the wallet started counts in Spent or In but never moves the wallet *(my call, M1.11)*.
+Saturday's forgotten Tk 60, added after Sunday's count, makes Tk 1,260 not itemised instead of Tk 1,320. The wallet stays Tk 760 and this example's cash spending stays Tk 1,380 (60 + 60 + 1,260). Left alone, the wallet would say Tk 700 and the Tk 60 would count as spent twice for good. What you say went to a part of the plan while counting is such an entry too, dated just before the count *(owner, 25 Dec)*. Deleting or hiding one works the same way round: without Saturday's rickshaw, Tk 1,380 isn't itemised and Tk 760 is still on you. Cash dated before the wallet started counts in Spent or In but never moves the wallet *(my call, M1.11)*.
 
 R22's Check, with a step it doesn't have, a count: a Tk 5,000 withdrawal puts Tk 5,000 in the wallet and nothing in Spent. Tk 3,200 of cash spends leave Tk 1,800 in the wallet and Tk 3,200 in their categories. You count Tk 0, so Tk 1,800 becomes Cash, not itemised. Spent is Tk 5,000 (3,200 + 1,800), not Tk 8,200, because the withdrawal itself never counted. Until you count, the Tk 1,800 stays in the wallet. As written, R22's Check shows Tk 1,800 as Cash, not itemised without a count; this model meets it only after one, so the Check needs the owner's yes (owner decision 3).
 

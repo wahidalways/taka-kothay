@@ -54,5 +54,7 @@ class MonthsTest {
         assertEquals(emptyList<Pay>(), salary.likelySalary(d("2027-02-01")), "that job may be over")
         val said = pay("2026-11-26", 30000, says = true)
         assertEquals(listOf(said), (salary + said).likelySalary(today))
+        assertEquals(listOf(said), listOf(said, pay("2026-11-27", 30000, says = true)).likelySalary(today), "told twice")
+        assertEquals(listOf(true, false, false), listOf(pay("2026-11-27", 30000), pay("2026-11-27", 9000), pay("2026-12-26", 30000)).map(said::again))
     }
 }

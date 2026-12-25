@@ -24,7 +24,7 @@ fun AppDb.bills(): Flow<List<Bill>> = combine(dao().bills(), dao().billPayments(
         Bill(
             b.id, b.name, Money(b.amountMinor, b.currency), b.isAbout, LocalDate.parse(b.firstDueOn), b.everyMonths, b.total, b.paidBefore, b.receiverId,
             by[b.id].orEmpty().associate { LocalDate.parse(it.dueOn) to BillAnswer(it.status, Money(it.amountMinor, b.currency), it.entryId) },
-            b.saving,
+            b.saving, b.categoryId,
         )
     }
 }
@@ -59,7 +59,7 @@ suspend fun AppDb.answerBill(bill: Bill, on: LocalDate, status: BillStatus, entr
     val dao = dao()
     val row = dao.bill(bill.id) ?: return@withTransaction null
     val was = dao.billPayment(bill.id, on.toString())
-    val spent = if (cash) addCash(MadeEntry(CountAs.SPENT, bill.amount.minor, bill.name, dao.builtInCategory(if (bill.saving) "saved" else "bills"), null, now), now) else null
+    val spent = if (cash) addCash(MadeEntry(CountAs.SPENT, bill.amount.minor, bill.name, bill.categoryId?.takeIf { it != Bill.POCKET && !bill.saving } ?: dao.builtInCategory(if (bill.saving) "saved" else "bills"), null, now), now) else null
     // One that isn't paid after all keeps its entry, so that doesn't pay another by itself
     val its = entry?.id ?: spent ?: was?.entryId?.takeIf { status == BillStatus.OPEN }
     dao.saveBillPayment(BillPaymentRow(bill.id, on.toString(), status, its, entry?.amountMinor ?: bill.amount.minor, now))

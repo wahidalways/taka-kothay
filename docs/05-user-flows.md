@@ -108,9 +108,10 @@ Entry detail shows every field plus the original SMS (R20). From there:
 - **Amount, name and date:** Edit, for an entry you added (the add sheet) or made from an SMS (its form).
 - **Change category:** asks "Just this one, or all from Shwapno?" (R15, R14).
 - **Mark as a transfer** (E2), **a loan** (E4) or **family** (E5).
+- **Split** (R73): with how many, evenly or your own amounts, names optional. The others' shares show on their pages, and tapping one opens the payment.
 - **Add a note or photo** (R41), or **add an event tag** (G2).
 - **Hide this entry:** it leaves the totals and can be shown again. Several at once: hold a row in Entries to select, tick the others, then Hide, or Category, which changes only those and no rule *(my call)*. No swipe to hide (21 Dec). Hiding one side of a paired transfer hides the other side too, so the totals stay right *(my call)*.
-- **Hide and Delete** sit at the very end of the page as quiet grey text (21 Dec); Share and Download are icons at the top right.
+- **Hide and Delete** are last in the menu at the top right, and ask first (25 Dec).
 - **Delete** (entries you added; SMS entries are only hidden, and a count's entry is neither, with **Count your cash** on its page, *my call*): the entry moves to Recently deleted, and the bar says so with **Undo** (R66, 21 Dec).
 - **Finding hidden entries:** each cycle's list ends with "2 hidden entries"; tap it for the hidden list, open one, Show again. In that list you can also tick several and show them again together *(my call)*. Filter › Hidden also lists them (21 Dec).
 
@@ -206,6 +207,7 @@ Branches:
 
 1. A bKash cash out or ATM SMS → entry type **Cash out** → the Cash wallet goes up (R22).
 2. Spent doesn't change; the fee goes under Fees (R17).
+3. Its page offers what the plan still keeps, like family's: one tap writes it down as cash given (R22). Counting your cash asks the same about what's missing.
 
 ### E2. Moving money between your own accounts
 

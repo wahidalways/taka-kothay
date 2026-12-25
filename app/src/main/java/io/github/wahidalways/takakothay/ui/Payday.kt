@@ -168,7 +168,7 @@ private fun MoneyLine(a: PaydayAnswer) {
  * When it isn't an easy yes, a second page says when it would be, from [month] on, with [usual] what a month leaves you (owner, 25 Dec).
  */
 @Composable
-fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, usual: Long, onClose: () -> Unit) {
+fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, usual: Long, notHere: Boolean, onClose: () -> Unit) {
     var minor by rememberSaveable { mutableStateOf(0L) }
     // What you have for it already, and what you typed to put by a month
     var had by rememberSaveable { mutableStateOf(0L) }
@@ -242,6 +242,8 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, us
                 val (title, small, colour) = when {
                     minor == 0L -> Triple(stringResource(R.string.afford_price), stringResource(R.string.afford_type), colours.ink)
                     price == 0L -> Triple(stringResource(R.string.afford_yes), stringResource(R.string.afford_have), good)
+                    // The plan has room, and your accounts don't have the money yet
+                    yes && notHere -> Triple(stringResource(R.string.afford_not_here), stringResource(R.string.afford_not_here_small), colours.short)
                     yes -> Triple(stringResource(R.string.afford_yes), if (a.days > 0) stringResource(R.string.afford_yes_day, aDay) else stringResource(R.string.afford_yes_end, after.left.about().text(lang)), good)
                     typing != Typing.PRICE -> if (ready == null) Triple(stringResource(if (up.each == 0L) R.string.afford_each_first else R.string.afford_far), stringResource(R.string.afford_year, Money(roundUp(price - start, 12)).text(lang)), colours.ink)
                     else Triple(stringResource(R.string.afford_buy, monthEnd(month, ready)), (up.at(ready) - price).let { if (it == 0L) stringResource(R.string.afford_exact) else stringResource(R.string.afford_after, Money(it).text(lang)) }, good)
@@ -363,7 +365,7 @@ fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, parts: List<Pair<
     // Each opens what adds up to it, in this month alone
     fun list(filter: Filter) = { answer { onClose(); nav.entries(EntriesView(filter = filter.copy(time = When.MONTH, month = month))) } }
     val toPlan = { answer { onClose(); onPlan() } }
-    val byIncome = m.income > 0 && Secret.SALARY !in LocalSecrets.current
+    val byIncome = m.income > 0 && !m.limitOnly(plan) && Secret.SALARY !in LocalSecrets.current
     val aside = m.aside(plan)
     if (byIncome) {
         if (m.earned > 0 || m.expected == 0L) Sum(stringResource(R.string.earned), Money(m.earned), stringResource(R.string.earned_detail), onTap = list(Filter(kinds = setOf(CountAs.IN))))
