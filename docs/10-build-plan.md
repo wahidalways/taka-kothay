@@ -65,7 +65,6 @@ taka-kothay/
     workflows/ci.yml, release.yml
     ISSUE_TEMPLATE/bug.yml, new-bank-sample.yml, config.yml
     pull_request_template.md
-    dependabot.yml
   gradle/libs.versions.toml, gradle/wrapper/
   README.md  CONTRIBUTING.md  LICENSE  .gitignore
 ```
@@ -111,7 +110,7 @@ A new bank or wallet is one file and no code (R6). No Android tools are needed: 
   - `bug.yml`: what happened, what you expected, steps, app version (About), Android version and phone brand. A warning at the top: issues are public, so no real amounts, names or numbers in text or screenshots.
   - `new-bank-sample.yml`: bank or wallet, the sender name the phone shows, the kind of message, the masked SMS, the masking checklist, and optionally what the entry should be. Its field IDs never change, because Help add this (R10) fills them in through the issue link.
   - `config.yml` turns off blank issues.
-- **Dependabot**, GitHub's free update bot *(my call)*: once a month, one grouped pull request for Gradle libraries and one for GitHub Actions. Each is checked like any step.
+- **Library updates** are checked by hand when the owner asks, one pull request each time.
 
 ## 3. Order of work
 
@@ -257,7 +256,7 @@ If 09 puts tests on an emulator in CI, they run as a second job, so the first an
 
 **`release.yml`**: on a version tag. It runs the same `ciCheck`, then builds the release and signs it with `apksigner` from build tools 34.0.0, using the key from GitHub's secrets (F-Droid's signature copy fails on APKs signed by 35 or newer; compiling stays on 36, 11 section 4), then hands over to 11's process (the GitHub Release, F-Droid). What happens after the build is 11's.
 
-**Pinning** *(my call)*: only GitHub's and Gradle's own actions, plus any emulator action 09 needs, each pinned to a commit, because this app reads SMS. Dependabot proposes the updates (section 2.4).
+**Pinning** *(my call)*: only GitHub's and Gradle's own actions, plus any emulator action 09 needs, each pinned to a commit, because this app reads SMS. Updates are checked by hand (section 2.4).
 
 **Time budget** *(my call)*: under 10 minutes for `ci.yml`'s first job once the cache is warm; the first run is slower, because it downloads everything. If a run passes 10 minutes, look at caching first. Tests are never dropped to save time.
 
