@@ -56,13 +56,15 @@ private class Kept(val name: String, val minor: Long?, val small: String?, val o
 fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onReports: (() -> Unit)?, onHide: (Boolean) -> Unit) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
-    val held = data.held()
+    // One you hide leaves no trace here, not even in the total: only Settings has it (R75)
+    val away = LocalAway.current.ids
+    val (hidden, held) = data.held().partition { it.account.id in away }
     val cash = data.checks.cashMinor.coerceAtLeast(0)
     val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash
     val owed = data.owed
     val lasts = remember(data, today) { data.lasts(total, today) }
     val secrets = LocalSecrets.current
-    val away = Secret.BALANCE in secrets || LocalUnwarned.current
+    val dots = Secret.BALANCE in secrets || LocalUnwarned.current
     AccountsAway { show ->
         val places = if (show != null) emptyList() else held.sortedByDescending { it.balance?.now?.minor ?: -1 }.map { h ->
             val stale = h.stale(today)
@@ -75,12 +77,12 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
             Kept(stringResource(R.string.cash_wallet), cash, data.checks.countedAt.takeIf { it > 0 }?.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false, CountPlace)
         } else null)
         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
-        NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(away, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
+        NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(R.string.in_all), Modifier.padding(top = 4.dp), Band.ink2)
                 MoneyFigure(Money(total), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false, secret = Secret.BALANCE)
                 // It would tell the total, so it's away with it
-                if (show == null && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
+                if (show == null && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
             }
         }) {
             item("where") {

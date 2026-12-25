@@ -193,7 +193,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
                 SecondButton(stringResource(R.string.less_pay_ok)) { onNoted(payNote(data.months.of(today))) }
             }
         }
-        is Look.CashLeft -> Ask(stringResource(R.string.cash_ask, texts.day(look.out.day), Money(look.out.amountMinor).text(lang)), stringResource(R.string.cash_ask_body)) {
+        is Look.CashLeft -> Ask(stringResource(R.string.cash_ask, texts.day(look.out.day), Money(look.out.amountMinor).text(lang)).let { if (texts.away(look.out)) it.withoutMoney() else it }, stringResource(R.string.cash_ask_body)) {
             TonalButton(stringResource(R.string.count_title)) { nav.open(CountPlace) }
             SecondButton(stringResource(R.string.not_now)) { onNoted(cashNote(look.out.id)) }
         }
@@ -229,10 +229,10 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         is Look.Sms -> Panel {
             val sms = look.sms
             val dismissed = stringResource(R.string.dismissed)
-            val form = guard(Secret.ALL)
+            val form = guard(if (texts.awaySender(sms.senderId)) Secret.ACCOUNT else Secret.ALL)
             Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-            SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
+            SmsBubble(sms, texts)
             FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
                 TonalButton(stringResource(R.string.make_entry)) { form { nav.open(MakePlace(sms.id)) } }
                 SecondButton(stringResource(R.string.dismiss)) {

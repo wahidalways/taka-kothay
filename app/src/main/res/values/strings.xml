@@ -1287,4 +1287,18 @@
         <item quantity="one">Delete %1$s item for good?</item>
         <item quantity="other">Delete %1$s items for good?</item>
     </plurals>
+
+    <!-- Accounts you hide (R75) -->
+    <string name="account_away">Hidden account</string>
+    <string name="hide_account">Hide this account</string>
+    <string name="hide_accounts">Hide accounts</string>
+    <string name="hide_account_detail">Others can\'t see its name or amounts. What you spend from it still counts.</string>
+    <string name="account_hidden_done">Account hidden</string>
+    <string name="account_ask">Show your hidden accounts</string>
+    <string name="hide_again">Hide again</string>
+    <string name="new_hide">Hide any account, with its name and amounts</string>
+    <plurals name="n_accounts_away">
+        <item quantity="one">%s hidden account</item>
+        <item quantity="other">%s hidden accounts</item>
+    </plurals>
 </resources>

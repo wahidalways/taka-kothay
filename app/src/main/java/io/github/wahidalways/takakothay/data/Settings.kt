@@ -32,7 +32,7 @@ enum class Theme { LIGHT, DARK, SYSTEM }
 enum class Accent { GREEN, BLUE, PURPLE, PINK, BROWN, BLACK }
 
 /** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
-enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL }
+enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL, /** What tells of an account in [Settings.hiddenAccounts]. */ ACCOUNT }
 
 /** As [Settings.reports] keeps it. */
 data class Reports(val pin: Boolean = true, val tell: Boolean = true, val away: Boolean = false)
@@ -108,7 +108,7 @@ class Settings(private val store: DataStore<Preferences>) {
     val hides: Flow<Set<Secret>> = store.data.map(::hidden).distinctUntilChanged()
 
     /** Balances start hidden for whoever set the app up since 25 Dec, until the switch is touched. */
-    private fun hidden(p: Preferences) = Secret.entries.filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
+    private fun hidden(p: Preferences) = (Secret.entries - Secret.ACCOUNT).filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
 
     suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
 
@@ -127,7 +127,12 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setShownAnyway() = store.edit { it[SHOWN_ANYWAY] = true }
 
-    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES; Secret.ALL -> HIDE_ALL }
+    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES; Secret.ALL -> HIDE_ALL; Secret.ACCOUNT -> error("it has its own list") }
+
+    /** The accounts you hide, by id: still counted, but with no name or amount until you unlock them (owner, 25 Dec). */
+    val hiddenAccounts: Flow<Set<Long>> = store.data.map { p -> p[HIDDEN_ACCOUNTS].orEmpty().map(String::toLong).toSet() }.distinctUntilChanged()
+
+    suspend fun hideAccount(id: Long, on: Boolean) = store.edit { it[HIDDEN_ACCOUNTS] = it[HIDDEN_ACCOUNTS].orEmpty().let { all -> if (on) all + "$id" else all - "$id" } }
 
     /** The banks and wallets you turned off, by rule file. */
     val banksOff: Flow<Set<String>> = store.data.map { it[BANKS_OFF] ?: emptySet() }.distinctUntilChanged()
@@ -240,11 +245,13 @@ class Settings(private val store: DataStore<Preferences>) {
         val hidden = hidden(it)
         val away = it[REPORTS_AWAY] ?: false
         val asks = it[REPORTS_PIN] ?: true
+        val accounts = it[HIDDEN_ACCOUNTS].orEmpty()
         IN_BACKUP.forEach { key -> it -= key }
         it.putAll(*read(backup).toTypedArray())
         hidden.forEach { s -> it[s.key] = true }
         if (away) it[REPORTS_AWAY] = true
         if (asks) it[REPORTS_PIN] = true
+        if (accounts.isNotEmpty()) it[HIDDEN_ACCOUNTS] = it[HIDDEN_ACCOUNTS].orEmpty() + accounts
         it[CAUGHT_UP_TO]?.let { at -> it[CAUGHT_UP_TO] = at - DAY }
     }
 
@@ -325,6 +332,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val HIDE_ALL = booleanPreferencesKey("hideAll")
+        val HIDDEN_ACCOUNTS = stringSetPreferencesKey("hiddenAccounts")
         val BALANCES_START_HIDDEN = booleanPreferencesKey("balancesStartHidden")
         val SHOWN_ANYWAY = booleanPreferencesKey("shownAnyway")
         val REPORTS_PIN = booleanPreferencesKey("reportsPin")
@@ -360,7 +368,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
-        val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS)
+        val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDDEN_ACCOUNTS)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS
     }
 }

@@ -127,7 +127,7 @@ private fun PaidSheet(due: Due, data: EntriesData, texts: EntryTexts, onClose: (
             .sortedBy { abs(it.amountMinor - due.bill.amount.minor) }.take(3)
     }
     SheetTitle(stringResource(R.string.paid_how), Modifier.padding(bottom = 12.dp))
-    Rows(could.map<EntryLine, @Composable () -> Unit> { e -> { Line(texts.title(e), texts.detail(e, today), onTap = { answer { onPaid(e, false) } }) { MoneyText(Money(e.amountMinor), exact = e.amountMinor % 100 != 0L) } } } + listOf(
+    Rows(could.map<EntryLine, @Composable () -> Unit> { e -> { Line(texts.title(e), texts.detail(e, today), onTap = { answer { onPaid(e, false) } }) { MoneyText(Money(e.amountMinor), exact = e.amountMinor % 100 != 0L, secret = texts.secret(e)) } } } + listOf(
         { Line(stringResource(R.string.paid_cash), stringResource(R.string.paid_cash_small, due.bill.amount.exact(lang)), onTap = { answer { onPaid(null, true) } }) },
         { Line(stringResource(R.string.paid_other), stringResource(R.string.paid_other_small), onTap = { answer { onPaid(null, false) } }) },
     ))
@@ -180,7 +180,7 @@ fun BillScreen(data: EntriesData, place: BillPlace, senders: Map<String, Sender>
                     val e = data.lines.firstOrNull { it.id == a.entryId }
                     val paid = a.status == BillStatus.PAID
                     val small = if (!paid) stringResource(R.string.bill_skipped) else if (e == null) on.dayMonth(lang) else stringResource(R.string.day_and, e.day.dayMonth(lang), texts.accountShort(e.accountId))
-                    PlainRow(texts.month(YearMonth.from(on), today), small, a.amount.minor.takeIf { paid }, i == 0, lead = {
+                    PlainRow(texts.month(YearMonth.from(on), today), small, a.amount.minor.takeIf { paid }, i == 0, e?.let(texts::secret), lead = {
                         Glyph(if (paid) R.drawable.ic_check else R.drawable.ic_then, null, Modifier.padding(end = 14.dp).size(22.dp), if (paid) colours.accText else colours.ink3)
                     }) { asking = on.toString() }
                 }

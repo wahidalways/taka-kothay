@@ -91,6 +91,7 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | Not today | আজ না | |
 | days off | ছুটির দিন | |
 | Hide total and balances | মোট টাকা আর ব্যালেন্স লুকান | R65 |
+| Hidden account | লুকানো অ্যাকাউন্ট | R75. "Not my account" is another thing: that one isn't counted |
 | balance after | এরপর ব্যালেন্স | An entry's; hidden with Hide balances (R65) |
 | hide, hidden (an entry) | লুকান, লুকানো | R20; Filter › Hidden is লুকানো |
 | Show again | আবার দেখান | R20 |

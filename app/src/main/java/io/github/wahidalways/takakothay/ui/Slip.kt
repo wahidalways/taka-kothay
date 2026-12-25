@@ -42,8 +42,8 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.data.Secret
 import kotlin.random.Random
 
-/** What an entry's slip says. [what] happened stands small over [title], who it was with. [note] is the one line some kinds add under the figure, and [rows] its label and value pairs. A [salary] can be hidden. */
-data class SlipText(val what: String?, val title: String, val money: Money, val plus: Boolean, val note: String?, val at: String, val rows: List<Pair<String, String>>, val salary: Boolean = false)
+/** What an entry's slip says. [what] happened stands small over [title], who it was with. [note] is the one line some kinds add under the figure, and [rows] its label and value pairs. A [secret] can be hidden. */
+data class SlipText(val what: String?, val title: String, val money: Money, val plus: Boolean, val note: String?, val at: String, val rows: List<Pair<String, String>>, val secret: Secret? = null)
 
 /** `.slip` (design/mockups/receipt-note-6, owner 25 Dec): the receipt, the one real object on an entry's page, and the same one you send. Hidden entries show it faded. What you send is [plain]: grain only blurs a picture that a chat app squeezes. */
 @Composable
@@ -53,7 +53,7 @@ fun Slip(s: SlipText, faded: Boolean = false, plain: Boolean = false) = Column(
 ) {
     if (s.what != null) Text(s.what, Modifier.padding(bottom = 2.dp), colours.accText, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
     Text(s.title, Modifier.semantics { heading() }, textAlign = TextAlign.Center, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    MoneyFigure(s.money, Modifier.padding(top = 8.dp), s.plus, size = 60.sp, secret = Secret.SALARY.takeIf { s.salary })
+    MoneyFigure(s.money, Modifier.padding(top = 8.dp), s.plus, size = 60.sp, secret = s.secret)
     if (s.note != null) Text(s.note, Modifier.padding(top = 8.dp), colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
     Text(s.at, Modifier.padding(top = if (s.note == null) 8.dp else 2.dp), if (s.note == null) colours.ink2 else colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
     if (s.rows.isNotEmpty()) {

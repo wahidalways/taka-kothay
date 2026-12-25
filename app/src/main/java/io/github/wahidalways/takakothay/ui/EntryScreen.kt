@@ -163,7 +163,10 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val shown = e.hiddenAt == null
     // Changed to something else, a hidden salary would show its amount
     val guard = guard(Secret.SALARY.takeIf { e.maybeSalary })
-    val edit = guard(if (e.maybeSalary) Secret.SALARY else Secret.ALL)
+    val edit = guard(texts.secret(e) ?: Secret.ALL)
+    val away = texts.away(e)
+    // What shows its amount on the way
+    val seeing = guard(Secret.ACCOUNT.takeIf { away })
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
     // The plan's part you're typing cash for
@@ -282,7 +285,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         if (e.type in BOUGHT && !e.paired && (spent || theirLoan) && !splitOn) if (theirLoan) add(R.drawable.ic_people, R.string.my_spending) { answer(mineAgain) { db.notLoan(e.id) } } else add(R.drawable.ic_people, R.string.for_someone) { loan(LoanSide.LENT) }
         if (!asking && !personal && !theirLoan && canSwitch(e) && !splitOn) if (between) add(R.drawable.ic_wallet, R.string.not_between_own) { scope.launch { db.setTransfer(e.id, false) } } else add(R.drawable.ic_wallet, R.string.between_own) { own() }
         if (between && canRemember) add(R.drawable.ic_check, if (receiver.own == true) R.string.own_off else R.string.own_on) { always(receiver.id, receiver.own != true) }
-        if (sms.isNotEmpty()) add(R.drawable.ic_message, R.string.see_sms) { ask = Ask.SMS }
+        if (sms.isNotEmpty()) add(R.drawable.ic_message, R.string.see_sms) { seeing { ask = Ask.SMS } }
         if (!e.type.fromCount) if (sms.isNotEmpty()) add(R.drawable.ic_hide, R.string.hide_entry) {
             splitting = false
             nav.undoable(hidden, { db.setHidden(setOf(e.id), System.currentTimeMillis()) }) { db.setHidden(setOf(e.id), null) }
@@ -312,7 +315,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             else if (spent) Do(data.categories.firstOrNull { it.id == e.categoryId }?.let { iconOf(it.builtInKey) } ?: R.drawable.ic_tag, e.categoryId?.let(texts::category) ?: stringResource(R.string.category_add)) { if (splitting) splitting = false; ask = Ask.CATEGORY }
             else if (personal) Do(if (e.direction == Direction.OUT) R.drawable.ic_out else R.drawable.ic_in, if (e.isSalary) stringResource(R.string.salary) else texts.answer(e)) { guard { again = true } }
             else null,
-            if (canSplit && !asking) Do(R.drawable.ic_people, stringResource(if (splitOn) R.string.split_done else R.string.split_it), on = splitting) { splitting = !splitting; theirs = e.splitMinor } else null,
+            if (canSplit && !asking) Do(R.drawable.ic_people, stringResource(if (splitOn) R.string.split_done else R.string.split_it), on = splitting) { seeing { splitting = !splitting; theirs = e.splitMinor } } else null,
             if (shown && !asking) Do(R.drawable.ic_message, stringResource(R.string.note)) { ask = Ask.NOTE } else null,
         )
         // What's under your finger changes with an answer, so it takes no taps until it stands still
@@ -344,7 +347,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         }
 
         if (step != null) {} // answered, and on to the next one
-        else if (splitting && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
+        else if (splitting && !away && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
         else if (shown && !asking && theirLoan) Column(Modifier.padding(horizontal = 8.dp)) {
             if (debt != null && e.direction == debt.side.given) LoanWho(db, debt, ::name) { ask = Ask.WHO }
             else LoanWhich(owed.filter { it.side.back == e.direction } + listOfNotNull(debt?.takeIf { !it.open }), e.loanId, texts, today) { scope.launch { db.setPaidBack(e.id, it) } }
@@ -420,7 +423,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         }
         Ask.SMS -> Sheet({ ask = null }) {
             SheetTitle(stringResource(if (sms.size == 1) R.string.sms_source else R.string.sms_source_2), Modifier.padding(bottom = 12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(it, texts, away, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }
         }
         Ask.ALWAYS -> Question(
             stringResource(R.string.own_ask), { ask = null; scope.launch { db.setAlwaysOwn(asked, false) } }, stringResource(R.string.own_ask_body), R.string.own_always, R.string.own_once,
@@ -432,12 +435,12 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val id = stringResource(R.string.trx_id)
             ShareSheet(
                 if (trx == null) slip else slip.copy(rows = slip.rows + (id to trx)), "TakaKothay-${e.day}-${e.id}", nav,
-                if (sms.isEmpty()) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }),
+                if (sms.isEmpty() || away) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }),
             ) { ask = null }
         }
         Ask.DELETE -> {
             val deleted = stringResource(R.string.deleted)
-            val veil = veil(Secret.SALARY.takeIf { e.maybeSalary })
+            val veil = veil(texts.secret(e))
             Question(
                 stringResource(R.string.delete_ask), { ask = null },
                 // Dated at or before a count, it was in what you counted
@@ -556,7 +559,7 @@ private fun Visits(e: EntryLine, lines: List<EntryLine>, data: EntriesData, text
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             Text(pluralStringResource(R.plurals.times, all.count { !it.refund }, all.count { !it.refund }.toLong().lakh(lang)), Modifier.weight(1f))
-            MoneyText(Money(all.sumOf { it.spentMinor }), style = MaterialTheme.typography.labelLarge)
+            MoneyText(Money(all.sumOf { it.spentMinor }), style = MaterialTheme.typography.labelLarge, secret = Secret.ACCOUNT.takeIf { all.any(texts::away) })
         }
         val part = e.categoryId?.let { c -> spent.filter { it.categoryId == c }.let { its -> its.filter { it.who == e.who }.sumOf { it.spentMinor }.toFloat() / its.sumOf { it.spentMinor }.coerceAtLeast(1) } }?.coerceIn(0f, 1f) ?: 0f
         if (part > 0) {
@@ -566,7 +569,7 @@ private fun Visits(e: EntryLine, lines: List<EntryLine>, data: EntriesData, text
         }
     }
     all.filter { it.id != e.id }.take(2).forEachIndexed { i, v ->
-        PlainRow(texts.day(v.day, today), texts.accountShort(v.accountId), v.spentMinor, i == 0, lead = { Glyph(if (v.refund) R.drawable.ic_in else R.drawable.ic_out, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText) }) { nav.open(EntryPlace(v.id)) }
+        PlainRow(texts.day(v.day, today), texts.accountShort(v.accountId), v.spentMinor, i == 0, texts.secret(v), lead = { Glyph(if (v.refund) R.drawable.ic_in else R.drawable.ic_out, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText) }) { nav.open(EntryPlace(v.id)) }
     }
 }
 
@@ -595,9 +598,9 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
             val charge = abs(e.amountMinor - m.amountMinor)
             val at = texts.at(m.occurredAt, today)
             Line(
-                texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)),
+                texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)).let { if (texts.away(e) || texts.away(m.accountId)) it.withoutMoney() else it },
                 onTap = { answer { onPick(m) } },
-            ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = Secret.SALARY.takeIf { m.maybeSalary }) }
+            ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = texts.secret(m)) }
         }
     })
     QuietButton(stringResource(R.string.own_none), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { onPick(null) } }
@@ -607,9 +610,9 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
 @Composable
 private fun RefundSheet(e: EntryLine, bought: List<EntryLine>, data: EntriesData, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (Long?) -> Unit) = Sheet(onClose) { answer ->
     SheetTitle(stringResource(R.string.refund_for))
-    Text(stringResource(R.string.refund_body, Money(e.amountMinor, e.currency).text(lang)), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.refund_body, Money(e.amountMinor, e.currency).text(lang)).let { if (texts.away(e)) it.withoutMoney() else it }, Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     if (bought.isNotEmpty()) Rows(bought.map<EntryLine, @Composable () -> Unit> { b ->
-        { Line(texts.title(b), listOfNotNull(b.categoryId?.let(texts::category), texts.day(b.day, today)).joinToString(", "), onTap = { answer { onPick(b.categoryId) } }) { MoneyText(Money(b.amountMinor, b.currency)) } }
+        { Line(texts.title(b), listOfNotNull(b.categoryId?.let(texts::category), texts.day(b.day, today)).joinToString(", "), onTap = { answer { onPick(b.categoryId) } }) { MoneyText(Money(b.amountMinor, b.currency), secret = texts.secret(b)) } }
     })
     Text(stringResource(if (bought.isEmpty()) R.string.pick_category else R.string.refund_other), Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }, fontWeight = FontWeight.Medium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { data.byUse().filter { it.builtInKey != "saved" }.forEach { c -> Chip(texts.category(c), false) { answer { onPick(c.id) } } } }

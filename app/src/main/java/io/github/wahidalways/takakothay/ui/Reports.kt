@@ -62,6 +62,7 @@ import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.Reports
 import io.github.wahidalways.takakothay.data.Settings
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.LocalDate
@@ -98,7 +99,7 @@ fun ReportScreen(data: EntriesData, place: Private, senders: Map<String, Sender>
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     if (onUnlock != null) return Locked(nav, onUnlock)
-    CompositionLocalProvider(LocalSecrets provides emptySet()) {
+    CompositionLocalProvider(LocalSecrets provides LocalSecrets.current.intersect(setOf(Secret.ACCOUNT))) {
         when (place) {
             ReportsPlace -> Shelf(data, texts, today, nav)
             is ReportPlace -> YearMonth.parse(place.month).let { if (it == data.months.of(today)) Heading(data, texts, today, nav) else Went(data, it, texts, today, nav, onNoted) }
@@ -294,7 +295,7 @@ private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: 
                         null, i == 0, lead = { Lead(if (m.by > 0) R.drawable.ic_went_up else R.drawable.ic_went_down) },
                     ) { toCategory(m.category) }
                 }
-                if (buy != null) PlainRow(stringResource(R.string.report_biggest, texts.title(buy)), buy.day.shortText(lang), buy.spentMinor, moved.isEmpty(), lead = { Lead(R.drawable.ic_bag) }) { nav.open(EntryPlace(buy.id)) }
+                if (buy != null) PlainRow(stringResource(R.string.report_biggest, texts.title(buy)), buy.day.shortText(lang), buy.spentMinor, moved.isEmpty(), texts.secret(buy), lead = { Lead(R.drawable.ic_bag) }) { nav.open(EntryPlace(buy.id)) }
             }
         }
         // A day or two are no picture

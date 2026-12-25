@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.data.Secret
 import kotlinx.coroutines.delay
 
@@ -42,6 +44,25 @@ val LocalSecrets = compositionLocalOf { emptySet<Secret>() }
 
 /** Whether [secret] is hidden, by its own switch or with everything else. */
 fun Set<Secret>.hide(secret: Secret?) = Secret.ALL in this || secret in this
+
+/**
+ * The accounts you hide (R75): [all] of them, and whether they're [seen] now. [reveal] shows them once you prove it's you, and
+ * [show] does at once, or hides them again.
+ */
+class AwayAccounts(val all: Set<Long> = emptySet(), val seen: Boolean = false, val reveal: (() -> Unit) -> Unit = { it() }, val show: (Boolean) -> Unit = {}) {
+    /** The ones hidden now. */
+    val ids: Set<Long> = if (seen) emptySet() else all
+}
+
+val LocalAway = compositionLocalOf { AwayAccounts() }
+
+/** "2 hidden accounts", or "Hide again" while they show, and what a tap on it does. */
+@Composable
+fun awayRow(n: Int): Pair<String, () -> Unit> {
+    val away = LocalAway.current
+    return if (away.seen) stringResource(R.string.hide_again) to { away.show(false) }
+    else pluralStringResource(R.plurals.n_accounts_away, n, n.toLong().lakh(lang)) to { away.reveal {} }
+}
 
 /** Runs what it's given once the PIN or a fingerprint says it's you; at once while there's no PIN (R42, R43). */
 val LocalProve = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
@@ -94,7 +115,7 @@ fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
 
 /** [LocalReveal] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. */
 @Composable
-fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret != null && LocalSecrets.current.hide(secret)) LocalReveal.current else ({ it() })
+fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret == Secret.ACCOUNT && secret in LocalSecrets.current) LocalAway.current.reveal else if (secret != null && LocalSecrets.current.hide(secret)) LocalReveal.current else ({ it() })
 
 /** "Tk ••••" for "Tk 45,000". A minus goes too, as it says you owe. */
 internal fun String.dotted() = replace(FIGURE, DOTS).replace("−", "")
@@ -143,7 +164,10 @@ fun veil(vararg secrets: Secret?): Veil {
     val on = LocalSecrets.current
     val all = Secret.ALL in on
     val watched = all || secrets.any { it in on }
-    return Veil(all || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else ({ reveal { seen = true } }))
+    // One unlock shows every hidden account, so what's hidden for another reason too still asks for that after it
+    val account = Secret.ACCOUNT in secrets && Secret.ACCOUNT in on
+    val away = LocalAway.current
+    return Veil(all || account || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else if (account) ({ away.reveal {} }) else ({ reveal { seen = true } }))
 }
 
 /** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */
