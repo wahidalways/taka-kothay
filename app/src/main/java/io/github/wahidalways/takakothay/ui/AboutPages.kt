@@ -158,7 +158,7 @@ internal fun WhatsNewPage(nav: Nav) = Page(stringResource(R.string.whats_new), n
         R.drawable.ic_entries to R.string.new_report, R.drawable.ic_plan to R.string.new_plan, R.drawable.ic_share to R.string.new_receipt,
         R.drawable.ic_trash to R.string.new_recover, R.drawable.ic_went_down to R.string.new_updates,
         R.drawable.ic_wallet to R.string.new_banks, R.drawable.ic_shop to R.string.new_shops,
-        R.drawable.ic_sun to R.string.new_black, R.drawable.ic_hide to R.string.new_hide,
+        R.drawable.ic_sun to R.string.new_black, R.drawable.ic_hide to R.string.new_hide, R.drawable.ic_mark to R.string.new_icon,
     ))
     card("better", R.string.better_things, rows = rows(R.drawable.ic_settings to R.string.better_settings, R.drawable.ic_tag to R.string.better_categories, R.drawable.ic_sun to R.string.better_colours))
 }

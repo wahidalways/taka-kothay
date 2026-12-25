@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -142,7 +144,7 @@ internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composabl
     else Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) { Buttons(Modifier.weight(1f)) }
 }
 
-/** The receipt on your note's colour, with the app's name small under it. The SMS is a second paper, so the payment stays first. */
+/** The receipt on your note's colour, with the app's icon and name under it (owner, 25 Dec: design/mockups/icon-colours-note, A). The SMS is a second paper, so the payment stays first. */
 @Composable
 private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?) = Column(Modifier.fillMaxWidth().heightIn(min = 400.dp).background(Band.back).waves(), Arrangement.SpaceBetween) {
     Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 24.dp), Arrangement.spacedBy(16.dp)) {
@@ -150,9 +152,15 @@ private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?) = Column(Mod
         sms?.invoke()
     }
     Column {
-        Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            Glyph(R.drawable.ic_mark, null, Modifier.size(18.dp), Band.ink)
-            Text(stringResource(R.string.name_bangla), color = Band.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(Band.ink, CircleShape), Alignment.Center) {
+                Glyph(R.drawable.ic_mark, null, Modifier.size(33.dp).drawWithContent {
+                    drawContent()
+                    // Over ic_mark's own coin, in its 24ths
+                    drawCircle(Band.coin, size.width * 1.85f / 24, Offset(size.width * 13.53f / 24, size.height * 16.51f / 24))
+                }, colours.acc)
+            }
+            Text(stringResource(R.string.name_bangla), color = Band.ink, fontSize = 20.sp, fontWeight = FontWeight.Medium)
         }
         SmallPrint()
     }
