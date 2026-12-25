@@ -4,3 +4,6 @@
 
 # The one class that may go online: Frankfurter exchange rates (M3).
 io.github.wahidalways.takakothay.rates.RatesClient
+
+# Asks GitHub for the newest version, at most once a day (owner, 25 Dec).
+io.github.wahidalways.takakothay.updates.Updates

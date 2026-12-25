@@ -10,13 +10,10 @@
     <string name="back">ফিরে যান</string>
     <string name="language">ভাষা</string>
     <string name="language_other">Language</string>
-    <string name="language_phone">ফোনের ভাষা</string>
-    <string name="language_phone_detail">অ্যান্ড্রয়েডের সেটিং মেনে চলে</string>
-    <string name="this_phone">এই ফোন</string>
-    <string name="theme">থিম</string>
+    <string name="theme">চেহারা</string>
     <string name="theme_light">লাইট</string>
     <string name="theme_dark">ডার্ক</string>
-    <string name="theme_system">ফোনের মতো</string>
+    <string name="theme_system">সিস্টেম</string>
     <string name="theme_battery">ব্যাটারি সেভার</string>
     <string name="accent">রং</string>
     <string name="accent_green">৫০০ টাকার সবুজ</string>
@@ -32,8 +29,8 @@
     <string name="sms_reads_detail">বিকাশ, নগদ, ব্যাংক আর কার্ড। ওটিপি আর চ্যাট বাদ যায়।</string>
     <string name="sms_never_sends">কখনো এসএমএস পাঠায় না</string>
     <string name="sms_never_sends_detail">কাউকে মেসেজ পাঠাতে পারে না, আপনার কোনো খরচও হয় না</string>
-    <string name="sms_online">অনলাইনে যায় শুধু রেট আনতে</string>
-    <string name="sms_online_detail">তাও শুধু অন্য মুদ্রা ব্যবহার করলে। আপনার বা আপনার টাকার কোনো তথ্য পাঠানো হয় না।</string>
+    <string name="sms_online">অনলাইনে যায় শুধু রেট আর আপডেটের জন্য</string>
+    <string name="sms_online_detail">আপনার বা আপনার টাকার কোনো তথ্য পাঠানো হয় না</string>
     <string name="sms_popup_note">অ্যান্ড্রয়েডের পরের পপআপে লেখা থাকবে \"এসএমএস পাঠাতে ও দেখতে\"। অ্যান্ড্রয়েড এসএমএস পড়ার অনুমতিকে এভাবেই বলে। টাকা কোথায় অ্যাপ শুধু পড়ে।</string>
     <string name="sms_allow">এসএমএস পড়ার অনুমতি দিন</string>
 
@@ -223,7 +220,7 @@
     <string name="fee_counts">%1$s চার্জ খরচে ধরা হবে, চার্জ ক্যাটাগরিতে</string>
     <string name="change">বদলান</string>
     <string name="delete">মুছে ফেলুন</string>
-    <string name="deleted">\"সম্প্রতি মুছে ফেলা\"-তে সরানো হলো</string>
+    <string name="deleted">মুছে ফেলা হলো। ৬০ দিনের মধ্যে ফেরত আনা যাবে</string>
     <string name="see_all">সব দেখুন</string>
     <string name="sms_source">এই এসএমএস থেকে এসেছে</string>
     <string name="sms_source_2">এই ২টি এসএমএস থেকে এসেছে</string>
@@ -586,45 +583,31 @@
     <string name="who_where">কোথায় খরচ</string>
 
     <string name="money">টাকা-পয়সা</string>
-    <string name="accounts">অ্যাকাউন্ট</string>
-    <plurals name="accounts_and_cash">
-        <item quantity="one">%1$sটি অ্যাকাউন্ট আর হাতের ক্যাশ</item>
-        <item quantity="other">%1$sটি অ্যাকাউন্ট আর হাতের ক্যাশ</item>
-    </plurals>
+    <string name="accounts">অ্যাকাউন্ট আর ব্যাংক</string>
     <string name="categories">ক্যাটাগরি</string>
-    <string name="rules">প্রাপক আর নিয়ম</string>
-    <string name="rules_detail">কে কোন ক্যাটাগরিতে যাবে, আর কার কী নাম</string>
     <string name="safety">নিরাপত্তা</string>
     <string name="recently_deleted">সম্প্রতি মুছে ফেলা</string>
     <string name="background">অ্যাপ বন্ধ থাকলেও এসএমএস পড়া</string>
-    <string name="background_ok">অনুমতি আছে, তাই নতুন এসএমএস কয়েক সেকেন্ডেই অ্যাপে আসে</string>
-    <string name="background_late">কিছু এসএমএস দেরিতে এসেছে। কীভাবে ঠিক করবেন দেখুন</string>
-    <string name="background_off">এসএমএস পড়ার অনুমতি নেই</string>
+    <string name="background_late">কিছু এসএমএস দেরিতে এসেছে</string>
     <string name="ok">ঠিক আছে</string>
-    <string name="late">দেরি</string>
     <string name="background_allowed">অনুমতি আছে। অ্যাপ বন্ধ থাকলেও নতুন লেনদেনের এসএমএস কয়েক সেকেন্ডেই লেনদেন হয়ে যায়।</string>
     <string name="background_missed">%1$s-এর একটি এসএমএস অ্যাপ খোলার পরেই লেনদেন হয়েছে। এই ফোন হয়তো টাকা কোথায় অ্যাপ বন্ধ করে দিচ্ছে।</string>
     <string name="background_idle">কিছু ফোন ব্যবহার হচ্ছে না ভেবে অ্যাপ বন্ধ করে দেয়। তখন পরের বার টাকা কোথায় খুললে লেনদেনগুলো আসে, কোনোটাই হারায় না।</string>
     <string name="background_oneplus">এই ফোনে সব সময় পড়তে দিতে App info খুলে Battery usage-এ যান। Allow background activity চালু করুন, আর Allow auto launch থাকলে সেটিও।</string>
     <string name="background_any">সব সময় পড়তে দিতে App info খুলে Battery-তে যান, আর অ্যাপটিকে কোনো সীমা ছাড়া চলতে দিন। একেক ফোনে লেখা একেক রকম।</string>
     <string name="ignored_sms">বাদ দেওয়া এসএমএস</string>
-    <string name="ignored_detail">ওটিপি, অফার আর নোটিশ</string>
-    <string name="about">টাকা কোথায় সম্পর্কে</string>
-    <string name="about_detail">ভার্সন %1$s, ফ্রি আর ওপেন সোর্স</string>
+    <string name="about">অ্যাপ সম্পর্কে</string>
     <string name="promise">আপনার টাকার হিসাব এই ফোনেই থাকে</string>
-    <string name="promise_body">সাইন আপ লাগে না, বিজ্ঞাপনও নেই। টাকা কোথায় অনলাইনে যায় শুধু রেট আনতে, আপনার কোনো তথ্য পাঠায় না।</string>
 
-    <string name="accounts_yours">আপনার, সব মোট হিসাবে ধরা হয়</string>
+    <string name="accounts_yours">আপনার</string>
     <string name="accounts_others">আপনার নয়</string>
-    <string name="accounts_none">একটিও নেই। যে অ্যাকাউন্ট বন্ধ করবেন, সেটি কোনো মোট হিসাবে ধরা হবে না, যেমন আপনার ফোনে আসা মা-বাবার ব্যাংকের এসএমএস</string>
-    <string name="cash_wallet_detail">ক্যাশ আউট আর এটিএম থেকে তোলা টাকা এখানে যোগ হয়</string>
-    <string name="counted">%1$s গুনেছেন</string>
+    <string name="accounts_none">কোনো হিসাবে ধরা হয় না, যেমন আপনার ফোনে আসা মা-বাবার ব্যাংকের এসএমএস।</string>
     <string name="balance">ব্যালেন্স</string>
     <string name="balance_today">আজকের এসএমএস থেকে</string>
     <string name="balance_from">%1$s-এর এসএমএস থেকে</string>
     <string name="balance_since">%2$s-এর এসএমএসে ছিল %1$s। তারপরের লেনদেনও ধরা হয়েছে।</string>
-    <string name="yours">আপনার</string>
-    <string name="yours_detail">সব মোট হিসাবে ধরা হয়। অ্যাকাউন্টটি আপনার না হলে বন্ধ করুন, যেমন মা-বাবার</string>
+    <string name="yours">এটা আমার অ্যাকাউন্ট</string>
+    <string name="yours_detail">সব মোট হিসাবে ধরা হয়। আপনার না হলে বন্ধ করুন, যেমন মা-বাবার।</string>
     <string name="its_entries">এর লেনদেন</string>
     <string name="gaps">এসএমএস ছাড়া লেনদেন</string>
     <string name="gaps_left">%1$s গেছে</string>
@@ -635,7 +618,6 @@
     <string name="cards_note">এসব কার্ডের খরচ এই অ্যাকাউন্ট থেকে যায়। কোনোটি অন্য অ্যাকাউন্টের হলে তাতে ট্যাপ করুন।</string>
 
     <string name="banks">ব্যাংক আর মোবাইল ব্যাংকিং</string>
-    <string name="banks_detail">টাকা কোথায় অ্যাপ কোনগুলো পড়তে পারে</string>
     <string name="banks_search">ব্যাংক বা মোবাইল ব্যাংকিং খুঁজুন</string>
     <string name="banks_now">এখন পড়তে পারে</string>
     <string name="banks_note">বাকিগুলোর জন্য আগে একটি আসল এসএমএস লাগবে, নম্বরগুলো লুকিয়ে, যাতে বোঝা যায় তারা কীভাবে লেখে। প্রতিটি আসবে অ্যাপের আপডেটে।</string>
@@ -650,7 +632,6 @@
 
     <string name="new_category">নতুন ক্যাটাগরি</string>
     <string name="add_category">ক্যাটাগরি যোগ করুন</string>
-    <string name="categories_note">অ্যাপের সঙ্গে আসা ক্যাটাগরি মোছা যায় না, শুধু বন্ধ করা যায়। আপনার যোগ করা ক্যাটাগরি মুছলে তার লেনদেন \"অন্যান্য\"-তে চলে যায়।</string>
     <string name="turned_off">বন্ধ করা</string>
     <string name="category_on">চালু</string>
     <string name="category_on_detail">বন্ধ করলে এটি আর বেছে নেওয়া যাবে না, আর এর নিয়মগুলো অপেক্ষায় থাকবে। যেসব লেনদেনে এটি আছে, সেগুলোতে থেকে যাবে।</string>
@@ -664,23 +645,14 @@
     <string name="asks_each_time">প্রতিবার জিজ্ঞেস করে</string>
     <string name="delete_rule">নিয়ম মুছে ফেলুন</string>
 
-    <string name="deleted_help">মুছে ফেলার ৬০ দিন পর প্রতিটি একেবারে মুছে যায়। ততদিন এর কিছুই হিসাবে ধরা হয় না।</string>
-    <string name="deleted_none">কিছু মুছে ফেলা নেই। যা মুছবেন, তা ৬০ দিন এখানে থাকবে</string>
-    <plurals name="deleted_when">
-        <item quantity="one">মুছেছেন %1$s, আর %2$s দিন</item>
-        <item quantity="other">মুছেছেন %1$s, আর %2$s দিন</item>
-    </plurals>
+    <string name="deleted_none">যা মুছবেন তা ৬০ দিন এখানে থাকবে, যাতে মত বদলানো যায়।</string>
     <string name="deleted_category">ক্যাটাগরি: %1$s</string>
     <string name="deleted_rule">নিয়ম: %1$s</string>
-    <string name="restore_entry">ফেরত আনলে আগের মতো হয়ে যাবে, মোট হিসাব আর হাতের ক্যাশসহ।</string>
     <string name="restore_category">এর লেনদেন এখন \"অন্যান্য\"-তে ধরা হচ্ছে। ফেরত আনলে সেগুলোও ফিরে আসবে।</string>
     <string name="restore_rule">এর নতুন পেমেন্টে এখন ক্যাটাগরি বসে না। ফেরত আনলে আবার \"%1$s\"-এ যাবে।</string>
     <string name="restore">ফেরত আনুন</string>
-    <string name="restored">ফেরত আনা হয়েছে</string>
     <string name="delete_now">এখনই মুছে ফেলুন</string>
-    <string name="delete_good_ask">একেবারে মুছে ফেলবেন?</string>
     <string name="delete_good_body">আর ফেরত আনা যাবে না।</string>
-    <string name="delete_good">একেবারে মুছে ফেলুন</string>
     <string name="deleted_good">একেবারে মুছে ফেলা হলো</string>
 
     <string name="ignored_help">বিকাশ, নগদ আর আপনার ব্যাংকের যেসব এসএমএসে টাকা আসা-যাওয়া নেই, সেগুলো এখানে থাকে। ভুল ধরা পড়ার জন্য ৩০ দিন রাখা হয়, ব্যাকআপে কখনো যায় না।</string>
@@ -700,13 +672,10 @@
     <string name="version">ভার্সন %1$s</string>
     <string name="source_code">সোর্স কোড</string>
     <string name="source_detail">ফ্রি আর ওপেন সোর্স, GPL-3.0</string>
-    <string name="help_add">ব্যাংক যোগ করতে সাহায্য করুন বা সমস্যা জানান</string>
+    <string name="help_add">ব্যাংক যোগ বা সমস্যা জানান</string>
     <string name="opens_github">ব্রাউজারে গিটহাব খোলে</string>
-    <string name="libraries">লাইব্রেরি আর সেগুলোর লাইসেন্স</string>
+    <string name="libraries">যেসব লাইব্রেরি আছে</string>
     <string name="libraries_note">প্রতিটি লাইব্রেরি ওপেন সোর্স।</string>
-    <string name="does_not">এই অ্যাপ যা করে না</string>
-    <string name="does_not_body">সাইন আপ লাগে না, বিজ্ঞাপন নেই, ব্যবহারের তথ্য বা ক্র্যাশ রিপোর্ট নেয় না। অনলাইনে যায় শুধু রেট আনতে, আর কখনো এসএমএস পাঠায় না।</string>
-    <string name="not_connected">বিকাশ, নগদ বা কোনো ব্যাংক এটি বানায়নি, তাদের সঙ্গে কোনো যোগও নেই। তাদের নাম আছে শুধু তাদের এসএমএস পড়ার জন্য।</string>
     <string name="open_it">খুলুন</string>
 
     <!-- App lock (02-first-open: lock, locked, forgot; 09-settings: lock) -->
@@ -723,30 +692,26 @@
     <string name="pin_or_finger">অথবা ফিঙ্গারপ্রিন্ট সেন্সরে আঙুল রাখুন</string>
     <string name="pin_forgot">পিন ভুলে গেছেন?</string>
     <string name="pin_forgot_title">পিন ভুলে গেছেন?</string>
-    <string name="pin_forgot_body">এই ফোনে এখনো কোনো রিকভারি কোড নেই।\n\nফিঙ্গারপ্রিন্ট চালু করে থাকলে, তা দিয়ে অ্যাপ ঠিকই খুলবে। তারপর সেটিংসের লক পাতায় একটি রিকভারি কোড বানিয়ে নিন।\n\nনা থাকলে, অ্যান্ড্রয়েডের সেটিংসে টাকা কোথায়-এর ডেটা মুছুন। এসএমএস আবার পড়া হবে, কিন্তু ব্যাকআপ না থাকলে আপনি নিজে যা যোগ করেছেন তা থাকবে না।</string>
+    <string name="pin_forgot_body">এই ফোনে এখনো কোনো রিকভারি কোড নেই।\n\nফিঙ্গারপ্রিন্ট চালু করে থাকলে, তা দিয়ে অ্যাপ ঠিকই খুলবে। তারপর সেটিংসের লক আর লুকানো পাতায় একটি রিকভারি কোড বানিয়ে নিন।\n\nনা থাকলে, অ্যান্ড্রয়েডের সেটিংসে টাকা কোথায়-এর ডেটা মুছুন। এসএমএস আবার পড়া হবে, কিন্তু ব্যাকআপ না থাকলে আপনি নিজে যা যোগ করেছেন তা থাকবে না।</string>
     <string name="pin_use">পিন দিন</string>
     <string name="fingerprint_touch">ফিঙ্গারপ্রিন্ট সেন্সরে আঙুল রাখুন</string>
     <string name="fingerprint">ফিঙ্গারপ্রিন্ট</string>
-    <string name="fingerprint_detail">পিন ছাড়াই টাকা কোথায় অ্যাপ খোলে</string>
     <string name="fingerprint_ask">ফিঙ্গারপ্রিন্ট দিয়েও খুলবেন?</string>
     <string name="fingerprint_ask_body">এই ফোনে সেভ করা যেকোনো ফিঙ্গারপ্রিন্টে টাকা কোথায় খুলবে। পিনও কাজ করবে।</string>
-    <string name="lock">লক</string>
-    <string name="lock_detail">পিন আর ফিঙ্গারপ্রিন্ট</string>
+    <string name="lock">লক আর লুকানো</string>
     <string name="on">চালু</string>
     <string name="off">বন্ধ</string>
-    <string name="pin_lock">পিন লক</string>
-    <string name="pin_lock_detail">ফিরে এলে পিন চায়</string>
+    <string name="pin_lock">পিন দিয়ে খুলুন</string>
     <string name="pin_change">পিন বদলান</string>
     <string name="pin_new">নতুন পিন</string>
-    <string name="lock_after">কতক্ষণ বাইরে থাকলে লক হবে</string>
+    <string name="lock_after">কতক্ষণ পর আবার লক</string>
     <string name="lock_30">৩০ সেকেন্ড</string>
     <string name="lock_60">১ মিনিট</string>
     <string name="lock_300">৫ মিনিট</string>
     <string name="lock_page_note">সাম্প্রতিক অ্যাপের তালিকায় আপনার হিসাব দেখা যায় না, শুধু একটা ফাঁকা কভার। লুকানো টাকার অঙ্ক দেখাতেও আপনার পিন লাগবে।</string>
     <string name="prove_title">এটা কি আপনি?</string>
     <string name="recovery_code">রিকভারি কোড</string>
-    <string name="recovery_have">নতুন একটি বানান। আগেরটি আর কাজ করবে না</string>
-    <string name="recovery_none">এখনো নেই। পিন ভুলে গেলে লাগবে, একটি বানিয়ে রাখুন</string>
+    <string name="recovery_none">এখনো নেই</string>
     <string name="recovery_title">আপনার রিকভারি কোড</string>
     <string name="recovery_body">পিন ভুলে গেলে এই কোড দিয়ে নতুন পিন দিতে পারবেন।</string>
     <string name="recovery_once">লিখে নিরাপদে রাখুন, তবে এই ফোনে নয়। এটি আর দেখানো হবে না।</string>
@@ -787,8 +752,6 @@
     <string name="from_day">%1$s থেকে</string>
     <string name="day_n">%1$s দিন গেছে</string>
     <!-- Hide salary and Hide balances (R42, R65). TalkBack reads show_figure after "double-tap to" -->
-    <string name="hide_salary">বেতন লুকান</string>
-    <string name="hide_salary_detail">বেতন আর মোট আয় ফোঁটা দিয়ে ঢাকা থাকবে</string>
     <string name="hide_all_money">সব টাকার অঙ্ক লুকান</string>
     <string name="show_all_money">সব টাকার অঙ্ক দেখান</string>
     <string name="all_accounts">সব অ্যাকাউন্ট</string>
@@ -800,7 +763,6 @@
     <string name="no_pin_warning_body">আপনার এখনো কোনো পিন নেই। একটা সেট করুন, যাতে আপনার টাকা শুধু আপনিই দেখেন।</string>
     <string name="show_anyway">তবু দেখান</string>
     <string name="hide_balances">মোট টাকা আর ব্যালেন্স লুকান</string>
-    <string name="hide_balances_detail">আপনার মোট টাকা, আর প্রতিটি ব্যাংক, ওয়ালেট ও ক্যাশের ব্যালেন্স</string>
     <string name="show_balances">মোট টাকা আর ব্যালেন্স দেখান</string>
     <string name="balances_too">মোট টাকা আর ব্যালেন্সও লুকাবেন?</string>
     <string name="balances_too_body">বেতনের দিনে এগুলো কত বাড়ল, তা দেখে কেউ আপনার বেতন বুঝে ফেলতে পারে।</string>
@@ -809,7 +771,7 @@
     <string name="hide_salary_small">ফোঁটা দিয়ে ঢাকা থাকবে। পিন লক থাকলে শুধু আপনিই দেখতে পারবেন</string>
     <string name="show_figure">দেখতে</string>
     <!-- Backup and restore (R48, R56) -->
-    <string name="backup">ব্যাকআপ আর ফেরত আনা</string>
+    <string name="backup">ব্যাকআপ</string>
     <string name="backup_never">এখনো ব্যাকআপ নেওয়া হয়নি</string>
     <string name="backup_last">শেষ ব্যাকআপ: %1$s</string>
     <string name="backup_what">অ্যাপের সবকিছু থাকে এক ফাইলে, আপনার পাসওয়ার্ড দিয়ে লক করা। ড্রাইভ, ডাউনলোড বা যেখানে খুশি রাখুন।</string>
@@ -838,15 +800,13 @@
     <string name="remind_bill">%1$s দিতে হবে %2$s</string>
     <string name="channel_over">মাসে টাকার টানাটানি হলে</string>
     <string name="remind_over">এ মাসে টাকা একটু টানাটানি হতে পারে</string>
-    <string name="notifications">নোটিফিকেশন</string>
-    <string name="notifications_detail">কোনগুলো পাবেন, বেছে নিন</string>
     <string name="channel_backup">ব্যাকআপের রিমাইন্ডার</string>
     <string name="remind_title">এখন ব্যাকআপ নেবেন?</string>
     <string name="remind_never">এখনো কোনো ব্যাকআপ নেই। ফোন হারালে অ্যাপের সবকিছু হারিয়ে যাবে।</string>
     <string name="password">ব্যাকআপের পাসওয়ার্ড</string>
     <string name="password_choose">ব্যাকআপের পাসওয়ার্ড দিন</string>
     <string name="password_change">ব্যাকআপের পাসওয়ার্ড বদলান</string>
-    <string name="password_older">আগের ব্যাকআপ আগের পাসওয়ার্ডেই খুলবে</string>
+    <string name="password_older">আগের ব্যাকআপ আগের পাসওয়ার্ডেই খুলবে।</string>
     <string name="password_changed">পাসওয়ার্ড বদলেছে। নতুন ব্যাকআপ নিন</string>
     <string name="password_renewed">পাসওয়ার্ড বদলেছে, নতুন ব্যাকআপও সেভ হয়েছে</string>
     <string name="password_warning">এই পাসওয়ার্ড কেউ ফিরিয়ে দিতে পারবে না, আমরাও না। এটা ছাড়া ব্যাকআপ খোলা যাবে না।</string>
@@ -970,7 +930,6 @@
     </plurals>
     <string name="reports">রিপোর্ট</string>
     <string name="reports_yours">শুধু আপনি খুলতে পারবেন</string>
-    <string name="reports_who">কে দেখতে পারবে, কোথায় থাকবে</string>
     <string name="reports_locked">আপনার রিপোর্ট লক করা আছে</string>
     <string name="reports_locked_body">পাতা থেকে বের হলেই আবার লক হয়।</string>
     <string name="reports_open">রিপোর্ট খুলুন</string>
@@ -1020,7 +979,7 @@
     <string name="reports_how">তখন এভাবে খুলবেন</string>
     <string name="reports_how_body">হোমে সবুজ অংশের নিচের ছোট লেখাটা চেপে ধরে রাখুন, তারপর পিন দিন। উপরেরটায় এখনই চেষ্টা করুন।</string>
     <string name="reports_lost">ভুলে গেলে এই পাতাতেই সব সময় পাবেন।</string>
-    <string name="reports_no_pin">এখনো পিন নেই, তাই ফোন হাতে পেলে যে কেউ খুলতে পারবে। “লক” থেকে পিন দিন।</string>
+    <string name="reports_no_pin">এখনো পিন নেই, তাই ফোন হাতে পেলে যে কেউ খুলতে পারবে। “লক আর লুকানো” থেকে পিন দিন।</string>
     <string name="report_home">%1$s মাস শেষ</string>
     <string name="report_home_body">কেমন গেল দেখুন, আর %1$s মাসের প্ল্যান করুন।</string>
     <string name="report_home_pin">পিন দিয়ে খুলুন</string>
@@ -1183,4 +1142,121 @@
     <string name="day_and">%1$s, %2$s</string>
     <plurals name="in_days"><item quantity="one">%1$s দিন পর</item><item quantity="other">%1$s দিন পর</item></plurals>
     <plurals name="saved_lately"><item quantity="one">গত %1$s মাসে গড়ে %2$s</item><item quantity="other">গত %1$s মাসে গড়ে %2$s</item></plurals>
+
+    <!-- design/mockups/settings-light-note -->
+    <string name="needs_you">আপনার দেখা দরকার</string>
+    <string name="the_app">অ্যাপ</string>
+    <string name="categories_shops">ক্যাটাগরি আর দোকান</string>
+    <string name="shops_people">দোকান আর মানুষ</string>
+    <string name="sms_and_notices">এসএমএস আর নোটিফিকেশন</string>
+    <string name="reads_ok">ঠিকঠাক চলছে</string>
+    <string name="reads_late">দেরি হচ্ছে</string>
+    <string name="reads_off">বন্ধ</string>
+    <string name="reads_allow">এসএমএস পড়ার অনুমতি দিন</string>
+    <string name="needs_pin">লুকানো টাকা লুকানো রাখতে পিন দিন</string>
+    <string name="pin_on">পিন চালু</string>
+    <string name="never">কখনো নয়</string>
+    <string name="is_ready">%1$s এসেছে</string>
+    <string name="green">সবুজ</string>
+    <string name="blue">নীল</string>
+    <string name="purple">বেগুনি</string>
+    <string name="pink">গোলাপি</string>
+    <string name="brown">খয়েরি</string>
+    <string name="light_or_dark">লাইট না ডার্ক</string>
+    <string name="more_about_this">এ বিষয়ে আরও</string>
+    <string name="reading_sms">এসএমএস পড়া</string>
+    <string name="tell_when">কখন জানাবে</string>
+    <string name="tell_when_note">চাপ দিলে ফোনের নিজের পাতা খোলে, সেখানে চালু বা বন্ধ করুন। লক করা স্ক্রিনে টাকার অঙ্ক দেখায় না।</string>
+    <string name="tell_bill">বিলের তারিখ হলে</string>
+    <string name="tell_over">প্ল্যানের বেশি খরচ হতে পারে</string>
+    <string name="tell_report">মাসের রিপোর্ট তৈরি হলে</string>
+    <string name="tell_daily">রোজকার খরচের উত্তর লাগলে</string>
+    <string name="tell_backup">ব্যাকআপের সময় হলে</string>
+    <string name="tell_fake">এসএমএস ভুয়া মনে হলে</string>
+    <string name="accounts_yours_note">সব মোট হিসাবে ধরা হয়।</string>
+    <string name="banks_head">ব্যাংক</string>
+    <string name="banks_reads">যেসব ব্যাংকের এসএমএস পড়ে</string>
+    <string name="n_on">%1$sটি চালু</string>
+    <string name="bank_add">আপনার ব্যাংক যোগ করুন</string>
+    <string name="banks_not_yet">এখনো পড়তে পারে না</string>
+    <string name="way_head">কীভাবে গোনেন</string>
+    <string name="your_salaries">আপনার বেতন</string>
+    <string name="salary_day_for">%1$s, %2$s মাসের</string>
+    <string name="recover">ফেরত আনুন</string>
+    <string name="recover_all">সব ফেরত আনুন</string>
+    <string name="delete_all">সব মুছুন</string>
+    <string name="select_all">সব</string>
+    <string name="kept_60">৬০ দিন থাকে, তারপর একেবারে মুছে যায়</string>
+    <string name="kept_60_small">ততদিন এখান থেকে সব ফেরত আনা যায়।</string>
+    <string name="going_soon">শিগগির মুছে যাবে</string>
+    <string name="later_on">পরে</string>
+    <string name="deleted_things">মুছে ফেলা</string>
+    <string name="deleted_on">মুছেছেন %1$s।</string>
+    <string name="gone_tonight">আজ রাতেই একেবারে মুছে যাবে।</string>
+    <string name="last_day">শেষ দিন</string>
+    <string name="nothing_here">এখানে কিছু নেই</string>
+    <string name="as_dots">ফোঁটা দিয়ে ঢাকুন</string>
+    <string name="as_dots_note">অন্যরা টাকার জায়গায় ফোঁটা দেখবে। বেতন লুকালে যেসব মোটে বেতন আছে, সেগুলোও লুকায়।</string>
+    <string name="total_and_balances">মোট টাকা আর ব্যালেন্স</string>
+    <string name="everything">সব টাকা</string>
+    <string name="sample_total">মোট</string>
+    <string name="sample_tea">চায়ের দোকান</string>
+    <string name="lock_head">লক</string>
+    <string name="recovery_renew">নতুন রিকভারি কোড বানাবেন?</string>
+    <string name="recovery_renew_body">আগেরটি আর কাজ করবে না।</string>
+    <string name="recovery_renew_yes">বানান</string>
+    <string name="asks_pin">পিন চায়</string>
+    <string name="out_of_sight">লুকানো</string>
+    <string name="shown">খোলা</string>
+    <string name="password_head">পাসওয়ার্ড</string>
+    <string name="version_ready">ভার্সন %1$s এসেছে</string>
+    <string name="update">আপডেট</string>
+    <string name="looking">দেখা হচ্ছে…</string>
+    <string name="not_checked">দেখা যায়নি। ইন্টারনেট আছে?</string>
+    <string name="not_yet_checked">এখনো দেখা হয়নি</string>
+    <string name="newest_version">সবচেয়ে নতুন ভার্সন</string>
+    <string name="check">দেখুন</string>
+    <string name="whats_new">এই ভার্সনে কী আছে</string>
+    <string name="look_for_updates">আপডেট খোঁজা</string>
+    <string name="look_for_updates_note">অ্যাপ খুললে দিনে একবার গিটহাবে দেখে। আপনার কোনো তথ্য পাঠায় না। আপডেট চাপলে ব্রাউজার খোলে।</string>
+    <string name="more_apps">আমার আরও অ্যাপ</string>
+    <string name="muse_does">আপনার নিজের গান বাজায়</string>
+    <string name="shono_does">ইয়ারবাড চালান</string>
+    <string name="get_app">নিন</string>
+    <string name="help_more">সাহায্য আর অন্যান্য</string>
+    <string name="your_privacy">আপনার গোপনীয়তা</string>
+    <string name="new_things">নতুন</string>
+    <string name="better_things">আরও ভালো</string>
+    <string name="new_report">মাস শেষে রিপোর্ট</string>
+    <string name="new_plan">সেখান থেকেই পরের মাসের প্ল্যান</string>
+    <string name="new_receipt">রসিদ ছবি হিসেবে শেয়ার</string>
+    <string name="new_recover">সব বা বেছে বেছে ফেরত আনা</string>
+    <string name="new_updates">আপডেট এলে জানায়</string>
+    <string name="better_settings">এক পাতায় সব সেটিংস</string>
+    <string name="better_categories">ক্যাটাগরি আর দোকান একসঙ্গে</string>
+    <string name="better_colours">ছয়টি রং, লাইট বা ডার্ক</string>
+    <string name="no_account">সাইন আপ লাগে না</string>
+    <string name="no_ads">বিজ্ঞাপন নেই, নজরদারিও নেই</string>
+    <string name="no_sending">কখনো এসএমএস পাঠায় না</string>
+    <string name="not_part">বিকাশ, নগদ বা কোনো ব্যাংকের অংশ নয়</string>
+    <string name="goes_online">কখন অনলাইনে যায়</string>
+    <string name="online_rates">মুদ্রার রেট আনতে</string>
+    <string name="online_updates">আপডেট খুঁজতে</string>
+    <string name="goes_online_note">আপনার বা আপনার টাকার কোনো তথ্য পাঠায় না। যেকোনো ওয়েবসাইটের মতো, আপডেট খোঁজার সময় গিটহাব আপনার ইন্টারনেট ঠিকানা দেখতে পায়।</string>
+    <plurals name="recovered">
+        <item quantity="one">%1$sটি ফেরত আনা হয়েছে</item>
+        <item quantity="other">%1$sটি ফেরত আনা হয়েছে</item>
+    </plurals>
+    <plurals name="gone_on">
+        <item quantity="one">%1$s একেবারে মুছে যাবে, আর %2$s দিন।</item>
+        <item quantity="other">%1$s একেবারে মুছে যাবে, আর %2$s দিন।</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">আর %1$s দিন</item>
+        <item quantity="other">আর %1$s দিন</item>
+    </plurals>
+    <plurals name="delete_n_ask">
+        <item quantity="one">%1$sটি একেবারে মুছবেন?</item>
+        <item quantity="other">%1$sটি একেবারে মুছবেন?</item>
+    </plurals>
 </resources>

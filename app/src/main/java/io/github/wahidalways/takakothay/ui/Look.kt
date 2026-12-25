@@ -53,6 +53,8 @@ data class Colours(
     val bandCtr: Color, val onBandCtr: Color,
     /** More than came in, in words: amber, as it isn't an error. */
     val short: Color,
+    /** Deleting for good, and what is nearly gone. */
+    val danger: Color, val onDanger: Color,
     val axis: Color, val barHi: Color,
     /** The three biggest on Home's bar: the note's own, its pair, and a pale one of its own. */
     val first: Color, val second: Color, val third: Color,
@@ -102,6 +104,7 @@ private fun light(note: Note) = Colours(
     ink = Color(0xFF18211E), ink2 = Color(0xFF4A5652), ink3 = Color(0xFF5C6864), rule = Color(0x20244A3C), rule2 = Color(0x3D244A3C),
     acc = note.accent, onAcc = Color.White, accText = note.accent, accCtr = Color.White.mix(note.accent, 0.18f), onAccCtr = note.top,
     scrim = Color(0x52000000), band = note.top, bandBright = note.accentDark.mix(Color.White, 0.15f), bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = Band.ink, onBandCtr = note.top, short = Color(0xFF8A5A00),
+    danger = Color(0xFFD32F2F), onDanger = Color.White,
     axis = Color(0xFFC5CDCA), barHi = Color(0xFF3C4744), first = note.accent, second = note.pair, third = Color(0xFFCDD5D2).mix(note.accent, 0.45f), accounts = listOf(Color(0xFF2C3532), Color(0xFF5C6864), Color(0xFF929D99), Color(0xFFC8D0CD)),
     inv = Color(0xFF18211E), onInv = Band.ink, accInv = note.accentDark,
     categories = categories(0xFF4F7CC4, 0xFFE07B39, 0xFF2A9D8F, 0xFFD6A12A, 0xFFB85C8A, 0xFF6F8F3A, 0xFFB4B4BA),
@@ -112,6 +115,7 @@ private fun dark(note: Note) = Colours(
     ink = Color(0xFFE9EFEC), ink2 = Color(0xFFB4BFBB), ink3 = Color(0xFF94A19C), rule = Color(0x16E9EFEC), rule2 = Color(0x2CE9EFEC),
     acc = note.accentDark, onAcc = note.topDark, accText = note.accentDark, accCtr = note.topDark.mix(note.accentDark, 0.22f), onAccCtr = Band.ink,
     scrim = Color(0x99000000), band = note.topDark, bandBright = note.accentDark, bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = note.topDark.mix(note.accentDark, 0.22f), onBandCtr = Band.ink, short = Color(0xFFE9BE7C),
+    danger = Color(0xFFF2B8B5), onDanger = Color(0xFF601410),
     axis = Color(0xFF3C4744), barHi = Color(0xFFCDD5D2), first = NightInk.mix(note.accentDark, 0.72f), second = note.pairDark, third = Color(0xFF3C4744).mix(note.accentDark, 0.35f), accounts = listOf(Color(0xFFDCE3E0), Color(0xFFA0ABA7), Color(0xFF6B7672), Color(0xFF434D4A)),
     inv = Color(0xFFE9EFEC), onInv = Color(0xFF18211E), accInv = note.accent,
     categories = categories(0xFF6B93D6, 0xFFD07A3C, 0xFF3BB0A1, 0xFFBF9630, 0xFFC86F9F, 0xFF8AA955, 0xFF5C5C64),
@@ -128,6 +132,13 @@ object Band {
     /** What fills or can be tapped, brighter than [acc]. */
     val bright: Color @Composable @ReadOnlyComposable get() = colours.bandBright
     val short = Color(0xFFE9BE7C) // amber: a tight month isn't an error
+}
+
+/** The other apps' own colours, on their banners in About. */
+object OtherApps {
+    val muse = Color(0xFF161814)
+    val shono = Color(0xFF2A5FD0)
+    val ink = Color.White
 }
 
 /** The note you chose, for a receipt that is always drawn by day. */

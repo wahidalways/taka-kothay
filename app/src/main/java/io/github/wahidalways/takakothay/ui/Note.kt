@@ -63,7 +63,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
@@ -106,9 +105,14 @@ internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @
 /** The bar of a page with a note's top, which stays while the page scrolls. [onHigh] says how high it is, for the waves under it. */
 @Composable
 internal fun NoteBar(title: String, @DrawableRes icon: Int?, nav: Nav, tab: Boolean, onHigh: (Int) -> Unit, after: @Composable () -> Unit) =
+    // A tab's first page has nowhere to go back to
+    NoteBar(title, icon, nav.back.takeIf { !tab }, onHigh, after)
+
+/** [NoteBar] for a page that isn't in the frame, or can't be left. */
+@Composable
+internal fun NoteBar(title: String, @DrawableRes icon: Int?, onBack: (() -> Unit)?, onHigh: (Int) -> Unit = {}, after: @Composable () -> Unit = {}) =
     NoteRow(onHigh) {
-        // A tab's first page has nowhere to go back to
-        if (tab) Spacer(Modifier.size(12.dp)) else IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
+        if (onBack == null) Spacer(Modifier.size(12.dp)) else IconButton(onBack) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
         if (icon != null) Glyph(icon, null, Modifier.padding(end = 8.dp).size(22.dp), Band.ink)
         Text(title, Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
         after()

@@ -651,12 +651,13 @@ internal fun Rows(rows: List<@Composable () -> Unit>) = GroupCard(padding = Padd
 
 /** The whole row is the switch. */
 @Composable
-internal fun SwitchRow(text: String, small: String?, on: Boolean, side: Dp = 16.dp, onChange: (Boolean) -> Unit) = Row(
+internal fun SwitchRow(text: String, small: String?, on: Boolean, side: Dp = 16.dp, @DrawableRes icon: Int? = null, info: String? = null, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = side, vertical = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
+    if (icon != null) Glyph(icon, null, Modifier.padding(end = 2.dp).size(22.dp), colours.accText)
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-        Text(text)
+        WithInfo(text, info)
         if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
     OnOff(on)

@@ -37,7 +37,7 @@ It works in Bangla and English, needs Android 8.0 or newer, and has no iPhone ve
 ## What it reads, and what goes online
 
 - With your permission, it reads the SMS on your phone. It keeps SMS from the banks and wallets it knows. A money-looking SMS from an ordinary phone number is kept for 30 days, so the app can warn you that it may be fake. Every other SMS is read on the phone and never stored. It never sends an SMS.
-- It goes online for one thing: exchange rates from api.frankfurter.dev, and only once you use a currency other than taka. That happens at most once a day, only while the app is open. The request is the same from every phone and carries nothing about you or your money.
+- It goes online for two things: exchange rates from api.frankfurter.dev, only once you use a currency other than taka, and asking GitHub whether there's a newer version, which you can turn off in About. Each happens at most once a day by itself, only while the app is open. The requests are the same from every phone and carry nothing about you or your money. Like any website, GitHub sees your internet address.
 - Apart from what you choose to share yourself, such as a PDF report, the only data about you that leaves the phone is a password-locked backup copy in your own Google account. It goes through Android's own backup, and only if you say yes at setup. Google can't read it.
 - No sign-up, no account, no ads, no analytics, no crash reports.
 - Permissions: SMS (to read money SMS), notifications (reminders and the fake SMS warning), internet (exchange rates only).

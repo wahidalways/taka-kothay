@@ -20,7 +20,7 @@ class LookTest {
     @Test fun `words can be read in light and dark`() {
         for (c in Accent.entries.flatMap { listOf(paletteOf(it, false), paletteOf(it, true)) }) {
             for (ink in listOf(c.ink, c.ink2, c.ink3, c.accText)) for (back in listOf(c.page, c.card, c.raised, c.top, c.nav, c.paper, c.paperFoot)) readable(ink, back)
-            for ((ink, back) in listOf(c.onAcc to c.acc, c.onAccCtr to c.accCtr, c.onInv to c.inv, c.accInv to c.inv, c.short to c.card, c.onBandCtr to c.bandCtr)) readable(ink, back)
+            for ((ink, back) in listOf(c.onAcc to c.acc, c.onAccCtr to c.accCtr, c.onInv to c.inv, c.accInv to c.inv, c.short to c.card, c.onBandCtr to c.bandCtr, c.danger to c.nav, c.danger to c.top, c.onDanger to c.danger, OtherApps.ink to OtherApps.muse, OtherApps.ink to OtherApps.shono)) readable(ink, back)
             for (ink in listOf(Band.ink, Band.ink2.compositeOver(c.band), c.bandBright, Band.short)) readable(ink, c.band)
         }
     }

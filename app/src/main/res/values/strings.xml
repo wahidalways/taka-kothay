@@ -13,10 +13,7 @@
     <string name="language_other">ভাষা</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_bangla" translatable="false">বাংলা</string>
-    <string name="language_phone">The phone\'s language</string>
-    <string name="language_phone_detail">Follows Android\'s setting</string>
-    <string name="this_phone">This phone</string>
-    <string name="theme">Theme</string>
+    <string name="theme">Look</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
@@ -36,8 +33,8 @@
     <string name="sms_reads_detail">bKash, Nagad, banks and cards. OTPs and chats are skipped</string>
     <string name="sms_never_sends">Never sends an SMS</string>
     <string name="sms_never_sends_detail">It can\'t text anyone or cost you anything</string>
-    <string name="sms_online">Online only for exchange rates</string>
-    <string name="sms_online_detail">Only once you use another currency, and nothing about you or your money is sent</string>
+    <string name="sms_online">Online only for exchange rates and updates</string>
+    <string name="sms_online_detail">Nothing about you or your money is sent</string>
     <string name="sms_popup_note">Android\'s next popup will say \"send and view SMS messages\". That\'s Android\'s name for SMS access. Taka Kothay only reads.</string>
     <string name="sms_allow">Allow SMS access</string>
 
@@ -255,7 +252,7 @@
     <string name="fee_counts">The %1$s fee counts as spending, under Fees</string>
     <string name="change">Change</string>
     <string name="delete">Delete</string>
-    <string name="deleted">Moved to Recently deleted</string>
+    <string name="deleted">Deleted. You can recover it for 60 days</string>
     <string name="see_all">See all</string>
     <string name="sms_source">The SMS it came from</string>
     <string name="sms_source_2">The 2 SMS it came from</string>
@@ -605,45 +602,31 @@
 
     <!-- Settings and its pages (09-settings) -->
     <string name="money">Money</string>
-    <string name="accounts">Accounts</string>
-    <plurals name="accounts_and_cash">
-        <item quantity="one">%1$s account and the Cash wallet</item>
-        <item quantity="other">%1$s accounts and the Cash wallet</item>
-    </plurals>
+    <string name="accounts">Accounts and banks</string>
     <string name="categories">Categories</string>
-    <string name="rules">Receivers and rules</string>
-    <string name="rules_detail">Who goes in which category, and names</string>
     <string name="safety">Safety</string>
     <string name="recently_deleted">Recently deleted</string>
     <string name="background">Reading SMS in the background</string>
-    <string name="background_ok">Allowed, so new SMS arrive within seconds</string>
-    <string name="background_late">Some SMS came late. See how to fix it</string>
-    <string name="background_off">SMS access is off</string>
+    <string name="background_late">Some SMS came late</string>
     <string name="ok">OK</string>
-    <string name="late">Late</string>
     <string name="background_allowed">Allowed. A new money SMS becomes an entry within seconds, even with the app closed.</string>
     <string name="background_missed">An SMS of %1$s became an entry only when you opened the app. This phone may be stopping Taka Kothay in the background.</string>
     <string name="background_idle">Some phones stop apps they think are idle. Then entries arrive when you next open Taka Kothay, and none go missing.</string>
     <string name="background_oneplus">To keep it reading on this phone, open App info, then Battery usage. Turn on Allow background activity, and Allow auto launch if it\'s there.</string>
     <string name="background_any">To keep it reading, open App info, then Battery, and let it run without limits. The words differ from phone to phone.</string>
-    <string name="ignored_sms">Ignored SMS</string>
-    <string name="ignored_detail">OTPs, offers and notices</string>
-    <string name="about">About Taka Kothay</string>
-    <string name="about_detail">Version %1$s, free and open source</string>
+    <string name="ignored_sms">SMS it left out</string>
+    <string name="about">About</string>
     <string name="promise">Your money stays on this phone</string>
-    <string name="promise_body">No account and no ads. Taka Kothay goes online only for exchange rates, sending nothing about you.</string>
 
-    <string name="accounts_yours">Yours, counted in every total</string>
+    <string name="accounts_yours">Yours</string>
     <string name="accounts_others">Not yours</string>
-    <string name="accounts_none">None. An account you turn off stays out of every total, like a parent\'s bank SMS that comes to your phone</string>
-    <string name="cash_wallet_detail">Cash outs and ATM withdrawals add to it</string>
-    <string name="counted">counted %1$s</string>
+    <string name="accounts_none">In no total, like a parent\'s bank SMS that comes to your phone.</string>
     <string name="balance">Balance</string>
     <string name="balance_today">From today\'s SMS</string>
     <string name="balance_from">From an SMS of %1$s</string>
     <string name="balance_since">The SMS of %2$s said %1$s. What moved since is counted in.</string>
-    <string name="yours">Yours</string>
-    <string name="yours_detail">Counted in every total. Turn it off for an account that isn\'t yours, like a parent\'s</string>
+    <string name="yours">This is my account</string>
+    <string name="yours_detail">Counted in every total. Turn it off for one that isn\'t yours, like a parent\'s.</string>
     <string name="its_entries">Its entries</string>
     <string name="gaps">Moved with no SMS</string>
     <string name="gaps_left">%1$s left</string>
@@ -654,7 +637,6 @@
     <string name="cards_note">What you pay with these cards comes out of this account. Tap one that belongs somewhere else.</string>
 
     <string name="banks">Banks and wallets</string>
-    <string name="banks_detail">Which ones Taka Kothay can read</string>
     <string name="banks_search">Search banks and wallets</string>
     <string name="banks_now">Reads now</string>
     <string name="banks_note">Every other one needs one real SMS first, with the numbers hidden, to learn how it writes. Each comes with an app update.</string>
@@ -669,7 +651,6 @@
 
     <string name="new_category">New category</string>
     <string name="add_category">Add a category</string>
-    <string name="categories_note">Categories that came with the app can\'t be deleted, only turned off. One you added can be deleted, and its entries move to Other.</string>
     <string name="turned_off">Turned off</string>
     <string name="category_on">In use</string>
     <string name="category_on_detail">Turn it off and you can\'t pick it any more, and its rules wait. Entries that have it keep it.</string>
@@ -683,23 +664,14 @@
     <string name="asks_each_time">Asks each time</string>
     <string name="delete_rule">Delete rule</string>
 
-    <string name="deleted_help">Each is removed for good 60 days after it was deleted. Until then none of it counts.</string>
-    <string name="deleted_none">Nothing is deleted. What you delete waits here for 60 days</string>
-    <plurals name="deleted_when">
-        <item quantity="one">Deleted %1$s, %2$s day left</item>
-        <item quantity="other">Deleted %1$s, %2$s days left</item>
-    </plurals>
+    <string name="deleted_none">What you delete waits here for 60 days, so you can change your mind.</string>
     <string name="deleted_category">Category: %1$s</string>
     <string name="deleted_rule">Rule: %1$s</string>
-    <string name="restore_entry">Restore puts it back as it was, totals and the Cash wallet included.</string>
-    <string name="restore_category">Its entries count as Other for now. Restore gives them back.</string>
-    <string name="restore_rule">New payments to it come untagged for now. Restore puts them in %1$s again.</string>
+    <string name="restore_category">Its entries count as Other for now. Recover gives them back.</string>
+    <string name="restore_rule">New payments to it come untagged for now. Recover puts them in %1$s again.</string>
     <string name="restore">Restore</string>
-    <string name="restored">Restored</string>
     <string name="delete_now">Delete now</string>
-    <string name="delete_good_ask">Delete for good?</string>
-    <string name="delete_good_body">It can\'t be brought back.</string>
-    <string name="delete_good">Delete for good</string>
+    <string name="delete_good_body">You can\'t get it back.</string>
     <string name="deleted_good">Deleted for good</string>
 
     <string name="ignored_help">SMS from bKash, Nagad and your bank that aren\'t money moving. Kept 30 days so a mistake can be spotted, and never put in backups.</string>
@@ -719,13 +691,10 @@
     <string name="version">Version %1$s</string>
     <string name="source_code">Source code</string>
     <string name="source_detail">Free and open source, GPL-3.0</string>
-    <string name="help_add">Help add a bank or report a problem</string>
+    <string name="help_add">Add a bank, report a problem</string>
     <string name="opens_github">Opens GitHub in your browser</string>
-    <string name="libraries">Libraries and their licences</string>
+    <string name="libraries">Libraries it uses</string>
     <string name="libraries_note">Every library is open source.</string>
-    <string name="does_not">What this app doesn\'t do</string>
-    <string name="does_not_body">No account, no ads, no analytics, no crash reports. It goes online only for exchange rates, and it never sends an SMS.</string>
-    <string name="not_connected">Not made by or connected to bKash, Nagad or any bank. Their names appear only so their SMS can be read.</string>
     <string name="open_it">Open</string>
 
     <!-- App lock (02-first-open: lock, locked, forgot; 09-settings: lock) -->
@@ -742,30 +711,26 @@
     <string name="pin_or_finger">Or touch the fingerprint sensor</string>
     <string name="pin_forgot">Forgot PIN?</string>
     <string name="pin_forgot_title">Forgot your PIN?</string>
-    <string name="pin_forgot_body">There\'s no recovery code on this phone yet.\n\nIf you set up your fingerprint, it still opens Taka Kothay. Then make a recovery code in Settings, Lock.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost, unless you have a backup.</string>
+    <string name="pin_forgot_body">There\'s no recovery code on this phone yet.\n\nIf you set up your fingerprint, it still opens Taka Kothay. Then make a recovery code in Settings, Lock and hiding.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost, unless you have a backup.</string>
     <string name="pin_use">Use PIN</string>
     <string name="fingerprint_touch">Touch the fingerprint sensor</string>
     <string name="fingerprint">Fingerprint</string>
-    <string name="fingerprint_detail">Opens Taka Kothay without the PIN</string>
     <string name="fingerprint_ask">Open with your fingerprint too?</string>
     <string name="fingerprint_ask_body">Any fingerprint saved on this phone opens Taka Kothay. The PIN still works.</string>
-    <string name="lock">Lock</string>
-    <string name="lock_detail">PIN and fingerprint</string>
+    <string name="lock">Lock and hiding</string>
     <string name="on">On</string>
     <string name="off">Off</string>
-    <string name="pin_lock">PIN lock</string>
-    <string name="pin_lock_detail">Asks for your PIN when you come back</string>
+    <string name="pin_lock">Open with a PIN</string>
     <string name="pin_change">Change PIN</string>
     <string name="pin_new">New PIN</string>
-    <string name="lock_after">Lock after you\'ve been away</string>
+    <string name="lock_after">Lock again after</string>
     <string name="lock_30">30 seconds</string>
     <string name="lock_60">1 minute</string>
     <string name="lock_300">5 minutes</string>
     <string name="lock_page_note">Recent apps shows a plain cover, not your money. Your PIN is also asked before hidden amounts show.</string>
     <string name="prove_title">Is it you?</string>
     <string name="recovery_code">Recovery code</string>
-    <string name="recovery_have">Make a new one. The old one stops working</string>
-    <string name="recovery_none">None yet. Make one in case you forget your PIN</string>
+    <string name="recovery_none">None yet</string>
     <string name="recovery_title">Your recovery code</string>
     <string name="recovery_body">If you forget your PIN, this code lets you choose a new one.</string>
     <string name="recovery_once">Write it down and keep it safe, but not on this phone. It won\'t be shown again.</string>
@@ -806,8 +771,6 @@
     <string name="from_day">From %1$s</string>
     <string name="day_n">Day %1$s</string>
     <!-- Hide salary and Hide balances (R42, R65). TalkBack reads show_figure after "double-tap to" -->
-    <string name="hide_salary">Hide salary</string>
-    <string name="hide_salary_detail">Shows as dots, with every total it\'s part of</string>
     <string name="hide_all_money">Hide all money</string>
     <string name="show_all_money">Show all money</string>
     <string name="all_accounts">All accounts</string>
@@ -819,7 +782,6 @@
     <string name="no_pin_warning_body">You have no PIN yet. Set one so only you can see your money.</string>
     <string name="show_anyway">Show anyway</string>
     <string name="hide_balances">Hide total and balances</string>
-    <string name="hide_balances_detail">Your total, and what\'s in each bank, wallet and cash</string>
     <string name="show_balances">Show total and balances</string>
     <string name="balances_too">Hide your total and balances too?</string>
     <string name="balances_too_body">Someone could work out your salary from how they change on payday.</string>
@@ -828,7 +790,7 @@
     <string name="hide_salary_small">Shows as dots. With a PIN lock, only you can show it</string>
     <string name="show_figure">show</string>
     <!-- Backup and restore (R48, R56) -->
-    <string name="backup">Backup and restore</string>
+    <string name="backup">Backup</string>
     <string name="backup_never">No backup yet</string>
     <string name="backup_last">Last backup: %1$s</string>
     <string name="backup_what">Everything in the app, in one file locked with your password. Save it in Drive, Downloads or anywhere.</string>
@@ -839,7 +801,7 @@
     <string name="backup_night">Every night a locked copy goes to Documents/Taka Kothay, and the last 7 are kept. If this phone is lost they go with it, so save one in Drive now and then.</string>
     <string name="backup_night_chosen">Every night a locked copy goes to the folder you chose, and the last 7 are kept. If this phone is lost they go with it, so save one in Drive now and then.</string>
     <string name="backup_older">and %1$s older</string>
-    <string name="automatic">Automatic</string>
+    <string name="automatic">By itself</string>
     <string name="night">Every night on this phone</string>
     <string name="night_detail">Stays if you uninstall the app</string>
     <string name="google">Locked copy in my Google account</string>
@@ -857,15 +819,13 @@
     <string name="remind_bill">%1$s is due %2$s</string>
     <string name="channel_over">When the month looks tight</string>
     <string name="remind_over">This month looks a bit tight</string>
-    <string name="notifications">Notifications</string>
-    <string name="notifications_detail">Choose which ones you get</string>
     <string name="channel_backup">Backup reminders</string>
     <string name="remind_title">Back up now?</string>
     <string name="remind_never">There\'s no backup yet. If this phone is lost, everything in the app goes with it.</string>
     <string name="password">Backup password</string>
     <string name="password_choose">Choose a backup password</string>
     <string name="password_change">Change backup password</string>
-    <string name="password_older">Older backups still open with the old one</string>
+    <string name="password_older">Older backups still open with the old one.</string>
     <string name="password_changed">Password changed. Make a new backup</string>
     <string name="password_renewed">Password changed, and a new backup saved</string>
     <string name="password_warning">Nobody can reset this password, not even us. Without it, a backup can\'t be opened.</string>
@@ -925,7 +885,7 @@
     <string name="bill_open_small">The bill is due again for this day</string>
     <string name="delete_bill_note">Its payments stay in Entries.</string>
     <string name="deleted_bill">Bill: %1$s</string>
-    <string name="restore_bill">Restore puts it back on Plan, with its payments.</string>
+    <string name="restore_bill">Recover puts it back on Plan, with its payments.</string>
     <string name="every_month">Every month</string>
     <string name="every_months">Every %1$s months</string>
     <string name="every_year">Every year</string>
@@ -990,7 +950,6 @@
     </plurals>
     <string name="reports">Reports</string>
     <string name="reports_yours">Only you can open these</string>
-    <string name="reports_who">Who can see them, and where they are</string>
     <string name="reports_locked">Your reports are locked</string>
     <string name="reports_locked_body">They lock again each time you leave.</string>
     <string name="reports_open">Open reports</string>
@@ -1040,7 +999,7 @@
     <string name="reports_how">Then open them like this</string>
     <string name="reports_how_body">On Home, press and hold the tiny line under the green, then prove it\'s you. Try it here on the one above.</string>
     <string name="reports_lost">If you forget, you\'ll always find them on this page.</string>
-    <string name="reports_no_pin">There\'s no PIN yet, so anyone with your phone can open them. Set one in Lock.</string>
+    <string name="reports_no_pin">There\'s no PIN yet, so anyone with your phone can open them. Set one in Lock and hiding.</string>
     <string name="report_home">%1$s is over</string>
     <string name="report_home_body">See how it went, and plan %1$s.</string>
     <string name="report_home_pin">Open with PIN</string>
@@ -1203,4 +1162,121 @@
     <string name="day_and">%1$s, %2$s</string>
     <plurals name="in_days"><item quantity="one">In %1$s day</item><item quantity="other">In %1$s days</item></plurals>
     <plurals name="saved_lately"><item quantity="one">%2$s in the last month</item><item quantity="other">%2$s a month in the last %1$s months</item></plurals>
+
+    <!-- design/mockups/settings-light-note -->
+    <string name="needs_you">Needs you</string>
+    <string name="the_app">App</string>
+    <string name="categories_shops">Categories and shops</string>
+    <string name="shops_people">Shops and people</string>
+    <string name="sms_and_notices">SMS and notifications</string>
+    <string name="reads_ok">Working</string>
+    <string name="reads_late">Late</string>
+    <string name="reads_off">Off</string>
+    <string name="reads_allow">Allow SMS access</string>
+    <string name="needs_pin">Set a PIN to keep hidden money hidden</string>
+    <string name="pin_on">PIN on</string>
+    <string name="never">Never</string>
+    <string name="is_ready">%1$s is ready</string>
+    <string name="green">Green</string>
+    <string name="blue">Blue</string>
+    <string name="purple">Purple</string>
+    <string name="pink">Pink</string>
+    <string name="brown">Brown</string>
+    <string name="light_or_dark">Light or dark</string>
+    <string name="more_about_this">More about this</string>
+    <string name="reading_sms">Reading SMS</string>
+    <string name="tell_when">Tell me when</string>
+    <string name="tell_when_note">Tap one to turn it on or off on your phone\'s own page. No amount shows on a locked screen.</string>
+    <string name="tell_bill">A bill is due</string>
+    <string name="tell_over">I may go over my plan</string>
+    <string name="tell_report">A month\'s report is ready</string>
+    <string name="tell_daily">A daily cost needs an answer</string>
+    <string name="tell_backup">It\'s time to back up</string>
+    <string name="tell_fake">An SMS looks fake</string>
+    <string name="accounts_yours_note">Counted in every total.</string>
+    <string name="banks_head">Banks</string>
+    <string name="banks_reads">Banks and wallets it reads</string>
+    <string name="n_on">%1$s on</string>
+    <string name="bank_add">Add your bank</string>
+    <string name="banks_not_yet">Not yet</string>
+    <string name="way_head">How you count it</string>
+    <string name="your_salaries">Your salaries</string>
+    <string name="salary_day_for">%1$s, for %2$s</string>
+    <string name="recover">Recover</string>
+    <string name="recover_all">Recover all</string>
+    <string name="delete_all">Delete all</string>
+    <string name="select_all">All</string>
+    <string name="kept_60">Kept for 60 days, then gone for good</string>
+    <string name="kept_60_small">You can recover anything here until then.</string>
+    <string name="going_soon">Going soon</string>
+    <string name="later_on">Later</string>
+    <string name="deleted_things">Deleted</string>
+    <string name="deleted_on">Deleted on %1$s.</string>
+    <string name="gone_tonight">Gone for good tonight.</string>
+    <string name="last_day">Last day</string>
+    <string name="nothing_here">Nothing here</string>
+    <string name="as_dots">Show as dots</string>
+    <string name="as_dots_note">Others see dots in place of the money. Salary also hides every total it\'s part of.</string>
+    <string name="total_and_balances">Total and balances</string>
+    <string name="everything">Everything</string>
+    <string name="sample_total">Total</string>
+    <string name="sample_tea">Tea stall</string>
+    <string name="lock_head">Lock</string>
+    <string name="recovery_renew">Make a new recovery code?</string>
+    <string name="recovery_renew_body">The old one stops working.</string>
+    <string name="recovery_renew_yes">Make it</string>
+    <string name="asks_pin">Ask for PIN</string>
+    <string name="out_of_sight">Hidden</string>
+    <string name="shown">Shown</string>
+    <string name="password_head">Password</string>
+    <string name="version_ready">Version %1$s is ready</string>
+    <string name="update">Update</string>
+    <string name="looking">Looking…</string>
+    <string name="not_checked">Couldn\'t check. Are you online?</string>
+    <string name="not_yet_checked">Not checked yet</string>
+    <string name="newest_version">Newest version</string>
+    <string name="check">Check</string>
+    <string name="whats_new">What\'s in this version</string>
+    <string name="look_for_updates">Look for updates</string>
+    <string name="look_for_updates_note">Asks GitHub once a day, when you open the app. It sends nothing about you. Update opens your browser.</string>
+    <string name="more_apps">More apps by me</string>
+    <string name="muse_does">Plays your own songs</string>
+    <string name="shono_does">Control your earbuds</string>
+    <string name="get_app">Get</string>
+    <string name="help_more">Help and more</string>
+    <string name="your_privacy">Your privacy</string>
+    <string name="new_things">New</string>
+    <string name="better_things">Better</string>
+    <string name="new_report">A report when the month ends</string>
+    <string name="new_plan">Plan the next month from it</string>
+    <string name="new_receipt">Share a receipt as a picture</string>
+    <string name="new_recover">Recover all, or pick a few</string>
+    <string name="new_updates">Tells you when an update is ready</string>
+    <string name="better_settings">Settings on one screen</string>
+    <string name="better_categories">Categories and shops together</string>
+    <string name="better_colours">Six colours, light or dark</string>
+    <string name="no_account">No account</string>
+    <string name="no_ads">No ads and no tracking</string>
+    <string name="no_sending">Never sends an SMS</string>
+    <string name="not_part">Not part of bKash, Nagad or any bank</string>
+    <string name="goes_online">When it goes online</string>
+    <string name="online_rates">For exchange rates</string>
+    <string name="online_updates">To look for updates</string>
+    <string name="goes_online_note">It sends nothing about you or your money. Like any website, GitHub sees your internet address when the app looks for updates.</string>
+    <plurals name="recovered">
+        <item quantity="one">%1$s recovered</item>
+        <item quantity="other">%1$s recovered</item>
+    </plurals>
+    <plurals name="gone_on">
+        <item quantity="one">Gone for good on %1$s, in %2$s day.</item>
+        <item quantity="other">Gone for good on %1$s, in %2$s days.</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">%1$s day left</item>
+        <item quantity="other">%1$s days left</item>
+    </plurals>
+    <plurals name="delete_n_ask">
+        <item quantity="one">Delete %1$s item for good?</item>
+        <item quantity="other">Delete %1$s items for good?</item>
+    </plurals>
 </resources>

@@ -210,6 +210,10 @@ interface MoneyDao {
     @Query("SELECT sentAt FROM sms_message WHERE status IN ('entry', 'unread')")
     suspend fun moneySmsTimes(): List<Long>
 
+    /** The newest money SMS, so Settings can say when it last read one. */
+    @Query("SELECT * FROM sms_message WHERE status IN ('entry', 'unread') ORDER BY sentAt DESC LIMIT 1")
+    fun newestSms(): Flow<SmsRow?>
+
     /**
      * The Entries list: your own accounts, newest first, hidden ones included for their own list.
      * A deleted category's entries keep it, and show and count as Other until it's restored (R13).

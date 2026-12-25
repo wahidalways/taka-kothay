@@ -90,6 +90,6 @@ internal fun CardAnswers(card: CardRow, data: EntriesData, texts: EntryTexts, db
 @Composable
 internal fun GapsPage(data: EntriesData, id: Long, texts: EntryTexts, db: AppDb, nav: Nav) = Page(stringResource(R.string.gaps), nav) {
     val gaps = data.checks.gaps.filter { it.accountId == id }
-    item("note") { Note(if (gaps.isEmpty()) R.string.gaps_none else R.string.gaps_note, Modifier.padding(bottom = 12.dp)) }
-    items(gaps, key = { it.entryId }) { Box(Modifier.padding(bottom = 12.dp)) { GapPanel(it, texts, db, nav) } }
+    item("note") { Note(if (gaps.isEmpty()) R.string.gaps_none else R.string.gaps_note, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) }
+    items(gaps, key = { it.entryId }) { Box(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp)) { GapPanel(it, texts, db, nav) } }
 }

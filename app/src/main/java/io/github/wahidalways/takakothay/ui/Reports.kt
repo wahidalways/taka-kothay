@@ -570,16 +570,16 @@ internal fun ReportsPage(store: Settings, scope: CoroutineScope, nav: Nav, onOpe
     val hiding = LocalSecrets.current.isNotEmpty()
     fun set(to: Reports) { scope.launch { store.setReports(to) } }
     Page(stringResource(R.string.reports), nav) {
-        card("who", R.string.reports_who_title, R.string.reports_no_pin.takeIf { !pinned }, rows = listOf(
-            { SwitchRow(stringResource(R.string.reports_pin), stringResource(if (hiding && !r.pin) R.string.reports_pin_hiding else R.string.reports_pin_detail), r.pin) { set(r.copy(pin = it)) } },
-            { SwitchRow(stringResource(R.string.reports_tell), stringResource(if (r.away) R.string.reports_tell_away else R.string.reports_tell_detail), r.tell) { set(r.copy(tell = it)) } },
+        card("who", R.string.reports_who_title, note = R.string.reports_no_pin.takeIf { !pinned }, rows = listOf(
+            { SwitchRow(stringResource(R.string.reports_pin), if (hiding && !r.pin) stringResource(R.string.reports_pin_hiding) else null, r.pin, info = stringResource(R.string.reports_pin_detail)) { set(r.copy(pin = it)) } },
+            { SwitchRow(stringResource(R.string.reports_tell), if (r.away) stringResource(R.string.reports_tell_away) else null, r.tell, info = stringResource(R.string.reports_tell_detail)) { set(r.copy(tell = it)) } },
         ))
-        card("away", R.string.reports_away_title, rows = listOf {
-            SwitchRow(stringResource(R.string.reports_away), stringResource(R.string.reports_away_detail), r.away) { set(r.copy(away = it)) }
+        card("away", R.string.reports_away_title, R.string.reports_away_detail, R.string.reports_lost, rows = listOf {
+            SwitchRow(stringResource(R.string.reports_away), null, r.away) { set(r.copy(away = it)) }
         })
         // Shown once it matters, and the strip here is a real one, to try it on
         if (r.away) item("how") {
-            Column(Modifier.padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(colours.card)) {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp).clip(RoundedCornerShape(16.dp)).background(colours.raised)) {
                 NoteTop(0, onOpen) { Spacer(Modifier.height(56.dp)) }
                 Column(Modifier.padding(16.dp), Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.reports_how), fontWeight = FontWeight.Medium)
@@ -587,7 +587,6 @@ internal fun ReportsPage(store: Settings, scope: CoroutineScope, nav: Nav, onOpe
                 }
             }
         }
-        item("open") { MainButton(stringResource(R.string.reports_open), Modifier.padding(top = 20.dp).fillMaxWidth(), onOpen) }
-        item("lost") { Note(R.string.reports_lost) }
+        item("open") { MainButton(stringResource(R.string.reports_open), Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp).fillMaxWidth(), onOpen) }
     }
 }

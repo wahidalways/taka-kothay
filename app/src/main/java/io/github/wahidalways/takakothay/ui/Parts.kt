@@ -61,6 +61,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
@@ -181,13 +183,20 @@ fun TonalButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit
 fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     TextButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) { Text(text, color = colours.accText, textAlign = TextAlign.Center) }
 
-/** `.seg`: a few choices on one line, or with [full] across the width. The drawn switch is 32 high, the part you can tap 48 (Q8). */
+/** Deletes for good: red words in an outline, or [solid] where it's the last question. */
 @Composable
-fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = false, well: Color = colours.raised, count: (T) -> Int = { 0 }, onChoose: (T) -> Unit) {
+fun DangerButton(text: String, modifier: Modifier = Modifier, solid: Boolean = false, onClick: () -> Unit) =
+    if (solid) Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(colours.danger, colours.onDanger)) { Text(text, textAlign = TextAlign.Center) }
+    else OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.danger.copy(alpha = 0.5f))) { Text(text, color = colours.danger, textAlign = TextAlign.Center) }
+
+/** `.seg`: a few choices on one line, or with [full] across the width. A [solid] one is a page's own switch, as a solid [Chip] is. The drawn switch is 32 high, the part you can tap 48 (Q8). */
+@Composable
+fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = false, solid: Boolean = false, well: Color = colours.raised, count: (T) -> Int = { 0 }, onChoose: (T) -> Unit) {
+    val line = colours.rule2
     Row(
         Modifier.then(if (full) Modifier.fillMaxWidth() else Modifier).selectableGroup().drawBehind {
             val gap = (if (full) 4 else 8).dp.toPx()
-            drawRoundRect(well, Offset(0f, gap), Size(size.width, size.height - 2 * gap), CornerRadius(10.dp.toPx()))
+            drawRoundRect(if (solid) line else well, Offset(0f, gap), Size(size.width, size.height - 2 * gap), CornerRadius(10.dp.toPx()), style = if (solid) Stroke(1.dp.toPx()) else Fill)
         }.padding(horizontal = 2.dp),
     ) {
         options.forEach { (value, label) ->
@@ -198,13 +207,13 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
                 Alignment.Center,
             ) {
                 Row(
-                    Modifier.then(if (full) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(8.dp)).background(if (on) colours.accCtr else Color.Transparent).heightIn(min = if (full) 36.dp else 28.dp).padding(horizontal = 12.dp),
+                    Modifier.then(if (full) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(8.dp)).background(if (!on) Color.Transparent else if (solid) colours.acc else colours.accCtr).heightIn(min = if (full) 36.dp else 28.dp).padding(horizontal = 12.dp),
                     Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
                 ) {
                     Text(
                         // The count keeps its room beside large text
                         label, if (full) Modifier.weight(1f, fill = false) else Modifier, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
-                        color = if (on) colours.onAccCtr else colours.ink2, fontWeight = if (on) FontWeight.Medium else null,
+                        color = if (!on) colours.ink2 else if (solid) colours.onAcc else colours.onAccCtr, fontWeight = if (on) FontWeight.Medium else null,
                     )
                     count(value).takeIf { it > 0 }?.let {
                         Text(
