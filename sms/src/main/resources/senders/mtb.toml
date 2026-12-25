@@ -1,0 +1,33 @@
+# MTB (Mutual Trust Bank): accounts.
+# The wording comes from open projects that read these SMS, not from one we have seen (trial, 07 section 3). Every number and name is made up.
+# Card SMS give a "current balance" without saying whose, and a credit card's is what's left of a limit, so they wait in Unread.
+
+[sender]
+name = "MTB"
+name_bn = "এমটিবি"
+addresses = ["MTB", "MTB PLC", "MTBL"]
+currency = "BDT"
+trial = true
+fake_hints = ['MTB Hotline']
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''(?i)Your A/C [\dX*]*?(?<account>\d{4}) has been Debited by BDT (?<amount>[\d,]+(?:\.\d\d)?) on [\d/]+\. Available balance BDT (?<balance>[\d,]+(?:\.\d\d)?)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''(?i)Your A/C [\dX*]*?(?<account>\d{4}) has been Credited by BDT (?<amount>[\d,]+(?:\.\d\d)?) on [\d/]+\. Available balance BDT (?<balance>[\d,]+(?:\.\d\d)?)'''
+
+[[sample]]
+text = 'Dear Customer, Your A/C XXXXX000042 has been Debited by BDT 15,000.00 on 01/01/26. Available balance BDT 1,00,300.00. MTB Hotline 16219'
+expect = { result = "entry", type = "transfer", amount = "15,000.00", balance = "1,00,300.00", account = "0042" }
+
+[[sample]]
+text = 'Dear Customer, Your A/C XXXXX000042 has been Credited by BDT 750.00 on 02/01/26. Available Balance BDT 1,50,300.00. MTB Hotline 16219'
+expect = { result = "entry", type = "received", amount = "750.00", balance = "1,50,300.00", account = "0042" }
+
+[[sample]]
+text = 'Successful purchase transaction of BDT 590.00 from  Demo Store by MTB card- 9999***0000 on 04-Jan-26 at 10:45 am. Current balance BDT 90,300.00.'
+expect = { result = "unread" }

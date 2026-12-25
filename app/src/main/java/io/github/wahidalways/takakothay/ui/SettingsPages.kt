@@ -178,7 +178,7 @@ internal fun BanksPage(senders: Map<String, Sender>, off: Set<String>?, nav: Nav
         item("search") { SearchLine(query, R.string.banks_search) { query = it } }
         // They came with the app, so they're turned off, not deleted (R13's rule for categories too)
         card("now", R.string.banks_now, R.string.banks_off_note, rows = reads.filter { it.second.matches(query) }.map { (id, b) ->
-            { SwitchRow(b.name(lang), b.note(lang), id !in off) { onBank(id, it) } }
+            { SwitchRow(b.name(lang), if (senders.getValue(id).trial) stringResource(R.string.bank_trial) else b.note(lang), id !in off) { onBank(id, it) } }
         })
         if (query.isBlank()) part("others") { Head(stringResource(R.string.banks_not_yet)); PageNote(R.string.banks_note) }
         BANKS.forEach { (kind, banks) -> card("kind $kind", kind, rows = banks.filter { it.en !in names && it.matches(query) }.map { b -> { Line(b.name(lang), b.note(lang)) } }) }

@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.reading
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.findSalaries
+import io.github.wahidalways.takakothay.data.knowShops
 import io.github.wahidalways.takakothay.data.joinMoves
 import io.github.wahidalways.takakothay.data.payBills
 import io.github.wahidalways.takakothay.core.dhakaDate
@@ -68,6 +69,7 @@ class SmsSync(
         db.joinMoves()
         db.findSalaries()
         db.payBills()
+        db.knowShops()
         settings.firstImportDone(position(all, now) ?: now, senders.keys)
         _import.update { it.copy(finished = true) }
     }
@@ -91,6 +93,7 @@ class SmsSync(
         db.joinMoves()
         db.findSalaries()
         db.payBills()
+        db.knowShops()
         // Only catch-up moves the position, and only after its batches are saved (07 section 4)
         position(sms, now)?.let { settings.caughtUpTo(it) }
     }

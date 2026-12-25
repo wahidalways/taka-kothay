@@ -157,6 +157,7 @@ internal fun WhatsNewPage(nav: Nav) = Page(stringResource(R.string.whats_new), n
     card("new", R.string.new_things, rows = rows(
         R.drawable.ic_entries to R.string.new_report, R.drawable.ic_plan to R.string.new_plan, R.drawable.ic_share to R.string.new_receipt,
         R.drawable.ic_trash to R.string.new_recover, R.drawable.ic_went_down to R.string.new_updates,
+        R.drawable.ic_wallet to R.string.new_banks, R.drawable.ic_shop to R.string.new_shops,
     ))
     card("better", R.string.better_things, rows = rows(R.drawable.ic_settings to R.string.better_settings, R.drawable.ic_tag to R.string.better_categories, R.drawable.ic_sun to R.string.better_colours))
 }
@@ -192,13 +193,13 @@ internal fun GitHubDialog(@StringRes title: Int, address: String, @StringRes abo
 }
 
 internal enum class Licence(val title: String, @param:RawRes val text: Int) {
-    APACHE("Apache License 2.0", R.raw.licence_apache), MIT("MIT License", R.raw.licence_mit), OFL("SIL Open Font License 1.1", R.raw.licence_ofl)
+    APACHE("Apache License 2.0", R.raw.licence_apache), MIT("MIT License", R.raw.licence_mit), OFL("SIL Open Font License 1.1", R.raw.licence_ofl), BSD("BSD 3-Clause License", R.raw.licence_bsd)
 }
 
 /** What's inside the app (07 section 11), by licence. */
 private val LIBRARIES = listOf(
     "Kotlin, kotlinx" to Licence.APACHE, "Jetpack Compose, AndroidX" to Licence.APACHE, "Okio, Guava, JSpecify" to Licence.APACHE,
-    "ktoml" to Licence.MIT, "Anek Latin, Anek Bangla" to Licence.OFL,
+    "ktoml" to Licence.MIT, "Anek Latin, Anek Bangla" to Licence.OFL, "name-suggestion-index" to Licence.BSD,
 )
 
 @Composable

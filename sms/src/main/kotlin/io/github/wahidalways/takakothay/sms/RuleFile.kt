@@ -21,6 +21,8 @@ data class Sender(
     val currency: String = "BDT",
     /** Text that, sent from a phone number, makes an SMS a fake of this brand (R59). */
     @SerialName("fake_hints") val fakeHints: List<String> = emptyList(),
+    /** Its wording comes from other open projects, not from an SMS we've seen, so the app says it's new (07 section 3). */
+    val trial: Boolean = false,
 )
 
 @Serializable

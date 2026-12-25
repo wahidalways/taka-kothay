@@ -192,6 +192,13 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | ONE Bank | ওয়ান ব্যাংক | Bank account and cards · ব্যাংক অ্যাকাউন্ট আর কার্ড |
 | Upay | উপায় | UCB · ইউসিবি |
 | gpay | জিপে | New wallet; the bank behind it is not checked yet · ব্যাংক এখনও দেখা হয়নি |
+| City Bank | সিটি ব্যাংক |  |
+| EBL | ইবিএল | Eastern Bank · ইস্টার্ন ব্যাংক |
+| MTB | এমটিবি | Mutual Trust Bank · মিউচুয়াল ট্রাস্ট ব্যাংক |
+| Pubali Bank | পূবালী ব্যাংক |  |
+| Uttara Bank | উত্তরা ব্যাংক |  |
+| Al-Arafah Bank | আল-আরাফাহ্ ব্যাংক | Al-Arafah Islami Bank · আল-আরাফাহ্ ইসলামী ব্যাংক |
+| Pathao Pay | পাঠাও পে | |
 | **Mobile wallets** | **মোবাইল ব্যাংকিং** | |
 | Rocket | রকেট | Dutch-Bangla Bank · ডাচ্-বাংলা ব্যাংক |
 | mCash | এমক্যাশ | Islami Bank · ইসলামী ব্যাংক |
@@ -204,6 +211,10 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | RupaliCash | রূপালীক্যাশ | Rupali Bank · রূপালী ব্যাংক |
 | Meghna Pay | মেঘনা পে | Meghna Bank · মেঘনা ব্যাংক |
 | LENDEN | লেনদেন ওয়ালেট | Prime Bank · প্রাইম ব্যাংক |
+| CellFin | সেলফিন | Islami Bank · ইসলামী ব্যাংক |
+| TallyPay | ট্যালিপে | |
+| iPay | আইপে | |
+| Dmoney | ডিমানি | |
 | **State-owned banks** | **সরকারি ব্যাংক** | |
 | Sonali Bank | সোনালী ব্যাংক |  |
 | Janata Bank | জনতা ব্যাংক |  |
@@ -216,18 +227,15 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | Bank Asia | ব্যাংক এশিয়া |  |
 | Bengal Commercial Bank | বেঙ্গল কমার্শিয়াল ব্যাংক |  |
 | Citizens Bank | সিটিজেনস ব্যাংক |  |
-| City Bank | সিটি ব্যাংক |  |
 | Commerce Bank | কমার্স ব্যাংক | Bangladesh Commerce Bank · বাংলাদেশ কমার্স ব্যাংক |
 | Community Bank | কমিউনিটি ব্যাংক |  |
 | Dhaka Bank | ঢাকা ব্যাংক |  |
-| EBL | ইবিএল | Eastern Bank · ইস্টার্ন ব্যাংক |
 | IFIC Bank | আইএফআইসি ব্যাংক |  |
 | Jamuna Bank | যমুনা ব্যাংক |  |
 | Meghna Bank | মেঘনা ব্যাংক |  |
 | Mercantile Bank | মার্কেন্টাইল ব্যাংক |  |
 | Midland Bank | মিডল্যান্ড ব্যাংক |  |
 | Modhumoti Bank | মধুমতি ব্যাংক |  |
-| MTB | এমটিবি | Mutual Trust Bank · মিউচুয়াল ট্রাস্ট ব্যাংক |
 | National Bank | ন্যাশনাল ব্যাংক |  |
 | NCC Bank | এনসিসি ব্যাংক | National Credit and Commerce Bank · ন্যাশনাল ক্রেডিট অ্যান্ড কমার্স ব্যাংক |
 | NRB Bank | এনআরবি ব্যাংক |  |
@@ -235,16 +243,13 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | Padma Bank | পদ্মা ব্যাংক |  |
 | Premier Bank | প্রিমিয়ার ব্যাংক |  |
 | Prime Bank | প্রাইম ব্যাংক |  |
-| Pubali Bank | পূবালী ব্যাংক |  |
 | SBAC Bank | এসবিএসি ব্যাংক |  |
 | Shimanto Bank | সীমান্ত ব্যাংক |  |
 | Southeast Bank | সাউথইস্ট ব্যাংক |  |
 | Trust Bank | ট্রাস্ট ব্যাংক |  |
 | UCB | ইউসিবি | United Commercial Bank · ইউনাইটেড কমার্শিয়াল ব্যাংক |
-| Uttara Bank | উত্তরা ব্যাংক |  |
 | **Islamic banks** | **ইসলামী ধারার ব্যাংক** | |
 | Islami Bank | ইসলামী ব্যাংক | Islami Bank Bangladesh · ইসলামী ব্যাংক বাংলাদেশ |
-| Al-Arafah Bank | আল-আরাফাহ্ ব্যাংক | Al-Arafah Islami Bank · আল-আরাফাহ্ ইসলামী ব্যাংক |
 | Sammilito Islami Bank | সম্মিলিত ইসলামী ব্যাংক | Joined from First Security, Social Islami, Union, Global Islami and EXIM · ফার্স্ট সিকিউরিটি, সোশ্যাল ইসলামী, ইউনিয়ন, গ্লোবাল ইসলামী আর এক্সিম মিলে |
 | Shahjalal Islami Bank | শাহ্জালাল ইসলামী ব্যাংক |  |
 | Standard Islami Bank | স্ট্যান্ডার্ড ইসলামী ব্যাংক |  |

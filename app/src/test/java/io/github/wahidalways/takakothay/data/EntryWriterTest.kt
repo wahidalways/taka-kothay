@@ -83,6 +83,33 @@ class EntryWriterTest {
         assertEquals(kept, dao.smsCount())
     }
 
+    @Test fun `R14 a shop the app knows gets its category once, and yours is never changed`() = runBlocking {
+        val w = writer()
+        val groceries = dao.builtInCategory("groceries")!!
+        val food = dao.builtInCategory("food")!!
+        w.write(shwapno("BLK8M2Q7RX", sat19))
+        db.knowShops()
+        val first = rows().single()
+        assertEquals(groceries, first.categoryId)
+        // Yours from now on
+        db.tag(first.receiverId!!, food)
+        w.write(shwapno("BLK8M2Q7RY", sat19 + 20 * minute))
+        db.knowShops()
+        assertEquals(listOf(groceries, food), rows().sortedBy { it.id }.map { it.categoryId })
+        // A rule you deleted stays deleted
+        dao.setRuleDeleted(first.receiverId!!, 1)
+        w.write(shwapno("BLK8M2Q7RZ", sat19 + 40 * minute))
+        db.knowShops()
+        assertNull(rows().maxByOrNull { it.id }!!.categoryId)
+    }
+
+    @Test fun `R14 a shop waits while its category is turned off`() = runBlocking {
+        dao.setCategoryOff(dao.builtInCategory("groceries")!!, 1)
+        writer().write(shwapno("BLK8M2Q7RX", sat19))
+        db.knowShops()
+        assertNull(rows().single().categoryId)
+    }
+
     @Test fun `R11 the same transaction from another SMS is a duplicate`() = runBlocking {
         val w = writer()
         assertEquals(Written.ENTRY, w.write(shwapno("BLK8M2Q7RX", sat19)))

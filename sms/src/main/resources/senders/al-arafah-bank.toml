@@ -1,0 +1,28 @@
+# Al-Arafah Bank: accounts.
+# The wording comes from open projects that read these SMS, not from one we have seen (trial, 07 section 3). Every number and name is made up.
+# Seen in github.com/nadimtuhin/bd-trx-parser.
+
+[sender]
+name = "Al-Arafah Bank"
+name_bn = "আল-আরাফাহ্ ব্যাংক"
+addresses = ["AIBL", "AIBLPLC", "AlArafah"]
+currency = "BDT"
+trial = true
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''A/C [\d*]*\*(?<account>\d+) (?:has been )?Debited (?:by )?BDT (?<amount>[\d,]+(?:\.\d\d)?) on [\w-]+\.(?: Ref: (?<trxid>\w+)\.)? Balance: (?:BDT )?(?<balance>[\d,]+(?:\.\d\d)?)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''A/C [\d*]*\*(?<account>\d+) (?:has been )?Credited (?:by )?BDT (?<amount>[\d,]+(?:\.\d\d)?) on [\w-]+\.(?: Ref: (?<trxid>\w+)\.)? Balance: (?:BDT )?(?<balance>[\d,]+(?:\.\d\d)?)'''
+
+[[sample]]
+text = 'Your A/C 100200****300 has been Debited by BDT 2,750.00 on 12-OCT-26. Ref: FT26285ABCD. Balance: BDT 45,678.90'
+expect = { result = "entry", type = "transfer", amount = "2,750.00", balance = "45,678.90", trxid = "FT26285ABCD", account = "300" }
+
+[[sample]]
+text = 'A/C 100200****300 Credited BDT 10,000.00 on 13-OCT-26. Balance: 55,678.90'
+expect = { result = "entry", type = "received", amount = "10,000.00", balance = "55,678.90", account = "300" }

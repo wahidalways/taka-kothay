@@ -1,0 +1,90 @@
+# City Bank. One thing a line: date, what it was, amount, balance, account.
+# The wording comes from open projects that read these SMS, not from one we have seen (trial, 07 section 3). Every number and name is made up.
+# Seen in github.com/nadimtuhin/bd-trx-parser and two others. American Express cards aren't read: their balance is what's left of a limit.
+
+[sender]
+name = "City Bank"
+name_bn = "সিটি ব্যাংক"
+addresses = ["CITY BANK", "CityBank", "Citytouch"]
+currency = "BDT"
+trial = true
+fake_hints = ['Citytouch Fund Transfer', 'CITYTOUCH TXN']
+
+[[entry]]
+type = "atm_withdrawal"
+direction = "out"
+match = '''ATM TXN\s+Tk\. (?<amount>[\d,]+\.\d\d) Withdrawal\s+Tk\. (?<balance>[\d,]+\.\d\d) Balance\s+A/C: [\d*]*\*(?<account>\d+)(?:\s+NPSB Fee: Tk (?<fee>[\d,]+\.\d\d))?'''
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''^\d{1,2}-\w{3}-\d{2,4}\s+(?!(?!CITYTOUCH)\S+ TXN)(?:(?<what>[^\n]+?)\s+)?Tk\. (?<amount>[\d,]+\.\d\d) Withdrawal\s+Tk\. (?<balance>[\d,]+\.\d\d) Balance\s+A/C: [\d*]*\*(?<account>\d+)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''^\d{1,2}-\w{3}-\d{2,4}\s+(?:(?<what>[^\n]+?)\s+)?Tk\. (?<amount>[\d,]+\.\d\d) Deposit\s+Tk\. (?<balance>[\d,]+\.\d\d) Balance\s+A/C: [\d*]*\*(?<account>\d+)'''
+
+# "E-COMM/POS TXN" names no shop, so it's what, not who
+[[entry]]
+type = "card_purchase"
+direction = "out"
+match = '''^\d{1,2}-\w{3}-\d{2,4}\s+(?:USD rate [\d.]+\s+)?(?:(?<what>E-COMM/POS TXN)|(?<who>[^\n]+?))\s+Tk\. (?<amount>[\d,]+\.\d\d) Purchased\s+Tk\. (?<balance>[\d,]+\.\d\d) Balance\s+A/C: [\d*]*\*(?<account>\d+)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''Tk\. (?<amount>[\d,]+\.\d\d) credited to A/C [\d*]*\*(?<account>\d+) by (?<what>.+?)\. Balance Tk\. (?<balance>[\d,]+\.\d\d)'''
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''Tk\. (?<amount>[\d,]+\.\d\d) has been debited from your A/C: [\d*]*\*(?<account>\d+) for (?<what>[^.\n]+)'''
+
+[[sample]]
+text = '01-Jan-26 ATM TXN Tk. 5,000.00 Withdrawal Tk. 21,000.00 Balance A/C: 99000**0042 NPSB Fee: Tk 15.00'
+expect = { result = "entry", type = "atm_withdrawal", amount = "5,000.00", fee = "15.00", balance = "21,000.00", account = "0042" }
+
+[[sample]]
+text = '''
+12-Oct-2026
+Citytouch Fund Transfer
+Tk. 4,100.00 Withdrawal
+Tk. 23,345.50 Balance
+A/C: 9900***0042'''
+expect = { result = "entry", type = "transfer", amount = "4,100.00", what = "Citytouch Fund Transfer", balance = "23,345.50", account = "0042" }
+
+[[sample]]
+text = '''
+13-Oct-2026
+Salary DEMO LTD
+Tk. 31,000.00 Deposit
+Tk. 54,345.50 Balance
+A/C: 9900***0042'''
+expect = { result = "entry", type = "received", amount = "31,000.00", what = "Salary DEMO LTD", balance = "54,345.50", account = "0042" }
+
+[[sample]]
+text = '07-Jan-26 Tk. 5,100.00 Deposit Tk. 50,200.00 Balance A/C: 99000**0042'
+expect = { result = "entry", type = "received", amount = "5,100.00", balance = "50,200.00", account = "0042" }
+
+[[sample]]
+text = '''
+14-Oct-2026
+USD rate 122.50
+DEMO WEB SHOP
+Tk. 1,225.00 Purchased
+Tk. 53,120.50 Balance
+A/C: 9900***0042'''
+expect = { result = "entry", type = "card_purchase", amount = "1,225.00", who = "DEMO WEB SHOP", balance = "53,120.50", account = "0042" }
+
+[[sample]]
+text = '05-Jan-26 E-COMM/POS TXN Tk. 650.00 Purchased Tk. 40,300.00 Balance A/C: 99000**0042'
+expect = { result = "entry", type = "card_purchase", amount = "650.00", what = "E-COMM/POS TXN", balance = "40,300.00", account = "0042" }
+
+[[sample]]
+text = 'Tk. 2,500.00 credited to A/C 9900***0042 by Citytouch transfer from 9911***2210. Balance Tk. 3,100.00'
+expect = { result = "entry", type = "received", amount = "2,500.00", what = "Citytouch transfer from 9911***2210", balance = "3,100.00", account = "0042" }
+
+[[sample]]
+text = 'Tk. 1,000.00 has been debited from your A/C: 9900***0042 for bKash transfer.'
+expect = { result = "entry", type = "transfer", amount = "1,000.00", what = "bKash transfer", account = "0042" }

@@ -1,0 +1,23 @@
+# Pathao Pay: payments.
+# The wording comes from open projects that read these SMS, not from one we have seen (trial, 07 section 3). Every number and name is made up.
+# Seen in github.com/nadimtuhin/bd-trx-parser.
+
+[sender]
+name = "Pathao Pay"
+name_bn = "পাঠাও পে"
+addresses = ["PathaoPay", "Pathao Pay"]
+currency = "BDT"
+trial = true
+
+[[entry]]
+type = "payment"
+direction = "out"
+match = '''Paid to (?<who>[^\n]+?)\.\s+Amount BDT (?<amount>[\d,]+\.\d\d) Fee BDT (?<fee>[\d,]+\.\d\d)\s+Balance BDT (?<balance>[\d,]+\.\d\d)(?:\s+Txn ID: (?<trxid>\w+))?'''
+
+[[sample]]
+text = '''
+Paid to Pathao Food.
+Amount BDT 930.00 Fee BDT 0.00
+Balance BDT 1,162.00
+Txn ID: PP12345678'''
+expect = { result = "entry", type = "payment", amount = "930.00", who = "Pathao Food", fee = "0.00", balance = "1,162.00", trxid = "PP12345678" }

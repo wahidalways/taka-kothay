@@ -1,0 +1,51 @@
+# Uttara Bank: accounts. Its spaces come and go. A balance with a minus is money owed, not a balance.
+# The wording comes from open projects that read these SMS, not from one we have seen (trial, 07 section 3). Every number and name is made up.
+# Seen in github.com/mdsajib1473/expense-tracker-bd, which checked the sender name too.
+
+[sender]
+name = "Uttara Bank"
+name_bn = "উত্তরা ব্যাংক"
+addresses = ["UTTARA BANK"]
+currency = "BDT"
+trial = true
+fake_hints = ['and Current Balance is']
+
+[[ignore]]
+why = "balance"
+match = '''balance of your A/C No [\d*]*(?<account>\d{4}) as on [\d/]+ is Tk\. ?(?<balance>[\d,]+(?:\.\d\d)?)'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''BDT (?<amount>[\d,]+(?:\.\d\d)?)\s+has been credited to your A/C No [\d*]*(?<account>\d{4})\s+from\s*(?<what>[^\n]+?)(?:\s+and Current Balance\s+is:\s*BDT\s*(?:-|(?<balance>[\d,]+(?:\.\d\d)?))|\s*$)'''
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''(?<amount>[\d,]+(?:\.\d\d)?)\s+has been debited from your A/C No [\d*]*(?<account>\d{4})\s+from\s*(?<what>[^\n]+?)(?:\s+and Current Balance\s+is:\s*BDT\s*(?:-|(?<balance>[\d,]+(?:\.\d\d)?))|\s*$)'''
+
+# A charge
+[[entry]]
+type = "payment"
+direction = "out"
+match = '''BDT (?<amount>[\d,]+(?:\.\d\d)?)\s+has been debited from your A/C No [\d*]*(?<account>\d{4})\s+for (?<who>[^\n]+?)\s+from[^\n]+?\s+and Current Balance\s+is:\s*BDT\s*(?:-|(?<balance>[\d,]+(?:\.\d\d)?))'''
+
+[[sample]]
+text = 'Dear Customer, BDT 14000  has been credited to your A/C No 990000000000042 from Head Office and Current Balance is: BDT 52300.50'
+expect = { result = "entry", type = "received", amount = "14000", what = "Head Office", balance = "52300.50", account = "0042" }
+
+[[sample]]
+text = 'Dear Customer, BDT 5000 has been credited to your A/C No 990000000000042 from Demo Road Branch'
+expect = { result = "entry", type = "received", amount = "5000", what = "Demo Road Branch", account = "0042" }
+
+[[sample]]
+text = 'Dear Customer, BDT 200000 has been debited from your A/C No 990000000000042 from Demo Branch and Current Balance is: BDT -200258.75'
+expect = { result = "entry", type = "transfer", amount = "200000", what = "Demo Branch", account = "0042" }
+
+[[sample]]
+text = 'Dear Customer, BDT 300.50 has been debited from your A/C No 9900****0042 for SMS Service Charge  fromDemo Road Branch and Current Balance is:BDT 48900.50'
+expect = { result = "entry", type = "payment", amount = "300.50", who = "SMS Service Charge", balance = "48900.50", account = "0042" }
+
+[[sample]]
+text = 'Dear Sir, balance of your A/C No 9900****0042 as on 1/2/2026 is Tk. 12345.67 . For details, please contact your Branch.'
+expect = { result = "ignored", why = "balance", balance = "12345.67", account = "0042" }

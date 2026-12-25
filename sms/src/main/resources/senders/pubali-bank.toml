@@ -1,0 +1,38 @@
+# Pubali Bank: accounts. Its SMS show 3 or 4 digits of the same account, so 3 are read. "Dr" or a minus is money owed, not a balance.
+# The wording comes from open projects that read these SMS, not from one we have seen (trial, 07 section 3). Every number and name is made up.
+# Seen in github.com/mdsajib1473/expense-tracker-bd, which checked the sender name too.
+
+[sender]
+name = "Pubali Bank"
+name_bn = "পূবালী ব্যাংক"
+addresses = ["PUBALI BANK"]
+currency = "BDT"
+trial = true
+fake_hints = ['through PI Banking']
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''(?<amount>[\d,]+(?:\.\d\d)?) has been debited from your (?:account|a/c) \*+ ?\d*?(?<account>\d{3}) through (?<what>[^\n]+?) +on [\w-]+\. ?A/C Bal: ?(?:Dr|-|(?:Cr ?)?(?<balance>[\d,]+(?:\.\d\d)?))'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''(?<amount>[\d,]+(?:\.\d\d)?) has been credited to your (?:account|a/c) \*+ ?\d*?(?<account>\d{3}) through (?<what>[^\n]+?) +on [\w-]+\. ?A/C Bal: ?(?:Dr|-|(?:Cr ?)?(?<balance>[\d,]+(?:\.\d\d)?))'''
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''(?<amount>[\d,]+(?:\.\d\d)?) has been credited to your (?:account|a/c) \*+ ?\d*?(?<account>\d{3}) from (?<who>[^\n]+?) +on [\w-]+ through PI Banking\. ?A/C Bal: ?(?:Dr|-|(?:Cr ?)?(?<balance>[\d,]+(?:\.\d\d)?))'''
+
+[[sample]]
+text = 'BDT 5000 has been debited from your account *** 123 through DEMO BAZAR, CITY branch on 01-02-2026. A/C Bal: Cr 120300.50'
+expect = { result = "entry", type = "transfer", amount = "5000", what = "DEMO BAZAR, CITY branch", balance = "120300.50", account = "123" }
+
+[[sample]]
+text = 'BDT 4374.78 has been credited to your a/c ***2123 through EFT DEMO BANK LIMITE,REMITTANCE on 14-NOV-26. A/C Bal:-283050.77'
+expect = { result = "entry", type = "received", amount = "4374.78", what = "EFT DEMO BANK LIMITE,REMITTANCE", account = "123" }
+
+[[sample]]
+text = 'BDT 2500.00 has been credited to your a/c ***123 from DEMO PERSON on 05-SEP-26 through PI Banking.A/C Bal:141500.00'
+expect = { result = "entry", type = "received", amount = "2500.00", who = "DEMO PERSON", balance = "141500.00", account = "123" }

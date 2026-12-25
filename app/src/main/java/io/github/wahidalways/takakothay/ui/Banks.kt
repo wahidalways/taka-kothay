@@ -32,6 +32,10 @@ val BANKS: List<Pair<Int, List<Bank>>> = listOf(
         Bank("RupaliCash", "রূপালীক্যাশ", "Rupali Bank", "রূপালী ব্যাংক"),
         Bank("Meghna Pay", "মেঘনা পে", "Meghna Bank", "মেঘনা ব্যাংক"),
         Bank("LENDEN", "লেনদেন ওয়ালেট", "Prime Bank", "প্রাইম ব্যাংক"),
+        Bank("CellFin", "সেলফিন", "Islami Bank", "ইসলামী ব্যাংক"),
+        Bank("TallyPay", "ট্যালিপে"),
+        Bank("iPay", "আইপে"),
+        Bank("Dmoney", "ডিমানি"),
     ),
     R.string.banks_state to listOf(
         Bank("Sonali Bank", "সোনালী ব্যাংক"),

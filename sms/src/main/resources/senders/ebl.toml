@@ -1,0 +1,69 @@
+# EBL (Eastern Bank): accounts and debit cards.
+# The wording comes from open projects that read these SMS, not from one we have seen (trial, 07 section 3). Every number and name is made up.
+# Seen in github.com/nadimtuhin/bd-trx-parser and one other. "EBL CARDS:" SMS are about credit cards, whose balance is what's left of a
+# limit, so no rule reads them and they wait in Unread.
+
+[sender]
+name = "EBL"
+name_bn = "ইবিএল"
+addresses = ["EBL", "EBLBANK"]
+currency = "BDT"
+trial = true
+fake_hints = ['EBL Helpline', 'EBL CARDS:']
+
+[[ignore]]
+why = "reminder"
+match = '^Monthly bill\b'
+
+[[entry]]
+type = "received"
+direction = "in"
+match = '''\bAC [\d*]*\*(?<account>\d+) is credited with BDT (?<amount>[\d,]+(?:\.\d\d)?)(?: (?:as )?(?<what>[^\n]+?))?(?: on \d{1,2}-\w{3}-\d{2,4} [^\n]*)?(?:\. Balance is BDT (?<balance>[\d,]+(?:\.\d\d)?)|$)'''
+
+[[entry]]
+type = "transfer"
+direction = "out"
+match = '''\bAC [\d*]*\*(?<account>\d+) is debited with BDT (?<amount>[\d,]+(?:\.\d\d)?)(?: (?:as )?(?<what>[^\n]+?))?(?: on \d{1,2}-\w{3}-\d{2,4} [^\n]*)?(?:\. Balance is BDT (?<balance>[\d,]+(?:\.\d\d)?)|$)'''
+
+# Only a debit card's SMS names the account
+[[entry]]
+type = "card_purchase"
+direction = "out"
+match = '''^Purchase txn BDT (?<amount>[\d,]+(?:\.\d\d)?) from (?<who>[^\n]+?)\. ?Card [\d*]+ on [^\n]+?\. Your A/C [\d*]*\*(?<account>\d+) Balance BDT (?<balance>[\d,]+(?:\.\d\d)?)'''
+
+[[entry]]
+type = "atm_withdrawal"
+direction = "out"
+match = '''^Cash WD BDT ?(?<amount>[\d,]+(?:\.\d\d)?) from [^\n]+?\. ?Card [\d*]+ on [^\n]+?\. Your A/C [\d*]*\*(?<account>\d+) Balance BDT (?<balance>[\d,]+(?:\.\d\d)?)'''
+
+[[sample]]
+text = 'AC 101***111 is credited with BDT 25,000.00 BEFTN Inward from DEMO TRADING LTD. Balance is BDT 1,02,345.67. EBL'
+expect = { result = "entry", type = "received", amount = "25,000.00", what = "BEFTN Inward from DEMO TRADING LTD", balance = "1,02,345.67", account = "111" }
+
+[[sample]]
+text = 'AC 101***111 is credited with BDT 5,000.00 as NPSB FUND TRANSFER on 01-Jan-26 11:15:00 AM BST'
+expect = { result = "entry", type = "received", amount = "5,000.00", what = "NPSB FUND TRANSFER", account = "111" }
+
+[[sample]]
+text = 'AC 101***111 is debited with BDT 2,000.00 NPSB Fund Transfer to 9234****5678. Balance is BDT 98,765.43'
+expect = { result = "entry", type = "transfer", amount = "2,000.00", what = "NPSB Fund Transfer to 9234****5678", balance = "98,765.43", account = "111" }
+
+[[sample]]
+text = 'AC 101***111 is debited with BDT 500. Balance is BDT 9,700.00'
+expect = { result = "entry", type = "transfer", amount = "500", balance = "9,700.00", account = "111" }
+
+[[sample]]
+text = 'Purchase txn BDT 6,000.00 from DEMO CAFE DHAKA.Card 999999**2222 on 30-Sep-26 14:22. Your A/C 101***111 Balance BDT 45,100.00'
+expect = { result = "entry", type = "card_purchase", amount = "6,000.00", who = "DEMO CAFE DHAKA", balance = "45,100.00", account = "111" }
+
+[[sample]]
+text = 'Cash WD BDT5000 from EBL DEMO BRANCH ATM. Card 999999**2222 on 06-Oct-26 20:01. Your A/C 101***111 Balance BDT 40,100.00'
+expect = { result = "entry", type = "atm_withdrawal", amount = "5000", balance = "40,100.00", account = "111" }
+
+[[sample]]
+text = 'EBL CARDS: Purchase txn BDT 480 from DEMO FOOD. Card 999999**1111 on 06-Jan-26 04:50:00 PM BST. Balance: BDT 40300.00. EBL Helpline 16230'
+expect = { result = "unread" }
+
+[[sample]]
+text = 'Monthly bill 999999******1111 JAN2026; Total Due: BDT 10100.00, Min Due: BDT 1010.00'
+expect = { result = "ignored", why = "reminder" }

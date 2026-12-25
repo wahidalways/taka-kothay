@@ -564,6 +564,17 @@ interface MoneyDao {
     @Query("SELECT id FROM category WHERE builtInKey = :key")
     suspend fun builtInCategory(key: String): Long?
 
+    /** Shops you've paid that have no rule yet, not even one in Recently deleted, with something untagged. */
+    @Query(
+        """SELECT * FROM receiver WHERE kind = 'shop' AND personId IS NULL AND own IS NOT 1 AND id NOT IN (SELECT receiverId FROM receiver_rule)
+           AND id IN (SELECT receiverId FROM entry WHERE categoryId IS NULL AND deletedAt IS NULL AND type IN (:paid))""",
+    )
+    suspend fun newShops(paid: Set<EntryKind>): List<ReceiverRow>
+
+    /** The starter categories you haven't turned off. */
+    @Query("SELECT * FROM category WHERE builtInKey IS NOT NULL AND offAt IS NULL")
+    suspend fun startersOn(): List<CategoryRow>
+
     @Query("SELECT * FROM bill ORDER BY id")
     fun bills(): Flow<List<BillRow>>
 

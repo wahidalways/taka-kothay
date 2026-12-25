@@ -655,12 +655,13 @@
     <string name="category_on">In use</string>
     <string name="category_on_detail">Turn it off and you can\'t pick it any more, and its rules wait. Entries that have it keep it.</string>
     <string name="fees_stay">Charges go here by themselves, so it stays on.</string>
+    <string name="bank_trial">New. Check its first entries</string>
     <string name="banks_off_note">Turn one off and Taka Kothay stops reading its SMS. Its entries stay. Turn it on again and it reads the SMS that came meanwhile, up to 6 months back.</string>
     <string name="category_delete">Deleting it moves its entries to Other. Recently deleted keeps it for 60 days.</string>
     <string name="category_exists">You already have a category with this name</string>
 
     <string name="rules_none">Nothing here yet. Pick a category for a receiver, and it shows here</string>
-    <string name="rules_note">Changing a rule asks whether earlier entries should change too. Deleting one leaves entries as they are.</string>
+    <string name="rules_note">Shops the app knows get a category by themselves. If one is wrong, change it here. Changing a rule asks whether earlier entries should change too. Deleting one leaves entries as they are.</string>
     <string name="asks_each_time">Asks each time</string>
     <string name="delete_rule">Delete rule</string>
 
@@ -1252,6 +1253,8 @@
     <string name="new_receipt">Share a receipt as a picture</string>
     <string name="new_recover">Recover all, or pick a few</string>
     <string name="new_updates">Tells you when an update is ready</string>
+    <string name="new_banks">Reads 7 more banks and wallets</string>
+    <string name="new_shops">Knows thousands of shops by name</string>
     <string name="better_settings">Settings on one screen</string>
     <string name="better_categories">Categories and shops together</string>
     <string name="better_colours">Six colours, light or dark</string>
