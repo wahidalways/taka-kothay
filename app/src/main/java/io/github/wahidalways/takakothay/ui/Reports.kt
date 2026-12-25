@@ -407,7 +407,7 @@ private fun Days(each: List<Long>, start: LocalDate) = Column {
 /** What now: plan the month called [name], or keep the plan. Once that's [done], the plan it has. */
 @Composable
 private fun Next(data: EntriesData, went: WentTo, name: String, done: Boolean, nav: Nav, onKeep: () -> Unit) = Column {
-    val plan = data.plan
+    val plan = data.said
     // Split at once when there's nothing to choose from: no plan, or one from an older version
     val open = { nav.open(if (plan == null || plan.save) SplitPlace else NextPlanPlace) }
     Gap()

@@ -141,6 +141,7 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val bills: List<Bill> = emptyList(),
     /** Receivers you said aren't a bill. */
     val noBills: Set<Long> = emptySet(),
+    /** What this month has of [said]. */
     val plan: MonthPlan? = null,
     val daily: Daily = Daily(),
     /** The notes you said OK to: [payNote] and [cashNote]. */
@@ -149,11 +150,16 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val debts: List<Debt> = emptyList(),
     /** The plan from each month on, since the app keeps them. Null is that you took it away. */
     val plans: Map<YearMonth, MonthPlan?> = emptyMap(),
+    /** The plan for every month, as you said it. */
+    val said: MonthPlan? = plan,
 ) {
     /** The loans with money still owed. */
     val owed: List<Debt> get() = debts.filter { it.open }
 
     val months: Months = way.months(lines)
+
+    /** The first day this month's plan is for: later than the month's own when you began partway into it. */
+    fun began(month: YearMonth): LocalDate = said?.since?.takeIf { said != plan } ?: months.start(month)
 
     /** The categories you can pick. */
     val offered: List<CategoryRow> get() = categories.filter { it.deletedAt == null && it.offAt == null }

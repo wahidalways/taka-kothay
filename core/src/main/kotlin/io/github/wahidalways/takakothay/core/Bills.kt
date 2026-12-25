@@ -48,7 +48,7 @@ data class Bill(
     fun dueFor(day: LocalDate): LocalDate? = dues().takeWhile { it <= day.plusDays(10) }.lastOrNull()?.takeIf { it !in answers }
 
     companion object {
-        /** Paid from your pocket money, so no part of the plan keeps it. */
+        /** Paid from your own spending, so no part of the plan keeps it. */
         const val POCKET = 0L
     }
 

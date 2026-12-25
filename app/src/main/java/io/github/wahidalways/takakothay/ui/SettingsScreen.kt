@@ -156,6 +156,8 @@ private fun MainPage(data: EntriesData, texts: EntryTexts, db: AppDb, store: Set
     val last = store.lastBackup.collectAsState(null).value
     val locks = store.lock.collectAsState(null).value
     val reads = reads(hasSms, store.cameLate.collectAsState(null).value ?: return)
+    // Then SMS being off is what you chose
+    val own = store.ownWay.collectAsState(null).value ?: return
     val ready = updates.ready(store.newest.collectAsState(null).value)
     val version = version()
     fun open(page: SettingsPage): () -> Unit = { nav.open(SettingsPlace(page)) }
@@ -165,7 +167,7 @@ private fun MainPage(data: EntriesData, texts: EntryTexts, db: AppDb, store: Set
     if (last == null || locks == null) return Page(stringResource(R.string.settings), nav) {}
     Page(stringResource(R.string.settings), nav) {
         card("needs", R.string.needs_you, rows = listOfNotNull(
-            if (reads == Reads.OFF) ({ Line(stringResource(R.string.reads_allow), onTap = onAskSms, icon = R.drawable.ic_message, tint = colours.short) }) else null,
+            if (reads == Reads.OFF && !own) ({ Line(stringResource(R.string.reads_allow), onTap = onAskSms, icon = R.drawable.ic_message, tint = colours.short) }) else null,
             if (reads == Reads.LATE) ({ Line(stringResource(R.string.background_late), onTap = open(SettingsPage.SMS), icon = R.drawable.ic_message, tint = colours.short) }) else null,
             if (hiding && locks.pin == null) ({ Line(stringResource(R.string.needs_pin), onTap = openLock, icon = R.drawable.ic_lock, tint = colours.short) }) else null,
             if (last == 0L) ({ Line(stringResource(R.string.backup_never), onTap = open(SettingsPage.BACKUP), icon = R.drawable.ic_folder, tint = colours.short) }) else null,
@@ -326,9 +328,12 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
     var background by rememberSaveable { mutableStateOf(false) }
     val cameLate = store.cameLate.collectAsState(0).value
     val reads = reads(hasSms, cameLate)
+    val own = store.ownWay.collectAsState(false).value
     val newest = db.read { newestSms() }
     val ignored = db.ignored()?.size
     val reports = store.reports.collectAsState(null).value
+    val evening = store.evening.collectAsState(false).value
+    val scope = rememberCoroutineScope()
     val prove = LocalProve.current
     val context = LocalContext.current
     // Asked again on coming back from Android's own page
@@ -340,8 +345,8 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
             {
                 val good = reads == Reads.OK
                 Line(
-                    stringResource(when (reads) { Reads.OK -> reads.title; Reads.LATE -> R.string.background_late; Reads.OFF -> R.string.reads_allow }), onTap = { if (hasSms) background = true else onAskSms() },
-                    icon = if (good) R.drawable.ic_check else R.drawable.ic_message, tint = if (good) colours.accText else colours.short,
+                    stringResource(when (reads) { Reads.OK -> reads.title; Reads.LATE -> R.string.background_late; Reads.OFF -> if (own) R.string.start_one_sms else R.string.reads_allow }), onTap = { if (hasSms) background = true else onAskSms() },
+                    icon = if (good) R.drawable.ic_check else R.drawable.ic_message, tint = if (good || own) colours.accText else colours.short,
                 ) {
                     if (good && newest != null) {
                         val at = Instant.ofEpochMilli(newest.sentAt)
@@ -352,13 +357,16 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
             { Line(stringResource(R.string.ignored_sms), onTap = { nav.open(SettingsPlace(SettingsPage.IGNORED)) }, icon = R.drawable.ic_hide) { Count(ignored) } },
         ))
         card("tell", R.string.tell_when, R.string.tell_when_note, rows = Alerts.Kind.entries.map { kind ->
-            {
+            if (kind == Alerts.Kind.EVENING) ({
+                // The only one that's off until you want it, so it has its own switch
+                SwitchRow(stringResource(kind.title), stringResource(R.string.tell_evening_small), evening && kind in on) { scope.launch { store.setEvening(it) }; if (it && kind !in on) alerts.openSwitch(context, kind) }
+            }) else ({
                 // Reports have a switch of their own too, with who may see them
                 val quiet = kind == Alerts.Kind.REPORT && reports != null && (!reports.tell || reports.away)
                 Line(stringResource(kind.title), onTap = { if (quiet) prove { nav.open(SettingsPlace(SettingsPage.REPORTS)) } else alerts.openSwitch(context, kind) }) {
                     Value(stringResource(if (kind in on && !quiet) R.string.on else R.string.off))
                 }
-            }
+            })
         })
     }
     if (background) BackgroundSheet(cameLate.takeIf { reads == Reads.LATE }, onAppInfo) { background = false }

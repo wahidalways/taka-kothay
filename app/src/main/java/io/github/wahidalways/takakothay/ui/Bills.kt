@@ -261,7 +261,7 @@ fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sende
                 }
             }
             Field(R.string.repeats) { Choice(everyText(every), R.string.repeats, listOf(1, 2, 3, 6, 12).map { it to everyText(it) }) { every = it } }
-            val parts = data.plan?.parts?.keys.orEmpty()
+            val parts = data.said?.parts?.keys.orEmpty()
             if (parts.isNotEmpty() && !(saving ?: soundsLikeSaving(name))) {
                 val pocket = stringResource(R.string.pocket)
                 val guess = data.partOf(Bill(was?.id ?: 0, name, Money(minor), about, today, answers = was?.answers.orEmpty(), categoryId = part)) ?: Bill.POCKET

@@ -227,7 +227,7 @@ data class BillRow(
     val deletedAt: Long? = null,
     /** A DPS or another deposit, so it counts as saved and not as spent. */
     @ColumnInfo(defaultValue = "0") val saving: Boolean = false,
-    /** The part of the plan it comes out of, 0 for your pocket money, or empty until you say (R31). */
+    /** The part of the plan it comes out of, 0 for your own spending, or empty until you say (R31). */
     val categoryId: Long? = null,
     /** Whether a reminder comes before it's due (R34). */
     @ColumnInfo(defaultValue = "1") val remind: Boolean = true,

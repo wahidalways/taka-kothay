@@ -260,7 +260,7 @@ fun EntriesData.parts(month: YearMonth, today: LocalDate): List<Part> {
     }
 }
 
-/** What's left to spend this month (R29), your pocket money once the plan has parts, or null with nothing to start from: no income, and no limit you set. */
+/** What's left to spend this month (R29), your own spending once the plan has parts, or null with nothing to start from: no income, and no limit you set. */
 fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? {
     val month = months.of(today)
     val m = monthMoney(month, today)

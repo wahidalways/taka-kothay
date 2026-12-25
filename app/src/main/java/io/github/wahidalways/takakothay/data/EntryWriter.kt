@@ -788,12 +788,14 @@ suspend fun AppDb.fillGap(gap: Gap, made: MadeEntry) = withTransaction {
     dao.pair(dao.insertEntry(row), at)
 }
 
-/** The Cash wallet (R22), made at [at] with nothing in it if there's none yet: six months of cash outs were spent before. */
+/** The Cash wallet (R22), started at [at] with nothing in it if it isn't yet: six months of cash outs were spent before. */
 suspend fun AppDb.startCashWallet(at: Long): Long = withTransaction {
     val dao = dao()
-    dao.cashWalletId() ?: dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
-        .also { dao.saveCashCount(CashCountRow(countedAt = at, countedMinor = 0, expectedMinor = 0, currency = Money.BDT)) }
+    dao.cashAccount().also { if (dao.cashStartedAt() == null) dao.saveCashCount(CashCountRow(countedAt = at, countedMinor = 0, expectedMinor = 0, currency = Money.BDT)) }
 }
+
+/** Where cash entries go. It holds nothing, and says nothing, until it's started. */
+private suspend fun MoneyDao.cashAccount(): Long = cashWalletId() ?: insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
 
 /**
  * + Cash (R23), saved at [now]. [onYou] is what's on you after paying, when it was more than the wallet had (flow B3):
@@ -802,9 +804,7 @@ suspend fun AppDb.startCashWallet(at: Long): Long = withTransaction {
  */
 suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null, loan: Long? = null): Long = withTransaction {
     val dao = dao()
-    // Just before it, or the wallet's first spend would be from before it started
-    val wallet = startCashWallet(now - 1)
-    val row = EntryRow(accountId = wallet, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 0, currency = Money.BDT, occurredAt = 0, source = "hand").with(made, cash = true)
+    val row = EntryRow(accountId = dao.cashAccount(), direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 0, currency = Money.BDT, occurredAt = 0, source = "hand").with(made, cash = true)
     val id = dao.insertEntry(row)
     dao.fitCount(row)
     if (onYou != null) countCash(onYou, now)
@@ -813,15 +813,15 @@ suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null, loan:
 }
 
 /**
- * What the Cash wallet holds (R22), and when it was last counted. With none yet that's now, as the first cash you add starts it.
+ * What the Cash wallet holds (R22), and when it was last counted. It hasn't [started] until you count, or say in setup that nothing's on you: without that, what you write would only take it below zero (owner, 26 Dec).
  * [unwritten] is what that count found gone with nothing written about it.
  */
-data class CashHeld(val minor: Long, val countedAt: Long, val unwritten: Long = 0)
+data class CashHeld(val minor: Long, val countedAt: Long, val unwritten: Long = 0, val started: Boolean = true)
 
 /** Cash dated before the wallet started was gone before anyone counted, so it's read from the start on. */
 suspend fun AppDb.cashHeld(): CashHeld = withTransaction {
     val dao = dao()
-    val started = dao.cashStartedAt() ?: return@withTransaction CashHeld(0, System.currentTimeMillis())
+    val started = dao.cashStartedAt() ?: return@withTransaction CashHeld(0, 0, started = false)
     val last = dao.cashCounts().first()
     CashHeld(dao.cashIn(dao.entriesBetween(started, Long.MAX_VALUE)), last.countedAt, last.undone().coerceAtLeast(0))
 }

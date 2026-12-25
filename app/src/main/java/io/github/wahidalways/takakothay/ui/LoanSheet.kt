@@ -104,7 +104,7 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     val picked = maybe.firstOrNull { it.id == pick }
     val shown = if (picking) picked?.amountMinor ?: 0L else minor
     val linked = stringResource(R.string.part_linked)
-    val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld() }.value
+    val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld().takeIf { it.started } }.value
     val out = (if (more) side.given else side.back) == Direction.OUT
 
     fun at(now: Instant) = (day?.let { now.on(it) } ?: now).toEpochMilli()

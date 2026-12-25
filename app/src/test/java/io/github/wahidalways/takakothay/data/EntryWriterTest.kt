@@ -675,6 +675,7 @@ class EntryWriterTest {
     }
 
     @Test fun `R22 cash from an account that isn't yours isn't in your wallet`() = runBlocking {
+        db.startCashWallet(sat19 - 3 * day)
         db.addCash(spend(6_000, sat19 - 2 * day), sat19 - 2 * day)
         writer().write(withdraw("5,000.00", sat19 - day))
         val bank = wallet("dutch-bangla-bank").single().account.id
@@ -717,7 +718,19 @@ class EntryWriterTest {
         assertEquals(Triple(76_000L, null, 138_000L), state())
     }
 
-    @Test fun `B3 more than you have, and the first spend with no wallet yet`() = runBlocking {
+    @Test fun `R22 cash you write before you ever count says nothing about what's on you`() = runBlocking {
+        db.addCash(spend(6_000, sat19), sat19)
+        assertEquals(6_000L, spent())
+        assertEquals(CashHeld(0, 0, started = false), db.cashHeld())
+        assertEquals("no cash out goes in yet", emptyList<CashCountRow>(), dao.cashCounts())
+        db.countCash(76_000, sat19 + day)
+        assertEquals("what you wrote was gone before you counted", 76_000L to 6_000L, db.cashHeld().minor to spent())
+        db.addCash(spend(6_000, sat19 + 2 * day), sat19 + 2 * day)
+        assertEquals(70_000L, db.cashHeld().minor)
+    }
+
+    @Test fun `B3 more than you have, and the first spend`() = runBlocking {
+        db.startCashWallet(sat19 - 1)
         db.addCash(spend(6_000, sat19), sat19)
         assertEquals(-6_000L to 6_000L, db.cashHeld().minor to spent())
         assertNull("the wallet's start is nobody's count", db.toCount(sat19 + minute).corrects)
@@ -1086,6 +1099,7 @@ class EntryWriterTest {
 
     @Test fun `R37 a loan needs no name, and settles with one tap`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        db.startCashWallet(0)
         val number = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
         suspend fun moved(taka: Long, at: Long, back: Boolean = false, from: Long? = null) = dao.insertEntry(EntryRow(
             accountId = 1, direction = if (back) Direction.IN else Direction.OUT, type = if (back) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = from,
@@ -1196,6 +1210,7 @@ class EntryWriterTest {
 
     @Test fun `R68 paid for someone else, a refund and a loan back in cash`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        db.startCashWallet(0)
         suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.gotWaiting).map { m -> m.minor / 100 } }
         suspend fun owed() = debts().filter { it.open }.map { it.who to it.money.minor / 100 }
         fun shop(taka: Long, category: Long?, at: Long) = EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", name = "Star Tech", categoryId = category)

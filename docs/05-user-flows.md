@@ -24,23 +24,34 @@ An eye on Home, beside the gear, hides all money on every page (R70). **Hide sal
 
 Starts when: the app is opened for the first time.
 
-*(Redrawn 25 Dec, owner; `design/mockups/first-open-note`.)* A coin rolls along a line at the top, one stop for each of the five steps: SMS, accounts, salary, cash and lock. The bar stays still while the page under it slides in, so nothing blinks in between.
+*(Redrawn 25 Dec, owner; `design/mockups/first-open-note`.)* A coin rolls along a line at the top, one stop for each of the five steps: which way, accounts, salary, cash and lock. The bar stays still while the page under it slides in, so nothing blinks in between.
 
 1. **Welcome.** The icon's ৳, big, with its coin dropping in once, the name (Taka Kothay? in English), the motto "Know where every taka went." (প্রতিটা টাকার খবর রাখুন।, also in About; owner, 25 Dec) and what the app does. বাংলা / English, with the phone's language picked by default (R47). "Restore from a backup" leads to H3.
-2. **Your SMS do the writing.** A made-up SMS turning into an entry, and three lines: it reads only money SMS, never sends one, and they stay on this phone. It also warns that Android's own popup will say "send and view SMS" (spike finding). **Allow SMS**, or **Not now**, which opens Home; adding by hand still works, and a banner offers it again (A2).
+2. **How do you want to start?** *(Owner, 26 Dec; `design/mockups/own-way-note`.)* **Automatic, from your SMS** comes first, marked Recommended, with what happens in plain words and a small example. Under it, quieter, **I'll type it myself**, which goes to A1b. Settings can switch later.
+2b. **Automatic, from your SMS.** A made-up SMS turning into an entry, and three lines: it reads only money SMS, never sends one, and they stay on this phone. It also warns that Android's own popup will say "send and view SMS" (spike finding). **Allow SMS**, or **Not now**, back to the choice.
 3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9). Notifications aren't asked for here any more, but from Home (step 9).
 4. **Reading.** The number of money SMS found so far, counting up, with a bar for each of the last 6 months (R2).
 5. **Your accounts.** "15 found. Which are yours?", all ticked. Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*. No balance or total shows here: whose they are doesn't need it, and there's no PIN yet *(owner, 25 Dec)*. If none are found it says "No money SMS yet", and goes on.
 6. **Is this your salary?** What was found, with its amounts as dots; a tap shows one for 5 seconds *(owner, 25 Dec)*. "Hide my salary in the app" is off (R42), and "Your month" has the ways of R28. With no salary found, the ways are the question.
 7. **Cash on you now** (optional). The starting amount for the Cash wallet (R22). It can be skipped.
 8. **Choose a PIN.** Typed twice, or Not now (R43). Its recovery code comes on a slip that a tap copies, then the fingerprint is offered. Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
-9. **Home**, with **Make it yours** until all is done, or its X: turn on notifications (Android 13 and newer asks only now, so its popup can't get lost between two pages; owner, 25 Dec), plan your month, tag your 5 biggest receivers (R14), keep a backup (R56, R62). With nothing on Home yet it says "Start with one entry" instead.
+9. **Home**, with **Make it yours** until all is done, or its X: tag your 5 biggest receivers (R14), plan your month, keep a backup (R56, R62). A line shows how many are done, and those sit small at the end. Once, a sheet asks **"Want to know in time?"** with what the app would tell you, and Turn on opens Android's popup (owner, 26 Dec). With nothing on Home yet it says "Start with one entry" instead.
 
 Ends at: Home, with both answers showing.
 
+### A1b. Typing it yourself *(owner, 26 Dec)*
+
+No SMS is read, and nobody asks about your salary.
+
+1. **My spending each month?** Typed on the pad, with what that is a day. Partway into a month, it also says what's for the days left: Tk 8,000 on 26 Dec is Tk 1,550. **Skip** leaves the plan out.
+2. **Setting money aside?** Family support, and any category you add. They begin next month when this one has already started. **Use this plan**, or **Skip**.
+3. **Choose a PIN**, as in A1, then **Home**. The sheet about notifications has an **Evening reminder** too, off at first: at 9 pm, only on a day with nothing written. **Make it yours** has the plan, your bills and a backup.
+4. There's no cash wallet until you count your cash, so no page shows it below zero (R22).
+5. "Automatic, from SMS instead", on the empty Home and in Settings, goes on with A1 from the SMS page. The plan is then for the whole month, as its SMS tell all of it.
+
 ### A2. SMS access refused
 
-1. Home opens with a banner: "Taka Kothay can't see your SMS. Entries you add by hand still work." (R1)
+1. In setup you go on by typing it yourself (A1b). Later, when Android stopped allowing it, Home has a banner: "Taka Kothay can't see your SMS. Entries you add by hand still work." (R1)
 2. Tapping the banner shows the explanation again, then Android's popup.
 3. If Android won't show the popup again (it was refused twice), the app opens its page in Android Settings with one line on what to switch on.
 
@@ -153,9 +164,9 @@ Branches:
 ### C4. Plan my month
 
 1. Home → the figure → the plan, or **Plan my month** when there's no plan, or Plan → the month's plan. While the salary is hidden, it asks for the PIN or fingerprint first (R42).
-2. What came in shows on top, split into **Savings**, **Family support** and **Pocket money** (R29). Without a plan it's a first guess.
+2. What came in shows on top, split into **Savings**, **Family support** and **My spending** (R29). Without a plan it's a first guess.
 3. **−** and **+** move an amount by Tk 500, or tap it to type one, and the others move so every taka has a place *(owner, 25 Dec: `design/mockups/plan-note`)*. **Add a part** takes any category; Saved or invested opens Savings instead.
-4. **Use this plan.** It carries on each month until you change it. The Plan tab then shows what's left of the pocket money, a bar for each part, and the bills by their day. **Remove the plan** goes back to Spent so far.
+4. **Use this plan.** It carries on each month until you change it. The Plan tab then shows what's left of My spending, a bar for each part, and the bills by their day. **Remove the plan** goes back to Spent so far.
 
 ### C5. Can I afford it?
 

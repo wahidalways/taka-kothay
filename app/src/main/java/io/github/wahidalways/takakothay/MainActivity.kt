@@ -81,6 +81,7 @@ import io.github.wahidalways.takakothay.reading.planEvening
 import io.github.wahidalways.takakothay.reading.planMidnight
 import io.github.wahidalways.takakothay.reading.planMorning
 import io.github.wahidalways.takakothay.ui.Accounts
+import io.github.wahidalways.takakothay.ui.Aside
 import io.github.wahidalways.takakothay.ui.Ask
 import io.github.wahidalways.takakothay.ui.AwayAccounts
 import io.github.wahidalways.takakothay.ui.BillForm
@@ -112,6 +113,7 @@ import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.LookScreen
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
+import io.github.wahidalways.takakothay.ui.Mine
 import io.github.wahidalways.takakothay.ui.MonthOver
 import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
@@ -132,8 +134,10 @@ import io.github.wahidalways.takakothay.ui.SettingsPlace
 import io.github.wahidalways.takakothay.ui.SettingsScreen
 import io.github.wahidalways.takakothay.ui.SetupWait
 import io.github.wahidalways.takakothay.ui.SplitScreen
+import io.github.wahidalways.takakothay.ui.Start
 import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
+import io.github.wahidalways.takakothay.ui.TellSheet
 import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
@@ -148,6 +152,7 @@ import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
 import io.github.wahidalways.takakothay.ui.waiting
 import java.time.Instant
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -157,13 +162,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, ASK, BLOCKED, READING, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
+    private enum class Step { WELCOME, START, ASK, BLOCKED, MINE, ASIDE, READING, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
     private var stopped by mutableStateOf(false)
     private var hasSms by mutableStateOf(false)
+    /** Off while you type everything yourself, even if Android allows it. */
+    private var readsSms by mutableStateOf(false)
     private var canAskAgain = false
+    /** The plan as setup has it so far. */
+    private var draft by mutableStateOf(MonthPlan(false, 0))
     private var fromBanner by mutableStateOf(false)
     /** How many pages with a green top are up: two while one slides over the other. */
     private var greens by mutableIntStateOf(0)
@@ -211,10 +220,15 @@ class MainActivity : AppCompatActivity() {
                 // No popup came: refused twice, or Android 15's restricted setting for a downloaded APK (flow A2, 07 section 9).
                 // A second refusal flips the flag too, but there the popup did show.
                 !canAskAgain && !shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS) -> step = Step.BLOCKED
-                else -> step = Step.MAIN
+                // Said no: typing it yourself needs no SMS
+                else -> step = withoutSms()
             }
         }
     }
+
+    /** Where you go without SMS: back to Home, or in setup the other way. */
+    private fun withoutSms() = if (fromBanner) Step.MAIN else Step.MINE
+
     /** Whether notifications come through. Android 13 wants to be asked first. */
     private var tells by mutableStateOf(true)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { on ->
@@ -229,6 +243,7 @@ class MainActivity : AppCompatActivity() {
         // A new language or a turned phone makes a new screen; it carries on at the same step
         step = savedInstanceState?.getString(STEP)?.let { was -> Step.entries.firstOrNull { it.name == was } }
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
+        savedInstanceState?.getString(DRAFT)?.let(MonthPlan::of)?.let { draft = it }
         // Not when the screen turns: the notification asked once
         if (savedInstanceState == null) toOpen = placeIn(intent)
         // Made each time, so an answer still reaches the app when the screen turned while Android asked
@@ -311,13 +326,18 @@ class MainActivity : AppCompatActivity() {
                                 restorePicker(c.backups, Nightly.googleCopy(filesDir)),
                                 // The phone's own language stays "the phone's language" in Settings
                                 onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
-                            ) { step = Step.ASK }
-                            // Not now is an answer, so the next open goes to Home too
-                            Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.WELCOME }, onLater = { go { c.settings.setSmsAsked(); Step.MAIN } }) {
+                            ) { step = Step.START }
+                            Step.START -> Start(onBack = { step = Step.WELCOME }, onSms = { fromBanner = false; step = Step.ASK }) { step = Step.MINE }
+                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { finishOwn(c, null) }) { step = Step.ASIDE }
+                            Step.ASIDE -> c.entries.collectAsState().value?.let { data ->
+                                Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { finishOwn(c, draft) }
+                            } ?: SetupWait()
+                            // From Home, Not now is an answer, so the next open goes to Home too
+                            Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.START }, onLater = { if (fromBanner) go { c.settings.setSmsAsked(); Step.MAIN } else step = Step.START }) {
                                 canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)
                                 askSms.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
                             }
-                            Step.BLOCKED -> Blocked(onOpen = ::openAppInfo, onLater = { step = Step.MAIN })
+                            Step.BLOCKED -> Blocked(onOpen = ::openAppInfo, onLater = { step = withoutSms() })
                             Step.READING -> {
                                 val state = c.sync.import.collectAsState().value
                                 LaunchedEffect(state.finished) { // Long enough to see how many, when there are only a few
@@ -343,7 +363,8 @@ class MainActivity : AppCompatActivity() {
                                     val now = System.currentTimeMillis()
                                     if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
                                     c.settings.setSetupDone()
-                                    Step.LOCK
+                                    // SMS turned on later: the lock was asked about already
+                                    if (lock.pin == null) Step.LOCK else Step.MAIN
                                 }
                             }
                             Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
@@ -384,11 +405,23 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putString(STEP, step?.name)
         outState.putBoolean(FROM_BANNER, fromBanner)
+        outState.putString(DRAFT, draft.code())
     }
 
     /** Saves what a step asked, then shows the next one. */
     private fun go(save: suspend () -> Step) {
         lifecycleScope.launch { step = save() }
+    }
+
+    private fun today() = Instant.now().dhakaDate()
+
+    /** Setup's end when you type everything yourself. [plan] is null when you skipped it. */
+    private fun finishOwn(c: AppContainer, plan: MonthPlan?) = go {
+        val day = today()
+        if (plan != null) c.settings.setMonthPlan(plan.copy(parts = plan.parts.filterValues { it > 0 }, since = day), YearMonth.from(day))
+        c.settings.setSetupDone(own = true)
+        readsSms = false
+        Step.LOCK
     }
 
     @Composable
@@ -408,7 +441,9 @@ class MainActivity : AppCompatActivity() {
     @Composable
     private fun Main(c: AppContainer) {
         val ask = { fromBanner = true; step = Step.ASK }
-        val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
+        val own = c.settings.ownWay.collectAsState(null).value ?: return
+        // Typing it yourself is a choice, not something to fix
+        val banner: (@Composable () -> Unit)? = if (readsSms || own) null else ({ SmsOff(ask) })
         val entries = c.entries.collectAsState().value
         val tagCard = c.settings.tagCard.collectAsState(null).value
         val makeYours = c.settings.makeYours.collectAsState(null).value
@@ -437,7 +472,7 @@ class MainActivity : AppCompatActivity() {
             c.undo, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
             home = { nav ->
                 Green()
-                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !hasSms }, if (yours) Yours(asking, backedUp > 0, tells, { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else c.alerts.openSwitches(this) }) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
                 // As for the notice: not when you turned that off, or keep reports out of sight (R72)
                 if (who.tell && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
@@ -458,7 +493,7 @@ class MainActivity : AppCompatActivity() {
             count = { nav -> CountScreen(data, c.senders, c.db, c.scope, nav) },
             money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
             report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
-            plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, nav) },
+            plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav) },
             split = { nav -> Green(); SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
             billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
@@ -466,14 +501,20 @@ class MainActivity : AppCompatActivity() {
             daysOff = { nav -> Green(); DaysOffPage(data, c.db, c.scope, nav) },
             people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
             loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
-            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, hasSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
+            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
-                    if (on && hasSms) c.sync.catchUp(c.alerts::fake)
+                    if (on && readsSms) c.sync.catchUp(c.alerts::fake)
                 }
             } },
             asked = toOpen, onAsked = { toOpen = null }, onReportsLeft = { c.lock.reports = false },
         )
+        // Once, on the first Home, when the setup page has faded
+        val tellAsked = c.settings.tellAsked.collectAsState(true).value
+        if (!tellAsked && !tells && page == Step.MAIN) TellSheet(own) { on, evening ->
+            c.scope.launch { c.settings.setTellAsked(); if (on) c.settings.setEvening(evening) }
+            if (on) { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else c.alerts.openSwitches(this) }
+        }
     }
 
     /** Recent apps shows a plain cover while the lock is on (R43). Before Android 13 the only way also blocks screenshots. */
@@ -526,6 +567,10 @@ class MainActivity : AppCompatActivity() {
             if (c.settings.setupDone()) c.updates.daily()
         }
         hasSms = canReadSms()
+        // Allowed, just now or on Android's own page
+        if (allowed || step == Step.BLOCKED && hasSms) c.settings.endOwnWay()
+        val own = c.settings.ownWay.first()
+        readsSms = hasSms && !own
         tells = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val asked = c.settings.smsAsked()
         // A restored backup's, which sets the screen up again
@@ -533,9 +578,11 @@ class MainActivity : AppCompatActivity() {
         val imported = c.settings.firstImportDone()
         when {
             // Setup left halfway starts over the next time the app is opened (owner, 23 Dec); its SMS aren't read twice
-            step == null && (hasSms || !asked) && !c.settings.setupDone() -> step = Step.WELCOME
+            step == null && !c.settings.setupDone() -> step = Step.WELCOME
             // Back from another app: its own button goes on
-            (step == Step.WELCOME || step == Step.ASK) && !allowed && (hasSms || !asked) -> {}
+            step in CHOOSING || step == Step.ASK && !allowed && (hasSms || !asked) -> {}
+            // Its SMS stay unread until you ask for them
+            own -> if (step == null) step = Step.MAIN
             // Restored on a new phone, which hasn't been asked for SMS yet (flow H3)
             step == null && !hasSms && !asked -> { fromBanner = true; step = Step.ASK }
             !hasSms -> if (step == null || step == Step.READING) step = Step.MAIN
@@ -571,6 +618,9 @@ class MainActivity : AppCompatActivity() {
         /** A fingerprint or face, or the phone's own PIN, pattern or password. */
         private const val PHONE_LOCK = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         private const val FROM_BANNER = "fromBanner"
+        private const val DRAFT = "draft"
+        /** Coming back to the app stays on these. */
+        private val CHOOSING = setOf(Step.WELCOME, Step.START, Step.MINE, Step.ASIDE)
         private val AFTER_IMPORT = setOf(Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.MAIN)
     }
 

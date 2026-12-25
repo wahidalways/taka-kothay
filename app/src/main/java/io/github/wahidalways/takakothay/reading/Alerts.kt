@@ -27,7 +27,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46), a daily cost's question (R64) and "Back up now?" (R61) and a month's report (R72). The payment notice with its category buttons (R45) comes later. */
+/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46), a daily cost's question (R64), a day with nothing written, "Back up now?" (R61) and a month's report (R72). The payment notice with its category buttons (R45) comes later. */
 class Alerts(private val appContext: Context) {
     private val manager = NotificationManagerCompat.from(appContext)
 
@@ -43,6 +43,9 @@ class Alerts(private val appContext: Context) {
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(DAILY, NotificationManagerCompat.IMPORTANCE_LOW).setName(context.getString(R.string.daily_costs)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(EVENING, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.tell_evening)).build(),
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(OVER, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_over)).build(),
@@ -155,6 +158,16 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** Nothing was written today. A tap opens the app. */
+    @SuppressLint("MissingPermission")
+    fun anythingToday() {
+        if (!manager.areNotificationsEnabled()) return
+        manager.notify(
+            EVENING.hashCode(),
+            NotificationCompat.Builder(context, EVENING).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.evening_ask)).setContentIntent(opening(5) {}).setAutoCancel(true).build(),
+        )
+    }
+
     fun answeredDaily(cost: DailyCost) = manager.cancel(daily(cost))
 
     private fun daily(cost: DailyCost) = "daily ${cost.id}".hashCode()
@@ -162,7 +175,7 @@ class Alerts(private val appContext: Context) {
     /** Each kind as Settings lists it. */
     enum class Kind(internal val channel: String, @param:StringRes val title: Int) {
         BILL(Alerts.BILL, R.string.tell_bill), OVER(Alerts.OVER, R.string.tell_over), REPORT(Alerts.REPORT, R.string.tell_report),
-        DAILY(Alerts.DAILY, R.string.tell_daily), BACKUP(Alerts.BACKUP, R.string.tell_backup), FAKE(Alerts.FAKE, R.string.tell_fake)
+        DAILY(Alerts.DAILY, R.string.tell_daily), EVENING(Alerts.EVENING, R.string.tell_evening), BACKUP(Alerts.BACKUP, R.string.tell_backup), FAKE(Alerts.FAKE, R.string.tell_fake)
     }
 
     /** Whether Android lets [kind] through. */
@@ -189,6 +202,7 @@ class Alerts(private val appContext: Context) {
         const val REPORT = "report"
         const val OVER = "over"
         const val DAILY = "daily"
+        const val EVENING = "evening"
         const val FIRST_BILL = 100
         const val BACKUP = "backup"
         const val FAKE = "fake"

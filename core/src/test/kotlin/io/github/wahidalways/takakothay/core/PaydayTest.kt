@@ -42,6 +42,18 @@ class PaydayTest {
     }
 
     @Test
+    fun `R29 a plan begun partway into a month has your own spending for the days left, and its parts from the next`() {
+        val plan = MonthPlan(false, 13_000_00, mapOf(2L to 5_000_00L), day("2026-12-26"))
+        assertEquals(plan, MonthPlan.of(plan.code()))
+        val december = java.time.YearMonth.of(2026, 12)
+        assertEquals(MonthPlan(false, 1_550_00), plan.on(december), "6 of 31 days of 8,000")
+        assertEquals(plan, plan.on(december.plusMonths(1)))
+        assertEquals(plan, plan.on(december.minusMonths(1)))
+        assertEquals(8_000_00, plan.copy(since = day("2026-12-01")).on(december).run { minor - parts.values.sum() }, "a whole month")
+        assertEquals(16_12, MonthPlan(false, 500_00, since = day("2026-12-31")).on(december).minor, "too little to round")
+    }
+
+    @Test
     fun `R51 three ways to put by for a price`() {
         // Half a year, 9 months and 3, when nothing says what a month leaves
         assertEquals(listOf(7_500_00L, 5_000_00L, 15_000_00L), paces(45_000_00, 2_950_00, 0))

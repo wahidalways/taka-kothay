@@ -198,7 +198,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
             SecondButton(stringResource(R.string.not_now)) { onNoted(cashNote(look.out.id)) }
         }
         is Look.PlaceBill -> Ask(stringResource(R.string.bill_part_ask, look.bill.name), stringResource(R.string.bill_part_body)) {
-            data.plan?.parts.orEmpty().keys.forEach { id -> TonalButton(texts.category(id)) { scope.launch { db.dao().setBillPart(look.bill.id, id) } } }
+            data.said?.parts.orEmpty().keys.forEach { id -> TonalButton(texts.category(id)) { scope.launch { db.dao().setBillPart(look.bill.id, id) } } }
             SecondButton(stringResource(R.string.pocket)) { scope.launch { db.dao().setBillPart(look.bill.id, Bill.POCKET) } }
         }
         is Look.Twice -> {

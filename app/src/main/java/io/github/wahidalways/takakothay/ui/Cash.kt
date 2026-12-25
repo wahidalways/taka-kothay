@@ -92,6 +92,7 @@ import io.github.wahidalways.takakothay.data.addCash
 import io.github.wahidalways.takakothay.data.cashHeld
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
+import io.github.wahidalways.takakothay.data.setDeleted
 import io.github.wahidalways.takakothay.data.toCount
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
@@ -114,20 +115,20 @@ fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb,
     var adding by open
     if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
     // Still open while you count, so it's there on the way back. Once this page is: a window opening halfway a back swipe ends the swipe
-    if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }) { adding = false }
+    if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }, nav = nav) { adding = false }
 }
 
-/** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. A new one can begin with a [category]. */
+/** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. A new one can begin with a [category] or as [cameIn]. With [nav] the page says it's saved, with Undo. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, old: EntryRow? = null, onCount: (() -> Unit)? = null, category: Long? = null, onClose: () -> Unit) {
+fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, old: EntryRow? = null, onCount: (() -> Unit)? = null, category: Long? = null, cameIn: Boolean = false, nav: Nav? = null, onClose: () -> Unit) {
     val today = Instant.now().dhakaDate()
     val tiles = remember(data.categories) { data.byUse() }
     // Kept out here: a sheet is a window of its own, which forgets when Count your cash opens over this page
     val lent = remember(data.debts) { data.owed.filter { it.side == LoanSide.LENT && it.who != null } }
     // Someone who owes you gave it: most likely that
     var back by rememberSaveable { mutableStateOf(true) }
-    var got by rememberSaveable { mutableStateOf(old?.type == EntryKind.CASH_GOT) }
+    var got by rememberSaveable { mutableStateOf(cameIn || old?.type == EntryKind.CASH_GOT) }
     var minor by rememberSaveable { mutableStateOf(old?.amountMinor ?: 0L) }
     var first by rememberSaveable { mutableStateOf(true) }
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
@@ -140,8 +141,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     var late by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(false) }
-    // Not once it's saved: the figures would change under the sheet as it slides away
-    val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld() }.value
+    // Null while you never counted: then nothing here speaks of a wallet. Not once it's saved: the figures would change under the sheet as it slides away
+    val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld().takeIf { it.started } }.value
 
     val debt = if (got && old == null) lent.firstOrNull { it.who.equals(name.trim(), ignoreCase = true) } else null
 
@@ -149,13 +150,17 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         val from = old?.let { Instant.ofEpochMilli(it.occurredAt) } ?: now
         return (day?.let { from.on(it) } ?: from).toEpochMilli()
     }
+    val said = data.savedText(got, minor, category, day ?: today, today)
     fun save(onYou: Long? = null, on: Long? = null) {
         if (saved) return
         saved = true
         val now = Instant.now()
         val made = MadeEntry(if (got) CountAs.IN else CountAs.SPENT, minor, name, category, null, on ?: at(now))
         val loan = debt?.id.takeIf { back }
-        scope.launch { if (old == null) db.addCash(made, now.toEpochMilli(), onYou, loan) else db.edit(old.id, made) }
+        var id = 0L
+        if (old != null) scope.launch { db.edit(old.id, made) }
+        else if (nav == null) scope.launch { db.addCash(made, now.toEpochMilli(), onYou, loan) }
+        else nav.undoable(said, { id = db.addCash(made, now.toEpochMilli(), onYou, loan) }) { db.setDeleted(id, System.currentTimeMillis()) }
     }
 
     fun trySave(asked: Boolean = false) {
@@ -199,6 +204,19 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     if (late && cash != null) LateAsk(cash, { late = false }, { late = false; trySave(asked = true) }) { late = false; save(on = cash.countedAt) }
 }
 
+/** "Saved. About Tk 216 a day left": what Home will say after this spend, unless it's hidden, or doesn't come out of your own spending. */
+@Composable
+private fun EntriesData.savedText(got: Boolean, minor: Long, category: Long?, day: LocalDate, today: LocalDate): String {
+    val secrets = LocalSecrets.current
+    val after = remember(this, got, minor, category, day) { if (got || plan == null || plan.parts.containsKey(category) || category in categories.toCore().savings || months.of(day) != months.of(today)) null else monthAnswer(today)?.after(Money(minor)) }
+    val hidden = Secret.ALL in secrets || Secret.SALARY in secrets && monthMoney(months.of(today), today).tellsIncome(plan)
+    return when {
+        after == null || hidden || after.days == 0L -> stringResource(R.string.saved_done)
+        after.free.minor < 0 -> stringResource(R.string.saved_over, Money(-after.free.minor).text(lang))
+        else -> stringResource(R.string.saved_day, after.perDay.text(lang))
+    }
+}
+
 /** The note's face: spent or got, the amount as its big figure, and under it your cash and the day, empty for today. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -223,8 +241,9 @@ private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, day: LocalDate?,
     }
     FlowRow(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 6.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (got) Text(stringResource(R.string.into_wallet), color = Band.ink2, fontSize = 15.sp)
-            else if (cash != null) {
+            if (cash == null) {}
+            else if (got) Text(stringResource(R.string.into_wallet), color = Band.ink2, fontSize = 15.sp)
+            else {
                 VeilText(Secret.BALANCE, Modifier.weight(1f, fill = false), Band.ink2, LocalTextStyle.current.copy(fontSize = 15.sp)) { stringResource(R.string.from_wallet, it.of(Money(cash.minor).exact(lang))) }
                 if (onCount != null) NoteLink(stringResource(R.string.count_it), under = true, onClick = onCount)
             }

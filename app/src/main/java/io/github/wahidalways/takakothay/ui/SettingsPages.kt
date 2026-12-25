@@ -104,7 +104,7 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
         Page(title, nav) {
             if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
                 card("own", R.string.accounts_yours, R.string.accounts_yours_note, rows = own.map(::row) + {
-                    Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { MoneyText(Money(cash.minor), secret = Secret.BALANCE) }
+                    Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { if (cash.started) MoneyText(Money(cash.minor), secret = Secret.BALANCE) else Value(stringResource(R.string.cash_uncounted)) }
                 })
                 card("others", R.string.accounts_others, R.string.accounts_none, rows = others.map(::row))
                 if (hidden > 0) card("hidden", rows = listOf { AwayLine(hidden) })

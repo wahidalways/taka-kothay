@@ -132,6 +132,20 @@ class LockTest {
         s.setHides(Secret.BALANCE, false)
         assertEquals("switched off, they stay off", emptySet<Secret>(), s.hides.first())
 
+        // Typing it all yourself comes back with a backup, and ends when SMS are allowed or set up
+        s.setSetupDone(own = true)
+        val partway = MonthPlan(false, 13_000_00, mapOf(2L to 5_000_00L), java.time.LocalDate.of(2026, 12, 26))
+        s.setMonthPlan(partway, YearMonth.of(2026, 12))
+        assertTrue(s.ownWay.first() && s.setupDone() && s.smsAsked() && s.makeYours.first())
+        val own = s.forBackup("en", 1)
+        s.endOwnWay()
+        assertFalse(s.ownWay.first())
+        s.fromBackup(own)
+        assertTrue(s.ownWay.first())
+        s.setSetupDone()
+        assertFalse(s.ownWay.first())
+        assertEquals("its SMS tell the whole month", partway.copy(since = null).let { it to it }, s.monthPlan.first() to s.plans.first()[YearMonth.of(2026, 12)])
+
         // One account hidden (R75)
         s.hideAccount(2, true)
         val two = s.forBackup("en", 1)

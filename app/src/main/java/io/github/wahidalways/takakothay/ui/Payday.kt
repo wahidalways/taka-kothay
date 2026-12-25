@@ -80,7 +80,7 @@ import kotlin.math.abs
 // The payday answer (R29, R30, R50, R51): Home's figure (design/mockups/home-note-colours) and what it
 // opens, and "Can I afford it?" (design/mockups/afford-simple-note).
 
-/** Your pocket money still left, in one figure, what that is a day, and how much of the [pocket] is used (R29, owner 25 Dec). [spent] is what of it you spent, and [gone] how much of the month is behind you. A tap shows how it came to that. When the month looks tight, a line says so. */
+/** Your own spending still left, in one figure, what that is a day, and how much of the [pocket] is used (R29, owner 25 Dec). [spent] is what of it you spent, and [gone] how much of the month is behind you. A tap shows how it came to that. When the month looks tight, a line says so. */
 @Composable
 fun PocketLeft(a: PaydayAnswer, pocket: Long, spent: Long, gone: Float?, onHow: () -> Unit) = Column(Modifier.clickable(onClickLabel = stringResource(R.string.how_see), role = Role.Button, onClick = onHow).padding(horizontal = 24.dp)) {
     val body = MaterialTheme.typography.bodyLarge

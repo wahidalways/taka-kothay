@@ -74,7 +74,8 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
                 stale != null, SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString()),
             )
         } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) {
-            Kept(stringResource(R.string.cash_wallet), cash, data.checks.countedAt.takeIf { it > 0 }?.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false, CountPlace)
+            val at = data.checks.countedAt.takeIf { it > 0 }
+            Kept(stringResource(R.string.cash_wallet), cash.takeIf { at != null }, if (at == null) stringResource(R.string.cash_uncounted) else at.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false, CountPlace)
         } else null)
         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
         NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {

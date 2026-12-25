@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The day's costs at 9 pm (R64): added by themselves, or asked about, and what you answer on the notification. */
+/** The day's costs at 9 pm (R64): added by themselves, or asked about, and what you answer on the notification. And "Anything to add today?", if you want it, on a day with nothing written. */
 class Evening : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -32,8 +32,10 @@ class Evening : BroadcastReceiver() {
                 if (intent.action == null) {
                     // First, so an evening that fails doesn't end them all
                     app.planEvening()
-                    c.db.addDaily()
                     val now = LocalDateTime.now(DHAKA)
+                    // Before the day's costs come in by themselves
+                    if (c.settings.evening.first() && c.db.dao().entriesBetween(now.toLocalDate().atStartOfDay(DHAKA).toInstant().toEpochMilli(), Long.MAX_VALUE).none { it.deletedAt == null }) c.alerts.anythingToday()
+                    c.db.addDaily()
                     val noAmount = Secret.ALL in c.settings.hides.first()
                     c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) -> c.alerts.askDaily(cost, day, noAmount) }
                 } else {

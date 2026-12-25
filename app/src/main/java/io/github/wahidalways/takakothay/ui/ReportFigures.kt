@@ -15,7 +15,7 @@ import java.time.temporal.ChronoUnit
 // What a month's report says (R72, design/mockups/report-better-note), worked out without any Android, like HomeFigures.
 
 /** The plan [month] had, and whether that's known. Before the first one that was kept, it's the plan you have now. */
-fun EntriesData.planOf(month: YearMonth): Pair<MonthPlan?, Boolean> = plans.keys.filter { it <= month }.maxOrNull()?.let { plans[it] to true } ?: (plan to false)
+fun EntriesData.planOf(month: YearMonth): Pair<MonthPlan?, Boolean> = plans.keys.filter { it <= month }.maxOrNull()?.let { plans[it]?.on(month) to true } ?: (said?.on(month) to false)
 
 /** The month that just ended, in the first week after it: later, an update would tell of one long past. */
 fun EntriesData.justOver(today: LocalDate): YearMonth? {
@@ -33,7 +33,7 @@ fun EntriesData.beside(month: YearMonth): YearMonth? {
 
 /** What a month earned and where that went: [pocket] is what you spent besides [parts], which has family even when the plan doesn't. */
 data class WentTo(val money: MonthMoney, val pocket: Long, val parts: List<Part>, val plan: MonthPlan?, val known: Boolean) {
-    /** What the plan had for pocket money, or null when it didn't say. */
+    /** What the plan had for your own spending, or null when it didn't say. */
     val planned: Long? = plan?.takeIf { !it.save }?.let { p -> (p.minor - p.parts.values.sum()).coerceAtLeast(0) }
 
     /** What went past that. */
@@ -100,7 +100,7 @@ data class NextPlan(val pocket: Long, val plan: MonthPlan, val of: Int)
 
 /** What you usually spend, to the nearest Tk 500, and the plan you have. Only one when they're the same. Never more than what comes in leaves. */
 fun EntriesData.nextPlans(today: LocalDate): List<NextPlan> {
-    val was = plan?.takeIf { !it.save } ?: return emptyList()
+    val was = said?.takeIf { !it.save } ?: return emptyList()
     val kept = was.parts.values.sum()
     val same = NextPlan((was.minor - kept).coerceAtLeast(0), was, 0)
     val full = lastFull(today)

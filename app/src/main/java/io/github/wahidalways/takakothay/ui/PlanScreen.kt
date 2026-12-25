@@ -20,7 +20,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -51,6 +55,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
 
 // The Plan tab (design/mockups/plan-note, owner 25 Dec): what's left on the green, each part with a bar, and what's coming.
 
@@ -63,7 +68,8 @@ internal fun untilText(on: LocalDate, today: LocalDate): String = when (val n = 
 }
 
 @Composable
-fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: Nav) {
+fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
+    var comes by rememberSaveable { mutableStateOf(false) }
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val month = data.months.of(today)
@@ -130,7 +136,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: 
                     val whole = money.toUse(plan) - parts.sumOf { it.planned }
                     val used = whole - pocket.free.minor
                     val spent = totals.spent.minor - parts.sumOf { minOf(it.used, it.planned) }
-                    val gone = if (pocket.days == 0L) null else data.months.start(month).let { (ChronoUnit.DAYS.between(it, today) + 1f) / ChronoUnit.DAYS.between(it, pocket.until) }
+                    val gone = if (pocket.days == 0L) null else data.began(month).let { (ChronoUnit.DAYS.between(it, today) + 1f) / ChronoUnit.DAYS.between(it, pocket.until) }
                     PlanRow(stringResource(R.string.pocket), used, if (whole > 0) used.toFloat() / whole else null, true, gone, over = used > whole, small = {
                         val of = it.of(Money(whole.coerceAtLeast(0)).text(lang))
                         if (used > whole) stringResource(R.string.part_over, of, it.of(Money(used - whole).text(lang)))
@@ -149,6 +155,10 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: 
                         }
                     }) { nav.open(CategoryPlace(p.category, month.toString())) }
                 }
+                // Begun partway into this month, its parts wait for the next
+                val waiting = data.said?.parts.orEmpty().filterKeys { id -> plan.parts.isEmpty() && data.said != plan && data.categories.any { it.id == id && it.deletedAt == null } }
+                waiting.entries.forEach { (id, minor) -> PlainRow(texts.category(id), stringResource(R.string.aside_from, month.plusMonths(1).month.text(lang, long = true)), minor, false, onTap = split) }
+                if (money.income == 0L) PlainRow(stringResource(R.string.comes_in), stringResource(R.string.comes_in_small), null, false, lead = { Glyph(R.drawable.ic_in, null, Modifier.padding(end = 10.dp).size(20.dp), colours.accText) }) { comes = true }
                 // A limit alone says nothing about saving
                 if (money.income > 0 && !money.limitOnly(plan)) {
                     // Going over takes from it
@@ -191,6 +201,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: 
             }
         }
     }
+    if (comes) CashSheet(data, texts, db, scope, cameIn = true, nav = nav) { comes = false }
 }
 
 /** One part of the plan: what it took, and a bar of how much that is of it. [today] marks how much of the month is gone, and past the part the bar is amber. The words say it too. */

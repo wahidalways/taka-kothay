@@ -2,6 +2,7 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -10,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,6 +45,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -70,33 +73,41 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthPlan
+import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AccountLine
+import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 
-// First open, flow A1 (design/mockups/first-open-note, owner 25 Dec): Welcome, your SMS, Reading, your accounts,
-// your salary (MonthPage.kt), your cash and your lock (LockScreen.kt), then Home.
+// First open, flow A1 (design/mockups/first-open-note, owner 25 Dec): Welcome, which way, your SMS, Reading, your accounts,
+// your salary (MonthPage.kt), your cash and your lock (LockScreen.kt), then Home. Typing it yourself goes from which way
+// to your own spending, what you set aside and your lock (own-way-note, owner 26 Dec).
 
-/** Your SMS, your accounts, your salary, your cash, your lock. Reading is halfway between the first two. */
+/** Which way, your accounts, your salary, your cash, your lock. Your SMS and Reading are between the first two. */
 private const val STEPS = 5
 internal const val SALARY_STEP = 3f
 internal const val LOCK_STEP = 5f
@@ -177,10 +188,10 @@ internal fun SetupWait() {
     Column(Modifier.fillMaxSize().background(if (green) Band.back else colours.nav)) { SetupBar(LocalCoin.current.value, null) }
 }
 
-/** One setup step: how far you are, what it asks, and its one filled button at the foot. [art] is a picture of it, on the green. */
+/** One setup step: how far you are, what it asks, and its one filled button at the foot. [art] is a picture of it, on the green, or the question itself when there's no [title]. */
 @Composable
 internal fun SetupPage(
-    step: Float?, title: String, text: String?, onBack: (() -> Unit)?,
+    step: Float?, title: String?, text: String?, onBack: (() -> Unit)?,
     foot: @Composable ColumnScope.() -> Unit = {}, onSkip: (() -> Unit)? = null, pad: (@Composable () -> Unit)? = null, art: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {},
 ) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     val tight = pad != null && tightForPad()
@@ -197,9 +208,9 @@ internal fun SetupPage(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (art != null) NoteTop(bar) { art() }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp)) {
-                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                if (title != null) Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
                 if (text != null) Text(text, Modifier.padding(top = 6.dp), colours.ink2)
-                Spacer(Modifier.height(12.dp))
+                if (title != null) Spacer(Modifier.height(12.dp))
                 content()
             }
             if (tight) bottom()
@@ -259,12 +270,129 @@ fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit, onStart: () -> 
     }
 }
 
+// ---------- 2 Which way ----------
+
+/** A setup page's question on the green, with [content] under it. */
+@Composable
+private fun Asked(@StringRes title: Int, @StringRes small: Int?, content: @Composable ColumnScope.() -> Unit = {}) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) {
+    Text(stringResource(title), Modifier.semantics { heading() }, Band.ink, style = MaterialTheme.typography.headlineLarge)
+    if (small != null) Text(stringResource(small), Modifier.padding(top = 4.dp), Band.ink2)
+    content()
+}
+
+/** From your SMS, which is less work and comes first, or typed by you (owner, 26 Dec). */
+@Composable
+fun Start(onBack: () -> Unit, onSms: () -> Unit, onHand: () -> Unit) = SetupPage(1f, null, null, onBack, art = { Asked(R.string.start_title, null) }, foot = {
+    Text(stringResource(R.string.start_switch), Modifier.fillMaxWidth().padding(bottom = 8.dp), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+}) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).border(2.dp, colours.accText, shape).clickable(role = Role.Button, onClick = onSms).padding(20.dp)) {
+        Text(
+            stringResource(R.string.start_best), Modifier.background(colours.accCtr, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 4.dp), colours.onAccCtr,
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
+        )
+        WayHead(R.drawable.ic_message, R.string.start_sms, Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.start_sms_body), Modifier.padding(top = 8.dp), colours.ink2)
+        // One made-up SMS and what it becomes. The words over it say the same
+        Row(Modifier.padding(top = 14.dp).fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.sample_from), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            Glyph(R.drawable.ic_right, null, Modifier.size(14.dp), colours.ink3)
+            Glyph(R.drawable.ic_cat_food, null, Modifier.size(20.dp), colours.accText)
+            Text(stringResource(R.string.sample_food), Modifier.weight(1f))
+            Text("−" + Money(32_000).text(lang), fontWeight = FontWeight.Medium)
+        }
+        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = colours.rule)
+        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Glyph(R.drawable.ic_lock, null, Modifier.size(16.dp), colours.ink3)
+            Text(stringResource(R.string.start_sms_safe), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(shape).border(1.dp, colours.rule2, shape).clickable(role = Role.Button, onClick = onHand).padding(20.dp)) {
+        WayHead(R.drawable.ic_edit, R.string.start_hand)
+        Text(stringResource(R.string.start_hand_body), Modifier.padding(top = 4.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun WayHead(@DrawableRes icon: Int, @StringRes title: Int, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Glyph(icon, null, Modifier.size(22.dp), colours.accText)
+    Text(stringResource(title), Modifier.weight(1f), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+}
+
+/** The most you want to spend on yourself in a month, typed on the app's own pad. Partway into a month it says what that leaves for its last days. Nothing typed is the same as Skip. */
+@Composable
+fun Mine(taka: Long, today: LocalDate, onType: (Long) -> Unit, onBack: () -> Unit, onSkip: () -> Unit, onNext: () -> Unit) = SetupPage(
+    2f, null, null, onBack,
+    foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth(), if (taka > 0) onNext else onSkip) }, onSkip = onSkip,
+    pad = { NumberPad({ typed -> "$taka$typed".toLongOrNull()?.takeIf { it < 100_000_000 }?.let(onType) }, { onType(taka / 10) }, bare = true) },
+    art = {
+        Asked(R.string.mine_title, R.string.mine_sub) {
+            Row(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) { TypedOnNote(taka * 100) }
+            val month = YearMonth.from(today)
+            // Always there, or the page would jump at the first digit
+            Text(stringResource(R.string.pocket_a_day, Money(taka * 100 / month.lengthOfMonth()).about().text(lang)), Modifier.padding(top = 4.dp), Band.ink)
+            if (today.dayOfMonth > 1) Text(stringResource(R.string.mine_rest, month.month.text(lang, long = true), Money(MonthPlan(false, taka * 100, since = today).on(month).minor).text(lang)), color = Band.short)
+        }
+    },
+)
+
+/** What you keep aside each month, family first, and the whole plan under it. The parts begin next month when this one is already going. */
+@Composable
+fun Aside(plan: MonthPlan, data: EntriesData, senders: Map<String, Sender>, db: AppDb, today: LocalDate, onPlan: (MonthPlan) -> Unit, onBack: () -> Unit, onDone: () -> Unit) {
+    val texts = rememberTexts(data, senders)
+    val family = data.categories.firstOrNull { it.builtInKey == "family" }?.id
+    val mine = plan.minor - plan.parts.values.sum()
+    val rows = listOfNotNull(family).associateWith { 0L } + plan.parts
+    fun set(id: Long, minor: Long) = (plan.parts + (id to minor)).let { onPlan(plan.copy(minor = mine + it.values.sum(), parts = it)) }
+    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    SetupPage(
+        3.5f, null, null, onBack, onSkip = { onPlan(plan.copy(minor = mine, parts = emptyMap())); onDone() }, art = { Asked(R.string.aside_title, R.string.aside_sub) },
+        foot = {
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.aside_sum), color = colours.ink2)
+                Text(Money(plan.minor).text(lang), fontWeight = FontWeight.Medium)
+            }
+            MainButton(stringResource(R.string.use_plan), Modifier.fillMaxWidth(), onDone)
+        },
+    ) {
+        val small = if (today.dayOfMonth == 1) stringResource(R.string.aside_month) else stringResource(R.string.aside_from, YearMonth.from(today).plusMonths(1).month.text(lang, long = true))
+        rows.forEach { (id, minor) ->
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { editing = id }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Glyph(iconOf(data.categories.firstOrNull { it.id == id }?.builtInKey), null, Modifier.size(22.dp), colours.accText)
+                Column(Modifier.weight(1f)) {
+                    Text(texts.category(id))
+                    Text(small, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                }
+                // Underlined, as it can be typed
+                Text(Money(minor).text(lang), color = if (minor > 0) colours.ink else colours.ink3, fontWeight = FontWeight.Medium, style = LocalTextStyle.current.copy(textDecoration = TextDecoration.Underline))
+            }
+            HorizontalDivider(color = colours.rule)
+        }
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { adding = true }.heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Glyph(R.drawable.ic_plus, null, Modifier.size(22.dp), colours.accText)
+            Text(stringResource(R.string.aside_add), color = colours.accText, fontWeight = FontWeight.Medium)
+        }
+    }
+    editing?.let { id -> PadSheet(plan.parts[id]?.takeIf { it > 0 }, { set(id, it ?: 0) }) { editing = null } }
+    if (adding) {
+        // Savings are what the plan leaves, never a part of it
+        val savings = data.categories.toCore().savings
+        CategorySheet(remember(data) { data.copy(categories = data.categories.filter { it.id !in savings }) }, texts, db, null, onClose = { adding = false }, title = stringResource(R.string.aside_add)) { id ->
+            adding = false
+            if (id !in plan.parts) set(id, 0)
+            editing = id
+        }
+    }
+}
+
 // ---------- 2 Your SMS ----------
 
 /** Why SMS access is needed and that the SMS stay on the phone (R1). [first] is false when it's opened from Home. */
 @Composable
 fun Ask(first: Boolean, onBack: () -> Unit, onLater: () -> Unit, onAllow: () -> Unit) = SetupPage(
-    if (first) 1f else null, stringResource(R.string.sms_title), null, onBack, art = { SmsBecomes() },
+    if (first) 1.25f else null, stringResource(R.string.start_sms), null, onBack, art = { SmsBecomes() },
     foot = {
         MainButton(stringResource(R.string.sms_allow), Modifier.fillMaxWidth(), onAllow)
         QuietButton(stringResource(R.string.not_now), Modifier.fillMaxWidth(), onLater)

@@ -330,7 +330,7 @@ Serves R16, R37–R40, R73.
 | `total`, `paidBefore` | An installment or DPS: how many in all, and how many were paid before it was added (R52). Empty and 0 for a bill that goes on. There is no separate kind *(my call)* | empty (Phone EMI: 12, 7) |
 | `saving` | 1 for a DPS or another deposit: what pays it is Saved or invested, not Spent, and it fills the amount to save (R29). Its switch starts on when the name says so *(my call)* | 0 |
 | `remind` | 1 to be reminded 2 days before (R34), since version 13 | 1 |
-| `categoryId` | The part of the plan it comes out of; 0 for pocket money, empty until you say (R31) | empty |
+| `categoryId` | The part of the plan it comes out of; 0 for your own spending, empty until you say (R31) | empty |
 | `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1), by the first payment matched, or by the one you pick | Link3 |
 | `deletedAt` | When it went to Recently deleted (R66) | empty |
 
@@ -506,7 +506,10 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `hiddenAccounts` | The accounts you hide, by id | empty | R75 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
-| `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
+| `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is your own spending; "since=" and the day it began, when that was partway into a month. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
+| `ownWay` | You type everything yourself: no SMS is read, even if Android allows it | true | R1 |
+| `eveningAsks` | "Anything to add today?" at 9 pm | false | R46 |
+| `tellAsked` | Home asked about notifications once; not in a backup | true | R46 |
 | `plans` | The plan from each month on, as "month plan"; "none" is that you took it away | 2026-11 spend 2000000 | R29, R72 |
 | `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one; which month's report you saw; and that a month's plan is settled | empty | R22, R29, R72 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |

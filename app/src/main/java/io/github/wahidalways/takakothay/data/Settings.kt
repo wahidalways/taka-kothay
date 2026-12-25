@@ -85,6 +85,16 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun closeMakeYours() = store.edit { it -= MAKE_YOURS }
 
+    /** Whether the first Home asked about notifications, which it does once. */
+    val tellAsked: Flow<Boolean> = store.data.map { it[TELL_ASKED] ?: false }.distinctUntilChanged()
+
+    suspend fun setTellAsked() = store.edit { it[TELL_ASKED] = true }
+
+    /** "Anything to add today?" at 9 pm, off until you turn it on. */
+    val evening: Flow<Boolean> = store.data.map { it[EVENING_ASKS] ?: false }.distinctUntilChanged()
+
+    suspend fun setEvening(on: Boolean) = store.edit { it[EVENING_ASKS] = on }
+
     /** When the newest SMS came that Android didn't hand over at once, so only a catch-up found it (risk 3). */
     val cameLate: Flow<Long> = store.data.map { it[CAME_LATE] ?: 0 }.distinctUntilChanged()
 
@@ -167,8 +177,22 @@ class Settings(private val store: DataStore<Preferences>) {
         it[UPDATES_ASKED_ON] = on.toString()
     }
 
-    suspend fun setSetupDone() = store.edit {
+    /** Whether you chose to type everything yourself, so no SMS is read even while Android allows it (owner, 26 Dec). */
+    val ownWay: Flow<Boolean> = store.data.map { it[OWN_WAY] ?: false }.distinctUntilChanged()
+
+    suspend fun endOwnWay() = store.edit { it -= OWN_WAY }
+
+    /** The end of setup. Typing it all yourself is an answer to the SMS question too. */
+    suspend fun setSetupDone(own: Boolean = false) = store.edit {
         it[SETUP_DONE] = true
+        it[OWN_WAY] = own
+        if (own) it[SMS_ASKED] = true
+        else {
+            // With its SMS read the whole month is known, so a plan begun partway into it is for all of it
+            fun whole(plan: String) = MonthPlan.of(plan)?.copy(since = null)?.code() ?: plan
+            it[MONTH_PLAN]?.let { p -> it[MONTH_PLAN] = whole(p) }
+            it[PLANS]?.let { all -> it[PLANS] = all.map { p -> p.substringBefore(' ') + " " + whole(p.substringAfter(' ')) }.toSet() }
+        }
         it[BALANCES_START_HIDDEN] = true
         it[MAKE_YOURS] = true
     }
@@ -362,6 +386,9 @@ class Settings(private val store: DataStore<Preferences>) {
         val FIRST_IMPORT_DONE = booleanPreferencesKey("firstImportDone")
         val SMS_ASKED = booleanPreferencesKey("smsAsked")
         val SETUP_DONE = booleanPreferencesKey("setupDone")
+        val OWN_WAY = booleanPreferencesKey("ownWay")
+        val TELL_ASKED = booleanPreferencesKey("tellAsked")
+        val EVENING_ASKS = booleanPreferencesKey("eveningAsks")
         val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
         val MAKE_YOURS = booleanPreferencesKey("makeYours")
         val BANKS_OFF = stringSetPreferencesKey("banksOff")
@@ -380,7 +407,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val NEWEST_VERSION = stringPreferencesKey("newestVersion")
         val UPDATES_ASKED_ON = stringPreferencesKey("updatesAskedOn")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN, OWN_WAY, EVENING_ASKS)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDDEN_ACCOUNTS)
