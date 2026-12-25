@@ -68,14 +68,15 @@ import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.twoSpends
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-/** What needs a look, one thing at a time (design/mockups/entries-note, owner 25 Dec). [first] is the [Look.key] to begin with. */
+/** What needs a look, one thing at a time (design/mockups/entries-note, owner 25 Dec). [first] is the [Look.key] to begin with, and [on] a day of the month to look at, this one when it's null. */
 @Serializable
-data class LookPlace(val first: String? = null) : NavKey
+data class LookPlace(val first: String? = null, val on: String? = null) : NavKey
 
 @Composable
 fun LookScreen(
@@ -83,7 +84,7 @@ fun LookScreen(
 ) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
-    val looks = remember(data, tagging, today) { data.looks(today, tagging) }
+    val looks = remember(data, tagging, today) { data.looks(today, tagging, data.months.of(place.on?.let(LocalDate::parse) ?: today)) }
     // Where you are: an answer takes one off the list, and the next one moves into its place
     var at by rememberSaveable { mutableIntStateOf(looks.indexOfFirst { it.key == place.first }.coerceAtLeast(0)) }
     var now by rememberSaveable { mutableStateOf(looks.getOrNull(at)?.key) }

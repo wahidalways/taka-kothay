@@ -389,20 +389,26 @@ sealed class Look(val key: String) {
 /**
  * What needs a look, in the order it's asked: this month's money you sent (R68), cards whose account isn't known (R25),
  * money that may be your own (R24), SMS no rule could read (R9), balances that don't follow (R60). [tagging] adds the
- * first-time card.
+ * first-time card. Nothing older is asked about, until you open [past], the earlier month it's in (owner, 26 Dec).
  */
-fun EntriesData.looks(today: LocalDate, tagging: Boolean = false): List<Look> = buildList {
+fun EntriesData.looks(today: LocalDate, tagging: Boolean = false, past: YearMonth = months.of(today)): List<Look> = buildList {
+    fun asked(at: Instant) = months.of(at.dhakaDate()) == past
+    val sent = lines.counted(past, months).filter { it.waits && it.direction == Direction.OUT }.map(Look::Sent)
+    val rest = checks.moves.filter { asked(it.into.occurredAt) }.map(Look::Moved) + unread.filter { asked(Instant.ofEpochMilli(it.sentAt)) }.map(Look::Sms) +
+        checks.newGaps.filter { asked(it.to) }.map(Look::Missing)
+    if (past != months.of(today)) {
+        addAll(sent + rest)
+        return@buildList
+    }
     lines.likelySalary(accounts, today).takeIf { it.isNotEmpty() }?.let { add(Look.Pay(it)) }
-    lines.counted(months.of(today), months).filter { it.waits && it.direction == Direction.OUT }.forEach { add(Look.Sent(it)) }
+    addAll(sent)
     lessPay(today)?.let { (now, last) -> add(Look.LessPay(now, last)) }
     cashOut(today)?.let { add(Look.CashLeft(it)) }
     billToPlace(today)?.let { add(Look.PlaceBill(it)) }
     twice(today)?.let { (hand, told) -> add(Look.Twice(hand, told)) }
     if (tagging) lines.biggest().takeIf { all -> all.any { it.newest != null } }?.let { add(Look.Tag(it)) }
     cardsToAsk.forEach { add(Look.Card(it)) }
-    checks.moves.forEach { add(Look.Moved(it)) }
-    unread.forEach { add(Look.Sms(it)) }
-    checks.newGaps.forEach { add(Look.Missing(it)) }
+    addAll(rest)
 }
 
 /**

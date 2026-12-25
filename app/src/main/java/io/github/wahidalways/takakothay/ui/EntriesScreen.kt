@@ -246,7 +246,7 @@ fun EntriesScreen(
 
     val counted = remember(data, filter, today) { data.lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } }
     val rows = remember(data, filter, today) { listRows(data.lines, filter, today, months) }
-    val looks = remember(data, tagging, today) { data.looks(today, tagging) }
+    val looks = remember(data, tagging, today, month) { if (month == null) emptyList() else data.looks(today, tagging, month) }
     // A day's sum would tell a hidden account's payment
     val away = remember(data, texts) { data.lines.filter { texts.away(it) && it.hiddenAt == null && listOf(it).dayOut().minor != 0L }.map { it.day }.toSet() }
     val start = month?.let(months::start) ?: today
@@ -283,7 +283,7 @@ fun EntriesScreen(
             }
             // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
             item("chips") { FilterChips(filter, texts, { stop(); onView(view.copy(filter = it)) }) { stop(); sheet = true } }
-            if (looks.isNotEmpty() && filter == Filter()) item("look") { LookBox(looks) { stop(); nav.open(LookPlace()) } }
+            if (looks.isNotEmpty() && filter.all) item("look") { LookBox(looks) { stop(); nav.open(LookPlace(on = start.toString().takeIf { month != now })) } }
             if (rows.isEmpty()) item("none") {
                 Text(stringResource(if (data.lines.isEmpty()) R.string.no_entries else R.string.nothing_matches), Modifier.padding(horizontal = 24.dp, vertical = 16.dp), colours.ink2)
             }

@@ -41,7 +41,7 @@ Check: add a sample the rules can't read → the GitHub build fails and names th
 **R8 What's ignored [M1].** OTPs, promos, failed transactions and balance-only notices create no entry. Reversals are to be confirmed from the samples. Ignored SMS go to an **Ignored** list in Settings, so a wrong ignore can be spotted.
 Check: a bKash OTP creates no entry and appears under Ignored.
 
-**R9 Unread SMS [M1].** An SMS from a known sender that mentions an amount but matches no rule goes to the **Unread SMS** list, with a count on the main screen. From there you can turn it into an entry by hand or dismiss it.
+**R9 Unread SMS [M1].** An SMS from a known sender that mentions an amount but matches no rule goes to the **Unread SMS** list, with a count on the main screen. Only this month's are asked about, as with everything in Needs a look: older SMS quietly teach the app your salary, bills and shops, and what's unclear in an earlier month shows when you open that month in Entries *(owner, 26 Dec)*. From there you can turn it into an entry by hand or dismiss it.
 Check: a bKash SMS with changed wording lands in Unread instead of disappearing.
 
 **R10 Help add this SMS [M4].** From Unread, "Help add this" opens a ready-made GitHub issue in the browser. Phone numbers, account numbers and names are masked first, and you see the text before anything is sent. The app itself sends nothing; the browser opens the issue (Q1).

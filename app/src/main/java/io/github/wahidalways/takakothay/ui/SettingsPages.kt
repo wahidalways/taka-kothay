@@ -546,7 +546,7 @@ internal fun IgnoredGroupPage(kind: IgnoredKind, texts: EntryTexts, db: AppDb, s
                 // To Needs a look, where Make an entry takes over. A fake is nobody's money
                 if (kind != IgnoredKind.FAKE) SecondButton(stringResource(R.string.money_sms), Modifier.padding(top = 12.dp)) {
                     scope.launch { db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis()) }
-                    nav.open(LookPlace(Look.Sms.key(sms.id)))
+                    nav.open(LookPlace(Look.Sms.key(sms.id), Instant.ofEpochMilli(sms.sentAt).dhakaDate().toString()))
                 }
             }
         }

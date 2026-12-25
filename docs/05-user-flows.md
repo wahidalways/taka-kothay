@@ -252,7 +252,7 @@ Branches:
 
 ### F1. An SMS couldn't be read
 
-1. Home → "3 SMS need a look" → Entries → Unread (R9).
+1. Home → "3 SMS need a look" → Entries → Unread (R9). An earlier month's wait in that month's list.
 2. Each one shows the original SMS, with three choices:
    - **Make an entry:** a form filled with the first amount found, the account and the date. Saving it takes the SMS off the list.
    - **Dismiss:** it leaves the list, and the bar says so with **Undo** *(my call)*.

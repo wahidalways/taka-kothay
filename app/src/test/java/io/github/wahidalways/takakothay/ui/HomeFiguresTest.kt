@@ -11,6 +11,7 @@ import io.github.wahidalways.takakothay.core.DailyCost
 import io.github.wahidalways.takakothay.core.DailyPart
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.MonthPlan
@@ -23,6 +24,7 @@ import io.github.wahidalways.takakothay.data.CashHeld
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.unpaid
 import java.time.DayOfWeek
 import java.time.Instant
@@ -303,6 +305,16 @@ class HomeFiguresTest {
         fun keys(vararg l: EntryLine) = figures(l.toList(), null).looks(today).map { it.key }
         assertEquals("the newest first, and not last month's", listOf("sent ${two.id}", "sent ${one.id}"), keys(one, two, before))
         assertEquals("one lent, one family's, one hidden", emptyList<String>(), keys(one.copy(countAs = CountAs.LOAN), two.copy(categoryId = family), two.copy(hiddenAt = 1)))
+    }
+
+    @Test fun `only this month's things are asked about, and an older month's once you open it`() {
+        fun at(day: String) = LocalDate.parse(day).atTime(13, 30).atZone(DHAKA).toInstant().toEpochMilli()
+        fun sms(id: Long, day: String) = SmsRow(id, "$id", "bKash", "bkash", at(day), at(day), body = "", status = "unread", statusAt = 0, readByVersion = "")
+        fun gap(id: Long, day: String) = Gap(1, id, Money(500_00), Instant.ofEpochMilli(at(day)), Instant.ofEpochMilli(at(day)))
+        val old = line("2026-11-18", 700, "01700000000", kind = EntryKind.SEND_MONEY)
+        val data = figures(listOf(old), null).copy(unread = listOf(sms(1, "2026-12-02"), sms(2, "2026-11-30")), checks = Checks(emptyList(), listOf(gap(3, "2026-12-01"), gap(4, "2026-11-30")), 0))
+        assertEquals(listOf("sms 1", "gap 3"), data.looks(today).map { it.key })
+        assertEquals(listOf("sent ${old.id}", "sms 2", "gap 4"), data.looks(today, true, YearMonth.of(2026, 11)).map { it.key })
     }
 
     @Test fun `R22 cash you took out offers what the plan still keeps, once`() {
