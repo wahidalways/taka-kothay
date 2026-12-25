@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon's sign on its own, in one colour: for notifications and a shared receipt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.096"
+        android:scaleY="0.096"
+        android:translateX="-0.77"
+        android:translateY="-0.96">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="29"
+            android:pathData="M59,41C88,41 102,54 102,85V182A47,47 0,1 0,149 135" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="26"
+            android:pathData="M57,94H207" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M130.5,182a18.5,18.5 0,1 1,37 0a18.5,18.5 0,1 1,-37 0z" />
+    </group>
+</vector>

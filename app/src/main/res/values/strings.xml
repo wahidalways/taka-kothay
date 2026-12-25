@@ -29,6 +29,11 @@
     <string name="accent_pink">Tk 10, pink</string>
     <string name="accent_brown">Tk 50, brown</string>
     <string name="accent_black">Black</string>
+    <string name="app_icon">App icon</string>
+    <string name="icon_ask">Use the %1$s icon?</string>
+    <string name="icon_ask_body">The app will close. Open it again from the new icon.</string>
+    <string name="white">White</string>
+    <string name="gold">Gold</string>
 
     <!-- Flow A1 step 2 (design/mockups/02-first-open: sms) -->
     <string name="sms_title">Your SMS stay on this phone</string>
@@ -1297,6 +1302,7 @@
     <string name="account_ask">Show your hidden accounts</string>
     <string name="hide_again">Hide again</string>
     <string name="new_hide">Hide any account, with its name and amounts</string>
+    <string name="new_icon">A new app icon, in eight colours</string>
     <plurals name="n_accounts_away">
         <item quantity="one">%s hidden account</item>
         <item quantity="other">%s hidden accounts</item>

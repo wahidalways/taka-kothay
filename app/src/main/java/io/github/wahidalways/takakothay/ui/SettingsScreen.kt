@@ -236,6 +236,7 @@ private fun LookPage(store: Settings, scope: CoroutineScope, nav: Nav) {
             }
         }
         item("colour") { Notes(accent) { scope.launch { store.setAccent(it) } } }
+        item("icon") { AppIcons() }
         part("theme") {
             Head(stringResource(R.string.light_or_dark))
             Box(Modifier.padding(horizontal = 24.dp)) {

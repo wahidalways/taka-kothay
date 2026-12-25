@@ -138,6 +138,7 @@ object Band {
     /** What fills or can be tapped, brighter than [acc]. */
     val bright: Color @Composable @ReadOnlyComposable get() = colours.bandBright
     val short = Color(0xFFE9BE7C) // amber: a tight month isn't an error
+    val coin = Color(0xFFE3A04A) // the app icon's
 }
 
 /** The other apps' own colours, on their banners in About. */

@@ -26,6 +26,11 @@
     <string name="accent_pink">১০ টাকার গোলাপি</string>
     <string name="accent_brown">৫০ টাকার খয়েরি</string>
     <string name="accent_black">কালো</string>
+    <string name="app_icon">অ্যাপের আইকন</string>
+    <string name="icon_ask">আইকন %1$s করবেন?</string>
+    <string name="icon_ask_body">অ্যাপ বন্ধ হবে। নতুন আইকন থেকে আবার খুলুন।</string>
+    <string name="white">সাদা</string>
+    <string name="gold">সোনালি</string>
 
     <string name="sms_title">আপনার এসএমএস এই ফোনেই থাকে</string>
     <string name="sms_intro">টাকা কোথায় অ্যাপ আপনার লেনদেনের এসএমএস পড়ে, টাকা কোথায় যায় তা দেখাতে। এগুলো দিয়ে আর কিছুই করে না।</string>
@@ -1277,6 +1282,7 @@
     <string name="account_ask">লুকানো অ্যাকাউন্ট দেখুন</string>
     <string name="hide_again">আবার লুকান</string>
     <string name="new_hide">যেকোনো অ্যাকাউন্ট নাম আর টাকাসহ লুকান</string>
+    <string name="new_icon">অ্যাপের নতুন আইকন, আটটি রঙে</string>
     <plurals name="n_accounts_away">
         <item quantity="one">%sটা লুকানো অ্যাকাউন্ট</item>
         <item quantity="other">%sটা লুকানো অ্যাকাউন্ট</item>

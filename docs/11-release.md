@@ -385,7 +385,7 @@ Settings › Banks and wallets lists what it reads now. From an SMS it couldn't 
 
 Size 1080 × 2160, no more than twice as tall as wide, so Play can use the same files later. Until v1.0, the README can show shots of `design/mockups` (their `?shot=1` mode), each captioned "Design mockup".
 
-**Icon and banner:** a 512 × 512 icon and a 1024 × 500 feature graphic. The app icon isn't designed yet, and v1.0 needs it.
+**Icon and banner:** a 512 × 512 icon and a 1024 × 500 feature graphic. The icon is the taka sign curled round a coin (owner, 25 Dec); the 512 one and the banner still have to be made.
 
 ## 10. Privacy policy page
 

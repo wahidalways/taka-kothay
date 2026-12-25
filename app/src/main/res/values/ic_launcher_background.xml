@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The band's graphite (design/mockups/instrument.css). -->
-    <color name="ic_launcher_background">#1F2120</color>
+    <!-- The green note's own colour, as the app opens in it. -->
+    <color name="ic_launcher_background">#17594D</color>
+    <!-- The other icons to choose from (owner, 25 Dec: design/mockups/icon-colours-note). -->
+    <color name="ic_launcher_background_blue">#1F5288</color>
+    <color name="ic_launcher_background_purple">#6A4678</color>
+    <color name="ic_launcher_background_pink">#97395A</color>
+    <color name="ic_launcher_background_brown">#874A33</color>
+    <color name="ic_launcher_background_black">#1D2022</color>
+    <color name="ic_launcher_background_white">#FFFEFA</color>
+    <color name="ic_launcher_background_gold">#E3A04A</color>
 </resources>

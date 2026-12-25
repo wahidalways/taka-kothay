@@ -69,13 +69,13 @@ class Alerts(private val appContext: Context) {
         manager.notify(
             (sms.from + sms.body).hashCode(), // one SMS, one warning, whichever way it was read
             NotificationCompat.Builder(context, FAKE)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_mark)
                 .setContentTitle(context.getString(R.string.fake_title, name))
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setContentIntent(open)
                 // A lock screen that hides content shows the warning without the SMS's words or amount (07 section 9)
-                .setPublicVersion(NotificationCompat.Builder(context, FAKE).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.fake_title, name)).build())
+                .setPublicVersion(NotificationCompat.Builder(context, FAKE).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.fake_title, name)).build())
                 .setAutoCancel(true)
                 .build(),
         )
@@ -91,7 +91,7 @@ class Alerts(private val appContext: Context) {
         val open = opening(1) { putExtra(MainActivity.OPEN_BACKUP, true) }
         manager.notify(
             BACKUP.hashCode(),
-            NotificationCompat.Builder(context, BACKUP).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.remind_title)).setContentText(body)
+            NotificationCompat.Builder(context, BACKUP).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.remind_title)).setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true).build(),
         )
     }
@@ -102,7 +102,7 @@ class Alerts(private val appContext: Context) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
         val amount = due.bill.amount.exact(context.lang)
-        fun notice() = NotificationCompat.Builder(context, BILL).setSmallIcon(R.drawable.ic_launcher_foreground)
+        fun notice() = NotificationCompat.Builder(context, BILL).setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(context.getString(R.string.remind_bill, due.bill.name, due.on.shortText(context.lang)))
         manager.notify(
             "bill ${due.bill.id}".hashCode(),
@@ -118,7 +118,7 @@ class Alerts(private val appContext: Context) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
         val body = if (by == null) context.getString(R.string.pace_over) else context.getString(R.string.over_end, by.exact(context.lang))
-        fun notice() = NotificationCompat.Builder(context, OVER).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.remind_over))
+        fun notice() = NotificationCompat.Builder(context, OVER).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.remind_over))
         manager.notify(
             OVER.hashCode(),
             notice().setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(opening(2) {})
@@ -133,7 +133,7 @@ class Alerts(private val appContext: Context) {
         val context = this.context
         manager.notify(
             REPORT.hashCode(),
-            NotificationCompat.Builder(context, REPORT).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.report_ready, month.month.text(context.lang, long = true)))
+            NotificationCompat.Builder(context, REPORT).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.report_ready, month.month.text(context.lang, long = true)))
                 .setContentText(context.getString(R.string.report_ready_body)).setContentIntent(opening(4) { putExtra(MainActivity.OPEN_REPORT, month.toString()) }).setAutoCancel(true).build(),
         )
     }
@@ -147,7 +147,7 @@ class Alerts(private val appContext: Context) {
             appContext, (cost.id * 2 + code).toInt(), Intent(appContext, Evening::class.java).setAction(action).putExtra(Evening.COST, cost.id).putExtra(Evening.DAY, day.toString()),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        fun notice() = NotificationCompat.Builder(context, DAILY).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.daily_ask, cost.name))
+        fun notice() = NotificationCompat.Builder(context, DAILY).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.daily_ask, cost.name))
         manager.notify(
             daily(cost),
             notice().setContentText(cost.amount.exact(context.lang).takeIf { !noAmount }).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
