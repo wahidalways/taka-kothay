@@ -86,6 +86,9 @@ data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long 
 
     /** What stays aside at the end of the month by [plan]. */
     fun aside(plan: MonthPlan?): Long = if (income == 0L) 0 else income - toUse(plan)
+
+    /** What of [aside] could still pay for something: a deposit made or still due can't. */
+    fun spare(plan: MonthPlan?): Long = (aside(plan) - saved).coerceAtLeast(0)
 }
 
 /**

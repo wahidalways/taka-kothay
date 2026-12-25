@@ -148,9 +148,9 @@ internal fun Modifier.waves(above: Int = 0): Modifier = clipToBounds().drawWithC
     onDrawBehind { drawPath(path, Band.ink.copy(alpha = 0.13f), style = Stroke(0.7f * dp)) }
 }
 
-/** The woven band: the bright part is the [used] share, and [today] marks how much of the month is gone. The words around it say it too. */
+/** The woven band: the bright part is the [used] share, [more] in amber what something would add, and [today] marks how much of the month is gone. The words around it say it too. */
 @Composable
-internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().clearAndSetSemantics {}) {
+internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modifier = Modifier, more: Float = 0f) = Column(modifier.fillMaxWidth().clearAndSetSemantics {}) {
     if (today != null) {
         val label = @Composable { m: Modifier -> Text(stringResource(R.string.today), m, Band.ink, maxLines = 1, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium) }
         // Late in the month there's no room after the mark
@@ -169,9 +169,14 @@ internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modi
             }
         }
         val end = size.width * used.coerceIn(0f, 1f)
+        val then = size.width * (used + more).coerceIn(0f, 1f)
         onDrawBehind {
             drawPath(weave, Band.ink.copy(alpha = 0.34f), style = Stroke(0.7f * dp))
             clipRect(right = end) { drawPath(weave, colour, style = Stroke(1.5f * dp)) }
+            if (then > end) {
+                clipRect(left = end, right = then) { drawPath(weave, Band.short, style = Stroke(1.7f * dp)) }
+                (then - dp).let { drawLine(Band.short, Offset(it, 0f), Offset(it, size.height), 2 * dp) }
+            }
             if (end > 0) drawLine(colour, Offset(end.coerceAtLeast(dp), 0f), Offset(end.coerceAtLeast(dp), size.height), 2 * dp)
             if (today != null) (size.width * today).coerceIn(dp, size.width - dp).let { drawLine(Band.ink, Offset(it, -20 * dp), Offset(it, size.height + 3 * dp), 2 * dp) }
         }

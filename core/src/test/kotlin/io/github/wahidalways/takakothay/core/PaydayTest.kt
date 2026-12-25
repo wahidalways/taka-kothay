@@ -49,6 +49,8 @@ class PaydayTest {
         assertEquals(today.plusDays(7), a.shortOn, "7 days take Tk 4,900 of Tk 5,500, the 8th the rest")
         assertEquals(today, a.after(tk(9_000)).shortOn)
         assertEquals(tk(0), a.after(tk(9_000)).perDay)
+        val month = MonthMoney(earned = 40_000_00, saved = 3_000_00)
+        assertEquals(listOf(7_000_00L, 0L, 0L), listOf(month, month.copy(saved = 12_000_00), MonthMoney(0)).map { it.spare(MonthPlan(save = false, 30_000_00)) }, "a deposit can't pay for it")
     }
 
     @Test

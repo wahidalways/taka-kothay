@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -213,8 +214,7 @@ private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, day: LocalDate?,
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MoneyFigure(Money(minor), Modifier.weight(1f, fill = false), typed = true, colour = if (minor == 0L) Band.ink.copy(alpha = 0.45f) else Band.ink, unit = Band.ink2, size = 76.sp)
-        if (!typing) Box(Modifier.padding(start = 4.dp).size(2.dp, 54.dp).background(Band.ink))
+        TypedOnNote(minor, cursor = !typing)
     }
     FlowRow(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 6.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,6 +226,13 @@ private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, day: LocalDate?,
         }
         NoteLink(day?.shortText(lang) ?: stringResource(R.string.today), R.drawable.ic_down, onClick = onDay)
     }
+}
+
+/** The amount as you type it, as big as a note's own. */
+@Composable
+internal fun RowScope.TypedOnNote(minor: Long, cursor: Boolean = true) {
+    MoneyFigure(Money(minor), Modifier.weight(1f, fill = false), typed = true, colour = if (minor == 0L) Band.ink.copy(alpha = 0.45f) else Band.ink, unit = Band.ink2, size = 76.sp)
+    if (cursor) Box(Modifier.padding(start = 4.dp).size(2.dp, 54.dp).background(Band.ink))
 }
 
 /** Spent or got, the chosen one underlined. */

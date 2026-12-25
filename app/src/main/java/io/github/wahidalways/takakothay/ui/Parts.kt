@@ -213,11 +213,11 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
 fun SecondButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.rule2)) { Text(text, color = colours.ink, textAlign = TextAlign.Center) }
 
-/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. With [onSave] the keys are bare and Save stands beside them, quiet until it's [ready]. */
+/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. With [bare] the keys have no panel, and with [onSave] Save stands beside them too, quiet until it's [ready]. */
 @Composable
-fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false, ready: Boolean = true, onSave: (() -> Unit)? = null) {
+fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false, ready: Boolean = true, bare: Boolean = false, onSave: (() -> Unit)? = null) {
+    val open = bare || onSave != null
     val lang = lang
-    val open = onSave != null
     val gap = if (open) 0.dp else 8.dp
     // Counted, not measured: Save is as high as the four rows, and Bangla digits come out higher than they ask for
     val row = if (open) with(LocalDensity.current) { maxOf(54.dp, 32.sp.toDp()) } else 52.dp
@@ -230,16 +230,16 @@ fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = fal
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap)) {
                     keys.forEach { key ->
                         if (pin && key == ' ') return@forEach Spacer(Modifier.weight(1f))
-                        val bare = key == ' ' || key == '<'
+                        val side = key == ' ' || key == '<'
                         Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (bare || open) Color.Transparent else if (pin) colours.card else colours.raised)
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (side || open) Color.Transparent else if (pin) colours.card else colours.raised)
                                 .clickable(role = Role.Button) { if (key == '<') onDelete() else onType(if (key == ' ') "000" else key.toString()) }.then(if (open) Modifier.height(row) else Modifier.heightIn(min = row)),
                             Alignment.Center,
                         ) {
                             if (key == '<') Glyph(R.drawable.ic_delete, stringResource(R.string.pad_delete), Modifier.size(24.dp), if (open) colours.ink else colours.ink2)
                             else Text(
-                                (if (bare) "000" else key.toString()).let { if (lang == Lang.BN) it.toBanglaDigits() else it },
-                                color = if (bare && !open) colours.ink2 else colours.ink, fontSize = if (bare) (if (open) 20.sp else 17.sp) else if (open) 27.sp else 24.sp, lineHeight = 28.sp,
+                                (if (side) "000" else key.toString()).let { if (lang == Lang.BN) it.toBanglaDigits() else it },
+                                color = if (side && !open) colours.ink2 else colours.ink, fontSize = if (side) (if (open) 20.sp else 17.sp) else if (open) 27.sp else 24.sp, lineHeight = 28.sp,
                                 fontWeight = if (open) FontWeight.Medium else null,
                             )
                         }

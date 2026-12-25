@@ -169,7 +169,7 @@ Check: earned Tk 40,000, Tk 8,000 to save, Tk 10,000 of bills due, Tk 12,000 spe
 **R50 Late salary [M2].** If payday passes and no salary SMS has arrived, the cycle stays open and the answer says "Salary not arrived yet", instead of starting a new cycle at zero. The new cycle starts when the salary SMS arrives, or when you start it by hand.
 Check: payday is the 25th and no salary SMS has arrived by the 26th → the main screen says "Salary not arrived yet" and the old cycle continues.
 
-**R51 Can I afford it? [M2].** Type an amount and see the payday answer as if you'd spent it: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd". Nothing is saved.
+**R51 Can I afford it? [M2].** Type an amount and see the payday answer as if you'd spent it: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd". Nothing is saved. *(Owner, 25 Dec: `design/mockups/afford-note`.)* The answer comes as you type: yes, yes but tight, or not with this month's money. The band shows what the price takes, and what's left and what that is a day stand before and after. When the price is more than what's left, it says how much would come out of savings, but not while the salary is hidden, unless opening the page asked for it: trying prices would tell it (R42) *(my call)*.
 Check: same numbers as R29, test Tk 3,000 → "You'd run short by about Tk 1,500".
 
 ## 5. Bills and subscriptions [M2]

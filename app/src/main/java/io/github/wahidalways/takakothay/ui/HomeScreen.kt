@@ -108,6 +108,9 @@ fun HomeScreen(
     val answer = remember(data, today, past) { if (past == null) data.monthAnswer(today) else null }
     val money = remember(data, today) { data.monthMoney(now, today) }
     val parts = remember(data, today) { data.parts(now, today) }
+    // What went past a part comes out of the pocket money
+    val forPocket = money.toUse(data.plan) - parts.sumOf { it.planned }
+    val pocketSpent = totals.spent.minor - parts.sumOf { minOf(it.used, it.planned) }
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
     val secrets = LocalSecrets.current
@@ -144,8 +147,7 @@ fun HomeScreen(
                     if (pocket != null) {
                         val start = months.start(month)
                         val gone = if (pocket.days == 0L) null else (ChronoUnit.DAYS.between(start, today) + 1f) / ChronoUnit.DAYS.between(start, pocket.until)
-                        // What went past a part comes out of the pocket money
-                        PocketLeft(pocket, money.toUse(data.plan) - parts.sumOf { it.planned }, totals.spent.minor - parts.sumOf { minOf(it.used, it.planned) }, gone) { how = true }
+                        PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true }
                     } else SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null })
                     if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null) { nav.open(MoneyPlace) }
                     else Spacer(Modifier.height(20.dp))
@@ -174,7 +176,13 @@ fun HomeScreen(
 
     if (how && pocket != null) HowSheet(pocket, money, data.plan, parts.map { texts.category(it.category) to it }, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
     // You've proved it's you, so its answer shows
-    if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) { AffordSheet(answer) { affording = false } }
+    if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) {
+        val kept = listOfNotNull(
+            stringResource(R.string.cat_bills).takeIf { answer.dues.isNotEmpty() }, stringResource(R.string.savings).takeIf { money.aside(data.plan) > 0 }, stringResource(R.string.daily_costs).takeIf { answer.daily.isNotEmpty() },
+        ) + parts.filter { it.kept > 0 }.map { texts.category(it.category) }
+        val told = tells || Secret.SALARY !in secrets
+        AffordSheet(answer, forPocket, pocketSpent, kept.distinct(), if (told) money.aside(data.plan) else 0, if (told) money.spare(data.plan) else 0) { affording = false }
+    }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
 }
 

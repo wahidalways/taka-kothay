@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,16 +26,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
@@ -54,7 +60,7 @@ import java.time.YearMonth
 import kotlin.math.abs
 
 // The payday answer (R29, R30, R50, R51): Home's figure (design/mockups/home-note-colours) and what it
-// opens. "Can I afford it?" is a sheet with the pad, where the mockup redraws the band under it (my call).
+// opens, and "Can I afford it?" (design/mockups/afford-note).
 
 /** Your pocket money still left, in one figure, what that is a day, and how much of the [pocket] is used (R29, owner 25 Dec). [spent] is what of it you spent, and [gone] how much of the month is behind you. A tap shows how it came to that. When the month looks tight, a line says so. */
 @Composable
@@ -78,9 +84,15 @@ fun PocketLeft(a: PaydayAnswer, pocket: Long, spent: Long, gone: Float?, onHow: 
     else if (!beside) VeilText(null, Modifier.padding(top = 4.dp), Band.ink2, body) { if (over) days(R.plurals.days_to_end, a.days, "") else days(R.plurals.a_day_for, a.days, it.of(a.perDay.text(lang))) }
     tight(a)?.let { Text(it, Modifier.padding(top = 8.dp), Band.short, style = body) }
     if (pocket <= 0) return@Column
+    PocketBand(a, pocket, spent, gone)
+}
+
+/** How much of the [pocket] is used, as a band and in words, with [more] on top of it. */
+@Composable
+private fun PocketBand(a: PaydayAnswer, pocket: Long, spent: Long, gone: Float?, more: Long = 0) {
     // Bills still due and money not sorted are off what's left too
     val used = pocket - a.free.minor
-    WovenBand(used.toFloat() / pocket, gone, if (over) Band.short else Band.ink, Modifier.padding(top = 8.dp, bottom = 6.dp))
+    WovenBand(used.toFloat() / pocket, gone, if (a.free.minor < 0) Band.short else Band.ink, Modifier.padding(top = if (gone == null) 4.dp else 8.dp, bottom = 6.dp), more.toFloat() / pocket)
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         VeilText(null, Modifier.padding(end = 12.dp), Band.ink, MaterialTheme.typography.bodyMedium) { stringResource(if (used == spent) R.string.spent_this else R.string.gone_this, it.of(Money(used).text(lang))) }
         VeilText(null, color = Band.ink2, style = MaterialTheme.typography.bodyMedium) { stringResource(R.string.out_of, it.of(Money(pocket).text(lang))) }
@@ -132,26 +144,90 @@ private fun MoneyLine(a: PaydayAnswer) {
     }
 }
 
-/** Type an amount and see the answer as if you'd spent it (R51). Nothing is saved. */
+/**
+ * Type a price and see the month as if you'd paid it (R51, design/mockups/afford-note). [pocket] and [spent] are Home's own.
+ * [kept] names what's set aside already. [aside] is what you planned to save, and [spare] how much of it a price could
+ * still take: nothing while your salary is hidden, or trying amounts would tell it (R42).
+ */
 @Composable
-fun AffordSheet(a: PaydayAnswer, onClose: () -> Unit) {
+fun AffordSheet(a: PaydayAnswer, pocket: Long, spent: Long, kept: List<String>, aside: Long, spare: Long, onClose: () -> Unit) {
     var minor by rememberSaveable { mutableStateOf(0L) }
-    Sheet(onClose, foot = { NumberPad({ minor = typeOn(minor, it) }, { minor = typeOn(minor, null) }) }) {
-        SheetTitle(stringResource(R.string.afford))
-        MoneyFigure(Money(minor), typed = true, modifier = Modifier.padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, colour = if (minor == 0L) colours.ink3 else colours.ink)
-        val after = a.after(Money(minor))
-        val short = after.shortOn
-        val left = after.left.about().text(lang)
-        Text(
-            when {
-                minor == 0L -> stringResource(R.string.afford_type)
-                short != null -> stringResource(R.string.afford_short, left, short.shortText(lang))
-                else -> stringResource(R.string.afford_yes_end, left)
-            },
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, if (minor > 0 && short != null) colours.ink else colours.ink2, fontWeight = FontWeight.Medium.takeIf { minor > 0 },
-        )
-        Text(stringResource(R.string.afford_note), Modifier.padding(top = 4.dp, bottom = 8.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    val after = a.after(Money(minor))
+    val gone = (-after.free.minor).coerceAtLeast(0)
+    val saving = minor > 0 && gone in 1..spare
+    Sheet(onClose, foot = { NumberPad({ minor = typeOn(minor, it) }, { minor = typeOn(minor, null) }, bare = true) }, head = { answer ->
+        NoteTop(0) {
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.afford), Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+                IconButton({ answer(onClose) }) { Glyph(R.drawable.ic_close, stringResource(R.string.close_it), Modifier.size(22.dp), Band.ink) }
+            }
+            Row(Modifier.padding(horizontal = 24.dp).heightIn(min = 80.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) { TypedOnNote(minor) }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 10.dp)) {
+                if (pocket > 0) {
+                    val used = ((pocket - a.free.minor).toFloat() / pocket).coerceIn(0f, 1f)
+                    val more = (minor.toFloat() / pocket).coerceAtMost(1f - used)
+                    // Its room is kept, so the band doesn't jump at the first digit
+                    Text(
+                        stringResource(R.string.afford_this), Modifier.alpha(if (more > 0) 1f else 0f).clearAndSetSemantics {}.layout { text, room ->
+                            val p = text.measure(room.copy(minWidth = 0))
+                            layout(room.maxWidth, p.height) { p.place((room.maxWidth * (used + more / 2) - p.width / 2).toInt().coerceIn(0, (room.maxWidth - p.width).coerceAtLeast(0)), 0) }
+                        }, Band.short, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
+                    )
+                    PocketBand(a, pocket, spent, null, minor)
+                }
+            }
+        }
+    }) {
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp)) {
+            val left = after.left.about().text(lang)
+            val short = after.shortOn
+            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                Text(
+                    stringResource(if (minor == 0L) R.string.afford_price else if (gone > 0) R.string.afford_no else if (short != null) R.string.afford_tight else R.string.afford_yes),
+                    color = if (minor == 0L) colours.ink else if (short == null) colours.accText else colours.short, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    when {
+                        minor == 0L -> stringResource(R.string.afford_type)
+                        // Only its own share: what you were over by before isn't this price's doing
+                        gone > 0 -> stringResource(if (saving) R.string.afford_no_saved else R.string.afford_no_short, Money(minOf(gone, minor)).text(lang))
+                        short != null -> stringResource(R.string.afford_short, left, short.shortText(lang))
+                        else -> stringResource(R.string.afford_yes_end, left)
+                    }, Modifier.padding(top = 2.dp, bottom = 8.dp),
+                )
+            }
+            fun Money.orNone() = Money(this.minor.coerceAtLeast(0))
+            Change(stringResource(R.string.pocket_left), a.free.orNone(), after.free.orNone().takeIf { minor > 0 })
+            if (saving) (aside - (-a.free.minor).coerceAtLeast(0)).let { Change(stringResource(R.string.afford_saving), Money(it), Money(aside - gone)) }
+            else Change(days(R.plurals.a_day_more, a.days).replaceFirstChar(Char::uppercase), a.perDay, after.perDay.takeIf { minor > 0 })
+            HorizontalDivider(color = colours.rule)
+            val set = if (gone > 0) kept - stringResource(R.string.savings) else kept
+            Text(
+                if (minor == 0L || set.isEmpty()) stringResource(R.string.afford_note) else stringResource(R.string.afford_kept, set.joinToString(", ")),
+                Modifier.padding(vertical = 8.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
+}
+
+/** One figure [now], and what it would be [then]. */
+@Composable
+private fun Change(name: String, now: Money, then: Money?) {
+    HorizontalDivider(color = colours.rule)
+    val figures = @Composable {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (then != null) {
+                Text(now.text(lang), color = colours.ink2)
+                Glyph(R.drawable.ic_then, stringResource(R.string.afford_this), Modifier.size(18.dp), colours.ink2)
+            }
+            // As wide as most, so the arrows stand in one line
+            Text((then ?: now).text(lang), Modifier.widthIn(min = 64.dp), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+        }
+    }
+    val row = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = 42.dp).padding(vertical = 6.dp)
+    // Under its name in large text (Q8)
+    if (largeText) Column(row) { Text(name); figures() }
+    else Row(row, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Text(name, Modifier.weight(1f)); figures() }
 }
 
 /** "How it's worked out" (R29): what you earned, each thing that comes off it, and where it's heading. [onBills] while you have no bills yet. */
