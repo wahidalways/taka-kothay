@@ -80,6 +80,11 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun closeTagCard() = store.edit { it[TAG_CARD_CLOSED] = true }
 
+    /** Home's "Make it yours", from the end of setup until all of it is done, or its X. */
+    val makeYours: Flow<Boolean> = store.data.map { it[MAKE_YOURS] ?: false }.distinctUntilChanged()
+
+    suspend fun closeMakeYours() = store.edit { it -= MAKE_YOURS }
+
     /** When the newest SMS came that Android didn't hand over at once, so only a catch-up found it (risk 3). */
     val cameLate: Flow<Long> = store.data.map { it[CAME_LATE] ?: 0 }.distinctUntilChanged()
 
@@ -165,6 +170,7 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun setSetupDone() = store.edit {
         it[SETUP_DONE] = true
         it[BALANCES_START_HIDDEN] = true
+        it[MAKE_YOURS] = true
     }
 
     suspend fun setSmsAsked() = store.edit { it[SMS_ASKED] = true }
@@ -349,6 +355,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val SMS_ASKED = booleanPreferencesKey("smsAsked")
         val SETUP_DONE = booleanPreferencesKey("setupDone")
         val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
+        val MAKE_YOURS = booleanPreferencesKey("makeYours")
         val BANKS_OFF = stringSetPreferencesKey("banksOff")
         val SENDERS_READ = stringSetPreferencesKey("sendersRead")
         val BACKUP_KEY = stringPreferencesKey("backupKey")

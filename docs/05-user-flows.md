@@ -24,18 +24,17 @@ An eye on Home, beside the gear, hides all money on every page (R70). **Hide sal
 
 Starts when: the app is opened for the first time.
 
-1. **Welcome.** The name and the two questions it answers. Two buttons: বাংলা / English, with the phone's language picked by default (R47). A small "Restore from a backup" link leads to H3. The steps are counted "1 of 7" until payday joins *(my call)*.
-2. **Your SMS stay on your phone.** It explains that the app reads only money SMS (bKash, Nagad, banks, cards), never sends an SMS, and goes online only for exchange rates and updates, sending nothing about you. It also warns that Android's own popup will say "send and view SMS", and that the app only reads (spike finding). Button: **Allow SMS access**.
-3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 13 and newer, the notification popup follows on the same screen, because the fake-SMS warning (R59) needs it *(owner decision, 21 Dec; 07 decision 1)*. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9).
-4. **Reading your SMS.** A progress bar while the last 6 months are read (R2), then a result: "Found 214 money SMS: bKash 120, Nagad 40, DBBL 54. 3 couldn't be read; they're in Unread."
-   - If none are found: "No money SMS yet. New ones will be picked up as they arrive, and you can add entries by hand. Bank not listed? Tell us." It then goes on to step 5.
-5. **Your accounts.** Every account found (bKash, Nagad, DBBL ••1234, card ••5678), all ticked as "mine". Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*. No balance or total shows here: whose they are doesn't need it, and there's no PIN yet *(owner, 25 Dec)*.
-6. **Cash on you now** (optional). The starting amount for the Cash wallet (R22), so the payday answer counts it. It can be skipped.
-7. **How do you count your month?** *(built 23 Dec, before the cash step)* The three ways of R28, and "This is my salary" with what was found, on unless you switch it off. Its amount shows as dots; a tap shows it for 5 seconds *(owner, 25 Dec)*. No fixed day comes with R27.
-   - A tick under it offers "Hide my salary in the app", unticked (R42).
-8. **Lock Taka Kothay?** Set a PIN, then optionally fingerprint, or choose Not now (R43). Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
-9. **Keep a backup.** "Back up every day" asks for a backup password, entered twice, with the warning that it can't be recovered (R56, R62). One question: "Also keep a locked copy in your Google account? Google can't read it." Yes or No, changeable later; with neither chosen it's No *(my call)*. On Android 8 and 9, Android then asks for the folder. **Not now** skips this; the monthly reminder (R61) will ask again.
-10. **Home.** A first-time card: "Tag your 5 biggest receivers", listing the untagged receivers with the most money (R14). Tagging those few makes the chart useful straight away *(my call)*. It goes once all 5 are tagged, or with its X *(my call, M1.12)*.
+*(Redrawn 25 Dec, owner; `design/mockups/first-open-note`.)* A coin rolls along a line at the top, one stop for each of the five steps: SMS, accounts, salary, cash and lock. The bar stays still while the page under it slides in, so nothing blinks in between.
+
+1. **Welcome.** The icon's ৳, big, with its coin dropping in once, the name and what the app is for. বাংলা / English, with the phone's language picked by default (R47). "Restore from a backup" leads to H3.
+2. **Your SMS do the writing.** A made-up SMS turning into an entry, and three lines: it reads only money SMS, never sends one, and they stay on this phone. It also warns that Android's own popup will say "send and view SMS" (spike finding). **Allow SMS**, or **Not now**, which opens Home; adding by hand still works, and a banner offers it again (A2).
+3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9). Notifications aren't asked for here any more, but from Home (step 9).
+4. **Reading.** The number of money SMS found so far, counting up, with a bar for each of the last 6 months (R2).
+5. **Your accounts.** "15 found. Which are yours?", all ticked. Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*. No balance or total shows here: whose they are doesn't need it, and there's no PIN yet *(owner, 25 Dec)*. If none are found it says "No money SMS yet", and goes on.
+6. **Is this your salary?** What was found, with its amounts as dots; a tap shows one for 5 seconds *(owner, 25 Dec)*. "Hide my salary in the app" is off (R42), and "Your month" has the ways of R28. With no salary found, the ways are the question.
+7. **Cash on you now** (optional). The starting amount for the Cash wallet (R22). It can be skipped.
+8. **Choose a PIN.** Typed twice, or Not now (R43). Its recovery code comes on a slip that a tap copies, then the fingerprint is offered. Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
+9. **Home**, with **Make it yours** until all is done, or its X: turn on notifications (Android 13 and newer asks only now, so its popup can't get lost between two pages; owner, 25 Dec), plan your month, tag your 5 biggest receivers (R14), keep a backup (R56, R62). With nothing on Home yet it says "Start with one entry" instead.
 
 Ends at: Home, with both answers showing.
 
@@ -47,9 +46,9 @@ Ends at: Home, with both answers showing.
 
 ### A3. Unlocking
 
-1. The app opens to the lock screen: fingerprint, or the PIN.
+1. The app opens to the lock screen: fingerprint, or the PIN. The fingerprint has its own key on the pad, for when Android's box was closed.
 2. "Forgot PIN?" leads to H4.
-3. Locking happens after 1 minute away (R43). The recent-apps screen shows a plain cover, not the content.
+3. Locking happens after 1 minute away, or as you choose (R43). The recent-apps screen shows a plain cover, not the content.
 
 ## B. Every day
 
@@ -141,7 +140,7 @@ Branches:
 
 ### C2. No fixed income
 
-1. In first open (A1, step 7) or in Settings: **No fixed day**, then the date money is next expected, plus an amount if known (R27). A tick under it offers "Hide my income in the app", unticked (R42).
+1. In first open (A1, step 6) or in Settings: **No fixed day**, then the date money is next expected, plus an amount if known (R27). A tick under it offers "Hide my income in the app", unticked (R42).
 2. Home counts down to that date.
 3. When the date passes with no money: "Did your money arrive?" Yes, or set a new date.
 
@@ -317,7 +316,7 @@ With no fixed income (C2), the same switch reads **Hide income** and hides the e
 
 ### H2. Backing up
 
-Automatic (R62, set up in A1 step 9 or here):
+Automatic (R62, offered in A1 step 9 or set up here):
 
 1. Settings → Backup shows "Every day to Documents/Taka Kothay, last: today 00:14", plus a switch for "Locked copy in my Google account".
 2. Nothing else to do: the daily backup runs with the midnight update (Q4), and the last 7 are kept.
@@ -380,7 +379,7 @@ From one entry or one bill (21 Dec):
 
 ## Screen list (for the wireframes)
 
-**Setup:** Welcome · SMS explanation · Reading progress and result · Your accounts · Cash on you now · Payday setup · Lock setup · Backup setup · Restore found · Lock screen
+**Setup:** Welcome · SMS explanation · Reading · Your accounts · Is this your salary? · Cash on you now · Choose a PIN · Recovery code · Restore found · Lock screen
 
 **Home:** Home · Plan my month · Can I afford it? sheet · Category page · Tag page · Year view
 

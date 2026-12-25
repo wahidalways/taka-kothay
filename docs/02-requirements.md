@@ -257,7 +257,7 @@ Check: eye on → Home, Entries, an entry with its SMS, Plan, People, My money a
 - **Out of sight:** a switch takes the row away. Then holding the small print on Home opens them, behind the PIN. That's hard to find or remember, so it's off at first, can be tried where it's switched on, and Settings › Reports always opens them.
 - **The notice** when a month's report is ready comes at 9 am in the next month's first week, once, with no amount, and never while the reports are out of sight.
 
-**R43 App lock [M1].** A PIN, with fingerprint as an option. The app locks after 1 minute away *(my call; adjustable)*, and its content is hidden in the recent-apps screen. On Android 13 and newer that leaves screenshots working; on Android 12 and older the only way also blocks screenshots of the app, and the app uses it *(user decision, 21 Dec)*. Share and Download still make pictures and PDFs. There's no server, so the app can't send you a new PIN. *(Added 24 Dec, user decisions:)* each new PIN comes with a recovery code, shown once and kept only as a hash, which lets you choose a new PIN; without it or a fingerprint you'd clear the app's data and restore a backup. Inside the open app, the PIN or fingerprint is asked again before the Lock page, a hidden figure (R42, R65), or a new backup password.
+**R43 App lock [M1].** A PIN, with fingerprint as an option. The app locks after 1 minute away *(my call; adjustable, down to "Right away": owner, 25 Dec)*, and its content is hidden in the recent-apps screen. On Android 13 and newer that leaves screenshots working; on Android 12 and older the only way also blocks screenshots of the app, and the app uses it *(user decision, 21 Dec)*. Share and Download still make pictures and PDFs. There's no server, so the app can't send you a new PIN. *(Added 24 Dec, user decisions:)* each new PIN comes with a recovery code, shown once with a Copy button and kept only as a hash, which lets you choose a new PIN; without it or a fingerprint you'd clear the app's data and restore a backup. Inside the open app, the PIN or fingerprint is asked again before the Lock page, a hidden figure (R42, R65), or a new backup password.
 
 ## 9. Widget and notifications
 
@@ -285,10 +285,10 @@ Check: open the backup file in a text editor → no amounts, names or SMS text a
 
 **R61 Backup reminder [M2].** If there has been no backup, manual or automatic, for 30 days, a monthly reminder: "Back up now? Last backup: 2 months ago." Settings always shows the date of the last backup.
 
-**R62 Automatic backup [M2].** Two parts, both set up once, during first setup (A1) or in Settings:
+**R62 Automatic backup [M2].** Two parts, both set up once in Settings; Home offers it after first setup (A1):
 
 1. **Phone folder:** once a day, a password-locked backup (R56) is saved to a folder on the phone (`Documents/Taka Kothay` by default *(my call)*, where it survives uninstalling the app). The last 7 are kept. Photos are included only if chosen.
-2. **Google account copy:** asked once at setup: "Also keep a locked copy in your Google account? Google can't read it." If Yes, Android's own backup carries the latest password-locked file (without photos, to stay under Android's 25 MB limit) to the person's Google Drive, about once a day over Wi-Fi. It's used only on phones that encrypt backups with the screen lock. When Taka Kothay is installed on a new phone with the same Google account, the copy comes back and asks for the backup password. It can be switched off at any time in Settings.
+2. **Google account copy:** asked once, with the backup: "Also keep a locked copy in your Google account? Google can't read it." If Yes, Android's own backup carries the latest password-locked file (without photos, to stay under Android's 25 MB limit) to the person's Google Drive, about once a day over Wi-Fi. It's used only on phones that encrypt backups with the screen lock. When Taka Kothay is installed on a new phone with the same Google account, the copy comes back and asks for the backup password. It can be switched off at any time in Settings.
 
 Check: turn on both, uninstall, reinstall on the same Google account → the app offers to restore, and after the password every cycle shows the same totals.
 

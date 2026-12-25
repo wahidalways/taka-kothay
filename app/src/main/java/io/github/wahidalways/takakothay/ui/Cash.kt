@@ -38,6 +38,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -109,9 +110,9 @@ data object CountPlace : NavKey
 
 /** Add over a page, with the sheet it opens. */
 @Composable
-fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
-    var adding by rememberSaveable { mutableStateOf(false) }
-    AddButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
+fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, button: Boolean = true) {
+    var adding by open
+    if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
     // Still open while you count, so it's there on the way back. Once this page is: a window opening halfway a back swipe ends the swipe
     if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }) { adding = false }
 }

@@ -36,16 +36,11 @@
     <string name="gold">Gold</string>
 
     <!-- Flow A1 step 2 (design/mockups/02-first-open: sms) -->
-    <string name="sms_title">Your SMS stay on this phone</string>
-    <string name="sms_intro">Taka Kothay reads your money SMS to see where your money goes. That\'s all it does with them.</string>
+    <string name="sms_title">Your SMS do the writing</string>
     <string name="sms_reads">Reads money SMS only</string>
-    <string name="sms_reads_detail">bKash, Nagad, banks and cards. OTPs and chats are skipped</string>
     <string name="sms_never_sends">Never sends an SMS</string>
-    <string name="sms_never_sends_detail">It can\'t text anyone or cost you anything</string>
-    <string name="sms_online">Online only for exchange rates and updates</string>
-    <string name="sms_online_detail">Nothing about you or your money is sent</string>
-    <string name="sms_popup_note">Android\'s next popup will say \"send and view SMS messages\". That\'s Android\'s name for SMS access. Taka Kothay only reads.</string>
-    <string name="sms_allow">Allow SMS access</string>
+    <string name="sms_popup_note">Android will say \"send and view SMS\". This app only reads.</string>
+    <string name="sms_allow">Allow SMS</string>
 
     <!-- Flow A2 step 3, and Android 15's restricted setting (07 section 9) -->
     <string name="blocked_title">Android didn\'t show the SMS popup</string>
@@ -54,11 +49,9 @@
     <string name="not_now">Not now</string>
 
     <!-- Flow A1 step 4 (02-first-open: reading, found, none) -->
-    <string name="reading_title">Reading your SMS</string>
-    <string name="reading_body">The last 6 months, here on your phone. This takes up to 20 seconds.</string>
-    <string name="reading_count">%1$s money SMS so far</string>
-    <string name="found_title">Found %1$s money SMS</string>
-    <string name="found_unread">%1$s couldn\'t be read. They wait in Unread, so you can check them later</string>
+    <string name="reading_body">Reading the last 6 months, here on your phone.</string>
+    <string name="reading_count">money SMS so far</string>
+    <string name="found_unread">%1$s couldn\'t be read. You can check them later.</string>
     <string name="failed_title">Reading stopped partway</string>
     <string name="failed_body">What was read so far is saved, and your SMS are untouched. If it stops again, check that your phone has free space.</string>
     <string name="stopped_title">Your entries can\'t be opened</string>
@@ -79,29 +72,36 @@
     <!-- Setup (02-first-open: welcome, found, accounts, cash) -->
     <string name="name_bangla" translatable="false">টাকা কোথায়?</string>
     <string name="name_english" translatable="false">Taka Kothay</string>
-    <string name="ask_went">Where did my money go?</string>
-    <string name="ask_went_other">টাকা কোথায় গেল?</string>
-    <string name="ask_last">Will it last to payday?</string>
-    <string name="ask_last_other">বেতন পর্যন্ত চলবে তো?</string>
-    <string name="payday">Payday</string>
     <string name="today">Today</string>
     <string name="today_small">today</string>
-    <string name="welcome_reads">Reads your bKash, Nagad and bank SMS</string>
-    <string name="welcome_stays">No account. Nothing about you leaves your phone</string>
-    <string name="go_on_english" translatable="false">Continue in English</string>
-    <string name="go_on_bangla" translatable="false">বাংলায় চালিয়ে যান</string>
     <string name="setup_step">%1$s of %2$s</string>
     <string name="next">Next</string>
     <string name="skip">Skip</string>
-    <string name="found_from">From %1$s to today, read here on your phone</string>
     <string name="month_bars">Money SMS each month: %1$s</string>
-    <string name="accounts_title">Which of these are yours?</string>
-    <string name="accounts_body">Untick any that isn\'t, like a parent\'s bank SMS that comes to your phone. Unticked ones stay out of every total.</string>
+    <string name="welcome_about">See where your money goes, and if it will last to payday.</string>
+    <string name="begin">Start</string>
+    <string name="sms_stay">Your SMS stay on this phone</string>
+    <string name="sample_sms" translatable="false">Payment of Tk 320.00 to Foodpanda is successful.</string>
+    <string name="sample_food">Food</string>
+    <string name="salary_yes">Yes, it is</string>
+    <string name="salary_peek">Tap to see</string>
+    <string name="lock_0">Right away</string>
+    <string name="pin_retry">Try again</string>
+    <string name="fingerprint_yes">Yes, use it</string>
+    <string name="make_yours">Make it yours</string>
+    <string name="yours_plan">See what you can spend a day</string>
+    <string name="yours_tag">Then their next payments sort themselves</string>
+    <string name="yours_backup">In case you lose your phone</string>
+    <string name="is_done">Done</string>
+    <string name="start_one">Start with one entry</string>
+    <string name="start_one_body">What did you buy last?</string>
+    <string name="start_one_add">Add an entry</string>
+    <string name="start_one_sms">Let SMS do it instead</string>
+    <string name="accounts_title">%1$s found. Which are yours?</string>
+    <string name="accounts_body">Untick any that aren\'t, like a parent\'s bank.</string>
     <string name="account_sms">%1$s SMS</string>
-    <string name="accounts_later">You can see your balances later, in My money.</string>
-    <string name="cash_title">Cash on you now</string>
-    <string name="cash_body">Count your wallet. A rough number is fine, and you can change it any time.</string>
-    <string name="cash_help">Cash you spend comes out of this. What you don\'t log shows as Cash, not itemised</string>
+    <string name="cash_title">How much cash is on you?</string>
+    <string name="cash_body">A rough number is fine.</string>
     <string name="cash_unit">Tk</string>
     <string name="pad_delete">Delete</string>
     <string name="cash">Cash</string>
@@ -721,17 +721,15 @@
     <string name="open_it">Open</string>
 
     <!-- App lock (02-first-open: lock, locked, forgot; 09-settings: lock) -->
-    <string name="lock_title">Lock Taka Kothay</string>
-    <string name="lock_body">Choose a 4-digit PIN.</string>
-    <string name="lock_body_finger">Choose a 4-digit PIN. You can add your fingerprint next.</string>
+    <string name="lock_title">Choose a PIN</string>
+    <string name="lock_body">4 digits, to keep your money private</string>
     <string name="pin_again">Type the same PIN again</string>
     <string name="pin_differ">The two PINs weren\'t the same. Choose one again.</string>
-    <string name="lock_note">You\'ll get a recovery code next. It lets you in if you forget your PIN.</string>
+    <string name="lock_note">You\'ll get a recovery code, in case you forget it.</string>
     <string name="pin_dots">%1$s of %2$s digits typed</string>
     <string name="pin_enter">Enter your PIN</string>
-    <string name="pin_wrong">Wrong PIN. Try again</string>
+    <string name="pin_wrong">Wrong PIN</string>
     <string name="pin_wait">Too many wrong PINs. Try again in %1$s seconds</string>
-    <string name="pin_or_finger">Or touch the fingerprint sensor</string>
     <string name="pin_forgot">Forgot PIN?</string>
     <string name="pin_forgot_title">Forgot your PIN?</string>
     <string name="pin_forgot_body">There\'s no recovery code on this phone yet.\n\nIf you set up your fingerprint, it still opens Taka Kothay. Then make a recovery code in Settings, Lock and hiding.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost, unless you have a backup.</string>
@@ -745,7 +743,6 @@
     <string name="off">Off</string>
     <string name="pin_lock">Open with a PIN</string>
     <string name="pin_change">Change PIN</string>
-    <string name="pin_new">New PIN</string>
     <string name="lock_after">Lock again after</string>
     <string name="lock_30">30 seconds</string>
     <string name="lock_60">1 minute</string>
@@ -756,8 +753,13 @@
     <string name="recovery_none">None yet</string>
     <string name="recovery_title">Your recovery code</string>
     <string name="recovery_body">If you forget your PIN, this code lets you choose a new one.</string>
-    <string name="recovery_once">Write it down and keep it safe, but not on this phone. It won\'t be shown again.</string>
-    <string name="recovery_done">I wrote it down</string>
+    <string name="recovery_once">It won\'t be shown again.</string>
+    <string name="recovery_keep">Write it on paper, or send it to someone you trust. Kept only on this phone, it\'s lost with the phone.</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="yours_tell_title">Know when money moves</string>
+    <string name="yours_tell">Turn on notifications</string>
+    <string name="recovery_done">I\'ve kept it</string>
     <string name="recover_body">Type your recovery code. Then you can choose a new PIN.</string>
     <string name="recover_wrong">That code isn\'t right. Check it and try again</string>
     <string name="recover_wait">Too many wrong tries. Wait 30 seconds, then try again</string>
@@ -779,7 +781,6 @@
     <string name="salary_for">Salary for %1$s</string>
     <string name="salary_ask">Is this your salary?</string>
     <string name="salary_line">%1$s on %2$s</string>
-    <string name="salary_tap">Tap to see it for 5 seconds</string>
     <string name="is_salary">This is my salary</string>
     <string name="my_salary">My salary</string>
     <string name="my_salary_small">The app knows the next one</string>
@@ -810,7 +811,6 @@
     <string name="balances_too_body">Someone could work out your salary from how they change on payday.</string>
     <string name="hide_too">Hide them too</string>
     <string name="hide_salary_setup">Hide my salary in the app</string>
-    <string name="hide_salary_small">Shows as dots. With a PIN lock, only you can show it</string>
     <string name="show_figure">show</string>
     <!-- Backup and restore (R48, R56) -->
     <string name="backup">Backup</string>
@@ -829,15 +829,10 @@
     <string name="night_detail">Stays if you uninstall the app</string>
     <string name="google">Locked copy in my Google account</string>
     <string name="google_detail">Android carries the latest one, about once a day on Wi-Fi, if this phone\'s own Google backup is on. Google can\'t read it</string>
-    <string name="google_ask">Also keep a locked copy in your Google account?</string>
-    <string name="google_ask_body">If you lose this phone, it comes back when you install Taka Kothay again. Google can\'t read it. It needs this phone\'s own Google backup to be on.</string>
     <string name="restore_found">Found your backup</string>
     <string name="restore_found_body">It came back from your Google account. SMS that came after it are read again, and nothing is counted twice.</string>
     <string name="night_failed">The backup wasn\'t saved. Check that the phone has room</string>
     <string name="keep_title">Keep a backup</string>
-    <string name="keep_body">Every night a locked copy goes to Documents/Taka Kothay on this phone. It stays even if you uninstall the app.</string>
-    <string name="keep_body_chosen">Every night a locked copy goes to a folder you choose on this phone. It stays even if you uninstall the app.</string>
-    <string name="keep_on">Turn on backup</string>
     <string name="channel_bill">Bill reminders</string>
     <string name="remind_bill">%1$s is due %2$s</string>
     <string name="channel_over">When the month looks tight</string>

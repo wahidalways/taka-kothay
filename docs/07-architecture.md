@@ -315,7 +315,7 @@ Sources: [Frankfurter docs](https://www.frankfurter.dev/docs/), [Frankfurter BDT
 | --- | --- | --- |
 | `RECEIVE_SMS` | Live capture (R3) | Android's popup in setup (A1 step 3), worded "send and view SMS"; the app never sends. On Android 15 and newer, an APK installed by tapping the downloaded file (the GitHub way) gets a "Restricted setting" notice instead, until you open App info › ⋮ › Allow restricted settings. Setup spots the refusal and shows those steps (A1 step 3). F-Droid and Obtainium install through Android's installer sessions, which aren't restricted (section 12) |
 | `READ_SMS` | First import and catch-up (R2, R4) | The same popup |
-| `POST_NOTIFICATIONS` | Every notification (R45, R46, R58, R59, R61, R64) | A popup on Android 13 and newer; when to ask is open (section 14) |
+| `POST_NOTIFICATIONS` | Every notification (R45, R46, R58, R59, R61, R64) | A popup on Android 13 and newer, asked from Home (section 14) |
 | `INTERNET` | Exchange rates only (Q1) | At install, no popup |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | Fingerprint unlock (R43); added by AndroidX Biometric | At install |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Added by WorkManager, so jobs survive a restart; the app also sets its two alarms again after one | At install |
@@ -431,7 +431,7 @@ Sources: [AGP releases](https://developer.android.com/build/releases/gradle-plug
 The owner accepted every recommendation below on 21 Dec 2026.
 
 1. **When should the app ask to send notifications (Android 13+)?** Setup has no step for it yet.
-   Decided *(owner, 21 Dec)*: right after the SMS popup, on the same screen, because the fake-SMS warning (R59) depends on it.
+   Decided *(owner, 21 Dec)*: right after the SMS popup, on the same screen, because the fake-SMS warning (R59) depends on it. Changed *(owner, 25 Dec)*: from Home, the first row of "Make it yours", as a popup between two setup pages is easy to lose.
 2. **Two SIMs with the same brand** (two bKash numbers): one account or two? Both send as "bKash".
    Decided *(owner, 21 Dec)*: two accounts split by SIM and named by you, so each balance and the balance check (R60) stay right. Android's SIM numbers change on a new phone or a new SIM, so after a restore the app asks once which account each SIM is *(my call)*.
 3. **Backup folder on Android 8–9**: the system folder picker once, or a storage permission?

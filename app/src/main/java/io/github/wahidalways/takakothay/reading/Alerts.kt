@@ -174,7 +174,7 @@ class Alerts(private val appContext: Context) {
         else from.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, kind.channel))
 
     /** Android's page for the app's notifications, with a switch for each kind (R46). */
-    private fun openSwitches(from: Context) = from.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName))
+    fun openSwitches(from: Context) = from.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName))
 
     private val Context.lang get() = if (resources.configuration.locales[0].language == "bn") Lang.BN else Lang.EN
 

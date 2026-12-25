@@ -33,6 +33,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,8 +52,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
@@ -89,7 +90,7 @@ data class CategoryPlace(val category: Long?, val month: String) : NavKey
 /** One calm page, like a banknote: the month's answer with two things to do, where it went, and the latest. What waits for you is a dot on its tab, never a card here (owner, 25 Dec). */
 @Composable
 fun HomeScreen(
-    data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, banner: (@Composable () -> Unit)?, onReports: (() -> Unit)?, onHide: (Boolean) -> Unit,
+    data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onSms: (() -> Unit)?, yours: Yours?, banner: (@Composable () -> Unit)?, onReports: (() -> Unit)?, onHide: (Boolean) -> Unit,
 ) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
@@ -122,6 +123,9 @@ fun HomeScreen(
     val planGuard = guard(Secret.SALARY)
     val affordGuard = guard(if (tells) Secret.SALARY else Secret.ALL)
     val plan = { planGuard { nav.open(SplitPlace) } }
+    // Nothing at all yet: one thing to do, in place of an empty list
+    val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null } }
+    val adding = rememberSaveable { mutableStateOf(false) }
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
 
@@ -148,12 +152,17 @@ fun HomeScreen(
                             Text(stringResource(if (money.expected > 0) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
                             Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.short)
                         }
-                    } else SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null })
+                    } else SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null && yours == null })
                     if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null) { nav.open(MoneyPlace) }
                     else Spacer(Modifier.height(20.dp))
                 }
             }
+            if (fresh) {
+                item("start") { StartOne({ adding.value = true }, onSms) }
+                return@LazyColumn
+            }
             if (banner != null) item("sms") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { banner() } }
+            if (yours != null && open) item("yours") { MakeYours(yours, data, plan, nav) }
             if (totals.spent.minor > 0) item("went") {
                 Went(totals, texts, { nav.open(WentPlace(month.toString())) }, { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }) { nav.open(CategoryPlace(it, month.toString())) }
             }
@@ -171,7 +180,7 @@ fun HomeScreen(
                 }
             }
         }
-        PlusAdd(data, senders, db, scope, nav)
+        PlusAdd(data, senders, db, scope, nav, adding, button = !fresh)
     }
 
     if (how && pocket != null) HowSheet(pocket, money, data.plan, parts.map { texts.category(it.category) to it }, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
@@ -288,6 +297,57 @@ internal fun IsSalary(on: List<EntryLine>, texts: EntryTexts, onNo: () -> Unit, 
         TonalButton(stringResource(R.string.yes), onClick = onYes)
         SecondButton(stringResource(R.string.no), onClick = onNo)
     }
+}
+
+/** What "Make it yours" knows: whether the biggest receivers still wait for a tag, whether there's a backup, and whether notifications come through. [onClose] ends it for good. */
+class Yours(val tagging: Boolean, val backedUp: Boolean, val tells: Boolean, val onTell: () -> Unit, val onClose: () -> Unit)
+
+/** What setup left for later (flow A1 step 8): notifications, a plan, the biggest receivers and a backup. It goes once all are done, or with its X. */
+@Composable
+private fun MakeYours(yours: Yours, data: EntriesData, onPlan: () -> Unit, nav: Nav) {
+    val biggest = remember(data) { data.lines.biggest() }
+    val rows = listOfNotNull(
+        YoursRow(R.drawable.ic_bell, stringResource(R.string.yours_tell_title), R.string.yours_tell, yours.tells, yours.onTell),
+        YoursRow(R.drawable.ic_plan, stringResource(R.string.plan_month), R.string.yours_plan, data.plan != null, onPlan),
+        if (biggest.isEmpty()) null
+        else YoursRow(R.drawable.ic_tag, pluralStringResource(R.plurals.tag_biggest, biggest.size, biggest.size.toLong().lakh(lang)), R.string.yours_tag, !yours.tagging || biggest.all { it.newest == null }) { nav.open(LookPlace("tag")) },
+        YoursRow(R.drawable.ic_folder, stringResource(R.string.keep_title), R.string.yours_backup, yours.backedUp) { nav.open(SettingsPlace(SettingsPage.BACKUP)) },
+    )
+    val done = rows.count { it.done }
+    LaunchedEffect(done == rows.size) { if (done == rows.size) yours.onClose() }
+    Column {
+        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.make_yours), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.tag_done, done.toLong().lakh(lang), rows.size.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            IconButton(yours.onClose) { Glyph(R.drawable.ic_close, stringResource(R.string.close_it), Modifier.size(18.dp)) }
+        }
+        rows.forEachIndexed { i, row ->
+            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+            Row(
+                Modifier.fillMaxWidth().then(if (row.done) Modifier else Modifier.clickable(role = Role.Button, onClick = row.onTap)).heightIn(min = 60.dp).padding(horizontal = 24.dp, vertical = 8.dp).semantics(mergeDescendants = true) {},
+                Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+            ) {
+                Glyph(row.icon, null, Modifier.size(22.dp), if (row.done) colours.ink3 else colours.accText)
+                Column(Modifier.weight(1f)) {
+                    Text(row.title, color = if (row.done) colours.ink3 else colours.ink)
+                    if (!row.done) Text(stringResource(row.why), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (row.done) Glyph(R.drawable.ic_check, stringResource(R.string.is_done), Modifier.size(20.dp), colours.accText) else Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+            }
+        }
+        Gap()
+    }
+}
+
+private class YoursRow(@DrawableRes val icon: Int, val title: String, @StringRes val why: Int, val done: Boolean, val onTap: () -> Unit)
+
+/** Home with nothing on it yet. [onSms] is there while the app can't read SMS. */
+@Composable
+private fun StartOne(onAdd: () -> Unit, onSms: (() -> Unit)?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
+    Text(stringResource(R.string.start_one), Modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    Text(stringResource(R.string.start_one_body), Modifier.padding(top = 4.dp, bottom = 16.dp), colours.ink2)
+    MainButton(stringResource(R.string.start_one_add), Modifier.fillMaxWidth(), onAdd)
+    if (onSms != null) QuietButton(stringResource(R.string.start_one_sms), Modifier.fillMaxWidth(), onSms)
 }
 
 /** The first-time card (flow A1 step 10): a few tags make the chart useful straight away. It goes once all are tagged, or with its X. */

@@ -39,6 +39,14 @@ class LockTest {
         assertTrue(lock.isOpen(60))
     }
 
+    @Test fun `right away locks as soon as you leave, not while you use it`() {
+        lock.open()
+        now += 500_000
+        assertTrue(lock.isOpen(0))
+        lock.left(); assertFalse(lock.isOpen(0)); lock.back(0)
+        assertFalse(lock.isOpen(0))
+    }
+
     // One test: the phone's settings file is shared by every test in the class
     @Test fun `only the right PIN opens it, and guessing gets slow`() = runBlocking {
         val s = Settings(RuntimeEnvironment.getApplication())
@@ -99,7 +107,11 @@ class LockTest {
         // Balances start hidden (R65)
         s.fromBackup("{}")
         assertEquals("someone who already used the app keeps what they had", emptySet<Secret>(), s.hides.first())
+        assertFalse("nobody who already used the app gets setup's list", s.makeYours.first())
         s.setSetupDone()
+        assertTrue(s.makeYours.first())
+        s.closeMakeYours()
+        assertFalse("closed for good", s.makeYours.first())
         assertEquals("after setup they start hidden", setOf(Secret.BALANCE), s.hides.first())
         s.setShownAnyway()
         assertTrue("the warning comes once", s.shownAnyway.first())

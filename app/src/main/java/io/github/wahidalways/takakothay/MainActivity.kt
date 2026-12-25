@@ -1,6 +1,5 @@
 package io.github.wahidalways.takakothay
 
-import io.github.wahidalways.takakothay.ui.LookScreen
 import android.Manifest
 import android.content.Intent
 import android.graphics.Color
@@ -20,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
@@ -60,6 +61,7 @@ import androidx.lifecycle.withResumed
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.data.Lock
 import io.github.wahidalways.takakothay.data.Nightly
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Theme
@@ -78,7 +80,7 @@ import io.github.wahidalways.takakothay.reading.planMidnight
 import io.github.wahidalways.takakothay.reading.planMorning
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
-import io.github.wahidalways.takakothay.ui.BackupSetupStep
+import io.github.wahidalways.takakothay.ui.AwayAccounts
 import io.github.wahidalways.takakothay.ui.BillForm
 import io.github.wahidalways.takakothay.ui.BillPlace
 import io.github.wahidalways.takakothay.ui.BillScreen
@@ -90,13 +92,13 @@ import io.github.wahidalways.takakothay.ui.DailyForm
 import io.github.wahidalways.takakothay.ui.DaysOffPage
 import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.EntryScreen
-import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
-import io.github.wahidalways.takakothay.data.Lock
-import io.github.wahidalways.takakothay.ui.AwayAccounts
+import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.LocalAway
+import io.github.wahidalways.takakothay.ui.LocalCoin
+import io.github.wahidalways.takakothay.ui.LocalDeep
 import io.github.wahidalways.takakothay.ui.LocalFull
 import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
@@ -106,31 +108,33 @@ import io.github.wahidalways.takakothay.ui.LocalUnwarned
 import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
+import io.github.wahidalways.takakothay.ui.LookScreen
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
-import io.github.wahidalways.takakothay.ui.LoanScreen
-import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MonthOver
+import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
+import io.github.wahidalways.takakothay.ui.Nav
 import io.github.wahidalways.takakothay.ui.NoPinWarning
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.PlanScreen
-import io.github.wahidalways.takakothay.ui.Reading
-import io.github.wahidalways.takakothay.ui.SearchScreen
-import io.github.wahidalways.takakothay.ui.Nav
 import io.github.wahidalways.takakothay.ui.Private
+import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.ReportPlace
 import io.github.wahidalways.takakothay.ui.ReportScreen
 import io.github.wahidalways.takakothay.ui.ReportsPlace
+import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsPage
 import io.github.wahidalways.takakothay.ui.SettingsPlace
 import io.github.wahidalways.takakothay.ui.SettingsScreen
+import io.github.wahidalways.takakothay.ui.SetupWait
 import io.github.wahidalways.takakothay.ui.SplitScreen
 import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
+import io.github.wahidalways.takakothay.ui.Yours
 import io.github.wahidalways.takakothay.ui.hideBars
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
@@ -141,13 +145,14 @@ import io.github.wahidalways.takakothay.ui.restorePicker
 import io.github.wahidalways.takakothay.ui.waiting
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, MONTH, CASH, LOCK, BACKUP, MAIN }
+    private enum class Step { WELCOME, ASK, BLOCKED, READING, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
@@ -157,6 +162,9 @@ class MainActivity : AppCompatActivity() {
     private var fromBanner by mutableStateOf(false)
     /** How many pages with a green top are up: two while one slides over the other. */
     private var greens by mutableIntStateOf(0)
+    /** The same for pages that are green down to the phone's bottom bar. */
+    private val deep = mutableIntStateOf(0)
+    private val coin = Animatable(0.5f)
     private var filled = false
     private var toOpen by mutableStateOf<NavKey?>(null)
 
@@ -192,13 +200,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    /** Whether notifications come through. Android 13 wants to be asked first. */
+    private var tells by mutableStateOf(true)
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { on ->
+        tells = on
+        // Android asks twice at most. After that only its own page can turn them on
+        if (!on && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) box?.alerts?.openSwitches(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // A new language or a turned phone makes a new screen; it carries on at the same step
-        step = savedInstanceState?.getString(STEP)?.let(Step::valueOf)
+        step = savedInstanceState?.getString(STEP)?.let { was -> Step.entries.firstOrNull { it.name == was } }
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
         // Not when the screen turns: the notification asked once
         if (savedInstanceState == null) toOpen = placeIn(intent)
@@ -222,7 +236,13 @@ class MainActivity : AppCompatActivity() {
             }
         })
         setContent {
+            fun bars(top: Boolean, bottom: Boolean) {
+                fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bar(top), bar(bottom))
+            }
             if (stopped) {
+                val night = isDark(Theme.SYSTEM)
+                LaunchedEffect(night) { bars(true, night) }
                 Look(isDark(Theme.SYSTEM)) { Surface(Modifier.fillMaxSize()) { Stopped { lifecycleScope.launch { refresh() } } } }
                 return@setContent
             }
@@ -244,13 +264,11 @@ class MainActivity : AppCompatActivity() {
             val kept = rememberSaveableStateHolder()
             val dark = isDark(theme)
             // The status bar's icons follow the app's theme, which can differ from the phone's
-            val onBand = !locked && (step == Step.WELCOME || step == Step.MAIN && greens > 0)
-            LaunchedEffect(dark, onBand) {
-                fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                enableEdgeToEdge(bar(dark || onBand), bar(dark))
-            }
+            val onBand = locked || step != Step.MAIN || greens > 0
+            val onDeep = deep.intValue > 0
+            LaunchedEffect(dark, onBand, onDeep) { bars(dark || onBand, dark || onDeep) }
             LaunchedEffect(full) { window.hideBars(full, onBackPressedDispatcher::onBackPressed) }
-            Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full) {
+            Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full, LocalDeep provides deep, LocalCoin provides coin) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
@@ -263,28 +281,29 @@ class MainActivity : AppCompatActivity() {
                             LocalReveal provides { act -> if (lock.pin != null) proving = act else if (shownAnyway) act() else warning = act },
                             LocalUnwarned provides (lock.pin == null && !shownAnyway),
                         ) { when (step) {
-                            Step.WELCOME -> Welcome(restorePicker(c.backups, Nightly.googleCopy(filesDir))) { chosen ->
-                                step = Step.ASK
+                            Step.WELCOME -> Welcome(
+                                restorePicker(c.backups, Nightly.googleCopy(filesDir)),
                                 // The phone's own language stays "the phone's language" in Settings
-                                if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen))
-                            }
-                            Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.WELCOME }) {
+                                onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
+                            ) { step = Step.ASK }
+                            // Not now is an answer, so the next open goes to Home too
+                            Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.WELCOME }, onLater = { go { c.settings.setSmsAsked(); Step.MAIN } }) {
                                 canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)
                                 askSms.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
                             }
                             Step.BLOCKED -> Blocked(onOpen = ::openAppInfo, onLater = { step = Step.MAIN })
                             Step.READING -> {
                                 val state = c.sync.import.collectAsState().value
-                                LaunchedEffect(state.finished) { if (state.finished) step = Step.FOUND }
+                                LaunchedEffect(state.finished) { // Long enough to see how many, when there are only a few
+                                    if (state.finished) { delay(900); step = Step.ACCOUNTS } }
                                 Reading(state) { c.scope.launch { c.sync.firstImport() } }
                             }
-                            Step.FOUND -> loaded { c.sync.found() }?.let { found -> FoundSms(found) { go { if (c.db.accountLines().isEmpty()) Step.MONTH else Step.ACCOUNTS } } }
-                            Step.ACCOUNTS -> loaded { c.db.accountLines() }?.let { lines ->
-                                Accounts(lines, c.senders, onBack = { step = Step.FOUND }) { own -> go { c.db.setOwn(own); Step.MONTH } }
-                            }
+                            Step.ACCOUNTS -> loaded { c.db.accountLines() to c.sync.found() }?.let { (lines, found) ->
+                                Accounts(lines, found, c.senders) { own -> go { if (lines.isNotEmpty()) c.db.setOwn(own); Step.MONTH } }
+                            } ?: SetupWait()
                             Step.MONTH -> loaded { c.db.dao().run { accounts().first() to entryLines().first() } }?.let { (accounts, lines) ->
                                 val salary = lines.likelySalary(accounts, Instant.now().dhakaDate())
-                                MonthStep(salary, rememberTexts(accounts, c.senders), onBack = { go { if (c.db.accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { way, isSalary, hide ->
+                                MonthStep(salary, rememberTexts(accounts, c.senders), onBack = { step = Step.ACCOUNTS }) { way, isSalary, hide ->
                                     go {
                                         c.settings.setMonthWay(way)
                                         c.settings.setHides(Secret.SALARY, hide)
@@ -292,7 +311,7 @@ class MainActivity : AppCompatActivity() {
                                         Step.CASH
                                     }
                                 }
-                            }
+                            } ?: SetupWait()
                             Step.CASH -> CashNow(onBack = { step = Step.MONTH }) { taka ->
                                 go {
                                     val now = System.currentTimeMillis()
@@ -301,11 +320,7 @@ class MainActivity : AppCompatActivity() {
                                     Step.LOCK
                                 }
                             }
-                            Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.BACKUP }
-                            Step.BACKUP -> BackupSetupStep(c.backups, c.nightly, c.settings) { made ->
-                                step = Step.MAIN
-                                if (made) c.scope.launch { c.nightly.run(again = true) }
-                            }
+                            Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
                             Step.MAIN -> Main(c)
                             null -> {}
                         } } }
@@ -315,7 +330,7 @@ class MainActivity : AppCompatActivity() {
                             // So the status bar's icons need telling here too
                             StayFull()
                             val view = LocalView.current
-                            SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !dark } }
+                            SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false } } }
                             Surface(Modifier.fillMaxSize()) {
                                 LaunchedEffect(Unit) { if (lock.fingerprint) askFingerprint() }
                                 LockScreen(lock, c.settings, ::askFingerprint, onCancel = { proving = null }, onOpen = ::proved)
@@ -369,6 +384,8 @@ class MainActivity : AppCompatActivity() {
         val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
         val data = c.entries.collectAsState().value
         val asking = c.settings.tagCard.collectAsState(null).value
+        val yours = c.settings.makeYours.collectAsState(null).value
+        val backedUp = c.settings.lastBackup.collectAsState(null).value
         val who = c.settings.reports.collectAsState(null).value
         // With something hidden they always ask: a report would show it (R42, R65)
         val reveal = LocalReveal.current.takeIf { who?.pin != false || LocalSecrets.current.isNotEmpty() }
@@ -384,7 +401,7 @@ class MainActivity : AppCompatActivity() {
             c.undo, waiting = remember(data) { data?.waiting(Instant.now().dhakaDate()).orEmpty() },
             home = { nav ->
                 Green()
-                if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, banner, if (who?.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !hasSms }, if (yours == true && backedUp != null) Yours(asking, backedUp > 0, tells, { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else c.alerts.openSwitches(this) }) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who?.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
                 // As for the notice: not when you turned that off, or keep reports out of sight (R72)
                 if (data != null && who?.tell == true && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
@@ -449,9 +466,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        box?.lock?.left()
-        // Not when the screen only turned
-        if (!isChangingConfigurations) box?.lock?.let { it.reports = false; it.accounts = false }
+        // Not when the screen only turned: with Right away that would lock it
+        if (!isChangingConfigurations) box?.lock?.let { it.left(); it.reports = false; it.accounts = false }
     }
 
     override fun onStart() {
@@ -474,6 +490,7 @@ class MainActivity : AppCompatActivity() {
             if (c.settings.setupDone()) c.updates.daily()
         }
         hasSms = canReadSms()
+        tells = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val asked = c.settings.smsAsked()
         // A restored backup's, which sets the screen up again
         c.settings.takeLanguage()?.let { if (it != AppCompatDelegate.getApplicationLocales().toLanguageTags()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) }
@@ -487,16 +504,11 @@ class MainActivity : AppCompatActivity() {
             step == null && !hasSms && !asked -> { fromBanner = true; step = Step.ASK }
             !hasSms -> if (step == null || step == Step.READING) step = Step.MAIN
             !imported -> {
-                // The notification popup follows on the same screen, also when SMS was allowed in App info: the
-                // fake-SMS warning needs it (07 decision 1). Not again when the screen turns during the import.
-                if (step != Step.READING && c.sync.import.value.total == 0 && Build.VERSION.SDK_INT >= 33) {
-                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
                 step = Step.READING
                 c.scope.launch { c.sync.firstImport() }
             }
             else -> {
-                if (step !in AFTER_IMPORT) step = if (c.settings.setupDone()) Step.MAIN else Step.FOUND
+                if (step !in AFTER_IMPORT) step = if (c.settings.setupDone()) Step.MAIN else Step.ACCOUNTS
                 c.scope.launch { c.sync.catchUp(c.alerts::fake) }
             }
         }
@@ -523,7 +535,7 @@ class MainActivity : AppCompatActivity() {
         /** A fingerprint or face, or the phone's own PIN, pattern or password. */
         private const val PHONE_LOCK = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         private const val FROM_BANNER = "fromBanner"
-        private val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.BACKUP, Step.MAIN)
+        private val AFTER_IMPORT = setOf(Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.MAIN)
     }
 
     private fun openAppInfo() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
