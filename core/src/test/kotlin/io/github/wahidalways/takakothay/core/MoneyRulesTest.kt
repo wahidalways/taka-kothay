@@ -186,6 +186,10 @@ class MoneyRulesTest {
 
         val apart = ownTransfer(joined[0], false, joined, own, cash)
         assertEquals(emptyList<Entry>(), joinMoves(apart, own, cash), "taken apart, it stays apart")
+        // To a number that's always your own: marked already, and still joined with what arrived
+        val sent = out.copy(countAs = CountAs.TRANSFER, receiverId = 9)
+        assertEquals(emptyList<Entry>(), joinMoves(listOf(sent, into), own, cash, setOf(9)))
+        assertEquals(listOf(into.id, sent.id), joinMoves(listOf(sent, into), own, cash, setOf(9), setOf(9)).map { it.pairEntryId })
         assertEquals(emptyList<Move>(), possibleMoves(apart, own, cash), "and isn't asked about")
 
         val none = listOf(
@@ -453,6 +457,8 @@ class MoneyRulesTest {
         assertEquals(listOf(tk(15000), tk(50000)), listOf(t.inflow, t.gotWaiting))
         assertEquals(listOf(tk(3000), tk(10)), listOf(t.saved, t.spent))
         assertEquals(mapOf<Long?, Money>(fees to tk(10)), t.byCategory)
+        val back = entry(dbbl, Direction.IN, EntryKind.RECEIVED, 1000, "2026-12-08T12:00") { it.copy(countAs = CountAs.SPENT, categoryId = saved, known = true) }
+        assertEquals(tk(2000), totals(all + back, cycle, own, categories).saved, "money back out of savings is saved no more")
     }
 
     @Test

@@ -131,10 +131,11 @@ data class Move(val into: Entry, val from: List<Entry>)
 
 /**
  * What came into one of your accounts and may have come from another (R24): the same amount left it up to 3 days before.
- * A debit with a category was spending, and one you said wasn't between your accounts is left out.
+ * A debit with a category was spending, and one you said wasn't between your accounts is left out. One with a receiver in
+ * [mine], always your own account, is already marked and still looks for its other half.
  */
-fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<Move> {
-    fun open(e: Entry) = e.live && !e.apart && !e.known && e.pairEntryId == null && e.accountId in own && e.accountId != cashWallet && e.countAs == e.kind.defaultCountAs()
+fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long, mine: Set<Long> = emptySet()): List<Move> {
+    fun open(e: Entry) = e.live && !e.apart && !e.known && e.pairEntryId == null && e.accountId in own && e.accountId != cashWallet && (e.countAs == e.kind.defaultCountAs() || e.countAs == CountAs.TRANSFER && e.receiverId in mine)
     val outs = entries.filter { open(it) && it.canMove() && it.categoryId == null }.groupBy { it.amount }
     return entries.filter { it.kind == EntryKind.RECEIVED && open(it) }.mapNotNull { into ->
         outs[into.amount].orEmpty().filter { it.accountId != into.accountId && it.inTimeFor(into) }.takeIf { it.isNotEmpty() }?.let { Move(into, it) }
@@ -144,12 +145,12 @@ fun possibleMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long): List<
 /**
  * The moves with only one match either way, joined; the rest are asked about. Send money is always asked, as it mostly
  * goes to someone else, and so is money to or from one of [numbers], the receivers that are a mobile number: that's a
- * person's wallet (my calls). Returns the entries that change.
+ * person's wallet (my calls), unless it's in [mine]. Returns the entries that change.
  */
-fun joinMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long, numbers: Set<Long> = emptySet()): List<Entry> {
-    val moves = possibleMoves(entries, own, cashWallet)
+fun joinMoves(entries: List<Entry>, own: Set<Long>, cashWallet: Long, numbers: Set<Long> = emptySet(), mine: Set<Long> = emptySet()): List<Entry> {
+    val moves = possibleMoves(entries, own, cashWallet, mine)
     val uses = moves.flatMap { it.from }.groupingBy { it.id }.eachCount()
-    return moves.mapNotNull { m -> m.from.singleOrNull()?.takeIf { it.kind == EntryKind.TRANSFER && uses[it.id] == 1 && it.receiverId !in numbers && m.into.receiverId !in numbers }?.let { join(it, m.into) } }.flatten()
+    return moves.mapNotNull { m -> m.from.singleOrNull()?.takeIf { uses[it.id] == 1 && (it.receiverId in mine || m.into.receiverId in mine || it.kind == EntryKind.TRANSFER && it.receiverId !in numbers && m.into.receiverId !in numbers) }?.let { join(it, m.into) } }.flatten()
 }
 
 fun join(out: Entry, into: Entry): List<Entry> = listOf(

@@ -52,7 +52,7 @@ fun totals(entries: List<Entry>, cycle: Cycle, own: Set<Long>, categories: Categ
         familySupport = Money(byCategory[categories.family] ?: 0L, currency),
         notItemised = Money(notItemised.sumOf { it.amount.minor }, currency),
         byCategory = byCategory.mapValues { Money(it.value, currency) },
-        saved = Money(savedEntries.sumOf { it.amount.minor }, currency),
+        saved = Money(savedEntries.sumOf { it.spentMinor }, currency),
         sentWaiting = Money(waiting.filter { it.direction == Direction.OUT }.sumOf { it.amount.minor }, currency),
         gotWaiting = Money(waiting.filter { it.direction == Direction.IN }.sumOf { it.amount.minor }, currency),
     )

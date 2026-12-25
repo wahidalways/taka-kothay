@@ -1,10 +1,17 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -23,12 +31,22 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,6 +68,7 @@ import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.twoSpends
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -64,29 +83,31 @@ fun LookScreen(
 ) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
-    val looks = remember(data, tagging, today) { data.looks(today, tagging).sortedByDescending { it.key == place.first } }
-    // Later is for this visit: they're all here again next time
-    var later by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
-    val left = looks.filter { it.key !in later }
-    val next = left.firstOrNull()
-    var all by rememberSaveable { mutableIntStateOf(looks.size) }
+    val looks = remember(data, tagging, today) { data.looks(today, tagging) }
+    // Where you are: an answer takes one off the list, and the next one moves into its place
+    var at by rememberSaveable { mutableIntStateOf(looks.indexOfFirst { it.key == place.first }.coerceAtLeast(0)) }
+    var now by rememberSaveable { mutableStateOf(looks.getOrNull(at)?.key) }
+    var some by rememberSaveable { mutableStateOf(looks.isNotEmpty()) }
+    val found = looks.indexOfFirst { it.key == now }
     // Money sent stays until its page is done with it: an answer takes it off the list, and may still ask about earlier ones
-    var held by rememberSaveable { mutableStateOf<Long?>(null) }
-    val entry = held.takeUnless { next?.key == place.first } ?: (next as? Look.Sent)?.entry?.id
-    SideEffect { held = entry; all = maxOf(all, left.size) }
-    val count = (left.size + if (entry != null && left.none { it.key == "sent $entry" }) 1 else 0).let { stringResource(R.string.look_count, (maxOf(all, it) - it + 1L).lakh(lang), maxOf(all, it).toLong().lakh(lang)) }
+    val held = now?.takeIf { found < 0 && it.startsWith(SENT) }
+    val spot = if (found >= 0) found else if (held != null) at else at.coerceIn(0, looks.lastIndex.coerceAtLeast(0))
+    val next = if (held != null) null else looks.getOrNull(spot)
+    SideEffect { at = spot; now = held ?: next?.key; some = some || looks.isNotEmpty() }
+    val moves = Moves(spot, looks.size + if (held != null) 1 else 0) { by -> now = looks.getOrNull(if (held != null && by > 0) spot else spot + by)?.key ?: now }
 
+    val entry = (held ?: next?.key?.takeIf { next is Look.Sent })?.removePrefix(SENT)?.toLong()
     if (entry != null) return key(entry) {
-        val pass = { held = null; if (looks.any { it.key == "sent $entry" }) later = later + "sent $entry" }
-        EntryScreen(data, EntryPlace(entry), senders, db, scope, nav, EntryStep(count, onLater = pass, onDone = pass))
+        // Gone some other way it can still be on the list for a moment, so go past it
+        EntryScreen(data, EntryPlace(entry), senders, db, scope, nav, EntryStep(moves) { now = if (found >= 0) looks.getOrNull(spot + 1)?.key else null })
     }
     Column(Modifier.fillMaxSize().background(colours.page)) {
         var bar by remember { mutableIntStateOf(0) }
-        NoteBar(stringResource(R.string.needs_look), null, nav, false, { bar = it }) { if (next != null) Text(count, Modifier.padding(end = 8.dp), Band.ink) }
+        NoteBar(stringResource(R.string.needs_look), null, nav, false, { bar = it }) {}
         NoteTop(bar) { Spacer(Modifier.height(4.dp)) }
         if (next == null) {
             // The last one is done, unless there was nothing from the start
-            if (all > 0) LaunchedEffect(Unit) { nav.gone(place) }
+            if (some) LaunchedEffect(Unit) { nav.gone(place) }
             else Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
                 Glyph(R.drawable.ic_inbox, null, Modifier.size(32.dp), colours.ink3)
                 Text(stringResource(R.string.look_none), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
@@ -96,12 +117,63 @@ fun LookScreen(
         key(next.key) {
             // A double tap's second tap would answer the next one
             val fresh by justChanged(next.key)
-            Column(Modifier.weight(1f).settled(Unit) { fresh }.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f).swipes(moves).settled(Unit) { fresh }.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 24.dp)) {
                 LookCard(next, data, texts, db, scope, nav, onTagged, onNoted)
-                SecondButton(stringResource(R.string.look_later), Modifier.fillMaxWidth()) { later = later + next.key }
             }
         }
+        MoveBar(moves, nav)
     }
+}
+
+private const val SENT = "sent "
+
+/** Which one of how many you're at, and how to [go] to the one before (-1) or after (1). */
+class Moves(val at: Int, val of: Int, val go: (Int) -> Unit) {
+    fun can(by: Int) = at + by in 0 until of
+}
+
+/** The way back and on, always in the same place, over the Undo bar while it shows. */
+@Composable
+internal fun MoveBar(moves: Moves, nav: Nav) {
+    if (moves.of < 2) return Spacer(Modifier.navigationBarsPadding())
+    val over = with(LocalDensity.current) { nav.bar().toDp() }
+    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp + over), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        MoveButton(R.drawable.ic_left, R.string.look_back, moves.can(-1)) { moves.go(-1) }
+        Text(stringResource(R.string.look_count, (moves.at + 1L).lakh(lang), moves.of.toLong().lakh(lang)), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontWeight = FontWeight.Medium)
+        MoveButton(R.drawable.ic_right, R.string.look_next, moves.can(1)) { moves.go(1) }
+    }
+}
+
+@Composable
+private fun MoveButton(@DrawableRes icon: Int, @StringRes label: Int, on: Boolean, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(Modifier.alpha(if (on) 1f else .35f).size(64.dp, 48.dp).clip(shape).border(1.dp, colours.rule2, shape).clickable(on, role = Role.Button, onClick = onTap), Alignment.Center) {
+        Glyph(icon, stringResource(label), Modifier.size(22.dp), colours.accText)
+    }
+}
+
+/** A swipe does what the arrows do: the page follows your finger, and goes back when there's nothing that way. */
+@Composable
+internal fun Modifier.swipes(moves: Moves): Modifier {
+    val now by rememberUpdatedState(moves)
+    val scope = rememberCoroutineScope()
+    val aside = remember { Animatable(0f) }
+    return pointerInput(Unit) {
+        val far = 72.dp.toPx()
+        val back = { scope.launch { aside.animateTo(0f) } }
+        detectHorizontalDragGestures(
+            onDragEnd = {
+                val by = if (aside.value < 0) 1 else -1
+                if (abs(aside.value) > far && now.can(by)) now.go(by)
+                back()
+            },
+            onDragCancel = { back() },
+        ) { change, x ->
+            change.consume()
+            val by = if (aside.value + x < 0) 1 else -1
+            scope.launch { aside.snapTo(aside.value + if (now.can(by)) x else x / 4) }
+        }
+    }.graphicsLayer { translationX = aside.value }
 }
 
 /** One thing with its question and answers. */

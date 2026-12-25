@@ -76,7 +76,7 @@ fun PeopleScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sco
     val settle = settling(db, nav)
     var adding by rememberSaveable { mutableStateOf(false) }
     var past by rememberSaveable { mutableStateOf(false) }
-    NotePage(stringResource(R.string.tab_people), null, nav, { SettingsButton(nav, Band.ink) }, top = { Totals(sides) }, tab = true) {
+    NotePage(stringResource(R.string.tab_people), null, nav, {}, top = { Totals(sides) }, tab = true) {
         sides.forEachIndexed { i, (title, debts) ->
             item("side$title") {
                 Column {

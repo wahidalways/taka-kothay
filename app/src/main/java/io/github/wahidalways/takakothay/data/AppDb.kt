@@ -28,7 +28,7 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 13
+internal const val VERSION = 14
 
 @Database(
     entities = [
@@ -37,8 +37,8 @@ internal const val VERSION = 13
         BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -68,6 +68,11 @@ abstract class AppDb : RoomDatabase() {
     /** A phone from before version 7 gets the category too. */
     class AddSaved : AutoMigrationSpec {
         override fun onPostMigrate(db: SupportSQLiteDatabase) = addStarter(db, "saved")
+    }
+
+    /** Calling someone's money income once marked what you'd sent them too. That goes back to waiting for your answer. */
+    class SentIsNotIncome : AutoMigrationSpec {
+        override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL("UPDATE entry SET countAs = 'spent', known = 0 WHERE direction = 'out' AND countAs = 'in'")
     }
 
     /** R13's starter categories, made with the database. Colours by name; the ones without their own take Other's grey (08). */
@@ -381,7 +386,7 @@ interface MoneyDao {
     suspend fun entriesBetween(from: Long, to: Long): List<EntryRow>
 
     /** What a move between your own accounts can be made of (R24): the few that [possibleMoves] looks at. */
-    @Query("SELECT * FROM entry WHERE pairEntryId IS NULL AND deletedAt IS NULL AND hiddenAt IS NULL AND apart = 0 AND (type = 'received' AND countAs = 'in' OR type IN ('transfer', 'send_money') AND countAs = 'spent')")
+    @Query("SELECT * FROM entry WHERE pairEntryId IS NULL AND deletedAt IS NULL AND hiddenAt IS NULL AND apart = 0 AND (type = 'received' AND countAs = 'in' OR type IN ('transfer', 'send_money') AND countAs = 'spent' OR type IN ('received', 'transfer', 'send_money') AND countAs = 'transfer' AND receiverId IN (SELECT id FROM receiver WHERE own = 1))")
     suspend fun movable(): List<EntryRow>
 
     /** What came in, which a salary can be one of (R26). */
@@ -417,6 +422,10 @@ interface MoneyDao {
 
     @Query("SELECT id FROM receiver WHERE kind = 'number'")
     suspend fun numbers(): List<Long>
+
+    /** The ones you said are always your own account (R24). */
+    @Query("SELECT id FROM receiver WHERE own = 1")
+    suspend fun ownReceivers(): List<Long>
 
     @Query("SELECT * FROM receiver WHERE id = :id")
     suspend fun receiver(id: Long): ReceiverRow?

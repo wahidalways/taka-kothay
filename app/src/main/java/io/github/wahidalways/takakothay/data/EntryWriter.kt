@@ -138,12 +138,13 @@ class EntryWriter(
         val who = receiverId?.let { dao.receiver(it) }
         val rule = receiverId?.let { dao.liveRule(it) }?.let { ReceiverRule(it.receiverId, it.categoryId, it.deletedAt?.let(Instant::ofEpochMilli)) }
         val wallet = cashWallet(type, accountId, sms.sentAt)
+        val own = who?.own == true && type in WITH_PEOPLE
         val row = EntryRow(
             accountId = accountId, counterAccountId = wallet, direction = direction, type = type,
             amountMinor = amount, currency = r.sender.currency, feeMinor = fee, balanceAfterMinor = balance,
-            occurredAt = sms.sentAt, receiverId = receiverId,
+            occurredAt = sms.sentAt, receiverId = receiverId, countAs = if (own) CountAs.TRANSFER else type.defaultCountAs(),
             // With a loan open between you, the next money may be it coming back, so the app asks instead
-            categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { hasCategory(type.defaultCountAs(), type) && (type != EntryKind.SEND_MONEY && type != EntryKind.TRANSFER || dao.openLoan(who, LoanSide.BORROWED) == null) },
+            categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { !own && hasCategory(type.defaultCountAs(), type) && (type != EntryKind.SEND_MONEY && type != EntryKind.TRANSFER || dao.openLoan(who, LoanSide.BORROWED) == null) },
             known = type == EntryKind.RECEIVED && who?.income == true && dao.openLoan(who, LoanSide.LENT) == null,
             trxId = trxId, name = r.fields["what"].orEmpty(), source = "sms", cardId = card?.id,
         )
@@ -290,7 +291,7 @@ private fun EntryRow.joinedAs(e: Entry) = copy(countAs = e.countAs, pairEntryId 
  */
 suspend fun AppDb.joinMoves() = withTransaction {
     val rows = dao().movable()
-    val joined = joinMoves(rows.map { it.toCore() }, dao().ownAccountIds().toSet(), dao().cashWalletId() ?: -1, dao().numbers().toSet()).associateBy { it.id }
+    val joined = joinMoves(rows.map { it.toCore() }, dao().ownAccountIds().toSet(), dao().cashWalletId() ?: -1, dao().numbers().toSet(), dao().ownReceivers().toSet()).associateBy { it.id }
     dao().updateEntries(rows.mapNotNull { row -> joined[row.id]?.let(row::joinedAs) })
 }
 
@@ -595,9 +596,22 @@ suspend fun AppDb.setIncome(id: Long): Answered = withTransaction {
     val dao = dao()
     val e = dao.entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null && it.direction == Direction.IN } ?: return@withTransaction Answered(emptyList())
     val receiver = e.receiverId?.let { dao.receiver(it) }
-    val rows = listOf(e) + receiver?.let { r -> dao.entriesOf(r.id).filter { it.id != id && it.toCore().waits } }.orEmpty()
+    val rows = listOf(e) + receiver?.let { r -> dao.entriesOf(r.id).filter { it.id != id && it.direction == Direction.IN && it.toCore().waits } }.orEmpty()
     dao.updateEntries(rows.map { it.copy(countAs = CountAs.IN, loanId = null, known = true) })
-    if (receiver != null) dao.updateReceiver(receiver.copy(income = true))
+    if (receiver != null) dao.updateReceiver(receiver.copy(income = true, own = receiver.own?.let { false }))
+    Answered(rows, receiver)
+}
+
+/** Kinds that can go to, or come from, an account of your own at someone's number. */
+internal val WITH_PEOPLE = setOf(EntryKind.SEND_MONEY, EntryKind.TRANSFER, EntryKind.RECEIVED)
+
+/** "Is this always your own account?" (R24): then what still waited from there moves out of every total with it, and the next ones do by themselves. */
+suspend fun AppDb.setAlwaysOwn(receiverId: Long, always: Boolean): Answered = withTransaction {
+    val dao = dao()
+    val receiver = dao.receiver(receiverId) ?: return@withTransaction Answered(emptyList())
+    val rows = if (always) dao.entriesOf(receiverId).filter { it.type in WITH_PEOPLE && it.pairEntryId == null && it.toCore().waits } else emptyList()
+    dao.updateEntries(rows.map { it.copy(countAs = CountAs.TRANSFER, apart = false) })
+    dao.updateReceiver(receiver.copy(own = always, income = receiver.income && !always))
     Answered(rows, receiver)
 }
 
@@ -669,7 +683,7 @@ suspend fun AppDb.findSalaries() = withTransaction {
 suspend fun AppDb.putBack(before: Answered) = withTransaction {
     val dao = dao()
     dao.updateEntries(before.rows.mapNotNull { was -> dao.entry(was.id)?.copy(countAs = was.countAs, loanId = was.loanId, known = was.known, isSalary = was.isSalary, salaryFor = was.salaryFor, categoryId = was.categoryId, categoryOneOff = was.categoryOneOff) })
-    before.receiver?.let { was -> dao.receiver(was.id)?.let { dao.updateReceiver(it.copy(personId = was.personId, income = was.income)) } }
+    before.receiver?.let { was -> dao.receiver(was.id)?.let { dao.updateReceiver(it.copy(personId = was.personId, income = was.income, own = was.own)) } }
 }
 
 /** Every account but the Cash wallet, the busiest first, with its balance. */
@@ -735,7 +749,7 @@ fun AppDb.checks(now: () -> Long = System::currentTimeMillis): Flow<Checks> = co
         gap.entryId !in left && now() - between.last >= GAP_WAITS && untold.none { it.senderId == sender[gap.accountId] && it.sentAt in between }
     }
     // Every one, however old: until it's answered, that cycle's Spent and In may both be too high
-    val moves = possibleMoves(rows.map { it.toCore() }, accounts.filter { it.isOwn }.map { it.id }.toSet(), -1)
+    val moves = possibleMoves(rows.map { it.toCore() }, accounts.filter { it.isOwn }.map { it.id }.toSet(), -1, dao().ownReceivers().toSet())
     Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt }, by.mapNotNull { (id, its) -> its.balance()?.let { id to it } }.toMap(), cashHeld().minor, dao().cashCounts().firstOrNull()?.countedAt ?: 0, dao().cashCounts().firstOrNull().undone().coerceAtLeast(0))
 }
 

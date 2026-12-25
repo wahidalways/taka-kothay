@@ -229,6 +229,7 @@ Serves R21, R55, R57.
 | `name` | How the app shows a shop | Shwapno |
 | `personId` | For a number with a name, the person (R16). A name is a person even without a loan (People mockup) | empty (01711•••482: Rafi) |
 | `income` | 1 once you called money from here income: the next one counts by itself, unless that person owes you then | 0 |
+| `own` | 1 when it's always your own account, so money to and from it is a transfer by itself; 0 when that was only once (R24). Since version 14, which also puts back money you sent that an older version had called income | empty: not asked yet |
 | `noBillSuggestion` | 1 after Not a bill (flow D1) or Not now on Family's bill offer (flow E5) *(my call: both stop the offer)* | 0 |
 
 For now `:sms` cleans a key only by putting it in capitals with single spaces, and a number in its 11-digit form, so a shop's branches stay apart (SHWAPNO-MIRPUR 10) until the samples show which part is the branch *(my call, M1.5)*.

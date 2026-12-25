@@ -828,12 +828,15 @@ class EntryWriterTest {
             old.getJSONArray("setupQueries").let { q -> for (i in 0 until q.length()) sql.execSQL(q.getString(i)) }
             sql.execSQL("INSERT INTO category (id, builtInKey, name, colour) VALUES (2, 'groceries', 'Bazar', 'groceries')")
             sql.execSQL("INSERT INTO account (id, kind, senderId, name, numberTail, subId, currency, isOwn, noSalaryQuestion) VALUES (1, 'wallet', 'bkash', '', '', '', 'BDT', 1, 0)")
+            // Money you sent that an older version called income with the rest from that number
+            sql.execSQL("INSERT INTO entry (id, accountId, direction, type, countAs, amountMinor, currency, occurredAt, name, categoryOneOff, note, photoFile, source, isSalary, amountCheck, noRepaymentQuestion) VALUES (1, 1, 'out', 'send_money', 'in', 50000, 'BDT', 1, '', 0, '', '', 'sms', 0, '', 0)")
             sql.version = 1
         }
         val now = AppDb.open(app, "old.db")
         assertFalse("the copy goes after a good open", upgradeCopy(file).exists())
         assertEquals("and gets the category that came later", listOf(CategoryRow(2, "groceries", "Bazar", "groceries"), CategoryRow(3, "saved", "", "other")), now.dao().categories().first())
         assertEquals(listOf(1L), now.dao().ownAccountIds())
+        assertEquals("what you sent waits for your answer again", CountAs.SPENT to true, now.dao().entry(1)!!.let { it.countAs to it.toCore().waits })
         now.close()
     }
 
@@ -1014,6 +1017,40 @@ class EntryWriterTest {
         db.pick(sent, 1)
         assertEquals(listOf(10_000L, 500L, 0L, 0L), figures())
         assertNull(dao.entry(sent)!!.loanId)
+    }
+
+    @Test fun `R67 what someone sent you is income, and what you sent them isn't`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val rafi = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
+        suspend fun moved(taka: Long, way: Direction, at: Long) = dao.insertEntry(EntryRow(
+            accountId = 1, direction = way, type = if (way == Direction.IN) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = rafi,
+        ))
+        val sent = moved(300, Direction.OUT, sat19)
+        moved(200, Direction.IN, sat19 + minute)
+        val before = db.setIncome(moved(500, Direction.IN, sat19 + day))
+        assertEquals("both that came, and what went still waits", listOf(700L, 300L, 0L), sums().let { listOf(it.inflow, it.sentWaiting, it.gotWaiting).map { m -> m.minor / 100 } })
+        assertEquals(CountAs.SPENT, dao.entry(sent)!!.countAs)
+        db.pick(sent, 1)
+        assertEquals("so it can still be spending", 300L, sums().spent.minor / 100)
+        db.putBack(before)
+        assertEquals(listOf(0L, 0L, 700L), sums().let { listOf(it.inflow, it.sentWaiting, it.gotWaiting).map { m -> m.minor / 100 } })
+    }
+
+    @Test fun `R24 a number that's always your own is in no total, until you say otherwise`() = runBlocking {
+        val w = writer()
+        fun got(trx: String, at: Long) = Sms("bKash", "You have received Tk 500.00 from 01711000482. Fee Tk 0.00. Balance Tk 5,240.00. TrxID $trx at 21/12/2026 10:05", at)
+        for (i in 0..1) w.write(got("BKX4ZQ81P$i", sat19 + i * day))
+        val number = rows().first().receiverId!!
+        val before = db.setAlwaysOwn(number, true)
+        w.write(got("BKX4ZQ81P2", sat19 + 2 * day))
+        assertEquals("the two that waited, and the next one", List(3) { CountAs.TRANSFER }, rows().map { it.countAs })
+        db.putBack(before)
+        assertEquals(null, dao.receiver(number)!!.own)
+        assertEquals(2, rows().count { it.toCore().waits })
+        // Asked, and only that once
+        db.setAlwaysOwn(number, false)
+        w.write(got("BKX4ZQ81P3", sat19 + 3 * day))
+        assertEquals(3, rows().count { it.toCore().waits })
     }
 
     private suspend fun debts() = debts(dao.loans().first(), dao.entryLines().first(), dao.loanNotes().first())

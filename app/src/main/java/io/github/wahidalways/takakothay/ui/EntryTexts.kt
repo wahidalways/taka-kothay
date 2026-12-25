@@ -102,6 +102,15 @@ class EntryTexts(
     /** What happened. Money a wallet moves isn't a bank transfer. */
     private fun kind(e: EntryLine): String = res.getString(if (e.type == EntryKind.TRANSFER && accountById[e.accountId]?.kind == "bank") R.string.kind_transfer else kind(e.type))
 
+    /** The same as a sentence, for the slip. */
+    private fun happened(e: EntryLine): String = when (e.type) {
+        EntryKind.PAYMENT, EntryKind.CARD_PURCHASE -> res.getString(R.string.you_paid)
+        EntryKind.BILL_PAY -> res.getString(R.string.you_paid_bill)
+        EntryKind.SEND_MONEY, EntryKind.TRANSFER -> res.getString(if (e.direction == Direction.OUT) R.string.you_sent else R.string.you_received)
+        EntryKind.RECEIVED -> res.getString(R.string.you_received)
+        else -> kind(e)
+    }
+
     /** "3 entries are now Food" */
     fun tagged(n: Int, category: Long): String = res.getQuantityString(R.plurals.now_in, n, n.toLong().lakh(lang), category(category))
 
@@ -137,16 +146,18 @@ class EntryTexts(
 
     /**
      * What [e]'s slip says (R20). [sides] is its entry, or both of a pair, whose fees are already added up in [e]. What
-     * else its SMS gave, like the transaction ID, is in the SMS itself, behind the page's menu. [split] is what the
-     * others owe while you're still choosing it.
+     * else its SMS gave, like the balance, is in the SMS itself, behind the page's menu. [split] is what the others owe
+     * while you're still choosing it.
      */
     fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate, split: Long = e.splitMinor): SlipText {
         val spent = e.countAs == CountAs.SPENT
-        val kind = if (e.otherType == EntryKind.ADD_MONEY) res.getString(R.string.kind_add_money) else kind(e)
         fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang)
-        fun balanceOf(s: EntryRow) = if (e.paired) res.getString(R.string.balance_after, accountShort(s.accountId)) else res.getString(R.string.held_after)
+        val happened = if (e.paired) title(e) else happened(e)
+        // The name you'd see in the list, when there is one
+        val who = title(e).takeIf { byWho(e) && it != kind(e) }
         return SlipText(
-            title = title(e),
+            what = happened.takeIf { who != null },
+            title = who ?: happened,
             money = Money(e.amountMinor, e.currency),
             plus = e.countAs == CountAs.IN || e.refund,
             note = if (spent || e.feeMinor == 0L || e.hiddenAt != null) null else res.getString(R.string.fee_counts, money(e.feeMinor)),
@@ -156,11 +167,8 @@ class EntryTexts(
                     add(res.getString(R.string.your_share) to money(e.amountMinor - split))
                     add(res.getString(R.string.comes_back) to money(split))
                 }
-                if (e.type !in BOUGHT && kind != title(e)) add(res.getString(R.string.type) to kind)
                 if (e.feeMinor > 0) add(res.getString(R.string.fee_label) to money(e.feeMinor))
                 add(res.getString(R.string.account) to accounts(e))
-                // The account the money reached comes first
-                sides.sortedBy { it.direction }.forEach { s -> s.balanceAfterMinor?.let { add(balanceOf(s) to money(it, s.currency)) } }
                 // The title already names everyone else
                 if (e.type in NAMED_BY_KIND && !e.paired && e.receiverKey != null) add(res.getString(if (e.direction == Direction.OUT) R.string.name_out else R.string.name_in) to e.who.orEmpty())
                 if (e.type.fromCount) add(res.getString(R.string.added) to res.getString(R.string.from_count))
@@ -168,7 +176,6 @@ class EntryTexts(
                 if (e.note.isNotEmpty()) add(res.getString(R.string.note) to e.note)
             },
             salary = e.maybeSalary,
-            balances = sides.filter { it.balanceAfterMinor != null }.map(::balanceOf).toSet(),
         )
     }
 

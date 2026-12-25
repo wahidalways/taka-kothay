@@ -6,7 +6,7 @@ Each flow says what starts it, the steps, what can branch off, and where it ends
 
 ## App map (confirmed 2026-12-20)
 
-Four tabs along the bottom, plus Settings behind a gear icon at the top.
+Four tabs along the bottom, plus Settings behind a gear icon at the top of Home.
 
 | Tab | What's there |
 | --- | --- |
@@ -350,7 +350,7 @@ By hand:
 
 From one entry or one bill (21 Dec):
 
-- **An entry:** Entry detail → **Share** or **Download** (icons at the top right) → **PDF** or **Picture** → the step above → Share: Android's share sheet (WhatsApp, Messenger, print); Download: saved to Downloads, and the bar offers **Open**. The page says it was made from the SMS and isn't an official receipt.
+- **An entry:** Entry detail, or Needs a look → **Share** (top right) → its receipt, with **Add the original SMS** (off) and **Picture** or **PDF** → **Send**: Android's share sheet; **Save**: Pictures or Downloads (R49).
 - **A bill:** Plan → Bills → the bill → **Share** or **Download** (top right) → pick the period (this year is picked) → a PDF of every payment (it holds no salary or balance, so the step above is skipped) → the same sheet.
 
 ### H6. Language
@@ -383,7 +383,7 @@ From one entry or one bill (21 Dec):
 
 **Home:** Home · Plan my month · Can I afford it? sheet · Category page · Tag page · Year view
 
-**Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and Download at the top right) · Share or Download sheet (PDF or picture, what this copy hides) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · More than your cash · Count your cash · Unread SMS · Help add this preview
+**Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and a menu at the top right) · Send the receipt sheet (picture or PDF, with or without the SMS) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · More than your cash · Count your cash · Unread SMS · Help add this preview
 
 **Plan:** Bills and installments list · One bill (payment history, Share, Download) · Bill edit · Daily costs list · Daily cost edit · Days off (government holidays, own days off) · Budgets · Goals list · Goal edit
 

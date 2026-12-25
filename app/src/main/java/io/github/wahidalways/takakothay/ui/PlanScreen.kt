@@ -86,7 +86,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: 
     val split = { planGuard { nav.open(SplitPlace) } }
     val form = guard(Secret.ALL)
 
-    NotePage(if (data.way == MonthWay.PAYDAY) stringResource(R.string.plan_month) else stringResource(R.string.plan_of, texts.month(month, today)), null, nav, { SettingsButton(nav, Band.ink) }, tab = true, top = {
+    NotePage(if (data.way == MonthWay.PAYDAY) stringResource(R.string.plan_month) else stringResource(R.string.plan_of, texts.month(month, today)), null, nav, {}, tab = true, top = {
         if (plan == null) Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.plan_ask_body), color = Band.ink, fontSize = 20.sp, lineHeight = 30.sp)
             Way(R.drawable.ic_plan, R.string.plan_make, Modifier.fillMaxWidth(), split)

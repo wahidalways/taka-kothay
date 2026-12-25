@@ -40,8 +40,8 @@ import io.github.wahidalways.takakothay.data.Theme
 @Immutable
 data class Colours(
     val page: Color, val card: Color, val raised: Color, val top: Color, val nav: Color,
-    /** An entry's receipt slip. */
-    val paper: Color,
+    /** An entry's receipt slip, and the shade at its foot. */
+    val paper: Color, val paperFoot: Color,
     val ink: Color, val ink2: Color, val ink3: Color, val rule: Color, val rule2: Color,
     val acc: Color, val onAcc: Color, val accText: Color, val accCtr: Color, val onAccCtr: Color,
     val scrim: Color,
@@ -96,7 +96,7 @@ private fun Color.mix(other: Color, part: Float) = Color(red + (other.red - red)
 internal fun paletteOf(accent: Accent, dark: Boolean): Colours = notes.getValue(accent).let { if (dark) dark(it) else light(it) }
 
 private fun light(note: Note) = Colours(
-    page = Color(0xFFEEF1EF), card = Color.White, raised = Color(0xFFF1F4F2), top = Color.White, nav = Color.White, paper = Color.White,
+    page = Color(0xFFEEF1EF), card = Color.White, raised = Color(0xFFF1F4F2), top = Color.White, nav = Color.White, paper = Color(0xFFFFFEFA), paperFoot = Color(0xFFF5F3EB),
     ink = Color(0xFF18211E), ink2 = Color(0xFF4A5652), ink3 = Color(0xFF5C6864), rule = Color(0x20244A3C), rule2 = Color(0x3D244A3C),
     acc = note.accent, onAcc = Color.White, accText = note.accent, accCtr = Color.White.mix(note.accent, 0.18f), onAccCtr = note.top,
     scrim = Color(0x52000000), band = note.top, bandBright = note.accentDark.mix(Color.White, 0.15f), bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = Band.ink, onBandCtr = note.top, short = Color(0xFF8A5A00),
@@ -106,7 +106,7 @@ private fun light(note: Note) = Colours(
 )
 
 private fun dark(note: Note) = Colours(
-    page = Color(0xFF101513), card = Color(0xFF18201D), raised = Color(0xFF222B28), top = Color(0xFF222B28), nav = Color(0xFF101513), paper = Color(0xFF222B28),
+    page = Color(0xFF101513), card = Color(0xFF18201D), raised = Color(0xFF222B28), top = Color(0xFF222B28), nav = Color(0xFF101513), paper = Color(0xFF222B28), paperFoot = Color(0xFF1D2522),
     ink = Color(0xFFE9EFEC), ink2 = Color(0xFFB4BFBB), ink3 = Color(0xFF94A19C), rule = Color(0x16E9EFEC), rule2 = Color(0x2CE9EFEC),
     acc = note.accentDark, onAcc = note.topDark, accText = note.accentDark, accCtr = note.topDark.mix(note.accentDark, 0.22f), onAccCtr = Band.ink,
     scrim = Color(0x99000000), band = note.topDark, bandBright = note.accentDark, bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = note.topDark.mix(note.accentDark, 0.22f), onBandCtr = Band.ink, short = Color(0xFFE9BE7C),
@@ -127,6 +127,9 @@ object Band {
     val bright: Color @Composable @ReadOnlyComposable get() = colours.bandBright
     val short = Color(0xFFE9BE7C) // amber: a tight month isn't an error
 }
+
+/** The note you chose, for a receipt that is always drawn by day. */
+internal val LocalAccent = staticCompositionLocalOf { Accent.GREEN }
 
 private val LocalColours = staticCompositionLocalOf { paletteOf(Accent.GREEN, false) }
 
@@ -192,5 +195,5 @@ fun Look(dark: Boolean, accent: Accent = Accent.GREEN, content: @Composable () -
         surfaceContainerLow = c.top, surfaceContainerHigh = c.top, primary = c.acc, onPrimary = c.onAcc, secondaryContainer = c.raised,
         outline = c.ink3, outlineVariant = c.rule2, scrim = c.scrim,
     )
-    CompositionLocalProvider(LocalColours provides c) { MaterialTheme(scheme, typography = Type, content = content) }
+    CompositionLocalProvider(LocalColours provides c, LocalAccent provides accent) { MaterialTheme(scheme, typography = Type, content = content) }
 }

@@ -133,6 +133,8 @@ data class ReceiverRow(
     val noBillSuggestion: Boolean = false,
     /** Money from here is income, so the next one counts by itself. */
     @ColumnInfo(defaultValue = "0") val income: Boolean = false,
+    /** Your own account: always, or only that once. Empty until you're asked. */
+    val own: Boolean? = null,
 )
 
 @Entity(tableName = "receiver_rule", indices = [Index(value = ["receiverId"], unique = true)])
