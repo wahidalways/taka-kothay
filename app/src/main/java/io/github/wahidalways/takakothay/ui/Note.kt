@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.lazy.LazyListScope
@@ -121,7 +120,7 @@ internal fun NoteBar(title: String, @DrawableRes icon: Int?, onBack: (() -> Unit
 /** That bar's own green, for one with something else in it. */
 @Composable
 internal fun NoteRow(onHigh: (Int) -> Unit, start: Dp = 12.dp, content: @Composable RowScope.() -> Unit) =
-    Row(Modifier.fillMaxWidth().onSizeChanged { onHigh(it.height) }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = start, end = 12.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+    Row(Modifier.fillMaxWidth().onSizeChanged { onHigh(it.height) }.background(Band.back).waves().belowCamera().heightIn(min = 56.dp).padding(start = start, end = 12.dp), verticalAlignment = Alignment.CenterVertically, content = content)
 
 /** The month a tab's first page shows, as its title, and the way to another. */
 @Composable

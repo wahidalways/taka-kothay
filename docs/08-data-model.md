@@ -497,6 +497,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | --- | --- | --- | --- |
 | `theme` | system, light or dark | system | Q11 |
 | `accent` | green, blue, purple, pink, brown or black | green | R71 |
+| `pureBlack`, `fullScreen` | on or off | off, off | Q11 |
 | `hideSalary`, `hideBalances` | on or off | off; unset | R42, R65 |
 | `reportsPin`, `reportsTell`, `reportsAway` | whether reports ask for the PIN each time, tell you when one is ready, and are out of sight | on, on, off | R72 |
 | `reportToldFor` | the newest month whose report you were told about; not in a backup | 2026-11 | R72 |

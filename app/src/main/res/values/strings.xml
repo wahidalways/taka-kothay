@@ -18,6 +18,10 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
     <string name="theme_battery">Battery saver</string>
+    <string name="pure_black">Pure black</string>
+    <string name="pure_black_small">When the app is dark</string>
+    <string name="whole_screen">Full screen</string>
+    <string name="whole_screen_small">Swipe down from the top to see the clock</string>
     <string name="accent">Colour</string>
     <string name="accent_green">Tk 500, green</string>
     <string name="accent_blue">Tk 100, blue</string>
@@ -1254,6 +1258,7 @@
     <string name="new_recover">Recover all, or pick a few</string>
     <string name="new_updates">Tells you when an update is ready</string>
     <string name="new_banks">Reads 7 more banks and wallets</string>
+    <string name="new_black">Pure black and full screen</string>
     <string name="new_shops">Knows thousands of shops by name</string>
     <string name="better_settings">Settings on one screen</string>
     <string name="better_categories">Categories and shops together</string>

@@ -223,6 +223,8 @@ internal fun version(): String = LocalContext.current.let { remember { it.packag
 private fun LookPage(store: Settings, scope: CoroutineScope, nav: Nav) {
     val theme = store.theme.collectAsState(null).value
     val accent = store.accent.collectAsState(null).value
+    val black = store.pureBlack.collectAsState(null).value ?: return
+    val full = store.fullScreen.collectAsState(null).value ?: return
     Page(stringResource(R.string.theme), nav) {
         item("note") {
             NoteCard {
@@ -241,7 +243,12 @@ private fun LookPage(store: Settings, scope: CoroutineScope, nav: Nav) {
                     theme, full = true, solid = true,
                 ) { scope.launch { if (it != null) store.setTheme(it) } }
             }
+            Spacer(Modifier.height(8.dp))
         }
+        rows("more", listOf(
+            { SwitchRow(stringResource(R.string.pure_black), stringResource(R.string.pure_black_small), black) { scope.launch { store.setPureBlack(it) } } },
+            { SwitchRow(stringResource(R.string.whole_screen), stringResource(R.string.whole_screen_small), full) { scope.launch { store.setFullScreen(it) } } },
+        ))
     }
 }
 

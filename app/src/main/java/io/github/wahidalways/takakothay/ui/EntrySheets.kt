@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -94,9 +97,10 @@ internal fun Sheet(
         // A tap on the handle shuts a sheet too, so a held one's is only drawn
         dragHandle = if (held || head != null) null else ({ BottomSheetDefaults.DragHandle() }),
         // The green goes on behind the status bar, and what's under it behind the bar below
-        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.let { if (head == null) it else it.only(WindowInsetsSides.Top) } },
+        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top)).let { if (head == null) it else it.only(WindowInsetsSides.Top) } },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true, shouldDismissOnClickOutside = !held && !fresh),
     ) {
+        StayFull()
         Column(Modifier.settled(Unit) { fresh }.then(if (head == null) Modifier else Modifier.background(colours.nav))) {
             if (held && head == null) BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics {})
             if (!tight) head?.invoke(this, answer)
@@ -223,7 +227,7 @@ fun WhichDialog(title: String, one: Pair<String, String>, every: Pair<String, St
     var all by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onClose, { QuietButton(stringResource(R.string.change)) { onChange(all) } }, dismissButton = { QuietButton(stringResource(R.string.cancel), onClick = onClose) },
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        title = { StayFull(); Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 Answer(one.first, one.second, !all) { all = false }
@@ -239,7 +243,7 @@ fun WhichDialog(title: String, one: Pair<String, String>, every: Pair<String, St
 @Composable
 fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRes yes: Int = R.string.yes, @StringRes no: Int = R.string.no, onClose: () -> Unit = onNo, onYes: () -> Unit) = AlertDialog(
     onClose, { QuietButton(stringResource(yes), onClick = onYes) }, dismissButton = { QuietButton(stringResource(no), onClick = onNo) },
-    title = { Text(question, style = MaterialTheme.typography.titleLarge) }, text = body?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+    title = { StayFull(); Text(question, style = MaterialTheme.typography.titleLarge) }, text = body?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
     shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, textContentColor = colours.ink2, properties = DialogProperties(dismissOnClickOutside = false),
 )
 
@@ -247,7 +251,7 @@ fun Question(question: String, onNo: () -> Unit, body: String? = null, @StringRe
 @Composable
 internal fun Notice(@StringRes title: Int, body: String, onClose: () -> Unit) = AlertDialog(
     onClose, { QuietButton(stringResource(R.string.ok), onClick = onClose) },
-    title = { Text(stringResource(title), style = MaterialTheme.typography.titleLarge) }, text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
+    title = { StayFull(); Text(stringResource(title), style = MaterialTheme.typography.titleLarge) }, text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
     shape = RoundedCornerShape(28.dp), containerColor = colours.top, titleContentColor = colours.ink, textContentColor = colours.ink2,
 )
 

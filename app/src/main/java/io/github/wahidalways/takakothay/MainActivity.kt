@@ -94,6 +94,7 @@ import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.ui.LocalFull
 import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
 import io.github.wahidalways.takakothay.ui.LocalReveal
@@ -122,10 +123,12 @@ import io.github.wahidalways.takakothay.ui.SettingsPage
 import io.github.wahidalways.takakothay.ui.SettingsPlace
 import io.github.wahidalways.takakothay.ui.SettingsScreen
 import io.github.wahidalways.takakothay.ui.SplitScreen
+import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
+import io.github.wahidalways.takakothay.ui.hideBars
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
@@ -214,6 +217,8 @@ class MainActivity : AppCompatActivity() {
             val c = box ?: return@setContent
             val theme = c.settings.theme.collectAsState(null).value ?: return@setContent
             val accent = c.settings.accent.collectAsState(null).value ?: return@setContent
+            val black = c.settings.pureBlack.collectAsState(null).value ?: return@setContent
+            val full = c.settings.fullScreen.collectAsState(null).value ?: return@setContent
             val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
             // Waited for, or a hidden figure would show for a moment
             val hides = c.settings.hides.collectAsState(null).value ?: return@setContent
@@ -228,7 +233,8 @@ class MainActivity : AppCompatActivity() {
                 fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bar(dark || onBand), bar(dark))
             }
-            Look(dark, accent) {
+            LaunchedEffect(full) { window.hideBars(full) }
+            Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
@@ -291,6 +297,7 @@ class MainActivity : AppCompatActivity() {
                         // A window of its own, or a sheet would stay on top of it
                         if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
                             // So the status bar's icons need telling here too
+                            StayFull()
                             val view = LocalView.current
                             SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !dark } }
                             Surface(Modifier.fillMaxSize()) {
@@ -300,7 +307,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-            }
+            } }
         }
     }
 

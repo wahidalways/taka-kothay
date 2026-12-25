@@ -15,6 +15,10 @@
     <string name="theme_dark">ডার্ক</string>
     <string name="theme_system">সিস্টেম</string>
     <string name="theme_battery">ব্যাটারি সেভার</string>
+    <string name="pure_black">পুরো কালো</string>
+    <string name="pure_black_small">অ্যাপ ডার্ক থাকলে</string>
+    <string name="whole_screen">ফুল স্ক্রিন</string>
+    <string name="whole_screen_small">ঘড়ি দেখতে ওপর থেকে নিচে টানুন</string>
     <string name="accent">রং</string>
     <string name="accent_green">৫০০ টাকার সবুজ</string>
     <string name="accent_blue">১০০ টাকার নীল</string>
@@ -1234,6 +1238,7 @@
     <string name="new_recover">সব বা বেছে বেছে ফেরত আনা</string>
     <string name="new_updates">আপডেট এলে জানায়</string>
     <string name="new_banks">আরও ৭টি ব্যাংক আর ওয়ালেট পড়ে</string>
+    <string name="new_black">পুরো কালো আর ফুল স্ক্রিন</string>
     <string name="new_shops">হাজার হাজার দোকান নামে চেনে</string>
     <string name="better_settings">এক পাতায় সব সেটিংস</string>
     <string name="better_categories">ক্যাটাগরি আর দোকান একসঙ্গে</string>

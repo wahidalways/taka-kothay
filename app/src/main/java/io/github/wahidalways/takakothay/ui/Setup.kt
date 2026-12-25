@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -115,7 +114,7 @@ internal fun SetupPage(
         pad?.invoke()
     }
     BackHandler(onBack != null) { onBack?.invoke() }
-    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().belowCamera().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(20.dp)) }
         Spacer(Modifier.weight(1f))
         if (onSkip != null) QuietButton(stringResource(skip), onClick = onSkip)
@@ -141,7 +140,7 @@ internal fun SetupPage(
 /** Home's band before there are any numbers: one cycle drawn payday to today to payday, with the two questions on it. */
 @Composable
 fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
-    BoxWithConstraints(Modifier.weight(1f).background(Band.back).statusBarsPadding()) {
+    BoxWithConstraints(Modifier.weight(1f).background(Band.back).belowCamera()) {
         val width = min(maxWidth, 480.dp)
         // Flatter on a short screen, so both facts under it still show
         val height = (maxHeight - 304.dp).coerceIn(width * 0.55f, max(width * 0.55f, width * 336 / 360))

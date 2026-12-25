@@ -97,7 +97,8 @@ fun Accent.note(): Color = notes.getValue(this).top
 /** [part] of the way from this to [other], as CSS's color-mix does it: Compose's lerp goes another way. */
 private fun Color.mix(other: Color, part: Float) = Color(red + (other.red - red) * part, green + (other.green - green) * part, blue + (other.blue - blue) * part)
 
-internal fun paletteOf(accent: Accent, dark: Boolean): Colours = notes.getValue(accent).let { if (dark) dark(it) else light(it) }
+/** [black] is for dark only. */
+internal fun paletteOf(accent: Accent, dark: Boolean, black: Boolean = false): Colours = notes.getValue(accent).let { if (!dark) light(it) else if (black) black(it) else dark(it) }
 
 private fun light(note: Note) = Colours(
     page = Color(0xFFEEF1EF), card = Color.White, raised = Color(0xFFF1F4F2), top = Color.White, nav = Color.White, paper = Color(0xFFFFFEFA), paperFoot = Color(0xFFF5F3EB),
@@ -119,6 +120,11 @@ private fun dark(note: Note) = Colours(
     axis = Color(0xFF3C4744), barHi = Color(0xFFCDD5D2), first = NightInk.mix(note.accentDark, 0.72f), second = note.pairDark, third = Color(0xFF3C4744).mix(note.accentDark, 0.35f), accounts = listOf(Color(0xFFDCE3E0), Color(0xFFA0ABA7), Color(0xFF6B7672), Color(0xFF434D4A)),
     inv = Color(0xFFE9EFEC), onInv = Color(0xFF18211E), accInv = note.accent,
     categories = categories(0xFF6B93D6, 0xFFD07A3C, 0xFF3BB0A1, 0xFFBF9630, 0xFFC86F9F, 0xFF8AA955, 0xFF5C5C64),
+)
+
+/** Pure black (Q11). Its lines and boxes are brighter than dark's, or the parts of a page would run together (owner, 25 Dec). */
+private fun black(note: Note) = dark(note).copy(
+    page = Color.Black, nav = Color.Black, card = Color(0xFF1A221F), top = Color(0xFF1C2421), raised = Color(0xFF2B3632), rule = Color(0x3DE9EFEC), rule2 = Color(0x5CE9EFEC),
 )
 
 private val NightInk = Color(0xFF111111)
@@ -200,8 +206,8 @@ private fun batterySaver(): Boolean {
 }
 
 @Composable
-fun Look(dark: Boolean, accent: Accent = Accent.GREEN, content: @Composable () -> Unit) {
-    val c = remember(dark, accent) { paletteOf(accent, dark) }
+fun Look(dark: Boolean, accent: Accent = Accent.GREEN, black: Boolean = false, content: @Composable () -> Unit) {
+    val c = remember(dark, accent, black) { paletteOf(accent, dark, black) }
     // Material's own parts (buttons, the sheet, radios) read the same colours
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         background = c.page, onBackground = c.ink, surface = c.page, onSurface = c.ink, onSurfaceVariant = c.ink2,

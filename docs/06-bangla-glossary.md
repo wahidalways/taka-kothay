@@ -308,6 +308,7 @@ The names on Settings › Banks and wallets (the user, 21 Dec). Checked against 
 | export | এক্সপোর্ট (button: এক্সপোর্ট করুন) |
 | language | ভাষা |
 | No sign-up | সাইন আপ লাগে না |
+| Pure black, Full screen | পুরো কালো, ফুল স্ক্রিন | In Colour and theme (রং ও থিম) |
 | Light, Dark, System (theme) | লাইট, ডার্ক, ফোনের মতো |
 
 ## Buttons
