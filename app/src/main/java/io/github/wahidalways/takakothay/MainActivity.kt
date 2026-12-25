@@ -288,6 +288,8 @@ class MainActivity : AppCompatActivity() {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
                             SideEffect { filled = true; proving = null; lifting = false }
+                            // Read while you type, so Home is ready when the PIN is
+                            LaunchedEffect(Unit) { c.entries.collect {} }
                             LockScreen(lock, c.settings, ::askFingerprint, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
                             LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),

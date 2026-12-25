@@ -131,12 +131,12 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
     if (forgot) Notice(R.string.pin_forgot_title, stringResource(R.string.pin_forgot_body)) { forgot = false }
 }
 
-/** The lock page once it's open. It stays until the app under it is all there, then fades. */
+/** The lock page once it's open. It stays until the app under it is all there, then goes the way Android's own lock does: its words first, so the two pages' never mix, then its green. */
 @Composable
 internal fun Opened(setup: LockSetup, ready: suspend () -> Unit, onDone: () -> Unit) {
     val left = remember { Animatable(1f) }
     LaunchedEffect(Unit) { left.fadeOut(ready); onDone() }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = left.value }.clearAndSetSemantics {}) {
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = (left.value / 0.6f).coerceAtMost(1f) }.background(Band.back).waves().graphicsLayer { alpha = ((left.value - 0.6f) / 0.4f).coerceAtLeast(0f) }.clearAndSetSemantics {}) {
         PinFace(stringResource(R.string.pin_enter), null, "0".repeat(DIGITS), false, mark = true, onFinger = {}.takeIf { setup.fingerprint && hasFingerprint() }, foot = { NoteLink(stringResource(R.string.pin_forgot)) {} }) {}
     }
 }
@@ -145,7 +145,7 @@ internal fun Opened(setup: LockSetup, ready: suspend () -> Unit, onDone: () -> U
 internal suspend fun Animatable<Float, *>.fadeOut(ready: suspend () -> Unit) {
     ready()
     repeat(2) { withFrameNanos {} }
-    animateTo(0f, tween(180))
+    animateTo(0f, tween(200))
 }
 
 /**
