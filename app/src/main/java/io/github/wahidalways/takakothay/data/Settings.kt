@@ -83,7 +83,16 @@ class Settings(private val store: DataStore<Preferences>) {
     /** What you plan to save or spend each month (R29), empty until you say. Kept as "save 800000". */
     val monthPlan: Flow<MonthPlan?> = store.data.map { p -> p[MONTH_PLAN]?.let(MonthPlan::of) }.distinctUntilChanged()
 
-    suspend fun setMonthPlan(plan: MonthPlan?) = store.edit { if (plan == null) it.remove(MONTH_PLAN) else it[MONTH_PLAN] = plan.code() }
+    /** The plan from [month] on. The last one said in a month is that month's, and the ones before it stay for their reports (R72). */
+    suspend fun setMonthPlan(plan: MonthPlan?, month: YearMonth) = store.edit {
+        // The first time, the plan so far is known only from now, and last month is what it's compared with
+        val kept = it[PLANS] ?: setOfNotNull(it[MONTH_PLAN]?.let { was -> "${month.minusMonths(1)} $was" })
+        it[PLANS] = kept.filterNot { p -> p.startsWith("$month ") }.toSet() + "$month ${plan?.code() ?: "none"}"
+        if (plan == null) it.remove(MONTH_PLAN) else it[MONTH_PLAN] = plan.code()
+    }
+
+    /** The plan from each month on, by the month. Null is that you took it away. */
+    val plans: Flow<Map<YearMonth, MonthPlan?>> = store.data.map { p -> p[PLANS].orEmpty().associate { YearMonth.parse(it.substringBefore(' ')) to MonthPlan.of(it.substringAfter(' ')) } }.distinctUntilChanged()
 
     /** What shows as dots (R42, R65). */
     val hides: Flow<Set<Secret>> = store.data.map(::hidden).distinctUntilChanged()
@@ -284,6 +293,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val PIN_WAIT = longPreferencesKey("pinWaitUntil")
         val MONTH_WAY = stringPreferencesKey("monthWay")
         val MONTH_PLAN = stringPreferencesKey("monthPlan")
+        val PLANS = stringSetPreferencesKey("plans")
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val HIDE_ALL = booleanPreferencesKey("hideAll")
@@ -317,7 +327,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
-        val SETS = listOf(BANKS_OFF, SENDERS_READ)
+        val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS
     }
 }

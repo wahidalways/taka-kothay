@@ -105,6 +105,7 @@ import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.MonthStep
+import io.github.wahidalways.takakothay.ui.MonthOver
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
 import io.github.wahidalways.takakothay.ui.NoPinWarning
 import io.github.wahidalways.takakothay.ui.Panel
@@ -128,6 +129,7 @@ import io.github.wahidalways.takakothay.ui.WentScreen
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
+import io.github.wahidalways.takakothay.ui.planNote
 import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
 import io.github.wahidalways.takakothay.ui.waiting
@@ -349,18 +351,24 @@ class MainActivity : AppCompatActivity() {
         val reveal = LocalReveal.current.takeIf { who?.pin != false || LocalSecrets.current.isNotEmpty() }
         val unlock = { then: () -> Unit -> if (reveal == null || c.lock.reports) then() else reveal { c.lock.reports = true; then() } }
         val reports = { nav: Nav -> { unlock { nav.open(ReportsPlace) } } }
-        val savePlan = { plan: MonthPlan? -> c.scope.launch { c.settings.setMonthPlan(plan) }; Unit }
+        val savePlan = { plan: MonthPlan? ->
+            data?.months?.of(Instant.now().dhakaDate())?.let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
+            Unit
+        }
+        val noted = { note: String -> c.scope.launch { c.settings.setNoted(note) }; Unit }
         if (data != null && asking != null) SideEffect { filled = true }
         Frame(
             c.undo, waiting = remember(data) { data?.waiting(Instant.now().dhakaDate()).orEmpty() },
             home = { nav ->
                 Green()
                 if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, banner, if (who?.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                // As for the notice: not when you turned that off, or keep reports out of sight (R72)
+                if (data != null && who?.tell == true && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
             went = { place, nav -> Green(); if (data != null) WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> Green(); if (data != null) CategoryScreen(data, place, c.senders, nav) },
             entries = { view, onView, nav -> Green(); if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking == true) },
-            look = { place, nav -> Green(); if (data != null) LookScreen(data, place, c.senders, c.db, c.scope, nav, asking == true, { c.scope.launch { c.settings.closeTagCard() } }) { c.scope.launch { c.settings.setNoted(it) } } },
+            look = { place, nav -> Green(); if (data != null) LookScreen(data, place, c.senders, c.db, c.scope, nav, asking == true, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
             entry = { place, nav -> Green(); if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
@@ -373,7 +381,7 @@ class MainActivity : AppCompatActivity() {
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
             money = { nav -> Green(); if (data != null) MyMoneyScreen(data, c.senders, nav, if (who?.away == false) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
-            report = { place, nav -> Green(); if (data != null) ReportScreen(data, place, c.senders, nav, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
+            report = { place, nav -> Green(); if (data != null) ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
             plan = { nav -> Green(); if (data != null) PlanScreen(data, c.senders, c.db, nav) },
             split = { nav -> Green(); if (data != null) SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> Green(); if (data != null) BillScreen(data, place, c.senders, c.db, c.scope, nav) },

@@ -168,6 +168,7 @@ Branches:
 
 1. Home → **My money** → **Reports**, with a lock → PIN or fingerprint → every report (R72): a month's bar or row opens it, and this month's is an estimate.
 2. Out of sight: Settings → **Reports** → Hide Reports. Then on Home, hold the small print under the green → PIN or fingerprint. Settings → Reports → **Open reports** always works.
+3. A month ends: Home says so once, with no amount → **Open with PIN** → its report → at the end **Plan** the new month, or **Keep the same plan**.
 
 ## D. Bills and plans
 

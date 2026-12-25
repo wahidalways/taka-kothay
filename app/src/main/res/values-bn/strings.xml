@@ -472,7 +472,6 @@
     <string name="not_in_all">মোটে ধরা নেই</string>
     <string name="in_thousands">হাজার টাকায়</string>
     <string name="spent_and_sent">খরচ আর পাঠানো</string>
-    <string name="left_with_saved">থেকেছে, জমাসহ</string>
     <plurals name="lasts_days">
         <item quantity="one">আপনার মাসের খরচে প্রায় %1$s দিন চলবে</item>
         <item quantity="other">আপনার মাসের খরচে প্রায় %1$s দিন চলবে</item>
@@ -1003,7 +1002,6 @@
     <string name="report_pocket">হাতখরচ</string>
     <string name="report_plan">প্ল্যান %1$s</string>
     <string name="report_plan_over">প্ল্যান %1$s, %2$s বেশি</string>
-    <string name="report_in_last">%1$s মাসে %2$s</string>
     <string name="report_a_month">মাসে গড়ে খরচ %1$s</string>
     <string name="report_by_month">মাসে মাসে</string>
     <string name="report_most">সবচেয়ে বেশি</string>
@@ -1023,6 +1021,52 @@
     <string name="reports_how_body">হোমে সবুজ অংশের নিচের ছোট লেখাটা চেপে ধরে রাখুন, তারপর পিন দিন। উপরেরটায় এখনই চেষ্টা করুন।</string>
     <string name="reports_lost">ভুলে গেলে এই পাতাতেই সব সময় পাবেন।</string>
     <string name="reports_no_pin">এখনো পিন নেই, তাই ফোন হাতে পেলে যে কেউ খুলতে পারবে। “লক” থেকে পিন দিন।</string>
+    <string name="report_home">%1$s মাস শেষ</string>
+    <string name="report_home_body">কেমন গেল দেখুন, আর %1$s মাসের প্ল্যান করুন।</string>
+    <string name="report_home_pin">পিন দিয়ে খুলুন</string>
+    <string name="report_home_see">কেমন গেল দেখুন</string>
+    <string name="later">পরে</string>
+    <string name="report_all_went">সব টাকা কোথায় গেল</string>
+    <string name="report_earned">আয় %1$s</string>
+    <string name="report_kept_row">রেখেছেন</string>
+    <string name="report_as_planned">ঠিক প্ল্যান মতো</string>
+    <string name="report_stood">যা চোখে পড়ার মতো</string>
+    <string name="report_up">%1$s %2$s বেড়েছে</string>
+    <string name="report_down">%1$s %2$s কমেছে</string>
+    <string name="report_this_time">এবার %1$s</string>
+    <string name="report_mostly">এবার %1$s, বেশির ভাগ %2$s</string>
+    <string name="report_biggest">সবচেয়ে বড় কেনা: %1$s</string>
+    <string name="report_days">দিনে দিনে</string>
+    <string name="report_day_most">%1$s খরচ সবচেয়ে বেশি</string>
+    <string name="report_day_sums">%1$sটি %2$s: %3$s। বাকি %4$s দিন: %5$s।</string>
+    <string name="report_day_top">সবচেয়ে বেশি %1$s: %2$s।</string>
+    <string name="report_days_without">বিল, পরিবার আর না-লেখা ক্যাশ এখানে নেই।</string>
+    <string name="report_beside">%1$s মাসের পাশে</string>
+    <string name="report_none_then">%1$s মাসে ছিল না</string>
+    <string name="report_miss">সহজে চোখ এড়ায়</string>
+    <string name="report_unwritten">যে ক্যাশ লেখা হয়নি</string>
+    <string name="report_unwritten_small">ক্যাশ গোনা থেকে</string>
+    <string name="report_fees">ব্যাংক আর ওয়ালেটের চার্জ</string>
+    <string name="report_places">যেখানে বেশি দিয়েছেন</string>
+    <string name="report_next">এবার %1$s</string>
+    <string name="report_next_over">প্ল্যানের চেয়ে %1$s বেশি লেগেছে। একই প্ল্যান রাখবেন, নাকি বদলাবেন?</string>
+    <string name="report_next_ask">এখনকার প্ল্যান রাখবেন, নাকি বদলাবেন?</string>
+    <string name="report_next_none">প্ল্যান থাকলে পরের রিপোর্টে বোঝা যাবে কেমন গেল।</string>
+    <string name="report_next_set">প্ল্যান ঠিক করা আছে। হাতখরচ %1$s।</string>
+    <string name="report_next_kept">প্ল্যান ঠিক করা আছে।</string>
+    <string name="report_plan_month">%1$s মাসের প্ল্যান</string>
+    <string name="report_plan_keep">একই প্ল্যান রাখুন</string>
+    <string name="next_keep">থাকবে</string>
+    <string name="next_would_keep">থাকবে %1$s</string>
+    <string name="next_pocket">এ মাসের হাতখরচ</string>
+    <string name="next_usual">সাধারণত যত খরচ করেন</string>
+    <string name="next_same">এখন যে প্ল্যান আছে</string>
+    <string name="next_a_day">বিল বাদে এখন থেকে দিনে প্রায় %1$s</string>
+    <string name="next_own">নিজে ঠিক করি</string>
+    <string name="next_from">যা থেকে হিসাব</string>
+    <plurals name="report_sort"><item quantity="one">%1$sটি লেনদেন বাছাই করুন</item><item quantity="other">%1$sটি লেনদেন বাছাই করুন</item></plurals>
+    <plurals name="report_quiet"><item quantity="one">%1$s দিন কোনো খরচ হয়নি।</item><item quantity="other">%1$s দিন কোনো খরচ হয়নি।</item></plurals>
+    <plurals name="next_average"><item quantity="one">গত %1$s মাসের গড়</item><item quantity="other">গত %1$s মাসের গড়</item></plurals>
     <plurals name="report_ahead"><item quantity="one">বাকি %1$s দিনে লাগবে, প্রায়</item><item quantity="other">বাকি %1$s দিনে লাগবে, প্রায়</item></plurals>
 
     <!-- One entry's page and splitting it (R73) -->

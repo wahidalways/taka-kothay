@@ -440,17 +440,18 @@ private fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: L
 /** A name and its sum on one line, with [small] under the name and [lead] before it. */
 @Composable
 internal fun PlainRow(
-    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, currency: String = Money.BDT, lead: (@Composable RowScope.() -> Unit)? = null, onTap: () -> Unit,
+    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, currency: String = Money.BDT, lead: (@Composable RowScope.() -> Unit)? = null, onTap: (() -> Unit)?,
 ) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke(this)
         Column(Modifier.weight(1f).padding(end = 8.dp), Arrangement.spacedBy(2.dp)) {
             Text(name, style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
             if (small != null) Text(small, color = smallColour, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight))
         }
         if (minor != null) MoneyText(Money(minor, currency), style = MaterialTheme.typography.labelLarge, secret = secret)
-        Glyph(R.drawable.ic_right, null, Modifier.padding(start = 4.dp).size(16.dp), colours.ink3)
+        // The room stays, so the amounts line up
+        if (onTap != null) Glyph(R.drawable.ic_right, null, Modifier.padding(start = 4.dp).size(16.dp), colours.ink3) else Spacer(Modifier.size(20.dp, 16.dp))
     }
 }
 

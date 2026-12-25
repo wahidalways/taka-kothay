@@ -177,7 +177,7 @@ fun EntriesData.lasts(minor: Long, today: LocalDate): Long? {
 }
 
 /** Your last full months, 3 at most. */
-private fun EntriesData.lastFull(today: LocalDate): List<YearMonth> {
+internal fun EntriesData.lastFull(today: LocalDate): List<YearMonth> {
     val now = months.of(today)
     return lines.filter { it.hiddenAt == null }.map { months.of(it.day) }.filter { it < now }.distinct().sortedDescending().dropLast(1).take(3)
 }
@@ -197,7 +197,7 @@ private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).le
 
 /** What paid a bill, and which. */
 private val EntriesData.paidBy: Map<Long, Bill> get() = bills.flatMap { b -> b.answers.values.mapNotNull { a -> a.entryId?.let { it to b } } }.toMap()
-private val EntriesData.billed: Set<Long> get() = paidBy.keys
+internal val EntriesData.billed: Set<Long> get() = paidBy.keys
 
 /**
  * The part of the plan [bill] comes out of: what you said, or else where its last payment went, or a part of the same name.

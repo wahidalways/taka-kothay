@@ -6,20 +6,19 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import io.github.wahidalways.takakothay.ui.monthMoney
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.AppContainer
 import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.reminders
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.bills
-import io.github.wahidalways.takakothay.ui.over
+import io.github.wahidalways.takakothay.ui.justOver
+import io.github.wahidalways.takakothay.ui.monthMoney
 import io.github.wahidalways.takakothay.ui.overBy
 import java.time.Instant
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
@@ -67,11 +66,10 @@ private suspend fun AppContainer.remind() {
     }
     settings.setMorningPassOn(today)
     val data = entries.filterNotNull().first()
-    // In a month's first week, or an update would tell of one long past. Out of sight, nothing speaks of them (R72)
-    val month = data.months.of(today)
-    val done = data.months.before(month)
+    // Out of sight, nothing speaks of them (R72)
+    val done = data.justOver(today)
     val reports = settings.reports.first()
-    if (reports.tell && !reports.away && ChronoUnit.DAYS.between(data.months.start(month), today) < 7 && done in data.over(today) && settings.reportToldFor() != done) {
+    if (reports.tell && !reports.away && done != null && settings.reportToldFor() != done) {
         alerts.reportReady(done)
         settings.setReportToldFor(done)
     }

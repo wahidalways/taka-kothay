@@ -505,7 +505,8 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
 | `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
-| `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one | empty | R22, R29 |
+| `plans` | The plan from each month on, as "month plan"; "none" is that you took it away | 2026-11 spend 2000000 | R29, R72 |
+| `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one; which month's report you saw; and that a month's plan is settled | empty | R22, R29, R72 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
 | `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
