@@ -10,6 +10,7 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MOVE_WITHIN
 import io.github.wahidalways.takakothay.core.PAIR_WITHIN
 import io.github.wahidalways.takakothay.core.Pay
+import io.github.wahidalways.takakothay.core.Shops
 import io.github.wahidalways.takakothay.core.again
 import io.github.wahidalways.takakothay.core.ReceiverRule
 import io.github.wahidalways.takakothay.core.balance
@@ -430,6 +431,24 @@ suspend fun AppDb.tag(receiverId: Long, categoryId: Long, alsoEarlier: Boolean =
     val dao = dao()
     dao.upsertRule((dao.rule(receiverId) ?: ReceiverRuleRow(receiverId = receiverId, categoryId = categoryId)).copy(categoryId = categoryId, deletedAt = null))
     if (alsoEarlier) dao.updateEntries(earlierToTag(receiverId, categoryId).map { it.copy(categoryId = categoryId) })
+}
+
+/** Money to a shop, as opposed to a person or your own account. */
+private val TO_SHOPS = setOf(EntryKind.PAYMENT, EntryKind.CARD_PURCHASE, EntryKind.BILL_PAY, EntryKind.MOBILE_RECHARGE)
+
+/**
+ * Tags the shops the app knows (R14), as if you had picked the category once: they get a rule you can change or delete,
+ * and what had no category gets one. Nothing you've tagged changes.
+ */
+suspend fun AppDb.knowShops() = withTransaction {
+    val new = dao().newShops(TO_SHOPS).ifEmpty { return@withTransaction }
+    val starters = dao().startersOn().associate { it.builtInKey to it.id }
+    for (shop in new) {
+        val categoryId = Shops.bundled.categoryOf(shop.name)?.let { starters[it] } ?: continue
+        val untagged = earlierToTag(shop.id, categoryId).filter { it.categoryId == null }
+        tag(shop.id, categoryId)
+        dao().updateEntries(untagged.map { it.copy(categoryId = categoryId) })
+    }
 }
 
 /** The entries "Also tag the N earlier ones?" would change (R14), on your own accounts. */

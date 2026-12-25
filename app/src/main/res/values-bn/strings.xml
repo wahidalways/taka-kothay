@@ -636,12 +636,13 @@
     <string name="category_on">চালু</string>
     <string name="category_on_detail">বন্ধ করলে এটি আর বেছে নেওয়া যাবে না, আর এর নিয়মগুলো অপেক্ষায় থাকবে। যেসব লেনদেনে এটি আছে, সেগুলোতে থেকে যাবে।</string>
     <string name="fees_stay">চার্জ নিজে থেকেই এখানে আসে, তাই এটি চালু থাকে।</string>
+    <string name="bank_trial">নতুন। প্রথম কয়েকটি লেনদেন মিলিয়ে দেখুন</string>
     <string name="banks_off_note">কোনোটি বন্ধ করলে টাকা কোথায় তার এসএমএস আর পড়বে না। তার লেনদেনগুলো থাকবে। আবার চালু করলে মাঝের এসএমএসগুলো পড়ে নেবে, ৬ মাস আগের পর্যন্ত।</string>
     <string name="category_delete">এটি মুছলে এর লেনদেন \"অন্যান্য\"-তে চলে যাবে। \"সম্প্রতি মুছে ফেলা\"-তে এটি ৬০ দিন থাকবে।</string>
     <string name="category_exists">এই নামে একটি ক্যাটাগরি আগেই আছে</string>
 
     <string name="rules_none">এখনও কিছু নেই। কোনো প্রাপকের ক্যাটাগরি বেছে দিলে তা এখানে দেখা যাবে</string>
-    <string name="rules_note">নিয়ম বদলালে জিজ্ঞেস করা হয়, আগের লেনদেনও বদলাবে কি না। নিয়ম মুছলে লেনদেন যেমন আছে তেমনই থাকে।</string>
+    <string name="rules_note">চেনা দোকানগুলো নিজে থেকেই ক্যাটাগরি পায়। কোনোটি ভুল হলে এখানে বদলে দিন। নিয়ম বদলালে জিজ্ঞেস করা হয়, আগের লেনদেনও বদলাবে কি না। নিয়ম মুছলে লেনদেন যেমন আছে তেমনই থাকে।</string>
     <string name="asks_each_time">প্রতিবার জিজ্ঞেস করে</string>
     <string name="delete_rule">নিয়ম মুছে ফেলুন</string>
 
@@ -1232,6 +1233,8 @@
     <string name="new_receipt">রসিদ ছবি হিসেবে শেয়ার</string>
     <string name="new_recover">সব বা বেছে বেছে ফেরত আনা</string>
     <string name="new_updates">আপডেট এলে জানায়</string>
+    <string name="new_banks">আরও ৭টি ব্যাংক আর ওয়ালেট পড়ে</string>
+    <string name="new_shops">হাজার হাজার দোকান নামে চেনে</string>
     <string name="better_settings">এক পাতায় সব সেটিংস</string>
     <string name="better_categories">ক্যাটাগরি আর দোকান একসঙ্গে</string>
     <string name="better_colours">ছয়টি রং, লাইট বা ডার্ক</string>

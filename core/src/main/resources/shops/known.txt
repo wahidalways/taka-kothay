@@ -1,0 +1,708 @@
+# Shops the app knows, by hand (R14). "[key]" is a starter category; each line below is one name, as an SMS starts with it.
+# "=" before a name: only when it is the whole name, since other shops start with the same word.
+# "~" before a word: any shop with that word in its name, when no name fits. Bangladesh first, then the world.
+
+[food]
+Foodi
+Foodpanda
+HungryNaki
+Pathao Food
+Kacchi Bhai
+Sultan's Dine
+Star Kabab
+Star Hotel
+Haji Biriyani
+Hazir Biriyani
+Nanna Biriyani
+Kolkata Kacchi
+Kacchi Dine
+Grand Nawab
+Chillox
+Takeout
+Khana's
+Madchef
+Herfy
+BFC
+Best Fried Chicken
+Boomers
+American Burger
+Burger Xpress
+Tasty Treat
+Mithai
+Well Food
+Premium Sweets
+Banoful
+Bonoful
+Fulkoli
+Bikrampur Mistanna
+Rosh Mishti
+Mr Baker
+Cooper's
+Hot Cake
+Shumi's Hot Cake
+Bread and Beyond
+King's Confectionery
+North End Coffee
+Crimson Cup
+Gloria Jean's
+Coffee World
+Tabaq
+Beans and Aroma
+Cafe Rio
+Secret Recipe
+Nando's
+Manhattan Fish Market
+Sbarro
+Pizza Roma
+Domino's
+Pizza Hut
+Dominous Pizza
+KFC
+Burger King
+Johnny Rockets
+Mainland China
+Khazana
+Thai Emerald
+Bamboo Shoot
+Bella Italia
+Cream and Fudge
+Movenpick
+Igloo Ice Cream
+Polar Ice Cream
+Baskin Robbins
+Pagla Baburchi
+Dhanmondi Tehari
+Mezban
+Mezzan Haile Aaiun
+Barcode Cafe
+Pach Bhai
+Panch Bhai
+McDonald's
+Starbucks
+Subway
+Dunkin
+Krispy Kreme
+Tim Hortons
+Costa Coffee
+Taco Bell
+Chipotle
+Papa John's
+Popeyes
+Wendy's
+Five Guys
+Shake Shack
+Uber Eats
+DoorDash
+Grubhub
+Deliveroo
+Just Eat
+Zomato
+Swiggy
+Talabat
+HungerStation
+GrabFood
+Jollibee
+Chatime
+Gong Cha
+Haldiram's
+Chaayos
+Cafe Coffee Day
+
+[groceries]
+Shwapno
+Swapno
+Agora
+Meena Bazar
+Meena Bazaar
+Meena Click
+Chaldal
+Unimart
+Prince Bazar
+Prince Bazaar
+Daily Shopping
+Pandamart
+Pathao Mart
+Daraz Mart
+DMart
+Alfamart
+Fresh Super Mart
+Lavender Super Store
+Nandan Mega Shop
+Amana Big Bazar
+Khulshi Mart
+CSD Exclusive
+CSD Super Shop
+Trust Family Needs
+Apon Family Mart
+Apon Bazar
+G Mart
+Metro Mart
+Bengal Meat
+Khaas Food
+Ghorer Bazar
+Shodagor
+Sobjibazaar
+Parmeeda
+Kazi Farms Kitchen
+Milk Vita
+Aarong Dairy
+Mostafa Mart
+Walmart
+Costco
+Tesco
+Sainsbury's
+Asda
+Morrisons
+Aldi
+Lidl
+Carrefour
+Whole Foods
+Trader Joe's
+Kroger
+Lulu Hypermarket
+Big Basket
+Blinkit
+Zepto
+Instacart
+FairPrice
+NTUC FairPrice
+7 Eleven
+Seven Eleven
+FamilyMart
+Woolworths
+
+[transport]
+Uber
+Pathao
+Obhai
+Shohoz
+Shohoj
+InDrive
+Jatri Services
+Garivara
+BD Tickets
+Busbd
+Bangladesh Railway
+Rail Sheba
+E Ticket Railway
+Dhaka Metro Rail
+DMTCL
+Dhaka Mass Transit
+Rapid Pass
+MRT Pass
+Dhaka Elevated Expressway
+Padma Bridge
+Green Line Paribahan
+Hanif Enterprise
+Shyamoli Paribahan
+Shyamoli NR
+Ena Transport
+Desh Travels
+Nabil Paribahan
+Soudia Coach
+Saintmartin Paribahan
+Saint Martin Hyundai
+London Express
+Biman Bangladesh
+US Bangla
+US Bangla Airlines
+Novoair
+Air Astra
+Go Zayan
+ShareTrip
+Flight Expert
+Amy BD
+Padma Oil
+Jamuna Oil
+Meghna Petroleum
+Trust Filling Station
+Navana CNG
+Lyft
+Grab
+GrabTaxi
+Gojek
+Careem
+Bolt EU
+Ola Cabs
+Emirates
+Qatar Airways
+Saudia
+Flydubai
+Air Arabia
+IndiGo
+Air India
+Singapore Airlines
+Malaysia Airlines
+AirAsia
+Thai Airways
+Turkish Airlines
+British Airways
+Cathay Pacific
+Expedia
+Skyscanner
+Trip com
+MakeMyTrip
+TfL Travel
+
+[bills]
+DESCO
+DPDC
+DPDCpostpaid
+Dhaka Power Distribution
+Dhaka Electric Supply
+NESCO
+Palli Bidyut
+Palli Bidyut Prepaid
+BREB
+WZPDCL
+West Zone Power
+BPDB
+Bangladesh Power Development
+Titas Gas
+Jalalabad Gas
+Karnaphuli Gas
+Bakhrabad Gas
+Paschimanchal Gas
+Sundarban Gas
+Dhaka WASA
+Chattogram WASA
+Chittagong WASA
+Khulna WASA
+Rajshahi WASA
+BTCL
+Link3
+Amber IT
+Carnival Internet
+Dot Internet
+Triangle Services
+KS Network
+Mazeda Networks
+Sam Online
+Circle Network
+Bdcom Online
+Aamra Networks
+Akash DTH
+Akash Digital
+Bongo BD
+Chorki
+Hoichoi
+Bioscope Live
+Bioscope Plus
+Toffee
+Toffee Live
+Netflix
+Spotify
+YouTube
+YouTubePremium
+Google YouTube
+Google One
+Google Storage
+Google Workspace
+Apple com Bill
+Apple Services
+iTunes
+iCloud
+Disney Plus
+Amazon Prime
+Prime Video
+Hulu
+HBO Max
+Zee5
+Sony Liv
+Deezer
+Audible
+Microsoft 365
+Microsoft Office
+Dropbox
+Adobe
+Canva
+OpenAI
+ChatGPT
+Claude ai
+Anthropic
+GitHub
+Notion Labs
+Zoom us
+Zoom Video
+LinkedIn
+Namecheap
+GoDaddy
+Hostinger
+DigitalOcean
+Cloudflare
+Amazon Web Services
+AWS EMEA
+NordVPN
+ExpressVPN
+Grammarly
+Patreon
+
+[recharge]
+Grameenphone
+MyGP
+GP Recharge
+Flexiload
+Robi
+Robi Axiata
+Airtel
+Banglalink
+MyBL
+Teletalk
+Skitto
+=Brilliant
+
+[shopping]
+Daraz
+Cartup
+Pickaboo
+Rokomari
+Othoba
+Bagdoom
+AjkerDeal
+PriyoShop
+Shajgoj
+Sajgoj
+Sundora
+Chardike
+Gadget and Gear
+Gadget N Gear
+Star Tech
+Ryans
+Ryans Computers
+Techland
+Tech Land BD
+Global Brand Pvt
+Computer Source
+UCC BD
+Ultra Technology
+Skyland Computer
+PC House
+Potaka IT
+Sumash Tech
+Apple Gadgets
+Kry International
+Fair Electronics
+Transcom Digital
+Transcom Electronics
+Best Electronics
+Rangs Electronics
+Esquire Electronics
+Butterfly Marketing
+Singer Bangladesh
+Walton
+Walton Plaza
+Vision Emporium
+Electra International
+Jamuna Electronics
+Minister Hi Tech
+Aarong
+Taaga
+Yellow Clothing
+Yellow by Beximco
+Le Reve
+Sailor by Epyllion
+Ecstasy
+Tanjim
+Cats Eye
+Kay Kraft
+Anjan's
+Rang Bangladesh
+Rang BD
+Deshal
+Nipun
+Sadakalo
+Banglar Mela
+Bibiana
+Nogordola
+Deshi Dosh
+Grameen Check
+Grameen Uniqlo
+Texmart
+Richman
+Lubnan
+Infinity Mega Mall
+Artisan Outfitters
+Dorjibari
+Easy Fashion
+Westecs
+Menz Klub
+Zurhem
+O2 Clothing
+Gentle Park
+Smartex
+Klubhaus
+Fabrilife
+Blucheese
+Noir Clothing
+Turaag Active
+Twelve Clothing
+Freeland
+Sara Lifestyle
+Illiyeen
+Raw Nation
+Jentle Park
+Bata
+Bata Shoe
+Apex Footwear
+Apex Adelchi
+Lotto Bangladesh
+Bay Emporium
+Bay Footwear
+Orion Footwear
+Step Footwear
+Walkar Footwear
+Vibrant Footwear
+Jennys Shoes
+Leather Republic
+Hatil
+Otobi
+Partex Furniture
+Navana Furniture
+Regal Emporium
+Regal Furniture
+Akhtar Furnishers
+Brothers Furniture
+Nadia Furniture
+Hatim Furniture
+Isho
+Best Buy RFL
+RFL Best Buy
+RFL Exclusive
+Miniso
+Mumuso
+Hoque's
+Almas Super Shop
+Almas General Store
+Bashundhara City
+Jamuna Future Park
+Wafilife
+Baatighar
+Batighar
+Pathak Shamabesh
+Boibazar
+Prothoma
+Diamond World
+Venus Jewellers
+Amin Jewellers
+Apan Jewellers
+Amazon
+AMZN
+eBay
+AliExpress
+Alibaba
+Temu
+Shein
+Etsy
+Flipkart
+Myntra
+Noon com
+Lazada
+Shopee
+Rakuten
+IKEA
+H and M
+Zara
+Uniqlo
+Primark
+Marks and Spencer
+Adidas
+Puma
+Decathlon
+Levi's
+Best Buy
+Apple Store
+Steamgames
+Steam Purchase
+PlayStation
+Xbox
+Nintendo
+Google Play
+
+[health]
+Arogga
+MedEasy
+Osudpotro
+Epharma
+Lazz Pharma
+Akij Pharmacy
+Popular Diagnostic
+Popular Medical
+Ibn Sina
+Labaid
+Square Hospital
+Square Hospitals
+Evercare Hospital
+United Hospital
+Apollo Hospital
+Asgar Ali Hospital
+Green Life Hospital
+Green Life Medical
+Central Hospital
+BIRDEM
+BRB Hospital
+Medinova
+Anwer Khan Modern
+Bangladesh Eye Hospital
+Islamia Eye Hospital
+Vision Eye Hospital
+Ad Din Hospital
+Islami Bank Hospital
+Delta Hospital
+Delta Medical
+Samorita Hospital
+Japan Bangladesh Friendship
+Bangladesh Specialized
+Praava Health
+Thyrocare
+DMFR Molecular
+icddr b
+Kidney Foundation
+Heart Foundation
+National Heart Foundation
+Parkview Hospital
+Imperial Hospital
+Max Hospital
+Chevron Clinical
+Epic Healthcare
+DocTime
+Maya Apa
+Holy Family Red Crescent
+Boots Pharmacy
+CVS Pharmacy
+Walgreens
+Watsons
+Guardian Pharmacy
+Apollo Pharmacy
+PharmEasy
+
+[education]
+10 Minute School
+Ten Minute School
+Shikho
+Bohubrihi
+Programming Hero
+Interactive Cares
+Udvash
+Uddyam
+Retina Coaching
+British Council
+IDP Education
+Saifur's
+FM Method
+Creative IT Institute
+Coderstrust
+North South University
+BRAC University
+Independent University
+East West University
+American International University
+AIUB
+United International University
+Daffodil International
+Ahsanullah University
+Southeast University
+Stamford University
+University of Dhaka
+University of Asia Pacific
+National University
+Bangladesh Open University
+Green University
+Scholastica
+Coursera
+Udemy
+edX
+Skillshare
+Duolingo
+Khan Academy
+Codecademy
+DataCamp
+Chegg
+=Ostad
+=Mentors
+
+[food]
+=Dhaba
+=Handi
+
+[transport]
+=Jatri
+=Chalo
+
+[shopping]
+=Yellow
+=Sailor
+=Artisan
+=Apex
+=Lotto
+=Step
+=Singer
+=Vision
+=Regal
+=Bay
+=Next
+=Target
+=Gap
+=Nike
+
+[groceries]
+=Spar
+=Dorja
+
+[health]
+~pharmacy
+~pharma
+~hospital
+~clinic
+~diagnostic
+~dental
+
+[food]
+~restaurant
+~cafe
+~coffee
+~kabab
+~biriyani
+~biryani
+~tehari
+~kacchi
+~pizza
+~burger
+~bakery
+~sweets
+~mishti
+
+[groceries]
+~grocery
+~supermarket
+~superstore
+~supershop
+
+[transport]
+~paribahan
+~filling
+~petroleum
+~airlines
+~airways
+
+[bills]
+~wasa
+~bidyut
+~broadband
+
+[education]
+~university
+~school
+~college
+~academy
+~coaching
+
+[shopping]
+~fashion
+~footwear
+~shoes
+~electronics
+~jewellers
+~boutique
+~furniture
+~computers
+~books

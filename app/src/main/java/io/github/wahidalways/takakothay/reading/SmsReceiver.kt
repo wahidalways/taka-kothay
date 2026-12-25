@@ -7,6 +7,8 @@ import android.provider.Telephony
 import android.util.Log
 import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.data.Sms
+import io.github.wahidalways.takakothay.data.Written
+import io.github.wahidalways.takakothay.data.knowShops
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,7 +35,7 @@ class SmsReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val c = app.container
-                c.writer.write(sms, c.alerts::fake)
+                if (c.writer.write(sms, c.alerts::fake) == Written.ENTRY) c.db.knowShops()
             } catch (e: Exception) {
                 Log.w("TakaKothay", "live SMS not saved: ${e.javaClass.name}") // the catch-up reads it again
             } finally {

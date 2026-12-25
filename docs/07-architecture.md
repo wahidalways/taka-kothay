@@ -133,6 +133,10 @@ What a file holds        Written as
 
 Bangla digits in an SMS are turned into 0–9 before matching *(my call)*. The text and the rules are also put in Unicode NFC form first, because phones send য়, ড় and ঢ় as one code point or as two, and NFC makes both the two-point form *(my call)*. `shared.toml` starts with the traps that PennyWise AI's tests guard against: codes, offers and reminders that mention an amount, and card SMS that mention a credit limit. PennyWise AI is an open-source (AGPL) money-SMS app on F-Droid with one Kotlin class per bank; we learn from it but don't copy its code.
 
+**Trial senders** *(25 Dec)*: `trial = true` under `[sender]` says the wording comes from other open projects, not from an SMS we've seen. The samples run as tests all the same, and Settings asks you to check its first entries. Take the line out once real samples are in.
+
+**Shops the app knows (R14).** `:core`'s `Shops` reads two lists in `resources/shops`: `known.txt`, by hand, and `world.txt`, made by `tools/shops.py` from [name-suggestion-index](https://github.com/osmlab/name-suggestion-index). A name by hand fits when the SMS starts with it, the longest first; a worldwide one only when it's the whole name, so a local shop isn't taken for a foreign one. After those, a word such as "pharmacy" decides. `knowShops()` runs after each SMS and each catch-up.
+
 **Samples are tests (R6).** A JVM test turns every `[[sample]]` into its own test case and checks the result and every expected field (risk 6). A failure names the file and the sample, and the GitHub build fails. Two more checks run *(my call)*: every entry rule has at least one sample, and no sample matches two entry rules.
 
 **Reading the files.** `ktoml` (MIT) reads TOML into Kotlin classes through kotlinx.serialization, the same way in tests and on the phone. The files ship inside the app and are read once per process. New and changed rules reach phones only through app updates (R6); the app never downloads rules (Q1).
@@ -358,6 +362,7 @@ Targets: opens in under 1 second on the OnePlus 9RT and under 2 seconds on a 2�
 | Kotlin standard library, kotlinx.coroutines | 2.5.0, 1.11.0 | Apache-2.0 | Language; background work and Flows |
 | kotlinx.serialization | 1.13.0 | Apache-2.0 | Backup JSON; reads the rule files with ktoml |
 | ktoml-core | 0.7.1 | MIT | TOML rule files |
+| name-suggestion-index | 9.0.20261121 | BSD-3-Clause | Shop names in `world.txt`, data only |
 | Compose BOM (UI 1.13.1, Material 3 1.5.0) | 2026.12.00 | Apache-2.0 | Screens |
 | activity-compose | 1.13.1 | Apache-2.0 | Hosts the screens |
 | appcompat | 1.8.0 | Apache-2.0 | Per-app language on Android 8–12 |
