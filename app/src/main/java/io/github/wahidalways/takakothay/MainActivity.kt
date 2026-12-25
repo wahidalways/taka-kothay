@@ -346,7 +346,7 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> if (data != null) MyMoneyScreen(data, c.senders, nav) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            money = { nav -> Green(); if (data != null) MyMoneyScreen(data, c.senders, nav) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
             plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav) },
             split = { nav -> if (data != null) SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },

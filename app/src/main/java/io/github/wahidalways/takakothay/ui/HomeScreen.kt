@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -437,26 +438,33 @@ private fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: L
     }
 }
 
-/** A name and its sum on one line, with [small] under the name. */
+/** A name and its sum on one line, with [small] under the name and [lead] before it. */
 @Composable
-private fun PlainRow(name: String, small: String?, minor: Long, first: Boolean, secret: Secret? = null, onTap: () -> Unit) = Column {
+internal fun PlainRow(
+    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, lead: (@Composable RowScope.() -> Unit)? = null, onTap: () -> Unit,
+) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        lead?.invoke(this)
         Column(Modifier.weight(1f).padding(end = 8.dp), Arrangement.spacedBy(2.dp)) {
             Text(name, style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
-            if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight))
+            if (small != null) Text(small, color = smallColour, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight))
         }
-        MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge, secret = secret)
+        if (minor != null) MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge, secret = secret)
         Glyph(R.drawable.ic_right, null, Modifier.padding(start = 4.dp).size(16.dp), colours.ink3)
     }
 }
 
+/** What a part of the page is, with a word about it [after]. */
 @Composable
-private fun PartHead(text: String) = Text(text, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+internal fun PartHead(text: String, after: String? = null) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Text(text, Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    if (after != null) Text(after, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+}
 
 /** The line between two parts of a page. */
 @Composable
-private fun Gap() = Spacer(Modifier.fillMaxWidth().height(7.dp).background(colours.rule.copy(alpha = colours.rule.alpha * 0.6f)))
+internal fun Gap() = Spacer(Modifier.fillMaxWidth().height(7.dp).background(colours.rule.copy(alpha = colours.rule.alpha * 0.6f)))
 
 // ---------- Small parts ----------
 

@@ -239,6 +239,15 @@ class HomeFiguresTest {
         assertEquals("a deleted one counts as Other", setOf(saved, dps.id), rows.toCore().savings)
     }
 
+    @Test fun `what you have lasts as long as your full months say`() {
+        fun data(vararg on: EntryLine) = EntriesData(on.sortedByDescending { it.occurredAt }, emptyList(), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR)
+        val some = data(line("2026-09-28", 100, "Shwapno"), line("2026-10-05", 20_000, "Shwapno"), line("2026-11-05", 10_000, "Shwapno"), line("2026-12-05", 90_000, "Shwapno"))
+        assertEquals("30,000 at 15,000 a month, not by September's few days nor by December", 60L, some.lasts(30_000_00, today))
+        assertNull("nothing to last", some.lasts(0, today))
+        assertNull("only a part of a month to go by", data(line("2026-11-28", 100, "Shwapno"), line("2026-12-05", 100, "Shwapno")).lasts(30_000_00, today))
+        assertEquals("more spent than earned", -10_000_00L, some.leftIn(YearMonth.of(2026, 11), today))
+    }
+
     @Test fun `splitting gives every taka a place`() {
         val guess = Split.of(null, 45_000_00, family to 10_000_00)
         assertEquals(listOf(9_000_00L, 26_000_00L, 10_000_00L), listOf(guess.savings, guess.pocket, guess.parts[family]))

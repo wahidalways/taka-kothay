@@ -132,6 +132,20 @@ fun EntriesData.monthMoney(month: YearMonth, today: LocalDate): MonthMoney {
     )
 }
 
+/** What [month] left you, savings and all. A salary still expected isn't left over yet. */
+fun EntriesData.leftIn(month: YearMonth, today: LocalDate): Long = monthMoney(month, today).let { it.left - it.expected }
+
+/**
+ * How many days [minor] lasts at what your last full months took, 3 at most: a month is 30 days. Null with none to go by.
+ * The month your entries begin in is most likely only a part of one, so it doesn't count.
+ */
+fun EntriesData.lasts(minor: Long, today: LocalDate): Long? {
+    val now = months.of(today)
+    val all = lines.filter { it.hiddenAt == null }.map { months.of(it.day) }.filter { it < now }.distinct().sortedDescending().dropLast(1).take(3)
+    val each = all.sumOf { m -> monthMoney(m, today).let { it.spent + it.sent } } / all.size.coerceAtLeast(1)
+    return if (minor <= 0 || each <= 0) null else minor * 30 / each
+}
+
 /** The day after this month's last one. Payday to payday, the month is open until the salary comes. */
 private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).let { m ->
     months.end(m)?.plusDays(1) ?: nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today) ?: YearMonth.from(today).plusMonths(1).atDay(1)

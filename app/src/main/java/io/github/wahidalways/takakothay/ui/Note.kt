@@ -184,12 +184,12 @@ internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modi
 }
 
 /** Fine slanted lines, as on an engraved plate. */
-internal fun Modifier.engraved(): Modifier = clipToBounds().drawBehind {
+internal fun Modifier.engraved(line: Color = Color.White.copy(alpha = 0.27f)): Modifier = clipToBounds().drawBehind {
     val step = 5.dp.toPx()
     val lean = size.height * 0.47f
     var x = -lean
     while (x < size.width) {
-        drawLine(Color.White.copy(alpha = 0.27f), Offset(x, size.height), Offset(x + lean, 0f), 1.dp.toPx())
+        drawLine(line, Offset(x, size.height), Offset(x + lean, 0f), 1.dp.toPx())
         x += step
     }
 }

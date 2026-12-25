@@ -448,11 +448,29 @@
     <string name="plan_saves">Save %1$s a month</string>
     <string name="plan_spends">Spend up to %1$s a month</string>
     <string name="my_money">My money</string>
-    <string name="in_all">In all your accounts and cash</string>
-    <string name="left_each_month">Left each month</string>
-    <string name="left_each_month_note">What you earned less what you spent and sent. What you put into savings is part of it. Loans are on their own above.</string>
+    <string name="in_all">All together, you have</string>
+    <string name="left_each_month">Left at the end of each month</string>
+    <string name="as_of">As of %1$s</string>
+    <string name="on_today_at">today, %1$s</string>
+    <string name="on_today">today</string>
+    <string name="on_yesterday">yesterday</string>
+    <string name="counted_on">Counted %1$s</string>
+    <string name="where_it_is">Where it is</string>
+    <string name="accounts_away">Accounts, cash and each month</string>
+    <string name="not_in_all">Not in the total</string>
+    <string name="each_month">Each month</string>
+    <string name="in_thousands">In thousands</string>
+    <string name="spent_and_sent">Spent and sent</string>
+    <string name="left_with_saved">Left, with savings</string>
+    <plurals name="lasts_days">
+        <item quantity="one">About %1$s day at what you spend a month</item>
+        <item quantity="other">About %1$s days at what you spend a month</item>
+    </plurals>
+    <plurals name="lasts_months">
+        <item quantity="one">About %1$s month at what you spend a month</item>
+        <item quantity="other">About %1$s months at what you spend a month</item>
+    </plurals>
     <string name="so_far">%1$s so far</string>
-    <string name="earned_spent">Earned %1$s, spent %2$s</string>
     <string name="bill_saving">It\'s savings</string>
     <string name="bill_saving_small">For a DPS, FDR or any deposit. Counts as saved, not spent</string>
     <string name="out_of">of %1$s</string>

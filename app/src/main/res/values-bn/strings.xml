@@ -430,11 +430,29 @@
     <string name="plan_saves">মাসে %1$s জমাবেন</string>
     <string name="plan_spends">মাসে %1$s পর্যন্ত খরচ করবেন</string>
     <string name="my_money">আমার টাকা</string>
-    <string name="in_all">সব অ্যাকাউন্ট আর ক্যাশ মিলিয়ে</string>
-    <string name="left_each_month">প্রতি মাসে যা থেকেছে</string>
-    <string name="left_each_month_note">আয় থেকে খরচ আর পাঠানো টাকা বাদ দিয়ে। জমানো টাকাও এর মধ্যে আছে। ধারের হিসাব ওপরে আলাদা।</string>
+    <string name="in_all">সব মিলিয়ে আছে</string>
+    <string name="left_each_month">মাস শেষে যা থেকেছে</string>
+    <string name="as_of">%1$s পর্যন্ত</string>
+    <string name="on_today_at">আজ %1$s</string>
+    <string name="on_today">আজ</string>
+    <string name="on_yesterday">গতকাল</string>
+    <string name="counted_on">%1$s গুনেছেন</string>
+    <string name="where_it_is">কোথায় আছে</string>
+    <string name="accounts_away">অ্যাকাউন্ট, ক্যাশ আর মাসের হিসাব</string>
+    <string name="not_in_all">মোটে ধরা নেই</string>
+    <string name="each_month">প্রতি মাসের হিসাব</string>
+    <string name="in_thousands">হাজার টাকায়</string>
+    <string name="spent_and_sent">খরচ আর পাঠানো</string>
+    <string name="left_with_saved">থেকেছে, জমাসহ</string>
+    <plurals name="lasts_days">
+        <item quantity="one">আপনার মাসের খরচে প্রায় %1$s দিন চলবে</item>
+        <item quantity="other">আপনার মাসের খরচে প্রায় %1$s দিন চলবে</item>
+    </plurals>
+    <plurals name="lasts_months">
+        <item quantity="one">আপনার মাসের খরচে প্রায় %1$s মাস চলবে</item>
+        <item quantity="other">আপনার মাসের খরচে প্রায় %1$s মাস চলবে</item>
+    </plurals>
     <string name="so_far">%1$s, এ পর্যন্ত</string>
-    <string name="earned_spent">আয় %1$s, খরচ %2$s</string>
     <string name="bill_saving">এটা সঞ্চয়</string>
     <string name="bill_saving_small">ডিপিএস, এফডিআর বা জমার জন্য। খরচ নয়, জমা ধরা হবে</string>
     <string name="out_of">%1$s-এর মধ্যে</string>
@@ -473,8 +491,8 @@
         <item quantity="other">মাসের আর %1$s দিন বাকি</item>
     </plurals>
     <plurals name="days_old">
-        <item quantity="one">%1$s দিন আগের</item>
-        <item quantity="other">%1$s দিন আগের</item>
+        <item quantity="one">%1$s দিন আগের হিসাব</item>
+        <item quantity="other">%1$s দিন আগের হিসাব</item>
     </plurals>
     <plurals name="over_days">
         <item quantity="one">%1$s দিনে ভাগ করলে</item>

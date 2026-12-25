@@ -162,7 +162,7 @@ Check: a salary of Tk 45,000 on 25 Nov → December's Earned has it and November
 
 Check: earned Tk 40,000, Tk 8,000 to save, Tk 10,000 of bills due, Tk 12,000 spent, 10 days left → "Tk 10,000 left, Tk 1,000 a day".
 
-**R69 My money [M2].** *(Owner, 23 Dec.)* A page from Home, with no amount on the row that opens it: all your accounts and cash together, each balance with its age once that's over 7 days (R30), and what each month left: earned less spent, sent and lent, with savings inside it.
+**R69 My money [M2].** *(Owner, 23 Dec.)* A page from Home, with no amount on the row that opens it: all your accounts and cash together, each with when its balance is from, in amber once that's over 7 days (R30), who owes whom, and what each of the last six months left: earned less spent and sent, with savings inside it, a bar a month that opens its figures *(owner, 25 Dec)*. Under the total, about how long it lasts at what your last three full months took *(my call: the month your entries begin in is only a part of one, so it doesn't count)*. That line hides with the total, and the months hide with your salary too, as either would tell it.
 
 **R30 Stale balances [M2].** A balance from an SMS more than 7 days old *(my call)*, or an account that never sent one, says so under My money.
 
