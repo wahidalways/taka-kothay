@@ -90,7 +90,7 @@ class EntryPageTest {
         val e = row(EntryKind.CASH_OUT, 2000, "2026-12-18T17:40", fee = 3_700)
         val slip = texts.slip(line(e, "01819000021", wallet = 3), listOf(e), today)
         assertEquals("Cash out", slip.title)
-        assertEquals("The Tk 37 fee counts as spending, under Fees", slip.note)
+        assertEquals("The Tk 37 fee is spending, under Fees", slip.note)
         assertEquals(listOf("Fee" to "Tk 37", "Account" to "bKash to Cash wallet", "Who it went to" to "01819000021"), slip.rows)
         assertNull("hidden, it counts as nothing", texts.slip(line(e, wallet = 3).copy(hiddenAt = 1), listOf(e), today).note)
         assertNull("a payment's own fee needs no line", texts.slip(line(e.copy(type = EntryKind.PAYMENT)), listOf(e), today).note)
