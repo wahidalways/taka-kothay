@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay
 
+import io.github.wahidalways.takakothay.ui.LookScreen
 import android.Manifest
 import android.content.Intent
 import android.graphics.Color
@@ -358,7 +359,8 @@ class MainActivity : AppCompatActivity() {
             },
             went = { place, nav -> Green(); if (data != null) WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> Green(); if (data != null) CategoryScreen(data, place, c.senders, nav) },
-            entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking == true, { c.scope.launch { c.settings.closeTagCard() } }) { c.scope.launch { c.settings.setNoted(it) } } },
+            entries = { view, onView, nav -> Green(); if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking == true) },
+            look = { place, nav -> Green(); if (data != null) LookScreen(data, place, c.senders, c.db, c.scope, nav, asking == true, { c.scope.launch { c.settings.closeTagCard() } }) { c.scope.launch { c.settings.setNoted(it) } } },
             entry = { place, nav -> Green(); if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },

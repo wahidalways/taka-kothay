@@ -119,10 +119,6 @@
         <item quantity="one">%1$s entry</item>
         <item quantity="other">%1$s entries</item>
     </plurals>
-    <string name="summary">%1$s, %2$s spent, %3$s earned</string>
-    <string name="out">%1$s out</string>
-    <string name="day_today">Today, %1$s</string>
-    <string name="day_yesterday">Yesterday, %1$s</string>
     <string name="today_at">Today %1$s</string>
     <string name="this_cycle_starts">This month starts</string>
     <string name="month_starts">%1$s starts</string>
@@ -191,6 +187,22 @@
     <string name="done">Done</string>
     <string name="look_title">Couldn\'t read this SMS</string>
     <string name="look_body">It looks like money moved, but the wording is new to Taka Kothay</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="as_calendar">Show as a calendar</string>
+    <string name="as_list">Show as a list</string>
+    <string name="day_none">Nothing on this day</string>
+    <plurals name="look_unknown">
+        <item quantity="one">We didn\'t recognise %1$s, take a look</item>
+        <item quantity="other">We didn\'t recognise %1$s, take a look</item>
+    </plurals>
+    <plurals name="look_things">
+        <item quantity="one">%1$s thing to look at</item>
+        <item quantity="other">%1$s things to look at</item>
+    </plurals>
+    <string name="look_count">%1$s / %2$s</string>
+    <string name="look_later">I\'ll look later</string>
+    <string name="why_sent">Why did you send this?</string>
+    <string name="why_sent_body">Say Family or Spending once, and we\'ll know this one next time</string>
     <string name="look_none">All sorted</string>
     <string name="make_entry">Make an entry</string>
     <string name="dismiss">Dismiss</string>
@@ -434,9 +446,6 @@
     <string name="left_end">At your pace, about %1$s left at the end of the month</string>
     <string name="short_by">At your pace, about %1$s short by the end of the month, from around %2$s</string>
     <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
-    <string name="sent_ask">You sent %1$s. What was it for?</string>
-    <string name="sent_ask_body">Say it once, and your numbers will be more exact. Money to your own account comes back to what\'s left.</string>
-    <string name="sort_them">Sort them</string>
     <string name="spent_this">Spent %1$s</string>
     <string name="gone_this">Used or set aside %1$s</string>
     <string name="saved_there">%1$s in %2$s</string>

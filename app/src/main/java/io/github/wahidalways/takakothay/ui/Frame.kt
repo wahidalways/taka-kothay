@@ -174,7 +174,7 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 @Composable
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
-    entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
+    entry: @Composable (EntryPlace, Nav) -> Unit, look: @Composable (LookPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
     hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
@@ -216,6 +216,7 @@ fun Frame(
         entry<WentPlace> { went(it, nav) }
         entry<EntriesPlace> { entries(view, { view = it }, nav) }
         entry<EntryPlace> { entry(it, nav) }
+        entry<LookPlace> { look(it, nav) }
         entry<SearchPlace> { search(it, nav) }
         entry<HiddenPlace> { hidden(it, nav) }
         entry<MakePlace> { make(it, nav) }

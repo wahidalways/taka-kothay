@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -45,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -128,15 +126,9 @@ fun HomeScreen(
 
     // The top's waves go on behind this bar
     var bar by remember { mutableIntStateOf(0) }
-    Row(Modifier.fillMaxWidth().onSizeChanged { bar = it.height }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.cycles), role = Role.Button) { cycles = true }.heightIn(min = 48.dp).padding(horizontal = 8.dp),
-            Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
-        ) {
-            // Payday to payday, a month's name doesn't say which days
-            Text(if (data.way == MonthWay.PAYDAY) texts.cycle(month, months, today) else texts.month(month, today), color = Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-            Glyph(R.drawable.ic_down, null, Modifier.size(16.dp), Band.ink2)
-        }
+    NoteRow({ bar = it }, start = 16.dp) {
+        // Payday to payday, a month's name doesn't say which days
+        MonthTitle(if (data.way == MonthWay.PAYDAY) texts.cycle(month, months, today) else texts.month(month, today)) { cycles = true }
         Spacer(Modifier.weight(1f))
         Eye(Secret.ALL in secrets, R.string.hide_all_money, R.string.show_all_money, Band.ink, nav, onHide)
         SettingsButton(nav, Band.ink)
@@ -265,9 +257,9 @@ private fun Went(totals: Totals, texts: EntryTexts, onAll: () -> Unit, onCount: 
     Gap()
 }
 
-/** An entry's picture on Home: its category's, or which way the money went. */
+/** An entry's picture in a list: its category's, people for a loan, or which way the money went. */
 @DrawableRes
-private fun iconOf(e: EntryLine, data: EntriesData): Int = data.categories.firstOrNull { it.id == e.categoryId }?.let { iconOf(it.builtInKey) } ?: if (e.direction == Direction.IN) R.drawable.ic_in else R.drawable.ic_out
+internal fun iconOf(e: EntryLine, data: EntriesData): Int = if (e.countAs == CountAs.LOAN) R.drawable.ic_people else data.categories.firstOrNull { it.id == e.categoryId }?.let { iconOf(it.builtInKey) } ?: if (e.direction == Direction.IN) R.drawable.ic_in else R.drawable.ic_out
 
 /** A category's own picture, and a tag for one you made. */
 @DrawableRes
@@ -490,7 +482,7 @@ internal fun LinkText(text: String, colour: Color, onTap: () -> Unit) = Row(
 
 /** `.sheet.cys` (R18): every cycle with entries, newest first, and this one. How each one lasted comes with M2's balances, the year in M4. */
 @Composable
-private fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (YearMonth) -> Unit) = Sheet(onClose) { answer ->
+internal fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (YearMonth) -> Unit) = Sheet(onClose) { answer ->
     val cycles = remember(data, today) {
         val by = data.lines.filter { it.hiddenAt == null }.groupBy { data.months.of(it) }
         (by.keys + data.months.of(today)).sortedDescending().map { it to by[it].orEmpty().sums() }

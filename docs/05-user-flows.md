@@ -11,7 +11,7 @@ Four tabs along the bottom, plus Settings behind a gear icon at the top.
 | Tab | What's there |
 | --- | --- |
 | **Home** | Left to spend on top, or Spent so far with no plan (R71). Then Where it went, the latest entries, and **+ Add**. |
-| **Entries** | Every entry, newest first, with search and filters (R21). The Unread SMS list sits here too. |
+| **Entries** | Every entry, newest first, or the month as a calendar, with search and filters (R21, R74). What needs a look, unread SMS too, opens from here one at a time. |
 | **Plan** | Bills and installments, daily costs, budgets, savings goals. |
 | **People** | Lending and borrowing, family. |
 | Settings (gear) | Language (first), accounts, categories, receivers and rules, payday and cycle, currency, lock, Hide salary, Hide balances, backup and restore, Recently deleted, notifications, Ignored SMS, export, About. |

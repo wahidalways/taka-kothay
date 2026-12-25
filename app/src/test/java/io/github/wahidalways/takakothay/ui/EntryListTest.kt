@@ -75,4 +75,36 @@ class EntryListTest {
         assertFalse(number.matches("50", "Ammu"))
         assertTrue(line("2026-12-18", 2000, who = null, kind = EntryKind.CASH_OUT).matches("cash", "Cash out"))
     }
+
+    @Test fun `a day's bar, its square in the calendar and its head in the list say the same`() {
+        val lines = listOf(
+            line("2026-12-20", 640), line("2026-12-20", 100).copy(direction = Direction.IN), line("2026-12-18", 2000, kind = EntryKind.CASH_OUT, fee = 37),
+            line("2026-12-18", 6000, kind = EntryKind.SEND_MONEY), line("2026-11-30", 50),
+        )
+        val days = lines.perDay(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))
+        assertEquals(31, days.size)
+        assertEquals("a refund, cash and money not sorted aren't the day's spending", mapOf(17 to 3_700L, 19 to 64_000L), days.withIndex().filter { it.value != 0L }.associate { it.index to it.value })
+        val heads = listRows(lines, Filter(When.MONTH, month = YearMonth.of(2026, 12)), today, Months()).filterIsInstance<ListRow.Day>()
+        assertEquals(heads.map { it.out.minor }, heads.map { days[it.day.dayOfMonth - 1] })
+    }
+
+    @Test fun `the calendar's weeks begin on Saturday and hold each day once`() {
+        val december = weeks(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)) // a Tuesday
+        assertEquals(listOf(null, null, null, 1, 2, 3, 4), december.first().map { it?.dayOfMonth })
+        assertEquals((1..31).toList(), december.flatten().mapNotNull { it?.dayOfMonth })
+        assertTrue(december.all { it.size == 7 })
+        assertEquals("one that begins on Saturday", 1, weeks(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 7)).size)
+    }
+
+    @Test fun `one kind still says where each month starts, without the hidden ones`() {
+        val lines = listOf(line("2026-12-20", 1), line("2026-12-19", 2, hidden = true), line("2026-11-30", 4))
+        fun starts(f: Filter) = listRows(lines, f, today, Months()).filter { it is ListRow.CycleStart || it is ListRow.Hidden }
+        assertEquals(listOf(12, 11).map { ListRow.CycleStart(YearMonth.of(2026, it)) }, starts(Filter(kinds = setOf(CountAs.SPENT))))
+        assertEquals("days of your own aren't months", emptyList<ListRow>(), starts(Filter(When.WEEK)))
+    }
+
+    @Test fun `the month a filter shows`() {
+        val (november, december) = YearMonth.of(2026, 11) to YearMonth.of(2026, 12)
+        assertEquals(listOf(december, november, november, null, null), listOf(Filter(), Filter(When.LAST), Filter(When.MONTH, month = november), Filter(When.WEEK), Filter(When.DATES)).map { it.month(today, Months()) })
+    }
 }

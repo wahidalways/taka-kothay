@@ -131,21 +131,25 @@ private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, WHO, REFUND,
 /** The ones that ask what the money was: closed when it turns out to be something else. */
 private val ABOUT = setOf(Ask.CATEGORY, Ask.WHICH, Ask.EARLIER)
 
+/** The entry's page as one of the things to look at (design/mockups/entries-note): only its question, [count] in the bar, and [onDone] once it's answered or gone. */
+class EntryStep(val count: String, val onLater: () -> Unit, val onDone: () -> Unit)
+
 /**
  * design/mockups/entry-note (owner, 25 Dec): the slip on the note's green, up to three things to do under it, and the
  * rest in the menu. Later steps add the Event tag and Receipt photo (M3), Share and Download (M4).
  */
 @Composable
-fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, step: EntryStep? = null) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+    val name = if (step == null) "" else stringResource(R.string.needs_look)
     val scroll = rememberScrollState()
     // Read together, or joining a pair would show its other half until the list catches up. With when cash was last counted
     val (sides, lines, counted) = produceState<Triple<List<EntryParts>, List<EntryLine>, Long>?>(null, place, data) {
         value = Triple(db.dao().entryParts(place.id), data.lines, db.dao().cashCounts().firstOrNull()?.countedAt ?: 0)
-    }.value ?: return@Column NoteBar("", null, nav, false, {}) {}
+    }.value ?: return@Column NoteBar(name, null, nav, false, {}) {}
     // Deleted here, or gone for good since
-    LaunchedEffect(sides.isEmpty()) { if (sides.isEmpty()) nav.gone(place) }
+    LaunchedEffect(sides.isEmpty()) { if (sides.isEmpty()) { if (step == null) nav.gone(place) else step.onDone() } }
     // The list's own line, so both say the same. A pair's is its debit, whichever side was opened
-    val e = lines.firstOrNull { l -> sides.any { it.entry.id == l.id } } ?: return@Column NoteBar("", null, nav, false, {}) {}
+    val e = lines.firstOrNull { l -> sides.any { it.entry.id == l.id } } ?: return@Column NoteBar(name, null, nav, false, {}) {}
     val main = sides.first { it.entry.id == e.id }
     val receiver = main.receiver
     val rule = main.rule?.takeIf { it.deletedAt == null }
@@ -169,6 +173,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val asking = personal && (e.waits || again)
     // While a question is open, a new SMS can make this half of a pair
     LaunchedEffect(spent, personal) { if (!spent && !personal && ask in ABOUT) ask = null }
+    // Answered, and with it what the answer still asked
+    if (step != null) LaunchedEffect(asking, ask) { if (!asking && ask == null) step.onDone() }
     val owed = data.owed
     val closing by justChanged(ask)
     fun pick(category: Long) {
@@ -266,13 +272,16 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     }
 
     var bar by remember { mutableIntStateOf(0) }
-    NoteBar("", null, nav, false, { bar = it }) { More(more) }
+    NoteBar(name, null, nav, false, { bar = it }) { if (step == null) More(more) else Text(step.count, Modifier.padding(end = 8.dp), Band.ink) }
+    if (step != null) NoteTop(bar) { Spacer(Modifier.height(4.dp)) }
     Column(Modifier.weight(1f).settled(Unit) { closing }.verticalScroll(scroll).navigationBarsPadding().imePadding().padding(bottom = 32.dp)) {
         Box(Modifier.padding(bottom = 16.dp)) {
             // The green ends behind the slip, so the paper stands half on it
-            Spacer(Modifier.matchParentSize().padding(bottom = 84.dp).background(Band.back).waves(bar))
+            if (step == null) Spacer(Modifier.matchParentSize().padding(bottom = 84.dp).background(Band.back).waves(bar))
             val owedNow = if (splitting) theirs else e.splitMinor
-            Box(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp)) { Slip(remember(e, sides, texts, today, owedNow) { texts.slip(e, sides.map { it.entry }, today, owedNow) }, faded = !shown) }
+            Box(Modifier.padding(horizontal = 12.dp).padding(top = if (step == null) 4.dp else 20.dp)) {
+                Slip(remember(e, sides, texts, today, owedNow) { texts.slip(e, sides.map { it.entry }, today, owedNow).let { if (step == null) it else it.copy(at = it.at + ", " + texts.accountShort(e.accountId), rows = emptyList()) } }, faded = !shown)
+            }
         }
         if (!shown) Box(Modifier.padding(horizontal = 20.dp)) { HiddenBanner { scope.launch { db.setHidden(setOf(e.id), null) } } }
 
@@ -307,12 +316,14 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                         Reply(R.drawable.ic_back, R.string.refund, stringResource(R.string.refund_small)) { guard { ask = Ask.REFUND } },
                         Reply(R.drawable.ic_people, R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { guard { loan(LoanSide.BORROWED) } },
                         Reply(R.drawable.ic_tag, R.string.something_else, stringResource(R.string.something_else_small)) { guard { answer(uncounted) { db.setUncounted(e.id) } } },
-                    ))
-                } else Tiles(tiles)
+                    ), if (step == null) R.string.what_was_this else R.string.why_sent, if (step == null || receiver == null) null else stringResource(R.string.why_sent_body))
+                    if (step != null) SecondButton(stringResource(R.string.look_later), Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp), step.onLater)
+                } else if (step == null) Tiles(tiles)
             }
         }
 
-        if (splitting && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
+        if (step != null) {} // answered, and on to the next one
+        else if (splitting && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
         else if (shown && !asking && theirLoan) Column(Modifier.padding(horizontal = 8.dp)) {
             if (debt != null && e.direction == debt.side.given) LoanWho(db, debt, ::name) { ask = Ask.WHO }
             else LoanWhich(owed.filter { it.side.back == e.direction } + listOfNotNull(debt?.takeIf { !it.open }), e.loanId, texts, today) { scope.launch { db.setPaidBack(e.id, it) } }
@@ -629,9 +640,11 @@ private class Reply(@param:DrawableRes val icon: Int, @param:StringRes val text:
 
 /** Money to or from someone is in no total until you say what it was (08). The four likeliest, and the rest behind More. */
 @Composable
-private fun WhatWasThis(replies: List<Reply>) = Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun WhatWasThis(replies: List<Reply>, @StringRes title: Int, small: String?) = Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     var all by rememberSaveable { mutableStateOf(false) }
-    Text(stringResource(R.string.what_was_this), Modifier.padding(bottom = 16.dp).semantics { heading() }, textAlign = TextAlign.Center, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
+    Text(stringResource(title), Modifier.semantics { heading() }, textAlign = TextAlign.Center, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
+    if (small != null) Text(small, Modifier.padding(top = 4.dp), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+    Spacer(Modifier.height(16.dp))
     val shape = RoundedCornerShape(12.dp)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val across = if (largeText) 1 else 2

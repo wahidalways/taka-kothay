@@ -101,10 +101,6 @@
     <string name="kind">ধরন</string>
     <string name="account">অ্যাকাউন্ট</string>
     <string name="category">ক্যাটাগরি</string>
-    <string name="summary">%1$s, %2$s খরচ, %3$s আয়</string>
-    <string name="out">%1$s খরচ</string>
-    <string name="day_today">আজ, %1$s</string>
-    <string name="day_yesterday">গতকাল, %1$s</string>
     <string name="today_at">আজ %1$s</string>
     <string name="this_cycle_starts">এই মাস শুরু</string>
     <string name="month_starts">%1$s শুরু</string>
@@ -161,6 +157,22 @@
     <string name="done">ঠিক আছে</string>
     <string name="look_title">এই এসএমএস পড়া যায়নি</string>
     <string name="look_body">মনে হচ্ছে টাকার লেনদেন হয়েছে, কিন্তু এমন লেখা টাকা কোথায় আগে দেখেনি।</string>
+    <string name="yesterday">গতকাল</string>
+    <string name="as_calendar">ক্যালেন্ডারে দেখুন</string>
+    <string name="as_list">তালিকায় দেখুন</string>
+    <string name="day_none">এই দিনে কিছু নেই</string>
+    <plurals name="look_unknown">
+        <item quantity="one">%1$sটা চিনতে পারিনি, দেখে নিন</item>
+        <item quantity="other">%1$sটা চিনতে পারিনি, দেখে নিন</item>
+    </plurals>
+    <plurals name="look_things">
+        <item quantity="one">%1$sটা জিনিস দেখে নিন</item>
+        <item quantity="other">%1$sটা জিনিস দেখে নিন</item>
+    </plurals>
+    <string name="look_count">%1$s / %2$s</string>
+    <string name="look_later">পরে দেখব</string>
+    <string name="why_sent">টাকাটা কেন পাঠিয়েছেন?</string>
+    <string name="why_sent_body">পরিবার বা খরচ একবার বলে দিলে পরেরগুলো নিজেই চিনে নেব</string>
     <string name="look_none">সব গোছানো আছে</string>
     <string name="make_entry">লেনদেন যোগ করুন</string>
     <string name="dismiss">বাদ দিন</string>
@@ -416,9 +428,6 @@
     <string name="left_end">এভাবে চললে মাসের শেষে প্রায় %1$s থাকবে</string>
     <string name="short_by">এভাবে চললে মাসের শেষে প্রায় %1$s কম পড়তে পারে, %2$s নাগাদ থেকে</string>
     <string name="no_bills_yet">বিলগুলো যোগ করুন, তাহলে সেগুলোও হিসাবে আসবে</string>
-    <string name="sent_ask">আপনি %1$s পাঠিয়েছেন। কীসের জন্য?</string>
-    <string name="sent_ask_body">একবার বলে দিলে হিসাব আরও ঠিক হবে। নিজের অ্যাকাউন্টে পাঠানো টাকা আবার খরচের টাকায় যোগ হবে।</string>
-    <string name="sort_them">গুছিয়ে নিন</string>
     <string name="spent_this">খরচ হয়েছে %1$s</string>
     <string name="gone_this">গেছে বা রাখা আছে %1$s</string>
     <string name="saved_there">%2$s-এ %1$s</string>

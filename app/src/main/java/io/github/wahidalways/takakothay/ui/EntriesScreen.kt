@@ -1,5 +1,19 @@
 package io.github.wahidalways.takakothay.ui
 
+import kotlin.math.roundToLong
+import java.time.temporal.ChronoUnit
+import java.time.DayOfWeek
+import io.github.wahidalways.takakothay.core.toBanglaDigits
+import io.github.wahidalways.takakothay.core.Lang
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -26,13 +40,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -86,7 +98,6 @@ import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.LikelyBill
-import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
@@ -107,15 +118,11 @@ import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryRow
-import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.categorise
 import io.github.wahidalways.takakothay.data.paying
-import io.github.wahidalways.takakothay.data.sameSpend
-import io.github.wahidalways.takakothay.data.twoSpends
 import io.github.wahidalways.takakothay.data.setHidden
-import io.github.wahidalways.takakothay.data.setSalaries
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.uncategorise
 import io.github.wahidalways.takakothay.sms.Sender
@@ -126,7 +133,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-// The Entries tab (design/mockups/03-entries.html). Download and Hide balances join in M2, Event tag in M3, Help add
+// The Entries tab (design/mockups/entries-note, owner 25 Dec): the note's top with what the month took a day, one row an
+// entry, or the month as a calendar. What needs a look is a page of its own, LookScreen. Download and Hide balances join in M2, Event tag in M3, Help add
 // this in M4.
 
 /** Everything the tab shows, read together so the parts always agree. */
@@ -155,9 +163,6 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     /** What looks like a monthly bill and isn't one of yours yet (R32). */
     fun likelyBills(today: LocalDate): List<LikelyBill> = lines.mapNotNull { it.paying() }.likelyBills(today)
         .filter { l -> l.receiverId !in noBills && bills.none { it.receiverId == l.receiverId || sameName(it.name, l.name) } }
-
-    /** How many things need a look. */
-    val look: Int get() = unread.size + cardsToAsk.size + checks.moves.size + checks.newGaps.size
 }
 
 /** Hidden entries, narrowed by what the filter sheet had picked. */
@@ -178,65 +183,125 @@ data class SearchPlace(val query: String = "", val id: Long = 0) : NavKey
 @Composable
 fun EntriesScreen(
     data: EntriesData, view: EntriesView, onView: (EntriesView) -> Unit, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
-    banner: (@Composable () -> Unit)?, tagging: Boolean, onTagged: () -> Unit, onNoted: (String) -> Unit,
-) {
-    val (looking, filter) = view
+    banner: (@Composable () -> Unit)?, tagging: Boolean,
+) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+    val (calendar, filter) = view
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
+    val months = data.months
+    val now = months.of(today)
+    // Null is some days of your own, which have no calendar
+    val month = filter.month(today, months)
     var picked by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    var cycles by rememberSaveable { mutableStateOf(false) }
+    var day by rememberSaveable(month.toString()) { mutableStateOf<LocalDate?>(null) }
     // Another filter starts at the top, wherever it was picked
-    val list = key(filter.toString()) { rememberLazyListState() }
+    val list = key(view.toString()) { rememberLazyListState() }
     // Of the ones picked, those still in the list: a new SMS can make one of them half of a pair
     val ticked = data.lines.filter { it.id in picked }
     val selecting = ticked.isNotEmpty()
-    BackHandler(selecting) { picked = emptySet() }
+    val stop = { picked = emptySet() }
+    BackHandler(selecting, stop)
     var choosing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selecting) { if (!selecting) choosing = false }
 
-    Column(Modifier.fillMaxSize()) {
-        if (selecting) SelectBar(ticked) { picked = emptySet() }
-        else TopBar(stringResource(R.string.tab_entries)) { SettingsButton(nav) }
-        Box(Modifier.weight(1f)) {
-            Column {
-                // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
-                if (banner != null) Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { banner() }
-                Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
-                    Well(Modifier.clickable(role = Role.Button) { picked = emptySet(); nav.open(SearchPlace()) }, colours.top) {
-                        Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
-                        Text(stringResource(R.string.search), color = colours.ink3)
-                    }
-                    Segments(
-                        listOf(false to stringResource(R.string.all), true to stringResource(R.string.needs_look)), looking, full = true, well = colours.card,
-                        count = { if (it) data.look + data.asks(today) else 0 },
-                    ) { picked = emptySet(); onView(view.copy(looking = it)) }
-                }
-                val dismissed = stringResource(R.string.dismissed)
-                if (looking) LookList(data, texts, db, scope, nav, tagging, onTagged, onNoted) { sms ->
-                    nav.undoable(dismissed, { db.dao().moveSms(sms.id, "ignored", EntryWriter.DISMISSED, System.currentTimeMillis()) }) {
-                        db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis())
-                    }
-                } else {
-                    FilterChips(filter, texts, today) { picked = emptySet(); sheet = true }
-                    EntryList(data.lines, data.months, filter, texts, today, list, if (selecting) picked else emptySet(), { picked = it }, nav.open)
-                }
-            }
-            if (!selecting && !looking) PlusAdd(data, senders, db, scope, nav)
+    val counted = remember(data, filter, today) { data.lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } }
+    val rows = remember(data, filter, today) { listRows(data.lines, filter, today, months) }
+    val looks = remember(data, tagging, today) { data.looks(today, tagging) }
+    val start = month?.let(months::start) ?: today
+    // Payday to payday, the month has no last day until the next one comes
+    val end = month?.let(months::end) ?: maxOf(today, start.plusDays(29))
+    val days = remember(counted, start, end) { counted.perDay(start, end) }
+
+    var bar by remember { mutableIntStateOf(0) }
+    if (selecting) NoteRow({ bar = it }) {
+        IconButton(stop) { Glyph(R.drawable.ic_close, stringResource(R.string.select_stop), Modifier.size(24.dp), Band.ink) }
+        Text(stringResource(R.string.n_selected, ticked.size.toLong().lakh(lang)), Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        MoneyText(ticked.sums().out, Modifier.padding(end = 12.dp), color = Band.ink, style = MaterialTheme.typography.titleLarge)
+    } else NoteRow({ bar = it }, start = 16.dp) {
+        MonthTitle(if (month == null) timeName(filter, texts, today) else if (data.way == MonthWay.PAYDAY) texts.cycle(month, months, today) else texts.month(month, today)) { cycles = true }
+        Spacer(Modifier.weight(1f))
+        IconButton({ nav.open(SearchPlace()) }) { Glyph(R.drawable.ic_search, stringResource(R.string.search), Modifier.size(24.dp), Band.ink) }
+        // The calendar is of everything the month took, so what was picked goes
+        IconButton({ onView(EntriesView(!calendar, if (month == null) Filter() else Filter(filter.time, month = filter.month))) }) {
+            Glyph(if (calendar) R.drawable.ic_entries else R.drawable.ic_plan, stringResource(if (calendar) R.string.as_list else R.string.as_calendar), Modifier.size(24.dp), Band.ink)
         }
-        val hidden = stringResource(R.string.hidden_done)
-        if (selecting) ActionBar(nav) {
-            if (ticked.any { hasCategory(it.countAs, it.type) }) Action(R.drawable.ic_folder, stringResource(R.string.category)) { choosing = true }
-            Action(R.drawable.ic_hide, stringResource(R.string.hide)) {
-                val ids = ticked.map { it.id }.toSet()
-                picked = emptySet()
-                nav.undoable(hidden, { db.setHidden(ids, System.currentTimeMillis()) }) { db.setHidden(ids, null) }
+    }
+    Box(Modifier.weight(1f)) {
+        LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears Add
+            item("top") { NoteTop(bar) { Figure(counted, filter, days.takeIf { month != null && !calendar }, start, today.takeIf { month == now }) } }
+            if (banner != null) item("sms") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { banner() } }
+            if (calendar) {
+                val chosen = day ?: if (month == now) today else counted.firstOrNull()?.let { minOf(it.day, end) } ?: end
+                val on = data.lines.filter { it.hiddenAt == null && it.day == chosen }
+                item("calendar") { Calendar(start, end, days, chosen, today) { day = it } }
+                item("day") { DayHead(chosen, on.dayOut(), today) }
+                if (on.isEmpty()) item("none") { Text(stringResource(R.string.day_none), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), colours.ink3) }
+                itemsIndexed(on, key = { _, e -> e.id }) { i, e -> FlatRow(e, i == 0, data, texts) { nav.open(EntryPlace(e.id)) } }
+                return@LazyColumn
             }
+            // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
+            item("chips") { FilterChips(filter, texts, { stop(); onView(view.copy(filter = it)) }) { stop(); sheet = true } }
+            if (looks.isNotEmpty() && filter == Filter()) item("look") { LookBox(looks) { stop(); nav.open(LookPlace()) } }
+            if (rows.isEmpty()) item("none") {
+                Text(stringResource(if (data.lines.isEmpty()) R.string.no_entries else R.string.nothing_matches), Modifier.padding(horizontal = 24.dp, vertical = 16.dp), colours.ink2)
+            }
+            items(
+                rows,
+                key = {
+                    when (it) {
+                        is ListRow.Day -> "day ${it.day}"
+                        is ListRow.Line -> it.entry.id
+                        is ListRow.CycleStart -> "start ${it.month}"
+                        is ListRow.Hidden -> "hidden ${it.month}"
+                    }
+                },
+                contentType = { it::class },
+            ) { row ->
+                when (row) {
+                    is ListRow.Day -> DayHead(row.day, row.out, today)
+                    is ListRow.Line -> {
+                        val id = row.entry.id
+                        FlatRow(row.entry, row.first, data, texts, if (selecting) id in picked else null, { picked = picked + id }) {
+                            if (selecting) picked = if (id in picked) picked - id else picked + id else nav.open(EntryPlace(id))
+                        }
+                    }
+                    is ListRow.CycleStart -> CycleLine(
+                        months.start(row.month).shortText(lang),
+                        if (row.month == now) stringResource(R.string.this_cycle_starts) else stringResource(R.string.month_starts, texts.month(row.month, today)),
+                    )
+                    is ListRow.Hidden -> Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.open(HiddenPlace()) }.heightIn(min = 48.dp).padding(horizontal = 24.dp),
+                        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                    ) {
+                        Glyph(R.drawable.ic_hide, null, Modifier.size(16.dp), colours.ink3)
+                        val n = row.n.toLong().lakh(lang)
+                        Text(
+                            if (row.month == now) pluralStringResource(R.plurals.hidden_this_cycle, row.n, n)
+                            else pluralStringResource(R.plurals.hidden_in_month, row.n, n, texts.month(row.month, today)),
+                            Modifier.weight(1f), colours.ink3, style = MaterialTheme.typography.labelMedium,
+                        )
+                        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+                    }
+                }
+            }
+        }
+        if (!selecting && !calendar) PlusAdd(data, senders, db, scope, nav)
+    }
+    val hidden = stringResource(R.string.hidden_done)
+    if (selecting) ActionBar(nav) {
+        if (ticked.any { hasCategory(it.countAs, it.type) }) Action(R.drawable.ic_folder, stringResource(R.string.category)) { choosing = true }
+        Action(R.drawable.ic_hide, stringResource(R.string.hide)) {
+            val ids = ticked.map { it.id }.toSet()
+            stop()
+            nav.undoable(hidden, { db.setHidden(ids, System.currentTimeMillis()) }) { db.setHidden(ids, null) }
         }
     }
     if (choosing && selecting) CategorySheet(data, texts, db, null, onClose = { choosing = false }) { category ->
         val ids = ticked.filter { hasCategory(it.countAs, it.type) }.map { it.id }.toSet()
         choosing = false
-        picked = emptySet()
+        stop()
         var before = emptyList<EntryRow>()
         nav.undoable(texts.tagged(ids.size, category), { before = db.categorise(ids, category) }) { db.uncategorise(before, category) }
     }
@@ -244,6 +309,111 @@ fun EntriesScreen(
         sheet = false
         if (hidden) nav.open(HiddenPlace(chosen)) else onView(view.copy(filter = chosen))
     }
+    if (cycles) CyclesSheet(data, month ?: now, texts, today, onClose = { cycles = false }) { m ->
+        stop()
+        onView(view.copy(filter = filter.copy(time = if (m == now) When.THIS else When.MONTH, from = null, to = null, month = m.takeIf { it != now })))
+    }
+}
+
+/** What the list under it adds up to: Spent, or the sum of the one kind you picked. [days] are its bars, only for Spent: bars of what came in would tell a hidden salary (R42). */
+@Composable
+private fun Figure(counted: List<EntryLine>, filter: Filter, days: List<Long>?, start: LocalDate, today: LocalDate?) {
+    val sums = counted.sums()
+    fun sum(on: List<EntryLine>) = Money(on.sumOf { if (it.currency == Money.BDT) it.amountMinor else 0 })
+    val (name, money) = when {
+        filter.currency != null -> stringResource(R.string.spent_abroad, filter.currency) to Money(counted.sumOf { it.amountMinor }, filter.currency)
+        filter.waiting != null -> stringResource(waitingName(filter.waiting)) to sum(counted)
+        filter.kinds == setOf(CountAs.IN) -> stringResource(R.string.came_in) to sums.inflow
+        filter.kinds == setOf(CountAs.LOAN) -> stringResource(R.string.lent_or_for) to sum(counted.filter { it.direction == Direction.OUT })
+        filter.kinds == setOf(CountAs.TRANSFER) -> stringResource(R.string.own_transfers) to sum(counted)
+        // In neither sum, so it's simply added up
+        counted.isNotEmpty() && counted.all { it.saved } -> stringResource(R.string.savings) to sum(counted)
+        else -> null to sums.out
+    }
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        Text(name ?: stringResource(if (today == null) R.string.spent else R.string.spent_so_far), Modifier.padding(top = 4.dp), Band.ink2)
+        MoneyFigure(money, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, exact = false, secret = Secret.SALARY.takeIf { filter.waiting == Direction.IN || filter.kinds == setOf(CountAs.IN) })
+    }
+    if (days != null && name == null) DayBars(days, start, today, quiet = today != null) else Spacer(Modifier.height(16.dp))
+}
+
+/** How many things need a look, and the way to them. */
+@Composable
+private fun LookBox(looks: List<Look>, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp).fillMaxWidth().clip(shape).border(1.5.dp, colours.accText, shape).clickable(role = Role.Button, onClick = onTap)
+            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) {
+        val n = looks.size.toLong().lakh(lang)
+        Text(
+            // Not everything here is money nobody knew
+            if (looks.all { it is Look.Sent || it is Look.Sms }) pluralStringResource(R.plurals.look_unknown, looks.size, n) else pluralStringResource(R.plurals.look_things, looks.size, n),
+            Modifier.weight(1f), fontWeight = FontWeight.Medium,
+        )
+        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink)
+    }
+}
+
+/** The month a day at a time: the more a day took, the deeper its colour. */
+@Composable
+private fun Calendar(start: LocalDate, end: LocalDate, days: List<Long>, chosen: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit) = Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), Arrangement.spacedBy(4.dp)) {
+    val weeks = remember(start, end) { weeks(start, end) }
+    val most = days.max().coerceAtLeast(1)
+    Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(4.dp)) {
+        for (i in 0L..6L) Text(
+            // Thursday's name is too long for a seventh of the width
+            DayOfWeek.SATURDAY.plus(i).text(lang).let { if (it.length > 5) it.take(3) else it }, Modifier.weight(1f), colours.ink3, TextAutoSize.StepBased(8.sp, 13.sp),
+            textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.labelMedium,
+        )
+    }
+    weeks.forEach { week ->
+        Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(4.dp)) {
+            week.forEach { d ->
+                if (d == null) Spacer(Modifier.weight(1f)) else DayCell(d, days[ChronoUnit.DAYS.between(start, d).toInt()], most, d == chosen, today, Modifier.weight(1f).fillMaxHeight()) { onPick(d) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(d: LocalDate, minor: Long, most: Long, on: Boolean, today: LocalDate, modifier: Modifier, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    val ahead = d > today
+    val away = Secret.ALL in LocalSecrets.current
+    val ink = if (on) colours.onAcc else colours.ink
+    val tight = LocalTextStyle.current.copy(lineHeightStyle = Tight)
+    val said = d.shortText(lang) + if (minor == 0L) "" else ", " + if (away) stringResource(R.string.hidden) else Money(minor).text(lang)
+    Column(
+        modifier.clip(shape).background(if (on) colours.acc else colours.first.copy(alpha = 0.42f * minor / most)).then(if (d == today && !on) Modifier.border(2.dp, colours.acc, shape) else Modifier)
+            .then(if (ahead) Modifier.alpha(0.4f) else Modifier.selectable(on, role = Role.Button, onClick = onTap)).semantics { contentDescription = said }.heightIn(min = 48.dp).padding(horizontal = 2.dp, vertical = 4.dp),
+        Arrangement.Center, Alignment.CenterHorizontally,
+    ) {
+        Text(d.dayOfMonth.toLong().lakh(lang), color = ink, fontSize = 15.sp, lineHeight = 18.sp, maxLines = 1, style = tight)
+        // Whole taka with no sign and no comma, or it wouldn't fit
+        if (minor > 0) Text(
+            if (away) "••" else (minor / 100.0).roundToLong().toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }, color = if (on) ink else colours.ink2,
+            autoSize = TextAutoSize.StepBased(7.sp, 11.5.sp), lineHeight = 14.sp, maxLines = 1, style = tight,
+        )
+    }
+}
+
+/** A day and what it took. */
+@Composable
+private fun DayHead(day: LocalDate, out: Money, today: LocalDate) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Text(
+        when (day) { today -> stringResource(R.string.today); today.minusDays(1) -> stringResource(R.string.yesterday); else -> day.shortText(lang) },
+        Modifier.weight(1f).semantics { heading() }, fontWeight = FontWeight.Medium,
+    )
+    if (out.minor != 0L) MoneyText(out, color = colours.ink3)
+}
+
+/** One entry on the page itself, with a line over it unless it's the [first] of its day. */
+@Composable
+private fun FlatRow(e: EntryLine, first: Boolean, data: EntriesData, texts: EntryTexts, picked: Boolean? = null, onHold: (() -> Unit)? = null, onTap: () -> Unit) = Column {
+    if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+    Box(Modifier.padding(horizontal = 8.dp)) { EntryRow(e, texts, picked, icon = iconOf(e, data), onHold = onHold, onTap = onTap) }
 }
 
 /** `.tb` while selecting: how many, and what they add up to. */
@@ -273,79 +443,6 @@ private fun RowScope.Action(@DrawableRes icon: Int, text: String, onTap: () -> U
     Text(text, style = MaterialTheme.typography.bodySmall)
 }
 
-// ---------- The list ----------
-
-@Composable
-private fun EntryList(
-    lines: List<EntryLine>, months: Months, filter: Filter, texts: EntryTexts, today: LocalDate, state: LazyListState,
-    picked: Set<Long>, onPick: (Set<Long>) -> Unit, open: (NavKey) -> Unit,
-) {
-    val rows = remember(lines, months, filter, today) { listRows(lines, filter, today, months) }
-    val counted = remember(lines, months, filter, today) { lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } }
-    val now = months.of(today)
-    val sums = remember(counted) { counted.sums() }
-    // In neither sum, so it's simply added up
-    val aside = filter.waiting != null || counted.isNotEmpty() && counted.all { it.saved }
-    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears Add
-        item("summary") {
-            VeilText(Secret.SALARY.takeIf { rows.isNotEmpty() && (!aside || filter.waiting == Direction.IN) }, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, MaterialTheme.typography.labelMedium) {
-                if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
-                else if (aside) entries(sums.count) + ", " + it.of(Money(counted.sumOf { e -> if (e.currency == Money.BDT) e.amountMinor else 0 }).text(lang))
-                else stringResource(R.string.summary, entries(sums.count), sums.out.text(lang), it.of(sums.inflow.text(lang)))
-            }
-        }
-        items(
-            rows,
-            key = {
-                when (it) {
-                    is ListRow.Day -> "day ${it.day}"
-                    is ListRow.Line -> it.entry.id
-                    is ListRow.CycleStart -> "start ${it.month}"
-                    is ListRow.Hidden -> "hidden ${it.month}"
-                }
-            },
-            contentType = { it::class },
-        ) { row ->
-            when (row) {
-                is ListRow.Day -> {
-                    val name = row.day.shortText(lang)
-                    GroupHead(
-                        when (row.day) {
-                            today -> stringResource(R.string.day_today, name)
-                            today.minusDays(1) -> stringResource(R.string.day_yesterday, name)
-                            else -> name
-                        },
-                        if (row.out.minor == 0L) "" else stringResource(R.string.out, row.out.text(lang)),
-                    )
-                }
-                is ListRow.Line -> CardRow(row.first, row.last) {
-                    val id = row.entry.id
-                    EntryRow(row.entry, texts, picked = if (picked.isEmpty()) null else id in picked, onHold = { onPick(picked + id) }) {
-                        if (picked.isEmpty()) open(EntryPlace(id)) else onPick(if (id in picked) picked - id else picked + id)
-                    }
-                }
-                is ListRow.CycleStart -> CycleLine(
-                    months.start(row.month).shortText(lang),
-                    if (row.month == now) stringResource(R.string.this_cycle_starts) else stringResource(R.string.month_starts, texts.month(row.month, today)),
-                )
-                is ListRow.Hidden -> Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { open(HiddenPlace()) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
-                    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
-                ) {
-                    Glyph(R.drawable.ic_hide, null, Modifier.size(16.dp), colours.ink3)
-                    val n = row.n.toLong().lakh(lang)
-                    Text(
-                        if (row.month == now) pluralStringResource(R.plurals.hidden_this_cycle, row.n, n)
-                        else pluralStringResource(R.plurals.hidden_in_month, row.n, n, texts.month(row.month, today)),
-                        Modifier.weight(1f), colours.ink3, style = MaterialTheme.typography.labelMedium,
-                    )
-                    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
-                }
-            }
-        }
-    }
-}
-
 @Composable
 internal fun entries(n: Int) = pluralStringResource(R.plurals.entries, n, n.toLong().lakh(lang))
 
@@ -358,7 +455,7 @@ private fun GroupHead(name: String, sum: String) = Row(Modifier.fillMaxWidth().p
 
 /** `.payday`: the line in ink where a cycle starts, with a green ring at its start. */
 @Composable
-private fun CycleLine(day: String, what: String) = Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 4.dp).semantics(mergeDescendants = true) {}) {
+private fun CycleLine(day: String, what: String) = Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp).semantics(mergeDescendants = true) {}) {
     val (ink, ring) = colours.ink to colours.accText
     Canvas(Modifier.fillMaxWidth().height(12.dp)) {
         val y = size.height / 2
@@ -381,7 +478,7 @@ internal fun CardRow(first: Boolean, last: Boolean, content: @Composable () -> U
     }
 }
 
-/** [picked] is null while nothing is being selected. [mark] is what was searched for, and [today] puts the day in the small line, and [icon] stands before it, with only that and the category in the small line, for Home. */
+/** [picked] is null while nothing is being selected. [mark] is what was searched for, and [today] puts the day in the small line, and [icon] stands before it, with only that and the category in the small line, for Home, or without [today] the account, for the list. */
 @Composable
 internal fun EntryRow(
     e: EntryLine, texts: EntryTexts, picked: Boolean? = null, today: LocalDate? = null, @DrawableRes icon: Int? = null, mark: String = "", onHold: (() -> Unit)? = null, onTap: () -> Unit,
@@ -397,9 +494,7 @@ internal fun EntryRow(
     ) {
         if (picked != null) Checkbox(picked, null, Modifier.padding(end = 8.dp), canPick, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
         val asks = e.hiddenAt == null && (e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null)
-        if (icon != null) {
-            Glyph(icon, null, Modifier.padding(end = 8.dp).size(24.dp), colours.accText)
-        }
+        if (icon != null && picked == null) Glyph(icon, null, Modifier.padding(end = 8.dp).size(24.dp), colours.accText)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             val title = texts.title(e)
             val at = if (mark.isEmpty()) -1 else title.indexOf(mark, ignoreCase = true)
@@ -409,7 +504,7 @@ internal fun EntryRow(
                 if (at >= 0) addStyle(SpanStyle(background = marked), at, at + mark.length)
             }, style = if (icon != null) LocalTextStyle.current.copy(lineHeightStyle = Tight) else LocalTextStyle.current)
             if (icon != null) Text(
-                if (asks) stringResource(R.string.what_was_this) else listOf(e.categoryId?.let(texts::category) ?: texts.accountShort(e.accountId), if (e.day == today) stringResource(R.string.today_small) else e.day.shortText(lang)).joinToString(", "),
+                if (asks) stringResource(R.string.what_was_this) else if (today == null) texts.brief(e) else listOf(e.categoryId?.let(texts::category) ?: texts.accountShort(e.accountId), if (e.day == today) stringResource(R.string.today_small) else e.day.shortText(lang)).joinToString(", "),
                 color = if (asks) colours.accText else colours.ink3, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight),
             ) else FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(texts.detail(e, today) + if (e.categoryId == null) "" else ",", color = colours.ink3, style = MaterialTheme.typography.bodySmall)
@@ -431,6 +526,8 @@ internal fun EntryRow(
             )
             val label = when {
                 e.hiddenAt != null -> R.string.hidden
+                // The small line says it already
+                icon != null && today == null && (e.countAs == CountAs.LOAN || e.otherAccountId != null) -> null
                 e.countAs == CountAs.LOAN -> loanText(e)
                 e.refund -> R.string.refund
                 e.splitMinor > 0 -> R.string.your_share
@@ -441,7 +538,7 @@ internal fun EntryRow(
             }
             if (label != null) Text(stringResource(label), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
         }
-        if (icon != null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+        if (icon != null && picked == null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
     }
 }
 
@@ -580,17 +677,20 @@ private fun timeName(f: Filter, texts: EntryTexts, today: LocalDate): String = w
 }
 
 @Composable
-private fun FilterChips(filter: Filter, texts: EntryTexts, today: LocalDate, onOpen: () -> Unit) = Row(
-    Modifier.horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp),
+private fun FilterChips(filter: Filter, texts: EntryTexts, onPick: (Filter) -> Unit, onOpen: () -> Unit) = Row(
+    Modifier.horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp), Arrangement.spacedBy(8.dp),
 ) {
     // One choice shows by name, more as how many
     @Composable
     fun <T> chip(name: Int, chosen: Set<T>, one: @Composable (T) -> String) =
-        Chip(chosen.singleOrNull()?.let { one(it) } ?: (stringResource(name) + if (chosen.isEmpty()) "" else " ${chosen.size.toLong().lakh(lang)}"), chosen.isNotEmpty(), R.drawable.ic_down, onClick = onOpen)
-    Chip(timeName(filter, texts, today), true, R.drawable.ic_down, onClick = onOpen)
-    if (filter.waiting == null && filter.currency == null || filter.kinds.isNotEmpty()) chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
-    if (filter.waiting != null) Chip(stringResource(waitingName(filter.waiting)), true, R.drawable.ic_down, onClick = onOpen)
-    if (filter.currency != null) Chip(stringResource(R.string.spent_abroad, filter.currency), true, R.drawable.ic_down, onClick = onOpen)
+        Chip(chosen.singleOrNull()?.let { one(it) } ?: (stringResource(name) + if (chosen.isEmpty()) "" else " ${chosen.size.toLong().lakh(lang)}"), chosen.isNotEmpty(), R.drawable.ic_down, solid = true, onClick = onOpen)
+    Chip(stringResource(R.string.all), filter.all, solid = true) { onPick(Filter(filter.time, filter.from, filter.to, month = filter.month)) }
+    val kinds = listOf(CountAs.SPENT, CountAs.IN, CountAs.LOAN)
+    kinds.forEach { k -> Chip(stringResource(kindName(k)), filter.kinds == setOf(k), solid = true) { onPick(filter.copy(kinds = setOf(k), waiting = null, currency = null)) } }
+    // Picked in the sheet, or on another page
+    if (filter.kinds.size > 1 || filter.kinds.any { it !in kinds }) chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
+    if (filter.waiting != null) Chip(stringResource(waitingName(filter.waiting)), true, R.drawable.ic_down, solid = true, onClick = onOpen)
+    if (filter.currency != null) Chip(stringResource(R.string.spent_abroad, filter.currency), true, R.drawable.ic_down, solid = true, onClick = onOpen)
     chip(R.string.account, filter.accounts) { texts.accountShort(it) }
     chip(R.string.category, filter.categories) { texts.category(it) }
 }
@@ -655,97 +755,4 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
 private fun Group(@StringRes name: Int, chips: @Composable () -> Unit) {
     Text(stringResource(name), Modifier.padding(top = 8.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
-}
-
-// ---------- Needs a look ----------
-
-/** The cards whose account isn't known (R25), money that may be your own (R24), the SMS no rule could read (R9), and the balances that don't follow (R60). */
-@Composable
-private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav, tagging: Boolean, onTagged: () -> Unit, onNoted: (String) -> Unit, onDismiss: (SmsRow) -> Unit) {
-    val today = Instant.now().dhakaDate()
-    val salary = remember(data, today) { data.lines.likelySalary(data.accounts, today) }
-    val sent = remember(data, today) { data.monthMoney(data.months.of(today), today).sent }
-    val less = remember(data, today) { data.lessPay(today) }
-    val cash = remember(data, today) { data.cashOut(today) }
-    val billToPlace = remember(data, today) { data.billToPlace(today) }
-    val twice = remember(data, today) { data.twice(today) }
-    val biggest = remember(data.lines) { data.lines.biggest() }
-    val tags = tagging && biggest.any { it.newest != null }
-    var tag by rememberSaveable { mutableStateOf<String?>(null) }
-    if (data.look + data.asks(today) == 0 && !tags) {
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            Glyph(R.drawable.ic_inbox, null, Modifier.size(32.dp), colours.ink3)
-            Text(stringResource(R.string.look_none), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-        }
-        return
-    }
-    tag?.let { key ->
-        CategorySheet(data, texts, db, null, onClose = { tag = null }) { category ->
-            tag = null
-            scope.launch { db.dao().receiverId(key)?.let { db.tag(it, category, alsoEarlier = true) } }
-        }
-    }
-    val form = guard(Secret.ALL)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (salary.isNotEmpty()) item("salary") {
-            IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
-                scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
-                nav.open(SettingsPlace(SettingsPage.MONTH))
-            }
-        }
-        // It's off what's left until you say, so sorting it can give some back
-        if (sent > 0) item("sent") {
-            Ask(stringResource(R.string.sent_ask, Money(sent).text(lang)), stringResource(R.string.sent_ask_body)) {
-                TonalButton(stringResource(R.string.sort_them)) { nav.entries(EntriesView(filter = Filter(When.MONTH, waiting = Direction.OUT, month = data.months.of(today)))) }
-            }
-        }
-        less?.let { (now, last) -> item("pay") {
-            val veil = veil(Secret.SALARY)
-            Ask(stringResource(R.string.less_pay, veil.of(Money(last.minor - now.minor).text(lang))), stringResource(R.string.less_pay_body)) {
-                val note = payNote(data.months.of(today))
-                TonalButton(stringResource(R.string.less_pay_plan)) { nav.open(SplitPlace) }
-                SecondButton(stringResource(R.string.less_pay_ok)) { onNoted(note) }
-            }
-        } }
-        cash?.let { out -> item("cash") {
-            Ask(stringResource(R.string.cash_ask, texts.day(out.day), Money(out.amountMinor).text(lang)), stringResource(R.string.cash_ask_body)) {
-                TonalButton(stringResource(R.string.count_title)) { nav.open(CountPlace) }
-                SecondButton(stringResource(R.string.not_now)) { onNoted(cashNote(out.id)) }
-            }
-        } }
-        billToPlace?.let { bill -> item("bill") {
-            Ask(stringResource(R.string.bill_part_ask, bill.name), stringResource(R.string.bill_part_body)) {
-                data.plan?.parts.orEmpty().keys.forEach { id -> TonalButton(texts.category(id)) { scope.launch { db.dao().setBillPart(bill.id, id) } } }
-                SecondButton(stringResource(R.string.pocket)) { scope.launch { db.dao().setBillPart(bill.id, Bill.POCKET) } }
-            }
-        } }
-        twice?.let { (hand, told) -> item("twice") {
-            val gone = stringResource(R.string.same_gone)
-            Ask(stringResource(R.string.same_ask, Money(hand.amountMinor).text(lang)), stringResource(R.string.same_body, texts.day(hand.day), texts.accountShort(told.accountId), texts.title(told))) {
-                TonalButton(stringResource(R.string.same_yes)) { nav.undoable(gone, { db.sameSpend(hand, told) }) { db.twoSpends(hand, told) } }
-                SecondButton(stringResource(R.string.same_no)) { onNoted(twiceNote(hand, told)) }
-            }
-        } }
-        if (tags) item("tag") {
-            TagBiggest(biggest, onTagged) { r ->
-                val e = r.newest ?: return@TagBiggest
-                // Money sent to a number can be your own or for family, which the entry's page asks (flow E1)
-                if (e.type == EntryKind.SEND_MONEY || e.type == EntryKind.TRANSFER) nav.open(EntryPlace(e.id)) else tag = r.key
-            }
-        }
-        items(data.cardsToAsk, key = { "card ${it.id}" }) { CardPanel(it, data, texts, db, nav) }
-        items(data.checks.moves, key = { "move ${it.into.id}" }) { MovePanel(it, texts, db, nav) }
-        items(data.unread, key = { it.id }) { sms ->
-            Panel {
-                Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-                SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
-                FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
-                    TonalButton(stringResource(R.string.make_entry)) { form { nav.open(MakePlace(sms.id)) } }
-                    SecondButton(stringResource(R.string.dismiss)) { onDismiss(sms) }
-                }
-            }
-        }
-        items(data.checks.newGaps, key = { "gap ${it.entryId}" }) { GapPanel(it, texts, db, nav) }
-    }
 }

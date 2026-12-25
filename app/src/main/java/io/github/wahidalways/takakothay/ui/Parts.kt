@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.compose.ui.semantics.selected
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -289,28 +290,29 @@ fun AddButton(nav: Nav, modifier: Modifier = Modifier, @StringRes text: Int = R.
     }
 }
 
-/** `.fc`: a filter chip, 32 high with 48 to tap (Q8). [dot] is a category's colour. */
+/** `.fc`: a filter chip, 32 high with 48 to tap (Q8). [dot] is a category's colour. A [solid] one is a page's own switch: bigger, and filled while it's on. */
 @Composable
 fun Chip(
     text: String, on: Boolean, @DrawableRes after: Int? = null, dot: Color? = null, ticks: Boolean = false,
-    @DrawableRes before: Int? = null, beforeLabel: String? = null, onClick: () -> Unit,
+    @DrawableRes before: Int? = null, beforeLabel: String? = null, solid: Boolean = false, onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(if (solid) 10.dp else 8.dp)
     // A tap shows on the drawn chip, not on all you can tap
     val taps = remember { MutableInteractionSource() }
-    val tint = if (on) colours.onAccCtr else colours.ink2
+    val tint = if (solid) (if (on) colours.onAcc else colours.ink) else if (on) colours.onAccCtr else colours.ink2
     Box(
-        (if (ticks) Modifier.toggleable(on, taps, null, role = Role.Checkbox) { onClick() } else Modifier.clickable(taps, null, role = Role.Button, onClick = onClick)).heightIn(min = 48.dp),
+        (if (ticks) Modifier.toggleable(on, taps, null, role = Role.Checkbox) { onClick() } else Modifier.clickable(taps, null, role = Role.Button, onClick = onClick)).then(if (solid) Modifier.semantics { selected = on } else Modifier).heightIn(min = 48.dp),
         Alignment.Center,
     ) {
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).indication(taps, LocalIndication.current).then(if (on) Modifier.background(colours.accCtr) else Modifier.border(1.dp, colours.rule2, RoundedCornerShape(8.dp)))
-                .heightIn(min = 32.dp).padding(horizontal = 12.dp),
+            Modifier.clip(shape).indication(taps, LocalIndication.current).then(if (on) Modifier.background(if (solid) colours.acc else colours.accCtr) else Modifier.border(1.dp, colours.rule2, shape))
+                .heightIn(min = if (solid) 36.dp else 32.dp).padding(horizontal = 12.dp),
             Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
         ) {
             if (before != null) Glyph(before, beforeLabel, Modifier.size(16.dp), tint)
             if (ticks && on) Glyph(R.drawable.ic_check, null, Modifier.size(16.dp), tint)
             if (dot != null) Dot(dot)
-            Text(text, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Medium else null)
+            Text(text, color = tint, style = if (solid) MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp) else MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Medium else null)
             if (after != null) Glyph(after, null, Modifier.size(16.dp), tint)
         }
     }

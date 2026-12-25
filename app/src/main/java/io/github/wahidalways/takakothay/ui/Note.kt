@@ -1,5 +1,7 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.RowScope
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -104,13 +106,28 @@ internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @
 /** The bar of a page with a note's top, which stays while the page scrolls. [onHigh] says how high it is, for the waves under it. */
 @Composable
 internal fun NoteBar(title: String, @DrawableRes icon: Int?, nav: Nav, tab: Boolean, onHigh: (Int) -> Unit, after: @Composable () -> Unit) =
-    Row(Modifier.fillMaxWidth().onSizeChanged { onHigh(it.height) }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    NoteRow(onHigh) {
         // A tab's first page has nowhere to go back to
         if (tab) Spacer(Modifier.size(12.dp)) else IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
         if (icon != null) Glyph(icon, null, Modifier.padding(end = 8.dp).size(22.dp), Band.ink)
         Text(title, Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
         after()
     }
+
+/** That bar's own green, for one with something else in it. */
+@Composable
+internal fun NoteRow(onHigh: (Int) -> Unit, start: Dp = 12.dp, content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().onSizeChanged { onHigh(it.height) }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = start, end = 12.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+
+/** The month a tab's first page shows, as its title, and the way to another. */
+@Composable
+internal fun MonthTitle(text: String, onTap: () -> Unit) = Row(
+    Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.cycles), role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 8.dp),
+    Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+) {
+    Text(text, color = Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    Glyph(R.drawable.ic_down, null, Modifier.size(16.dp), Band.ink2)
+}
 
 /** A word to tap on the green. */
 @Composable
@@ -121,9 +138,9 @@ internal fun NoteLink(text: String, @DrawableRes after: Int? = null, under: Bool
     if (after != null) Glyph(after, null, Modifier.size(16.dp), Band.ink)
 }
 
-/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. */
+/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. With [quiet] only today is bright. */
 @Composable
-internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?) {
+internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, quiet: Boolean = false) {
     val measure = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium
     val now = stringResource(R.string.today)
@@ -136,7 +153,7 @@ internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?) {
         val most = minor.max().coerceAtLeast(1)
         minor.forEachIndexed { i, m ->
             val high = if (m > 0) (foot * m / most).coerceAtLeast(3.dp.toPx()) else 2.dp.toPx()
-            drawRect(Band.ink.copy(alpha = if (m > 0) 1f else if (at == null || i <= at) 0.45f else 0.2f), Offset(i * step + step * 0.12f, foot - high), Size(step * 0.76f, high))
+            drawRect(Band.ink.copy(alpha = if (m > 0) (if (quiet && i != at) 0.6f else 1f) else if (at == null || i <= at) 0.45f else 0.2f), Offset(i * step + step * 0.12f, foot - high), Size(step * 0.76f, high))
         }
         // Today first, and then each day that still has room for its name
         val taken = mutableListOf<ClosedFloatingPointRange<Float>>()

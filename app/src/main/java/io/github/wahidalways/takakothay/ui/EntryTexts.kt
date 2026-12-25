@@ -119,6 +119,15 @@ class EntryTexts(
         ).joinToString(", ")
     }
 
+    /** The list's small line: the account, and only what the row's picture and amount don't say. */
+    fun brief(e: EntryLine): String = listOfNotNull(
+        res.getString(loanText(e)).takeIf { e.countAs == CountAs.LOAN },
+        accounts(e),
+        e.feeMinor.takeIf { it > 0 }?.let { res.getString(R.string.fee, Money(it, e.currency).text(lang)) },
+        e.salaryMonth?.let { if (way == MonthWay.CALENDAR) res.getString(R.string.salary) else res.getString(R.string.salary_for, month(it, e.day)) },
+        res.getString(R.string.from_count).takeIf { e.type.fromCount },
+    ).joinToString(", ")
+
     /** bKash, or DBBL to bKash when the money stayed with you. */
     private fun accounts(e: EntryLine): String {
         val own = accountShort(e.accountId)

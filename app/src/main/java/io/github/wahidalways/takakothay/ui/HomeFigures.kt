@@ -1,5 +1,9 @@
 package io.github.wahidalways.takakothay.ui
 
+import io.github.wahidalways.takakothay.data.SmsRow
+import io.github.wahidalways.takakothay.data.CardRow
+import io.github.wahidalways.takakothay.core.Move
+import io.github.wahidalways.takakothay.core.Gap
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.Balance
 import io.github.wahidalways.takakothay.core.Bill
@@ -341,12 +345,48 @@ fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, apart: Set<Long>, p
 
 /** Where something waits for you, which its tab shows with a dot. */
 fun EntriesData.waiting(today: LocalDate): Set<NavKey> = setOfNotNull(
-    EntriesPlace.takeIf { look + asks(today) > 0 },
+    EntriesPlace.takeIf { looks(today).isNotEmpty() },
     PlanPlace.takeIf { bills.dues(today.minusDays(1)).isNotEmpty() || daily.waiting(LocalDateTime.now(DHAKA)).isNotEmpty() },
 )
 
-/** The questions above what needs a look: is this your salary, and what was the money you sent for. */
-fun EntriesData.asks(today: LocalDate): Int = listOf(lines.likelySalary(accounts, today).isNotEmpty(), monthMoney(months.of(today), today).sent > 0, lessPay(today) != null, cashOut(today) != null, billToPlace(today) != null, twice(today) != null).count { it }
+/** One thing to take a look at. [key] stays the same while it waits. */
+sealed class Look(val key: String) {
+    data class Pay(val on: List<EntryLine>) : Look("salary")
+    /** Money you sent, off what's left until you say what it was for. */
+    data class Sent(val entry: EntryLine) : Look("sent ${entry.id}")
+    data class LessPay(val now: Money, val last: Money) : Look("pay")
+    data class CashLeft(val out: EntryLine) : Look("cash")
+    data class PlaceBill(val bill: Bill) : Look("bill")
+    data class Twice(val hand: EntryLine, val told: EntryLine) : Look("twice")
+    data class Tag(val biggest: List<ToTag>) : Look("tag")
+    data class Card(val card: CardRow) : Look("card ${card.id}")
+    data class Moved(val move: Move) : Look("move ${move.into.id}")
+    data class Sms(val sms: SmsRow) : Look(key(sms.id)) {
+        companion object {
+            fun key(id: Long) = "sms $id"
+        }
+    }
+    data class Missing(val gap: Gap) : Look("gap ${gap.entryId}")
+}
+
+/**
+ * What needs a look, in the order it's asked: this month's money you sent (R68), cards whose account isn't known (R25),
+ * money that may be your own (R24), SMS no rule could read (R9), balances that don't follow (R60). [tagging] adds the
+ * first-time card.
+ */
+fun EntriesData.looks(today: LocalDate, tagging: Boolean = false): List<Look> = buildList {
+    lines.likelySalary(accounts, today).takeIf { it.isNotEmpty() }?.let { add(Look.Pay(it)) }
+    lines.counted(months.of(today), months).filter { it.waits && it.direction == Direction.OUT }.forEach { add(Look.Sent(it)) }
+    lessPay(today)?.let { (now, last) -> add(Look.LessPay(now, last)) }
+    cashOut(today)?.let { add(Look.CashLeft(it)) }
+    billToPlace(today)?.let { add(Look.PlaceBill(it)) }
+    twice(today)?.let { (hand, told) -> add(Look.Twice(hand, told)) }
+    if (tagging) lines.biggest().takeIf { all -> all.any { it.newest != null } }?.let { add(Look.Tag(it)) }
+    cardsToAsk.forEach { add(Look.Card(it)) }
+    checks.moves.forEach { add(Look.Moved(it)) }
+    unread.forEach { add(Look.Sms(it)) }
+    checks.newGaps.forEach { add(Look.Missing(it)) }
+}
 
 /**
  * This month's salary and last month's, when it's over a twentieth less and you have a plan, until you say it's noted: a

@@ -96,6 +96,9 @@ Check: Tk 420 split evenly with Rafi and Sadia → Tk 140 spent, and each owes T
 
 **R21 Search [M1].** Finds entries by receiver name, number, amount, note or event tag, across all cycles.
 
+**R74 The Entries tab [M1].** *(User decision, 25 Dec: `design/mockups/entries-note`.)* The note's green top has the month to switch, what it spent and a bar for each day. All, Spent, Earned and Loans are one tap each, and the figure on top is then of that kind; Account and Category open the filter sheet. A row has its category's picture, the account and the amount. The calendar button shows the month as days, deeper the more a day took, with the tapped day's entries under it. Bars show only for Spent, so a hidden salary isn't told by one (R42). What needs a look is one line above the list, which opens a page that asks **one thing at a time**: an answer brings the next one, and "I'll look later" passes it over until the next visit. Each payment to a person that isn't sorted yet this month is asked about on its own.
+Check: two unsorted payments → "1 / 2"; answer the first → the second, with Undo for the first; answer that → back on the list, with no line above it.
+
 **R54 Compare with last cycle [M2].** Each category shows the change from the previous cycle in plain numbers: "Food Tk 6,200, Tk 900 more than last month". *(Built 25 Dec, `went-note`.)* While a month is open it stands beside the last one only up to the same day in ("Tk 66 less than by this day last month"), and a past month beside all of the one before. With nothing spent in that month there is nothing to compare, so nothing shows *(my call)*.
 Check: Food Tk 5,300 last cycle and Tk 6,200 this one → "Tk 900 more than last month".
 

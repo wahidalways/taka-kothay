@@ -295,6 +295,14 @@ class HomeFiguresTest {
         assertEquals("two days on, which is another month's, and a month on", listOf(true, false), listOf("2026-12-21", "2027-01-19").map { figures(listOf(late), null).salaryAgain(line(it, 45_000, "Office", kind = EntryKind.RECEIVED)) })
     }
 
+    @Test fun `each unsorted money sent this month is a look of its own, and none once it's sorted`() {
+        val (one, two) = line("2026-12-18", 6_000, "01700000000", kind = EntryKind.SEND_MONEY) to line("2026-12-19", 500, "01800000000", kind = EntryKind.SEND_MONEY)
+        val before = line("2026-11-18", 700, "01700000000", kind = EntryKind.SEND_MONEY)
+        fun keys(vararg l: EntryLine) = figures(l.toList(), null).looks(today).map { it.key }
+        assertEquals("the newest first, and not last month's", listOf("sent ${two.id}", "sent ${one.id}"), keys(one, two, before))
+        assertEquals("one lent, one family's, one hidden", emptyList<String>(), keys(one.copy(countAs = CountAs.LOAN), two.copy(categoryId = family), two.copy(hiddenAt = 1)))
+    }
+
     @Test fun `R22 cash you took out offers what the plan still keeps, once`() {
         val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
         val atm = line("2026-12-05", 15_000, "ATM", kind = EntryKind.ATM_WITHDRAWAL)
