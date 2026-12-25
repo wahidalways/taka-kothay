@@ -47,6 +47,14 @@ class LockTest {
         assertFalse(lock.isOpen(0))
     }
 
+    @Test fun `a PIN saved the old way still opens it, and is known as old`() {
+        val old = Pin.hash("1234", rounds = 120_000)
+        assertTrue(Pin.isOld(old))
+        assertTrue(Pin.matches("1234", old))
+        assertFalse(Pin.matches("1235", old))
+        assertFalse(Pin.isOld(Pin.hash("1234")))
+    }
+
     // One test: the phone's settings file is shared by every test in the class
     @Test fun `only the right PIN opens it, and guessing gets slow`() = runBlocking {
         val s = Settings(RuntimeEnvironment.getApplication())

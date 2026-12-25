@@ -292,9 +292,17 @@ class Settings(private val store: DataStore<Preferences>) {
     val pinWait: Flow<Long> = store.data.map { it[PIN_WAIT] ?: 0 }.distinctUntilChanged()
 
     /**
-     * Whether [pin] opens the app. With no PIN set, anything does.
+     * Whether [pin] opens the app. With no PIN set, anything does. One saved the old, slow way is saved again the quick way.
      */
-    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean = prefs()[PIN]?.let { attempt(pin, it, now) } ?: true
+    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean {
+        val hash = prefs()[PIN] ?: return true
+        if (!attempt(pin, hash, now)) return false
+        if (Pin.isOld(hash)) {
+            val quick = withContext(Dispatchers.Default) { Pin.hash(pin) }
+            store.edit { if (it[PIN] == hash) it[PIN] = quick }
+        }
+        return true
+    }
 
     /** Whether [code] is the recovery code. It shares the PIN's tries and waits. */
     suspend fun tryCode(code: String, now: Long = System.currentTimeMillis()): Boolean = prefs()[RECOVERY]?.let { attempt(RecoveryCode.plain(code), it, now) } ?: false
