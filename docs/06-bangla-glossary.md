@@ -29,7 +29,7 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | Plan | প্ল্যান | Tab |
 | People | লোকজন | Tab |
 | Settings | সেটিংস | |
-| + Cash | + ক্যাশ | The add button |
+| + Add | + লিখুন | The add button |
 | Search | খুঁজুন | |
 | Filter | ফিল্টার | |
 

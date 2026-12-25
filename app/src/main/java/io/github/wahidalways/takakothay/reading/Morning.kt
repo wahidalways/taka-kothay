@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.github.wahidalways.takakothay.ui.monthMoney
-import io.github.wahidalways.takakothay.data.HomeFirst
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.AppContainer
 import io.github.wahidalways.takakothay.container
@@ -66,9 +65,8 @@ private suspend fun AppContainer.remind() {
     }
     settings.setMorningPassOn(today)
     val data = entries.filterNotNull().first()
-    // Who chose to see what they spent and set no limit didn't ask whether it lasts
-    val asks = data.plan != null || settings.home.first().first != HomeFirst.SPENT
-    if (asks) data.overBy(today, settings.overToldIn())?.let {
+    // Without a plan you didn't ask whether it lasts
+    if (data.plan != null) data.overBy(today, settings.overToldIn())?.let {
         val tells = Secret.ALL in hides || Secret.SALARY in hides && data.monthMoney(data.months.of(today), today).tellsIncome(data.plan)
         alerts.goingOver(it.takeIf { !tells })
         settings.setOverToldIn(data.months.of(today))

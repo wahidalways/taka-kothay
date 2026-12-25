@@ -2,7 +2,6 @@ package io.github.wahidalways.takakothay
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -39,8 +38,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -54,31 +55,35 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.MonthPlan
-import io.github.wahidalways.takakothay.data.addDaily
+import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.data.Nightly
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Theme
+import io.github.wahidalways.takakothay.data.accountLines
+import io.github.wahidalways.takakothay.data.addDaily
+import io.github.wahidalways.takakothay.data.cleanUp
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
-import io.github.wahidalways.takakothay.data.accountLines
-import io.github.wahidalways.takakothay.data.cleanUp
+import io.github.wahidalways.takakothay.data.fillGap
+import io.github.wahidalways.takakothay.data.setOwn
+import io.github.wahidalways.takakothay.data.setSalaries
+import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.reading.canReadSms
 import io.github.wahidalways.takakothay.reading.planEvening
 import io.github.wahidalways.takakothay.reading.planMidnight
 import io.github.wahidalways.takakothay.reading.planMorning
-import io.github.wahidalways.takakothay.core.dhakaDate
-import io.github.wahidalways.takakothay.data.setOwn
-import io.github.wahidalways.takakothay.data.setSalaries
-import io.github.wahidalways.takakothay.data.fillGap
-import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Ask
+import io.github.wahidalways.takakothay.ui.BackupSetupStep
+import io.github.wahidalways.takakothay.ui.BillForm
 import io.github.wahidalways.takakothay.ui.BillPlace
-import io.github.wahidalways.takakothay.ui.DailyForm
-import io.github.wahidalways.takakothay.ui.DaysOffPage
+import io.github.wahidalways.takakothay.ui.BillScreen
 import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
 import io.github.wahidalways.takakothay.ui.CategoryScreen
 import io.github.wahidalways.takakothay.ui.CountScreen
+import io.github.wahidalways.takakothay.ui.DailyForm
+import io.github.wahidalways.takakothay.ui.DaysOffPage
 import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.EntryScreen
 import io.github.wahidalways.takakothay.ui.FoundSms
@@ -88,7 +93,6 @@ import io.github.wahidalways.takakothay.ui.HomeScreen
 import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
 import io.github.wahidalways.takakothay.ui.LocalReveal
-import io.github.wahidalways.takakothay.ui.NoPinWarning
 import io.github.wahidalways.takakothay.ui.LocalSecrets
 import io.github.wahidalways.takakothay.ui.LocalUnwarned
 import io.github.wahidalways.takakothay.ui.LockScreen
@@ -96,15 +100,17 @@ import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.MonthStep
-import io.github.wahidalways.takakothay.ui.Panel
-import io.github.wahidalways.takakothay.ui.BillForm
-import io.github.wahidalways.takakothay.ui.BillScreen
-import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
+import io.github.wahidalways.takakothay.ui.NoPinWarning
+import io.github.wahidalways.takakothay.ui.Panel
+import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
+import io.github.wahidalways.takakothay.ui.SettingsPage
+import io.github.wahidalways.takakothay.ui.SettingsPlace
 import io.github.wahidalways.takakothay.ui.SettingsScreen
+import io.github.wahidalways.takakothay.ui.SplitScreen
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
@@ -114,10 +120,7 @@ import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
 import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
-import io.github.wahidalways.takakothay.ui.BackupSetupStep
-import io.github.wahidalways.takakothay.data.Nightly
-import io.github.wahidalways.takakothay.ui.SettingsPage
-import io.github.wahidalways.takakothay.ui.SettingsPlace
+import io.github.wahidalways.takakothay.ui.waiting
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -134,7 +137,8 @@ class MainActivity : AppCompatActivity() {
     private var hasSms by mutableStateOf(false)
     private var canAskAgain = false
     private var fromBanner by mutableStateOf(false)
-    private var onHome by mutableStateOf(false)
+    /** How many pages with a green top are up: two while one slides over the other. */
+    private var greens by mutableIntStateOf(0)
     private var filled = false
     private var toOpen by mutableStateOf<NavKey?>(null)
 
@@ -191,6 +195,7 @@ class MainActivity : AppCompatActivity() {
             }
             val c = box ?: return@setContent
             val theme = c.settings.theme.collectAsState(null).value ?: return@setContent
+            val accent = c.settings.accent.collectAsState(null).value ?: return@setContent
             val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
             // Waited for, or a hidden figure would show for a moment
             val hides = c.settings.hides.collectAsState(null).value ?: return@setContent
@@ -200,12 +205,12 @@ class MainActivity : AppCompatActivity() {
             val kept = rememberSaveableStateHolder()
             val dark = isDark(theme)
             // The status bar's icons follow the app's theme, which can differ from the phone's
-            val onBand = !locked && (step == Step.WELCOME || step == Step.MAIN && onHome)
+            val onBand = !locked && (step == Step.WELCOME || step == Step.MAIN && greens > 0)
             LaunchedEffect(dark, onBand) {
                 fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bar(dark || onBand), bar(dark))
             }
-            Look(dark) {
+            Look(dark, accent) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
@@ -306,27 +311,30 @@ class MainActivity : AppCompatActivity() {
 
     private fun shownLanguage() = if (resources.configuration.locales[0].language == "bn") "bn" else "en"
 
+    /** White signs in the status bar while this page is up. */
+    @Composable
+    private fun Green() = DisposableEffect(Unit) {
+        greens++
+        onDispose { greens-- }
+    }
+
     @Composable
     private fun Main(c: AppContainer) {
         val ask = { fromBanner = true; step = Step.ASK }
         val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
         val data = c.entries.collectAsState().value
         val asking = c.settings.tagCard.collectAsState(null).value
-        val savePlan = { plan: MonthPlan -> c.scope.launch { c.settings.setMonthPlan(plan) }; Unit }
-        val look = c.settings.home.collectAsState(null).value
-        if (data != null && asking != null && look != null) SideEffect { filled = true }
+        val savePlan = { plan: MonthPlan? -> c.scope.launch { c.settings.setMonthPlan(plan) }; Unit }
+        if (data != null && asking != null) SideEffect { filled = true }
         Frame(
-            c.undo,
+            c.undo, waiting = remember(data) { data?.waiting(Instant.now().dhakaDate()).orEmpty() },
             home = { nav ->
-                DisposableEffect(Unit) {
-                    onHome = true
-                    onDispose { onHome = false }
-                }
-                if (data != null && asking != null && look != null) HomeScreen(data, asking, look, { c.scope.launch { c.settings.setHomeFirst(it) } }, { c.scope.launch { c.settings.setHomeHinted() } }, c.senders, c.db, c.scope, nav, banner, savePlan, { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }) { c.scope.launch { c.settings.closeTagCard() } }
+                Green()
+                if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, banner) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
             },
-            went = { place, nav -> if (data != null) WentScreen(data, place, c.senders, nav) },
-            category = { place, nav -> if (data != null) CategoryScreen(data, place, c.senders, nav) },
-            entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner) },
+            went = { place, nav -> Green(); if (data != null) WentScreen(data, place, c.senders, nav) },
+            category = { place, nav -> Green(); if (data != null) CategoryScreen(data, place, c.senders, nav) },
+            entries = { view, onView, nav -> if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking == true) { c.scope.launch { c.settings.closeTagCard() } } },
             entry = { place, nav -> if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
@@ -339,7 +347,8 @@ class MainActivity : AppCompatActivity() {
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
             money = { nav -> if (data != null) MyMoneyScreen(data, c.senders, nav) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
-            plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav, savePlan) },
+            plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav) },
+            split = { nav -> if (data != null) SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
             billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },
             daily = { place, nav -> if (data != null) DailyForm(data, place, c.senders, c.db, c.scope, nav) },

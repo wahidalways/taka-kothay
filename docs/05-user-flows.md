@@ -10,7 +10,7 @@ Four tabs along the bottom, plus Settings behind a gear icon at the top.
 
 | Tab | What's there |
 | --- | --- |
-| **Home** | The payday answer on top, "where did my money go" below (R18). A **+** button to add cash. |
+| **Home** | Left to spend on top, or Spent so far with no plan (R71). Then Where it went, the latest entries, and **+ Add**. |
 | **Entries** | Every entry, newest first, with search and filters (R21). The Unread SMS list sits here too. |
 | **Plan** | Bills and installments, daily costs, budgets, savings goals. |
 | **People** | Lending and borrowing, family. |
@@ -72,26 +72,26 @@ Branches:
 
 1. Unlock (A3).
 2. Catch-up quietly reads any SMS the background listener missed (R4). If it finds any, a short message says "3 new entries".
-3. Home shows, at the top, **free to spend**, **days to payday**, **safe per day** and the forecast sentence (R29). Below that: Spent and In, the category chart with changes from last cycle (R54), the top receivers, the Family support line, and the latest entries.
+3. Home shows, at the top, **Left to spend** with how much that is a day, or **Spent so far** with no plan (R29, R71). Below that: Can I afford it? and My money, Where it went with the three biggest, and the latest entries. Where it went opens every category with its bar and the change from last month (R54), and what isn't counted as spent.
 4. If there are Unread SMS, Home shows "3 SMS to sort when you have time" (F1).
 
 ### B3. Adding cash spending
 
 Three ways in:
 
-- **+** on Home or Entries.
+- **+ Add** on Home or Entries.
 - The **quick settings tile**: swipe down from the top of the phone and tap "Add cash" (R53).
 - The **Add** button on the widget.
 
 Steps:
 
 1. An amount pad opens. From the tile or the widget, it opens over whatever is on screen, without unlocking, because it can only add (R53).
-2. Category chips, most used first. Optional: note, date (defaults to now), event tag.
+2. The seven categories you use most, each with its picture, and **More**. Optional: note, date (defaults to today), event tag. For money that came in, who gave it instead, with the last three names a tap away.
 3. **Save.** The Cash wallet goes down by that amount.
 
 Branch, more than your cash: when a new spend, dated after the last count, would take the wallet from zero or more to below zero, the app asks what's on you now. **Update and save** sets the wallet to it (Tk 760, a spend of Tk 900, Tk 300 now: the Tk 440 gap is noted as cash from elsewhere). **Save anyway** leaves it below zero, and it isn't asked again until the wallet is back at zero or more *(my call)*.
 
-Save returns you to where + Cash was tapped.
+Save returns you to where + Add was tapped.
 
 **Count**, beside what the Cash wallet has, opens Count your cash (R22): what came and went since the last count, what should be on you, and what is. The difference becomes Cash, not itemised, or cash from elsewhere when there's more.
 
@@ -150,7 +150,14 @@ Branches:
 2. Home says "Salary not arrived yet (expected the 25th)" and the old cycle continues (R50). Free to spend still shows; safe per day is replaced by the late notice *(my call)*.
 3. The new cycle starts by itself when the salary SMS arrives, or by hand with "Start new cycle" (for example when the salary came in cash).
 
-### C4. Can I afford it?
+### C4. Plan my month
+
+1. Home → the figure → the plan, or **Plan my month** when there's no plan, or Plan → the month's plan. While the salary is hidden, it asks for the PIN or fingerprint first (R42).
+2. What came in shows on top, split into **Savings**, **Family support** and **Pocket money** (R29). Without a plan it's a first guess.
+3. Tap an amount to change it, and the others move so every taka has a place. **Add a part** takes any category; Saved or invested opens Savings instead.
+4. **Use this plan.** It carries on each month until you change it. **Remove the plan** goes back to Spent so far.
+
+### C5. Can I afford it?
 
 1. Home → **Can I afford it?** → type an amount (R51).
 2. One sentence answers: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd".
@@ -255,7 +262,7 @@ Branches:
 
 ### G1. Into a category
 
-1. Home chart → a category → its total, the change from last cycle (R54), its receivers ranked by amount, and its entries (R19).
+1. Where it went → a category → its total, the change from last month (R54), a bar for each day, where it was spent, and its entries (R19).
 
 ### G2. An event: a trip, Eid or a wedding
 
@@ -362,7 +369,7 @@ From one entry or one bill (21 Dec):
 
 **Setup:** Welcome · SMS explanation · Reading progress and result · Your accounts · Cash on you now · Payday setup · Lock setup · Backup setup · Restore found · Lock screen
 
-**Home:** Home · Can I afford it? sheet · Category page · Tag page · Year view
+**Home:** Home · Plan my month · Can I afford it? sheet · Category page · Tag page · Year view
 
 **Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and Download at the top right) · Share or Download sheet (PDF or picture, what this copy hides) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · More than your cash · Count your cash · Unread SMS · Help add this preview
 

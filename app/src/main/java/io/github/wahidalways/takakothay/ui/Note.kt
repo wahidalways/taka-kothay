@@ -1,0 +1,201 @@
+package io.github.wahidalways.takakothay.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.lakh
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.PI
+import kotlin.math.sin
+
+// The fine lines of a banknote, drawn by the app (design/mockups/home-note-colours, owner 25 Dec). Our own
+// pattern: a real note is never copied. All of it is only drawn, so TalkBack skips it.
+
+/** Home's green top, with waves behind it and the small print under it. [above] is how much of the same waves the bar over it shows, in pixels. */
+@Composable
+internal fun NoteTop(above: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).waves(above)) {
+    content()
+    SmallPrint()
+}
+
+/** A page under Home with a note's top: its bar stays, and [top] and [content] scroll. [after] ends the bar. */
+@Composable
+internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @Composable () -> Unit, top: @Composable ColumnScope.() -> Unit, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+    var bar by remember { mutableIntStateOf(0) }
+    Row(Modifier.fillMaxWidth().onSizeChanged { bar = it.height }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
+        if (icon != null) Glyph(icon, null, Modifier.padding(end = 8.dp).size(22.dp), Band.ink)
+        Text(title, Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        after()
+    }
+    val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = foot + 24.dp)) {
+        item("top") { NoteTop(bar) { top() } }
+        content()
+    }
+}
+
+/** A word to tap on the green. */
+@Composable
+internal fun NoteLink(text: String, @DrawableRes after: Int? = null, under: Boolean = false, onClick: () -> Unit) = Row(
+    Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+) {
+    Text(text, color = Band.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, style = LocalTextStyle.current.copy(textDecoration = if (under) TextDecoration.Underline else null))
+    if (after != null) Glyph(after, null, Modifier.size(16.dp), Band.ink)
+}
+
+/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. */
+@Composable
+internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?) {
+    val measure = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelMedium
+    val now = stringResource(R.string.today)
+    val lang = lang
+    val at = today?.let { ChronoUnit.DAYS.between(start, it).toInt() }
+    val tall = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).height(58.dp + tall).clearAndSetSemantics {}) {
+        val step = size.width / minor.size
+        val foot = 52.dp.toPx()
+        val most = minor.max().coerceAtLeast(1)
+        minor.forEachIndexed { i, m ->
+            val high = if (m > 0) (foot * m / most).coerceAtLeast(3.dp.toPx()) else 2.dp.toPx()
+            drawRect(Band.ink.copy(alpha = if (m > 0) 1f else if (at == null || i <= at) 0.45f else 0.2f), Offset(i * step + step * 0.12f, foot - high), Size(step * 0.76f, high))
+        }
+        // Today first, and then each day that still has room for its name
+        val taken = mutableListOf<ClosedFloatingPointRange<Float>>()
+        val tens = minor.indices.filter { start.plusDays(it.toLong()).dayOfMonth in listOf(10, 20) }
+        (listOfNotNull(at) + 0 + minor.lastIndex + tens).filter { it in minor.indices }.distinct().forEach { i ->
+            val text = measure.measure(if (i == at) now else start.plusDays(i.toLong()).dayOfMonth.toLong().lakh(lang), style.copy(fontWeight = if (i == at) FontWeight.Medium else null))
+            val x = ((i + 0.5f) * step - text.size.width / 2).coerceIn(0f, (size.width - text.size.width).coerceAtLeast(0f))
+            val room = x - 8.dp.toPx()..x + text.size.width + 8.dp.toPx()
+            if (taken.any { it.start < room.endInclusive && room.start < it.endInclusive }) return@forEach
+            taken += room
+            drawText(text, if (i == at) Band.ink else Band.ink2, Offset(x, foot + 6.dp.toPx()))
+        }
+    }
+}
+
+/** Quiet waves over all of a surface. [above] continues them from the one over it. */
+internal fun Modifier.waves(above: Int = 0): Modifier = clipToBounds().drawWithCache {
+    val dp = 1.dp.toPx()
+    val path = Path()
+    val step = 11 * dp
+    for (i in (above / step).toInt() - 2..((above + size.height) / step).toInt() + 2) {
+        var x = 0f
+        while (x <= size.width + 4 * dp) {
+            val y = i * step - above + dp * (9 * sin(x / dp / 38 + i * 0.42f) + 5 * sin(x / dp / 17 - i * 0.3f))
+            if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
+            x += 4 * dp
+        }
+    }
+    onDrawBehind { drawPath(path, Band.ink.copy(alpha = 0.13f), style = Stroke(0.7f * dp)) }
+}
+
+/** The woven band: the bright part is the [used] share, and [today] marks how much of the month is gone. The words around it say it too. */
+@Composable
+internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().clearAndSetSemantics {}) {
+    if (today != null) {
+        val label = @Composable { m: Modifier -> Text(stringResource(R.string.today), m, Band.ink, maxLines = 1, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium) }
+        // Late in the month there's no room after the mark
+        if (today > 0.8f) Box(Modifier.fillMaxWidth(today), Alignment.CenterEnd) { label(Modifier.padding(end = 8.dp)) }
+        else Row { Spacer(Modifier.fillMaxWidth(today)); label(Modifier.padding(start = 8.dp)) }
+    }
+    Spacer(Modifier.padding(top = if (today == null) 0.dp else 4.dp).fillMaxWidth().height(16.dp).drawWithCache {
+        val dp = 1.dp.toPx()
+        val weave = Path()
+        for (k in 0 until 6) {
+            var x = 0f
+            while (x <= size.width) {
+                val y = size.height / 2 + 6 * dp * sin(x / dp / 8 + k * PI.toFloat() / 3)
+                if (x == 0f) weave.moveTo(x, y) else weave.lineTo(x, y)
+                x += 2 * dp
+            }
+        }
+        val end = size.width * used.coerceIn(0f, 1f)
+        onDrawBehind {
+            drawPath(weave, Band.ink.copy(alpha = 0.34f), style = Stroke(0.7f * dp))
+            clipRect(right = end) { drawPath(weave, colour, style = Stroke(1.5f * dp)) }
+            if (end > 0) drawLine(colour, Offset(end.coerceAtLeast(dp), 0f), Offset(end.coerceAtLeast(dp), size.height), 2 * dp)
+            if (today != null) (size.width * today).coerceIn(dp, size.width - dp).let { drawLine(Band.ink, Offset(it, -20 * dp), Offset(it, size.height + 3 * dp), 2 * dp) }
+        }
+    })
+}
+
+/** Fine slanted lines, as on an engraved plate. */
+internal fun Modifier.engraved(): Modifier = clipToBounds().drawBehind {
+    val step = 5.dp.toPx()
+    val lean = size.height * 0.47f
+    var x = -lean
+    while (x < size.width) {
+        drawLine(Color.White.copy(alpha = 0.27f), Offset(x, size.height), Offset(x + lean, 0f), 1.dp.toPx())
+        x += step
+    }
+}
+
+/** A note's tiny line of print: the app's own name, over and over, with no space to wrap at. In dp, so large text leaves it tiny. */
+@Composable
+private fun SmallPrint() {
+    val name = stringResource(R.string.name_bangla)
+    val size = with(LocalDensity.current) { 4.5.dp.toSp() }
+    Text(
+        "$name\u00A0•\u00A0".replace(' ', '\u00A0').repeat(60), Modifier.fillMaxWidth().padding(bottom = 3.dp).clearAndSetSemantics {}, Band.ink.copy(alpha = 0.6f),
+        fontSize = size, maxLines = 1, overflow = TextOverflow.Clip, style = MaterialTheme.typography.bodySmall.copy(lineHeight = size * 1.5f, lineHeightStyle = Tight),
+    )
+}

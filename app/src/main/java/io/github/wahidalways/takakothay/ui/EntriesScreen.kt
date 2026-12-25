@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -41,6 +42,7 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberDateRangePickerState
@@ -78,22 +80,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.core.Bill
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.Direction
-import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.LikelyBill
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
-import io.github.wahidalways.takakothay.core.dhakaTime
 import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.likelyBills
+import io.github.wahidalways.takakothay.core.sameName
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AccountRow
@@ -104,16 +108,15 @@ import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.categorise
+import io.github.wahidalways.takakothay.data.paying
 import io.github.wahidalways.takakothay.data.setHidden
+import io.github.wahidalways.takakothay.data.setSalaries
+import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.uncategorise
 import io.github.wahidalways.takakothay.sms.Sender
-import io.github.wahidalways.takakothay.core.Bill
-import io.github.wahidalways.takakothay.core.LikelyBill
-import io.github.wahidalways.takakothay.core.likelyBills
-import io.github.wahidalways.takakothay.core.sameName
-import io.github.wahidalways.takakothay.data.paying
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -166,7 +169,7 @@ data class SearchPlace(val query: String = "", val id: Long = 0) : NavKey
 @Composable
 fun EntriesScreen(
     data: EntriesData, view: EntriesView, onView: (EntriesView) -> Unit, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
-    banner: (@Composable () -> Unit)?,
+    banner: (@Composable () -> Unit)?, tagging: Boolean, onTagged: () -> Unit,
 ) {
     val (looking, filter) = view
     val texts = rememberTexts(data, senders)
@@ -196,11 +199,11 @@ fun EntriesScreen(
                     }
                     Segments(
                         listOf(false to stringResource(R.string.all), true to stringResource(R.string.needs_look)), looking, full = true, well = colours.card,
-                        count = { if (it) data.look else 0 },
+                        count = { if (it) data.look + data.asks(today) else 0 },
                     ) { picked = emptySet(); onView(view.copy(looking = it)) }
                 }
                 val dismissed = stringResource(R.string.dismissed)
-                if (looking) LookList(data, texts, db, nav) { sms ->
+                if (looking) LookList(data, texts, db, scope, nav, tagging, onTagged) { sms ->
                     nav.undoable(dismissed, { db.dao().moveSms(sms.id, "ignored", EntryWriter.DISMISSED, System.currentTimeMillis()) }) {
                         db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis())
                     }
@@ -209,7 +212,7 @@ fun EntriesScreen(
                     EntryList(data.lines, data.months, filter, texts, today, list, if (selecting) picked else emptySet(), { picked = it }, nav.open)
                 }
             }
-            if (!selecting && !looking) PlusCash(data, senders, db, scope, nav)
+            if (!selecting && !looking) PlusAdd(data, senders, db, scope, nav)
         }
         val hidden = stringResource(R.string.hidden_done)
         if (selecting) ActionBar(nav) {
@@ -274,7 +277,7 @@ private fun EntryList(
     val sums = remember(counted) { counted.sums() }
     // In neither sum, so it's simply added up
     val aside = filter.waiting != null || counted.isNotEmpty() && counted.all { it.saved }
-    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears + Cash
+    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) { // the last row clears Add
         item("summary") {
             VeilText(Secret.SALARY.takeIf { rows.isNotEmpty() && (!aside || filter.waiting == Direction.IN) }, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), colours.ink2, MaterialTheme.typography.labelMedium) {
                 if (rows.isEmpty()) stringResource(if (lines.isEmpty()) R.string.no_entries else R.string.nothing_matches)
@@ -369,10 +372,10 @@ internal fun CardRow(first: Boolean, last: Boolean, content: @Composable () -> U
     }
 }
 
-/** [picked] is null while nothing is being selected. [mark] is what was searched for, and [today] puts the day in the small line. */
+/** [picked] is null while nothing is being selected. [mark] is what was searched for, and [today] puts the day in the small line, and [icon] stands before it, with only that and the category in the small line, for Home. */
 @Composable
 internal fun EntryRow(
-    e: EntryLine, texts: EntryTexts, picked: Boolean? = null, today: LocalDate? = null, mark: String = "", onHold: (() -> Unit)? = null, onTap: () -> Unit,
+    e: EntryLine, texts: EntryTexts, picked: Boolean? = null, today: LocalDate? = null, @DrawableRes icon: Int? = null, mark: String = "", onHold: (() -> Unit)? = null, onTap: () -> Unit,
 ) {
     // A count's entry changes only by counting again (08), so there's nothing to do to it from here
     val canPick = !e.type.fromCount
@@ -384,6 +387,10 @@ internal fun EntryRow(
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         if (picked != null) Checkbox(picked, null, Modifier.padding(end = 8.dp), canPick, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
+        val asks = e.hiddenAt == null && (e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null)
+        if (icon != null) {
+            Glyph(icon, null, Modifier.padding(end = 8.dp).size(24.dp), colours.accText)
+        }
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             val title = texts.title(e)
             val at = if (mark.isEmpty()) -1 else title.indexOf(mark, ignoreCase = true)
@@ -391,8 +398,11 @@ internal fun EntryRow(
             androidx.compose.material3.Text(buildAnnotatedString {
                 append(title)
                 if (at >= 0) addStyle(SpanStyle(background = marked), at, at + mark.length)
-            })
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            }, style = if (icon != null) LocalTextStyle.current.copy(lineHeightStyle = Tight) else LocalTextStyle.current)
+            if (icon != null) Text(
+                if (asks) stringResource(R.string.what_was_this) else listOf(e.categoryId?.let(texts::category) ?: texts.accountShort(e.accountId), if (e.day == today) stringResource(R.string.today_small) else e.day.shortText(lang)).joinToString(", "),
+                color = if (asks) colours.accText else colours.ink3, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight),
+            ) else FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(texts.detail(e, today) + if (e.categoryId == null) "" else ",", color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                 if (e.categoryId != null) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Dot(colours.category(texts.colour(e.categoryId)))
@@ -401,7 +411,7 @@ internal fun EntryRow(
             }
         }
         // `.tagbtn`: the row itself opens the page that asks. Large text needs its room (Q8), and the small line says it too
-        if (picked == null && e.hiddenAt == null && (e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null) && LocalDensity.current.fontScale <= 1.4f) TagMark()
+        if (picked == null && icon == null && asks && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
             val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN || e.saved
             val money = Money(if (e.countAs == CountAs.SPENT) -e.amountMinor else e.amountMinor, e.currency)
@@ -420,6 +430,7 @@ internal fun EntryRow(
             }
             if (label != null) Text(stringResource(label), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
         }
+        if (icon != null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
     }
 }
 
@@ -637,16 +648,47 @@ private fun Group(@StringRes name: Int, chips: @Composable () -> Unit) {
 
 /** The cards whose account isn't known (R25), money that may be your own (R24), the SMS no rule could read (R9), and the balances that don't follow (R60). */
 @Composable
-private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav, onDismiss: (SmsRow) -> Unit) {
-    if (data.look == 0) {
+private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav, tagging: Boolean, onTagged: () -> Unit, onDismiss: (SmsRow) -> Unit) {
+    val today = Instant.now().dhakaDate()
+    val salary = remember(data, today) { data.lines.likelySalary(data.accounts, today) }
+    val sent = remember(data, today) { data.monthMoney(data.months.of(today), today).sent }
+    val biggest = remember(data.lines) { data.lines.biggest() }
+    val tags = tagging && biggest.any { it.newest != null }
+    var tag by rememberSaveable { mutableStateOf<String?>(null) }
+    if (data.look + data.asks(today) == 0 && !tags) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Glyph(R.drawable.ic_inbox, null, Modifier.size(32.dp), colours.ink3)
             Text(stringResource(R.string.look_none), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
         }
         return
     }
+    tag?.let { key ->
+        CategorySheet(data, texts, db, null, onClose = { tag = null }) { category ->
+            tag = null
+            scope.launch { db.dao().receiverId(key)?.let { db.tag(it, category, alsoEarlier = true) } }
+        }
+    }
     val form = guard(Secret.ALL)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (salary.isNotEmpty()) item("salary") {
+            IsSalary(salary, texts, onNo = { scope.launch { db.dao().noSalaryQuestion(salary.first().accountId) } }) {
+                scope.launch { db.setSalaries(salary.map { it.id }.toSet()) }
+                nav.open(SettingsPlace(SettingsPage.MONTH))
+            }
+        }
+        // It's off what's left until you say, so sorting it can give some back
+        if (sent > 0) item("sent") {
+            Ask(stringResource(R.string.sent_ask, Money(sent).text(lang)), stringResource(R.string.sent_ask_body)) {
+                TonalButton(stringResource(R.string.sort_them)) { nav.entries(EntriesView(filter = Filter(When.MONTH, waiting = Direction.OUT, month = data.months.of(today)))) }
+            }
+        }
+        if (tags) item("tag") {
+            TagBiggest(biggest, onTagged) { r ->
+                val e = r.newest ?: return@TagBiggest
+                // Money sent to a number can be your own or for family, which the entry's page asks (flow E1)
+                if (e.type == EntryKind.SEND_MONEY || e.type == EntryKind.TRANSFER) nav.open(EntryPlace(e.id)) else tag = r.key
+            }
+        }
         items(data.cardsToAsk, key = { "card ${it.id}" }) { CardPanel(it, data, texts, db, nav) }
         items(data.checks.moves, key = { "move ${it.into.id}" }) { MovePanel(it, texts, db, nav) }
         items(data.unread, key = { it.id }) { sms ->

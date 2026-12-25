@@ -40,8 +40,27 @@ fun nextPayday(salaries: List<LocalDate>, today: LocalDate): LocalDate? {
     return (0L..2L).map { rule.on(YearMonth.from(newest).plusMonths(it)) }.first { ChronoUnit.DAYS.between(newest, it) >= 15 }
 }
 
-/** What you plan for every month: to put [minor] aside ([save]), or to spend no more than that (owner, 23 Dec). */
-data class MonthPlan(val save: Boolean, val minor: Long)
+/**
+ * What you plan for every month (R29, owner 25 Dec): to use no more than [minor], of which [parts] are kept for their
+ * categories, like family, and the rest is your pocket money. What came in above it is saved. An older plan says how
+ * much to [save] instead.
+ */
+data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Long> = emptyMap()) {
+    /** "spend 2000000 2=1000000", as Settings keeps it. An older version of the app reads its first two words. */
+    fun code(): String = (listOf(if (save) "save" else "spend", "$minor") + parts.map { (id, on) -> "$id=$on" }).joinToString(" ")
+
+    companion object {
+        fun of(code: String): MonthPlan? {
+            val words = code.split(' ')
+            val minor = words.getOrNull(1)?.toLongOrNull() ?: return null
+            val parts = words.drop(2).mapNotNull { w -> w.split('=').mapNotNull(String::toLongOrNull).takeIf { it.size == 2 } }
+            return MonthPlan(words[0] == "save", minor, parts.associate { (id, on) -> id to on })
+        }
+    }
+}
+
+/** One part of the plan in one month: what you [planned] for a [category], what you [used], and what's still [kept] for it. */
+data class Part(val category: Long, val planned: Long, val used: Long, val kept: Long)
 
 /**
  * A month's own money (R29, owner 23 Dec): what you [earned] in it, never what your accounts hold. [expected] is the

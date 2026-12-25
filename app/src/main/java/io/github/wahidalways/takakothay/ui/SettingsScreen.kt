@@ -4,8 +4,10 @@ import android.os.Build
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -39,12 +42,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -52,13 +57,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Backups
-import io.github.wahidalways.takakothay.data.Nightly
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.data.Accent
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.MoneyDao
+import io.github.wahidalways.takakothay.data.Nightly
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.sms.Sender
@@ -120,6 +126,7 @@ private fun MainPage(
     val deleted = db.deleted(data, texts)?.size
     val ignored = db.ignored()?.size
     val theme = store.theme.collectAsState(null).value
+    val accent = store.accent.collectAsState(null).value
     val secrets = LocalSecrets.current
     val prove = LocalProve.current
     val reveal = LocalReveal.current
@@ -183,6 +190,7 @@ private fun MainPage(
                     ) { scope.launch { if (it != null) store.setTheme(it) } }
                 }
             },
+            { Notes(accent) { scope.launch { store.setAccent(it) } } },
             { Line(stringResource(R.string.ignored_sms), stringResource(R.string.ignored_detail), onTap = open(SettingsPage.IGNORED)) { Count(ignored) } },
         ))
         card("about", rows = listOf { Line(stringResource(R.string.about), stringResource(R.string.about_detail, version), onTap = open(SettingsPage.ABOUT)) })
@@ -190,6 +198,30 @@ private fun MainPage(
     }
     if (language) LanguageSheet { language = false }
     if (background) BackgroundSheet(cameLate.takeIf { reads == Reads.LATE }, onAppInfo) { background = false }
+}
+
+/** The app's colour, picked from small notes. */
+@Composable
+private fun Notes(chosen: Accent?, onChoose: (Accent) -> Unit) = Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)) {
+    val names = mapOf(
+        Accent.GREEN to R.string.accent_green, Accent.BLUE to R.string.accent_blue, Accent.PURPLE to R.string.accent_purple,
+        Accent.PINK to R.string.accent_pink, Accent.BROWN to R.string.accent_brown, Accent.BLACK to R.string.accent_black,
+    )
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Text(stringResource(R.string.accent), Modifier.padding(end = 12.dp))
+        if (chosen != null) Text(stringResource(names.getValue(chosen)), color = colours.ink2)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+        names.forEach { (accent, name) ->
+            val label = stringResource(name)
+            Box(Modifier.weight(1f).selectable(accent == chosen, role = Role.RadioButton) { onChoose(accent) }.heightIn(min = 52.dp).semantics { contentDescription = label }, Alignment.Center) {
+                val shape = RoundedCornerShape(6.dp)
+                Box(Modifier.fillMaxWidth().height(34.dp).clip(shape).background(accent.note()).waves().border(1.dp, colours.rule2, shape), Alignment.Center) {
+                    if (accent == chosen) Glyph(R.drawable.ic_check, null, Modifier.size(20.dp), Band.ink)
+                }
+            }
+        }
+    }
 }
 
 @Composable

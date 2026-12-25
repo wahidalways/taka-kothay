@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -50,19 +52,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -70,19 +77,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.toBanglaDigits
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.sms.withoutAmount
 import io.github.wahidalways.takakothay.sms.withoutBalance
 
@@ -206,32 +213,46 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
 fun SecondButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     OutlinedButton(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colours.rule2)) { Text(text, color = colours.ink, textAlign = TextAlign.Center) }
 
-/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. */
+/** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. With [onSave] the keys are bare and Save stands beside them, quiet until it's [ready]. */
 @Composable
-fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false) {
+fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false, ready: Boolean = true, onSave: (() -> Unit)? = null) {
     val lang = lang
-    Column(
-        Modifier.fillMaxWidth().then(if (pin) Modifier else Modifier.background(colours.top, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
-        Arrangement.spacedBy(8.dp),
+    val open = onSave != null
+    val gap = if (open) 0.dp else 8.dp
+    // Counted, not measured: Save is as high as the four rows, and Bangla digits come out higher than they ask for
+    val row = if (open) with(LocalDensity.current) { maxOf(54.dp, 32.sp.toDp()) } else 52.dp
+    Row(
+        Modifier.fillMaxWidth().then(if (pin || open) Modifier else Modifier.background(colours.top, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))).navigationBarsPadding()
+            .padding(start = 12.dp, end = if (open) 16.dp else 12.dp, top = if (open) 8.dp else 16.dp, bottom = 4.dp),
     ) {
-        listOf("123", "456", "789", " 0<").forEach { row ->
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                row.forEach { key ->
-                    if (pin && key == ' ') return@forEach Spacer(Modifier.weight(1f))
-                    val bare = key == ' ' || key == '<'
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (bare) Color.Transparent else if (pin) colours.card else colours.raised)
-                            .clickable(role = Role.Button) { if (key == '<') onDelete() else onType(if (key == ' ') "000" else key.toString()) }.heightIn(min = 52.dp),
-                        Alignment.Center,
-                    ) {
-                        if (key == '<') Glyph(R.drawable.ic_delete, stringResource(R.string.pad_delete), Modifier.size(24.dp))
-                        else Text(
-                            (if (bare) "000" else key.toString()).let { if (lang == Lang.BN) it.toBanglaDigits() else it },
-                            color = if (bare) colours.ink2 else colours.ink, fontSize = if (bare) 17.sp else 24.sp, lineHeight = 28.sp,
-                        )
+        Column(Modifier.weight(1f), Arrangement.spacedBy(gap)) {
+            listOf("123", "456", "789", " 0<").forEach { keys ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap)) {
+                    keys.forEach { key ->
+                        if (pin && key == ' ') return@forEach Spacer(Modifier.weight(1f))
+                        val bare = key == ' ' || key == '<'
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (bare || open) Color.Transparent else if (pin) colours.card else colours.raised)
+                                .clickable(role = Role.Button) { if (key == '<') onDelete() else onType(if (key == ' ') "000" else key.toString()) }.then(if (open) Modifier.height(row) else Modifier.heightIn(min = row)),
+                            Alignment.Center,
+                        ) {
+                            if (key == '<') Glyph(R.drawable.ic_delete, stringResource(R.string.pad_delete), Modifier.size(24.dp), if (open) colours.ink else colours.ink2)
+                            else Text(
+                                (if (bare) "000" else key.toString()).let { if (lang == Lang.BN) it.toBanglaDigits() else it },
+                                color = if (bare && !open) colours.ink2 else colours.ink, fontSize = if (bare) (if (open) 20.sp else 17.sp) else if (open) 27.sp else 24.sp, lineHeight = 28.sp,
+                                fontWeight = if (open) FontWeight.Medium else null,
+                            )
+                        }
                     }
                 }
             }
+        }
+        if (onSave != null) Column(
+            Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp).size(88.dp, row * 4 - 8.dp).alpha(if (ready) 1f else 0.45f).clip(RoundedCornerShape(16.dp)).background(colours.acc).clickable(role = Role.Button, onClick = onSave),
+            Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+        ) {
+            Glyph(R.drawable.ic_check, null, Modifier.size(28.dp), colours.onAcc)
+            Text(stringResource(R.string.save_short), color = colours.onAcc, fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -246,16 +267,16 @@ fun typeOn(minor: Long, key: String?, first: Boolean = false): Long {
     }
 }
 
-/** `.fab`: + Cash. It moves up while the Undo bar shows. */
+/** `.fab`: Add, for money no SMS tells of (R23, owner 25 Dec). It moves up while the Undo bar shows. */
 @Composable
-fun CashButton(nav: Nav, modifier: Modifier = Modifier, onTap: () -> Unit) {
-    val label = stringResource(R.string.add_cash)
+fun AddButton(nav: Nav, modifier: Modifier = Modifier, onTap: () -> Unit) {
+    val label = stringResource(R.string.add_label)
     Button(
-        onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).heightIn(min = 56.dp).semantics { contentDescription = label },
-        shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
+        onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).heightIn(min = 52.dp).semantics { contentDescription = label },
+        shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(colours.acc, colours.onAcc), elevation = ButtonDefaults.buttonElevation(4.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
     ) {
         Glyph(R.drawable.ic_plus, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)
-        Text(stringResource(R.string.cash), fontWeight = FontWeight.Medium)
+        Text(stringResource(R.string.add_it), fontWeight = FontWeight.Medium)
     }
 }
 

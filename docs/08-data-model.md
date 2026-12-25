@@ -475,14 +475,13 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | Key | Holds | Example | For |
 | --- | --- | --- | --- |
 | `theme` | system, light or dark | system | Q11 |
+| `accent` | green, blue, purple, pink, brown or black | green | R71 |
 | `hideSalary`, `hideBalances` | on or off | off; unset | R42, R65 |
 | `balancesStartHidden` | on once setup is done; while `hideBalances` is unset, balances are hidden | unset for whoever used the app before 25 Dec | R65 |
-| `homeFirst` | What Home shows first: left or spent; empty until you choose | spent | R71 |
-| `homeHinted` | on once Home said its words are a button; not in a backup | on | R71 |
 | `hideAll` | on or off; not in a backup | off | R70 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
-| `monthPlan` | What to save or spend each month, "save" or "spend" and the amount in paisa; empty until you say | save 800000 | R29 |
+| `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
 | `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |

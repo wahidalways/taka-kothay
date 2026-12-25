@@ -80,4 +80,13 @@ class PaydayTest {
         assertTrue(m.tellsIncome(MonthPlan(save = false, 9_000_000)), "a limit above what there is falls back to the income")
         assertFalse(MonthMoney(earned = 0).tellsIncome(MonthPlan(save = false, 3_000_000)))
     }
+
+    @Test
+    fun `a plan is kept as text and older ones still read`() {
+        val plan = MonthPlan(false, 20_000_00, mapOf(2L to 10_000_00L, 7L to 500_00L))
+        assertEquals(plan, MonthPlan.of(plan.code()))
+        assertEquals(MonthPlan(true, 8_000_00), MonthPlan.of("save 800000"))
+        assertEquals(null, MonthPlan.of("save"))
+        assertEquals(MonthPlan(false, 5), MonthPlan.of("spend 5 x=1 2="))
+    }
 }

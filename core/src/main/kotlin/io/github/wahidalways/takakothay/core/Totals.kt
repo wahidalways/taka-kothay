@@ -40,7 +40,7 @@ fun totals(entries: List<Entry>, cycle: Cycle, own: Set<Long>, categories: Categ
     val counted = entries.filter { it.live && it.accountId in own && cycle.holds(it.occurredAt) }
     counted.forEach { e -> require(e.amount.currency == currency && (e.fee == null || e.fee.currency == currency)) { "entry ${e.id} isn't in $currency" } }
     val (waiting, sorted) = counted.partition { it.waits }
-    val (savedEntries, spentEntries) = sorted.filter { it.countAs == CountAs.SPENT }.partition { it.categoryId == categories.saved }
+    val (savedEntries, spentEntries) = sorted.filter { it.countAs == CountAs.SPENT }.partition { it.categoryId in categories.savings }
     val fees = counted.sumOf { it.fee?.minor ?: 0L }
     val notItemised = spentEntries.filter { it.kind == EntryKind.CASH_NOT_ITEMISED }
     val byCategory = (spentEntries - notItemised).groupBy { categories.countedAs(it.categoryId) }.mapValues { (_, l) -> l.sumOf { it.amount.minor } }

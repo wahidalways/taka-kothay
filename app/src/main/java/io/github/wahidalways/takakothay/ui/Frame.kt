@@ -8,8 +8,10 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +24,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
@@ -50,12 +54,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -151,9 +158,11 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, plan: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
+    /** The tabs where something waits for you: a dot, instead of a card on Home (owner, 25 Dec). */
+    waiting: Set<NavKey> = emptySet(),
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val stacks = Tab.entries.associateWith { rememberNavBackStack(it.place) }
@@ -188,6 +197,7 @@ fun Frame(
         entry<CountPlace> { count(nav) }
         entry<MoneyPlace> { money(nav) }
         entry<PlanPlace> { plan(nav) }
+        entry<SplitPlace> { split(nav) }
         entry<BillPlace> { bill(it, nav) }
         entry<BillFormPlace> { billForm(it, nav) }
         entry<DailyPlace> { daily(it, nav) }
@@ -213,7 +223,7 @@ fun Frame(
             }
         }
         // The tab you're on goes back to its first page
-        if (tabs) TabBar(tab) { if (it == tab) stack.toTop() else tab = it }
+        if (tabs) TabBar(tab, waiting) { if (it == tab) stack.toTop() else tab = it }
     }
 }
 
@@ -222,22 +232,26 @@ fun SettingsButton(nav: Nav, tint: Color = colours.ink2) = IconButton({ nav.open
 
 /** `.tabs` */
 @Composable
-private fun TabBar(chosen: Tab, onChoose: (Tab) -> Unit) = Column(Modifier.background(colours.nav).windowInsetsPadding(WindowInsets.navigationBars)) {
+private fun TabBar(chosen: Tab, waiting: Set<NavKey>, onChoose: (Tab) -> Unit) = Column(Modifier.background(colours.nav).windowInsetsPadding(WindowInsets.navigationBars)) {
     HorizontalDivider(color = colours.rule)
     Row(Modifier.fillMaxWidth().selectableGroup()) {
         Tab.entries.forEach { t ->
             val on = t == chosen
+            val waits = if (t.place in waiting) stringResource(R.string.needs_look) else null
+            // A tap shows round the icon, not on the whole square
+            val taps = remember { MutableInteractionSource() }
             Column(
-                Modifier.weight(1f).selectable(on, role = Role.Tab) { onChoose(t) }.heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 6.dp),
-                Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+                Modifier.weight(1f).selectable(on, taps, null, role = Role.Tab) { onChoose(t) }.semantics { if (waits != null) contentDescription = waits }.heightIn(min = 68.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(56.dp, 28.dp).background(if (on) colours.accCtr else colours.nav, RoundedCornerShape(14.dp)), Alignment.Center) {
-                    Glyph(t.icon, null, Modifier.size(20.dp), if (on) colours.onAccCtr else colours.ink2)
+                Box(Modifier.clip(CircleShape).indication(taps, LocalIndication.current).padding(horizontal = 18.dp, vertical = 4.dp)) {
+                    Glyph(t.icon, null, Modifier.size(24.dp), if (on) colours.accText else colours.ink3)
+                    if (waits != null) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(8.dp).background(colours.short, CircleShape))
                 }
                 Text(
                     stringResource(t.title), style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(8.sp, 12.sp), // a quarter of the width is little at the largest font (Q8)
-                    color = if (on) colours.ink else colours.ink2, fontWeight = if (on) FontWeight.Medium else null,
+                    autoSize = TextAutoSize.StepBased(8.sp, 13.sp), // a quarter of the width is little at the largest font (Q8)
+                    color = if (on) colours.accText else colours.ink2, fontWeight = if (on) FontWeight.Medium else null,
                 )
             }
         }

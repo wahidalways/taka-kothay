@@ -2,6 +2,8 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,15 +34,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Bill
 import io.github.wahidalways.takakothay.core.BillStatus
+import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.DailyCost
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.LikelyBill
 import io.github.wahidalways.takakothay.core.Money
-import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.lakh
@@ -52,17 +53,20 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.BillBefore
 import io.github.wahidalways.takakothay.data.BillRow
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.answerBill
 import io.github.wahidalways.takakothay.data.payBills
 import io.github.wahidalways.takakothay.data.paying
 import io.github.wahidalways.takakothay.data.unanswerBill
 import io.github.wahidalways.takakothay.sms.Sender
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.LocalDate
-import kotlin.math.abs
 
 // Bills (R31 to R34, R52; design/mockups/07-plan). One form makes them all: an installment or a DPS is a bill that ends
 // after some payments (my call). Budgets and goals join the Plan tab later.
@@ -86,26 +90,39 @@ private fun progress(b: Bill): String? = b.total?.let { stringResource(R.string.
 private fun amountOf(b: Bill): String = b.amount.exact(lang).let { if (b.isAbout) stringResource(R.string.about_amount, it) else it }
 
 @Composable
-fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan) -> Unit) = Column(Modifier.fillMaxSize()) {
+fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
     TopBar(stringResource(R.string.tab_plan)) { SettingsButton(nav) }
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val late = remember(data, today) { data.bills.dues(today.minusDays(1)) }
+    val daily = remember(data) { data.daily.waiting(LocalDateTime.now(DHAKA)) }
     val likely = remember(data, today) { data.likelyBills(today).take(3) }
     val (going, ended) = data.bills.partition { it.next != null }
-    var planning by rememberSaveable { mutableStateOf(false) }
     val guard = guard(Secret.SALARY)
     val form = guard(Secret.ALL)
-    if (planning) PlanSheet(data.plan, remember(data, today) { data.monthMoney(data.months.of(today), today) }.income, { planning = false }, onPlan)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
         item("month") {
-            Column(Modifier.padding(bottom = 12.dp)) {
-                Rows(listOf {
-                    val plan = data.plan
-                    Line(stringResource(R.string.plan_month), plan?.let { Money(it.minor).text(lang).let { sum -> stringResource(if (plan.save) R.string.plan_saves else R.string.plan_spends, sum) } } ?: stringResource(R.string.plan_ask), onTap = { guard { planning = true } })
-                })
+            Column(Modifier.padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp))) {
+                val month = data.months.of(today)
+                val parts = remember(data, today) { data.parts(month, today) }
+                val money = remember(data, today) { data.monthMoney(month, today) }
+                val answer = remember(data, today) { data.monthAnswer(today) }
+                val plan = data.plan
+                Rows(listOf<@Composable () -> Unit> {
+                    Line(stringResource(R.string.plan_month), plan?.let { Money(it.minor).text(lang).let { sum -> stringResource(if (plan.save) R.string.plan_saves else R.string.plan_spends, sum) } } ?: stringResource(R.string.plan_ask_body), onTap = { guard { nav.open(SplitPlace) } })
+                } + parts.map { part -> {
+                    Line(texts.category(part.category), onTap = { nav.open(CategoryPlace(part.category, month.toString())) }) {
+                        val used = Money(part.used).text(lang)
+                        Text(if (part.used >= part.planned) used else stringResource(R.string.of_planned, used, Money(part.planned).text(lang)))
+                    }
+                } } + (if (plan == null || money.income == 0L) emptyList() else listOf {
+                    // Going over takes from it. It'd tell a hidden salary, so it's one too (R42)
+                    val saved = money.aside(plan) + minOf(answer?.free?.minor ?: 0, 0)
+                    Line(stringResource(R.string.savings), depositNote(data, month, texts), onTap = { guard { nav.open(SplitPlace) } }) { MoneyText(Money(saved.coerceAtLeast(0)), secret = Secret.SALARY) }
+                }))
             }
         }
+        daily.take(2).forEach { (c, day) -> item("ask ${c.id} $day") { Column(Modifier.padding(bottom = 12.dp)) { AskDaily(c, day, today, db, nav) } } }
         late.forEach { item("late ${it.bill.id} ${it.on}") { Column(Modifier.padding(bottom = 12.dp)) { LateBill(it, data, texts, db, nav) } } }
         if (data.bills.isEmpty()) item("none") {
             Panel(Modifier.padding(bottom = 12.dp)) {
@@ -126,6 +143,11 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         } } + { Line(stringResource(R.string.daily_add), onTap = { nav.open(DailyPlace()) }) })
     }
 }
+
+/** "Tk 5,000 in DPS": which of your savings [month]'s money went to. */
+@Composable
+internal fun depositNote(data: EntriesData, month: YearMonth, texts: EntryTexts): String? =
+    remember(data, month) { data.deposits(month) }.map { (id, sum) -> stringResource(R.string.saved_there, sum.text(lang), texts.category(id)) }.joinToString(", ").ifEmpty { null }
 
 /** One that wasn't paid by its day (R34). */
 @Composable

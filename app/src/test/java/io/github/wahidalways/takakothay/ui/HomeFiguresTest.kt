@@ -18,7 +18,6 @@ import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
-import io.github.wahidalways.takakothay.data.HomeFirst
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -101,6 +100,14 @@ class HomeFiguresTest {
         assertEquals("spending on 30 Nov is December's from payday to payday", 700_000L + 1_012_700L, all.totals(december, MonthWay.PAYDAY.months(all), categories).spent.minor)
     }
 
+    @Test fun `R54 this month so far stands beside the last one as far in`() {
+        val november = listOf(line("2026-11-20", 100, "Shwapno", food), line("2026-11-21", 200, "Shwapno", food), line("2026-10-20", 400, "Shwapno", food), line("2026-11-05", 50, "Hidden", food, hidden = true))
+        fun spent(today: LocalDate?) = november.before(december, Months(), today).sumOf { it.addsTo(food, categories) } / 100
+        assertEquals("up to the 20th", 100L, spent(today))
+        assertEquals("a past month against all of the one before", 300L, spent(null))
+        assertEquals("the 31st has no day in November", 300L, spent(LocalDate.of(2026, 12, 31)))
+    }
+
     @Test fun `R19 a category's page adds up to its row on Home`() {
         val home = lines.totals(december, Months(), categories)
         for (id in listOf(food, family, fees, other, null)) assertEquals("$id", home.byCategory[id]?.minor ?: 0, lines.counted(december, Months()).sumOf { it.addsTo(id, categories) })
@@ -108,13 +115,6 @@ class HomeFiguresTest {
         assertEquals("a deleted category counts as Other (R66)", 30_000L, home.byCategory[other]?.minor)
         val where = lines.counted(december, Months()).ranked({ it.who }) { it.addsTo(food, categories) }
         assertEquals(listOf("Foodpanda 92000 2", "Star Kabab 90000 1"), where.map { "${it.name} ${it.money.minor} ${it.count}" })
-    }
-
-    @Test fun `who got the most leaves out cash counts, cash outs and fees`() {
-        assertEquals(
-            listOf("Ammu 600000 2", "Foodpanda 92000 1", "Star Kabab 90000 1", "Shwapno 64000 null", "Gift shop 30000 5"),
-            lines.counted(december, Months()).receivers().map { "${it.name} ${it.money.minor} ${it.categoryId}" },
-        )
     }
 
     @Test fun `flow A1 step 10 counts down the 5 biggest over every cycle`() {
@@ -164,21 +164,53 @@ class HomeFiguresTest {
         val none = base.copy(lines = lines)
         assertNull("nothing earned and no limit", none.monthAnswer(today))
         assertEquals("a limit on its own", 15_000L - 10_127, none.copy(plan = MonthPlan(save = false, 15_000_00)).left())
-        assertEquals("one big shop on the 1st isn't a pace", Money((50_000L + 700_000L) / 2), lines.pace(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), 7))
+        assertEquals("one big shop on the 1st isn't a pace", Money((50_000L + 700_000L) / 2), lines.pace(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), setOf(7L)))
     }
 
-    @Test fun `whole percents`() {
-        assertEquals(25L, Money(982_000).percentOf(Money(3_996_000)))
-        assertEquals(1L, Money(1).percentOf(Money(3_996_000)))
-        assertEquals(100L, Money(5).percentOf(Money(5)))
-        assertEquals(0L, Money(0).percentOf(Money(0)))
+    @Test fun `R29 pocket money is what the plan's parts leave`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val home = line("2026-12-05", 10_000, "Ammu", family, EntryKind.SEND_MONEY).copy(known = true)
+        val lunch = line("2026-12-10", 3_600, "Star Kabab", food)
+        val base = EntriesData(listOf(lunch, pay), listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = MonthPlan(save = false, 20_000_00, mapOf(family to 10_000_00L)))
+        fun left(vararg more: EntryLine, of: EntriesData = base) = of.copy(lines = more.toList() + of.lines).monthAnswer(today)!!.free.minor / 100
+        assertEquals("family's 10,000 is kept", 6_400L, left())
+        assertEquals("and sending it changes nothing", 6_400L, left(home))
+        assertEquals("nor before you say it was family's", 6_400L, left(home.copy(categoryId = null, known = false)))
+        assertEquals("more than planned comes out of your pocket", 4_400L, left(home, line("2026-12-06", 2_000, "Ammu", family)))
+        assertEquals("a cash out isn't spending", 6_400L, left(home, line("2026-12-11", 5_000, "Agent", kind = EntryKind.CASH_OUT)))
+        assertEquals("family's is no daily pace", 3_600_00L / 20, base.copy(lines = listOf(home, lunch, pay)).monthAnswer(today)!!.pace.minor)
+        assertEquals("what isn't in the plan is saved", 25_000_00L, base.monthMoney(december, today).aside(base.plan))
+        assertEquals("a deleted category keeps nothing", 16_400L, left(of = base.copy(plan = MonthPlan(false, 20_000_00, mapOf(gone to 10_000_00L)))))
     }
 
-    @Test fun `Home picks until you choose, and what's left needs something to count from`() {
-        assertEquals(HomeFirst.LEFT, homeFirst(null, canLast = true))
-        assertEquals(HomeFirst.SPENT, homeFirst(null, canLast = false))
-        assertEquals(HomeFirst.SPENT, homeFirst(HomeFirst.LEFT, canLast = false))
-        assertEquals(HomeFirst.SPENT, homeFirst(HomeFirst.SPENT, canLast = true))
+    @Test fun `your own DPS category is part of the one Savings`() {
+        val dps = CategoryRow(40, name = "DPS", colour = "other")
+        val rows = rows + dps + CategoryRow(41, name = "ডিপিএস", colour = "other", deletedAt = 1) + CategoryRow(42, name = "Tea", colour = "other")
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val paid = line("2026-12-05", 5_000, "City Bank", dps.id)
+        val lines = listOf(line("2026-12-10", 600, "Star Kabab", food), line("2026-12-09", 100, "Mama", 42), paid, pay).saving(rows)
+        assertEquals("only what went into it", listOf(paid.id), lines.filter { it.saved }.map { it.id })
+        val data = EntriesData(lines, listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = MonthPlan(save = false, 20_000_00))
+        val money = data.monthMoney(december, today)
+        assertEquals("not spent, but saved", 700_00L to 5_000_00L, money.spent to money.saved)
+        assertEquals("so what's left stays", 19_300_00L, data.monthAnswer(today)!!.free.minor)
+        assertEquals("inside the 25,000 the plan saves", 25_000_00L, money.aside(data.plan))
+        assertEquals(listOf(dps.id to Money(5_000_00)), data.deposits(december))
+        assertEquals("a deleted one counts as Other", setOf(saved, dps.id), rows.toCore().savings)
+    }
+
+    @Test fun `splitting gives every taka a place`() {
+        val guess = Split.of(null, 45_000_00, family to 10_000_00)
+        assertEquals(listOf(9_000_00L, 26_000_00L, 10_000_00L), listOf(guess.savings, guess.pocket, guess.parts[family]))
+        val split = guess.save(25_000_00)
+        assertEquals(listOf(25_000_00L, 10_000_00L), listOf(split.savings, split.pocket))
+        assertEquals("a bigger part comes out of pocket money", 8_000_00L to 25_000_00L, split.part(family, 12_000_00).let { it.pocket to it.savings })
+        assertEquals("and then out of savings", 0L to 23_000_00L, split.part(family, 22_000_00).let { it.pocket to it.savings })
+        assertEquals("less pocket money is more saved", 27_000_00L, split.copy(pocket = 8_000_00).savings)
+        assertEquals(MonthPlan(false, 20_000_00, mapOf(family to 10_000_00L)), split.plan())
+        assertEquals("it opens as it was", split, Split.of(split.plan(), 45_000_00, family to 1))
+        assertEquals("an older plan to save 8,000", 37_000_00L, Split.of(MonthPlan(true, 8_000_00), 45_000_00, family to 1).pocket)
+        assertEquals("no salary yet", 0L, Split.of(null, 0, family to 0).pocket)
     }
 
     @Test fun `money that came could be your salary until you say what it is`() {

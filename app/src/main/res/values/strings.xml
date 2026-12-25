@@ -21,6 +21,13 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
     <string name="theme_battery">Battery saver</string>
+    <string name="accent">Colour</string>
+    <string name="accent_green">Tk 500, green</string>
+    <string name="accent_blue">Tk 100, blue</string>
+    <string name="accent_purple">Tk 1,000, purple</string>
+    <string name="accent_pink">Tk 10, pink</string>
+    <string name="accent_brown">Tk 50, brown</string>
+    <string name="accent_black">Black</string>
 
     <!-- Flow A1 step 2 (design/mockups/02-first-open: sms) -->
     <string name="sms_title">Your SMS stay on this phone</string>
@@ -260,11 +267,8 @@
     <string name="between_own_alone">Left out of Spent and Earned. If your other account sent an SMS too, turn this on there as well</string>
     <string name="not_sorted">not sorted</string>
     <string name="not_sorted_yet">Not sorted yet</string>
-    <string name="sent_waiting">Sent, not sorted</string>
+    <string name="sent_waiting">Sent, but not yet said why</string>
     <string name="got_waiting">Other money in</string>
-    <string name="sent_waiting_sum">Sent to people, not sorted %1$s</string>
-    <string name="got_waiting_sum">Other money in %1$s</string>
-    <string name="saved_sum">Saved or invested %1$s</string>
     <string name="i_lent">I lent it</string>
     <string name="i_lent_small">They\'ll pay me back. Not counted</string>
     <string name="i_repaid">I paid back a loan</string>
@@ -302,7 +306,6 @@
     <string name="own_which_body">These in your other accounts can be the same money.</string>
     <string name="own_charge">%1$s. %2$s less arrived, counted as a fee</string>
     <string name="own_none">None of these</string>
-    <string name="own_sum">Your own transfers %1$s</string>
     <string name="name_number">Name this number</string>
     <string name="name_missing">Type the name first</string>
     <string name="most_used">Most used first</string>
@@ -338,16 +341,17 @@
     </plurals>
 
     <!-- Add cash and Count your cash (05-add-cash) -->
-    <string name="add_cash">Add cash</string>
-    <string name="got">Got</string>
     <string name="close_it">Close</string>
-    <string name="from_wallet">From your Cash wallet, %1$s</string>
-    <string name="into_wallet">Into your Cash wallet, %1$s</string>
+    <string name="from_wallet">Cash on you, %1$s</string>
+    <string name="into_wallet">Goes into your cash</string>
     <string name="count_it">Count</string>
-    <string name="cash_what">What it was for</string>
+    <string name="cash_what">Note, if you like</string>
     <string name="got_help">Counted as earned. Money a person gave back for a loan is added from People instead</string>
     <string name="more_kinds">More</string>
-    <string name="just_now">Now</string>
+    <string name="save_short">Save</string>
+    <string name="recharge_short">Recharge</string>
+    <string name="who_gave">Who gave it?</string>
+    <string name="name_type">Type a name</string>
     <string name="save_amount">Save %1$s</string>
     <string name="over_title">More than your cash</string>
     <string name="over_body">Your Cash wallet has %1$s, so %2$s would take it below zero. Maybe cash came in that wasn\'t added.</string>
@@ -375,7 +379,6 @@
     <string name="cycles">Months</string>
     <string name="spent_so_far">Spent so far</string>
     <string name="cycle_sums">Spent %1$s, earned %2$s</string>
-    <string name="came_in_sum">Earned %1$s</string>
     <string name="day_of">Day %1$s of %2$s</string>
 
     <!-- The payday answer (home-b-instrument: track, short; 06-home-more: yes, short) -->
@@ -384,27 +387,19 @@
     <string name="left_end">At your pace, about %1$s left at the end of the month</string>
     <string name="short_by">At your pace, about %1$s short by the end of the month, from around %2$s</string>
     <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
-    <string name="home_first">What should Home show first?</string>
-    <string name="home_hint">Tap here to change what you see first</string>
-    <string name="first_left">Left to spend</string>
-    <string name="first_left_small">Will my money last this month?</string>
-    <string name="first_left_limit">Set a spending limit to use this</string>
-    <string name="first_spent_small">Where does my money go?</string>
-    <string name="left_to_spend">Left to spend this month</string>
-    <string name="over_income">More than came in this month</string>
-    <string name="when_free">When you have a minute</string>
-    <string name="show_less">Show less</string>
-    <string name="today_spent">%1$s spent today</string>
-    <string name="today_none">Nothing spent yet today</string>
     <string name="sent_ask">You sent %1$s. What was it for?</string>
     <string name="sent_ask_body">Say it once, and your numbers will be more exact. Money to your own account comes back to what\'s left.</string>
     <string name="sort_them">Sort them</string>
+    <string name="spent_this">Spent %1$s</string>
+    <string name="gone_this">Used or set aside %1$s</string>
+    <string name="saved_there">%1$s in %2$s</string>
+    <string name="got">Got</string>
+    <string name="add_it">Add</string>
+    <string name="add_label">Add cash you spent or got</string>
     <string name="over_by">More than planned this month</string>
     <string name="earned">Earned</string>
-    <string name="earned_expected">Earned, with the salary expected</string>
     <string name="month_limit">To spend this month</string>
     <string name="to_save">To save</string>
-    <string name="bills_left">Bills to pay</string>
     <string name="sent_not_sorted">Sent to people, not sorted</string>
     <string name="sent_not_sorted_detail">Comes back if it turns out to be your own</string>
     <string name="lent_out">Lent or paid back</string>
@@ -415,18 +410,25 @@
     <string name="salary_expected_detail">As much as last time, until it comes</string>
     <string name="saved_of_it">%1$s of it is saved, or due as a deposit</string>
     <string name="plan_month">Plan my month</string>
-    <string name="plan_save">Say how much to save</string>
-    <string name="plan_save_small">The rest is for bills and spending</string>
-    <string name="plan_spend">Say how much to spend</string>
-    <string name="plan_spend_small">Bills are part of it, and the rest is saved</string>
-    <string name="plan_note">It stays for every month until you change it</string>
-    <string name="plan_too_much">That\'s more than the %1$s of this month</string>
-    <string name="plan_leaves_spend">Leaves %1$s for bills and spending</string>
-    <string name="plan_leaves_save">Leaves %1$s to save</string>
-    <string name="plan_ask">How much do you want to save each month?</string>
-    <string name="plan_ask_body">Home then keeps it out of what\'s left to spend. Or set how much to spend instead.</string>
-    <string name="limit_ask">How much do you want to spend each month?</string>
-    <string name="limit_ask_body">Home then shows what\'s left of it, and your salary stays hidden.</string>
+    <string name="pocket_left">Left to spend</string>
+    <string name="pocket">Pocket money</string>
+    <string name="pocket_small">Daily spending and bills, bank or cash</string>
+    <string name="savings">Savings</string>
+    <string name="savings_small">Kept, not spent</string>
+    <string name="part_family">Counts when you send it</string>
+    <string name="part_small">Counts when you spend it</string>
+    <string name="kept_for">Still kept for this</string>
+    <string name="of_planned">%1$s of %2$s</string>
+    <string name="came_month">Came in this month</string>
+    <string name="add_part">Add a part</string>
+    <string name="all_placed">All %1$s has a place</string>
+    <string name="plan_over">That\'s %1$s more than came in this month</string>
+    <string name="use_plan">Use this plan</string>
+    <string name="plan_guess">This is a first guess. Tap an amount to change it.</string>
+    <string name="plan_carries">It carries on each month until you change it</string>
+    <string name="plan_no_income">No salary has come yet. Say how much you want to use each month, and the rest is saved.</string>
+    <string name="plan_remove">Remove the plan</string>
+    <string name="plan_ask_body">Split what comes in into savings, family and pocket money</string>
     <string name="plan_saves">Save %1$s a month</string>
     <string name="plan_spends">Spend up to %1$s a month</string>
     <string name="my_money">My money</string>
@@ -437,6 +439,12 @@
     <string name="earned_spent">Earned %1$s, spent %2$s</string>
     <string name="bill_saving">It\'s savings</string>
     <string name="bill_saving_small">For a DPS, FDR or any deposit. Counts as saved, not spent</string>
+    <string name="out_of">of %1$s</string>
+    <!-- Under what you can spend a day, on Home -->
+    <plurals name="a_day_more">
+        <item quantity="one">a day, %1$s more day</item>
+        <item quantity="other">a day, %1$s more days</item>
+    </plurals>
     <plurals name="a_day_for">
         <item quantity="one">%2$s a day, for %1$s more day</item>
         <item quantity="other">%2$s a day, for %1$s more days</item>
@@ -465,14 +473,6 @@
         <item quantity="one">Over %1$s day</item>
         <item quantity="other">Over %1$s days</item>
     </plurals>
-    <plurals name="things_look">
-        <item quantity="one">%1$s thing to sort when you have time</item>
-        <item quantity="other">%1$s things to sort when you have time</item>
-    </plurals>
-    <plurals name="sms_look">
-        <item quantity="one">%1$s SMS to sort when you have time</item>
-        <item quantity="other">%1$s SMS to sort when you have time</item>
-    </plurals>
     <plurals name="tag_biggest">
         <item quantity="one">Tag your biggest receiver</item>
         <item quantity="other">Tag your %1$s biggest receivers</item>
@@ -480,16 +480,31 @@
     <string name="tag_biggest_body">Pick a category once, and their next payments get it too</string>
     <string name="tag_done">%1$s of %2$s done</string>
     <string name="where_went">Where it went</string>
-    <string name="percent">%1$s%%</string>
-    <string name="on_category">on %1$s</string>
-    <string name="who_most">Who got the most</string>
-    <plurals name="got_share">
-        <item quantity="one">%1$s receiver got %2$s%% of what you spent</item>
-        <item quantity="other">%1$s receivers got %2$s%% of what you spent</item>
-    </plurals>
     <string name="latest">Latest</string>
-    <string name="all_entries">All entries</string>
-    <string name="who_where">Where</string>
+    <string name="none_spent">Nothing spent</string>
+    <string name="own_transfers">Between your own accounts</string>
+    <string name="not_in_spent">Not counted as spent</string>
+    <string name="spent_this_month">Spent this month</string>
+    <string name="same">The same</string>
+    <string name="by_less">%1$s less</string>
+    <string name="by_more">%1$s more</string>
+    <string name="than_by_now">than by this day last month</string>
+    <string name="than_before">than the month before</string>
+    <string name="as_by_now">as by this day last month</string>
+    <string name="as_before">as the month before</string>
+    <string name="less_last">%1$s less than last month</string>
+    <string name="more_last">%1$s more than last month</string>
+    <string name="less_before">%1$s less than the month before</string>
+    <string name="more_before">%1$s more than the month before</string>
+    <string name="same_last">Same as last month</string>
+    <string name="same_before">Same as the month before</string>
+    <string name="none_by_now">None by now last month</string>
+    <string name="none_before">None the month before</string>
+    <plurals name="times">
+        <item quantity="one">%1$s time</item>
+        <item quantity="other">%1$s times</item>
+    </plurals>
+    <string name="who_where">Where it was spent</string>
 
     <!-- Settings and its pages (09-settings) -->
     <string name="money">Money</string>
@@ -677,7 +692,6 @@
     <string name="month_body">You can change this in Settings any time.</string>
     <string name="salary">Salary</string>
     <string name="salary_for">Salary for %1$s</string>
-    <string name="salary_for_sum">Salary for %1$s %2$s</string>
     <string name="salary_ask">Is this your salary?</string>
     <string name="salary_line">%1$s on %2$s</string>
     <string name="salary_tap">Tap to see it for 5 seconds</string>

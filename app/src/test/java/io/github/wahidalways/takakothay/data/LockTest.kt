@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import io.github.wahidalways.takakothay.core.MonthPlan
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -77,15 +78,14 @@ class LockTest {
         assertNull(s.lock.first().pin)
         assertFalse("the fingerprint goes with the PIN", s.lock.first().fingerprint)
 
-        // What Home shows first comes back with a backup, and one without it lets the app pick (R71)
-        assertNull(s.home.first().first)
-        s.setHomeFirst(HomeFirst.LEFT)
+        // The month's plan comes back with a backup, its parts too (R29)
+        val plan = MonthPlan(save = false, 20_000_00, mapOf(2L to 10_000_00L))
+        s.setMonthPlan(plan)
         val kept = s.forBackup("en", 1)
-        s.setHomeFirst(HomeFirst.SPENT)
+        s.setMonthPlan(null)
+        assertNull(s.monthPlan.first())
         s.fromBackup(kept)
-        assertEquals(HomeFirst.LEFT, s.home.first().first)
-        s.fromBackup("""{"homeFirst":"total"}""")
-        assertNull("your total was a choice for a few hours; the app picks instead", s.home.first().first)
+        assertEquals(plan, s.monthPlan.first())
 
         // Balances start hidden (R65)
         s.fromBackup("{}")

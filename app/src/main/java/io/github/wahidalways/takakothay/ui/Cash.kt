@@ -11,17 +11,25 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
@@ -42,6 +50,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,12 +62,12 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -69,9 +78,11 @@ import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.CashHeld
+import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.data.MadeEntry
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.ToCount
 import io.github.wahidalways.takakothay.data.addCash
 import io.github.wahidalways.takakothay.data.cashHeld
@@ -86,18 +97,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-// Adding cash and counting it (design/mockups/05-add-cash: spent, got, over, count, cat). Another currency joins in
+// Adding cash (design/mockups/add-note) and counting it (05-add-cash: over, count, cat). Another currency joins in
 // M3.5 and Event tag in M3.7.
 
 /** Count your cash (R22). */
 @Serializable
 data object CountPlace : NavKey
 
-/** + Cash over a page, with the sheet it opens. */
+/** Add over a page, with the sheet it opens. */
 @Composable
-fun BoxScope.PlusCash(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
+fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
     var adding by rememberSaveable { mutableStateOf(false) }
-    CashButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
+    AddButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
     // Still open while you count, so it's there on the way back. Once this page is: a window opening halfway a back swipe ends the swipe
     if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }) { adding = false }
 }
@@ -136,60 +147,127 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         scope.launch { if (old == null) db.addCash(made, now.toEpochMilli(), onYou) else db.edit(old.id, made) }
     }
 
+    fun trySave() {
+        missing = minor == 0L
+        // Not for a day before the last count, which doesn't move the wallet, nor each time once it's below zero
+        val short = old == null && !got && cash != null && cash.minor >= 0 && minor > cash.minor && at(Instant.now()) > cash.countedAt
+        if (short) over = true else if (!missing) save()
+    }
+
+    val amount = remember { FocusRequester() }
     Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates, foot = {
         if (missing) Missing()
-        MainButton(
+        // The keyboard and the pad take turns, and Save is there with both
+        if (WindowInsets.isImeVisible) MainButton(
             if (minor == 0L) stringResource(R.string.save) else stringResource(R.string.save_amount, Money(minor).exact(lang)),
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-        ) {
-            missing = minor == 0L
-            // Not for a day before the last count, which doesn't move the wallet, nor each time once it's below zero
-            val short = old == null && !got && cash != null && cash.minor >= 0 && minor > cash.minor && at(Instant.now()) > cash.countedAt
-            if (short) over = true else if (!missing) save()
-        }
-        // The keyboard and the pad take turns
-        if (!WindowInsets.isImeVisible) NumberPad({ minor = typeOn(minor, it, first); first = false; missing = false }, { minor = typeOn(minor, null); first = false })
-    }) { answer ->
-        val typing = WindowInsets.isImeVisible
-        // One cursor at a time: the amount has it while the pad is up. Android 8 gives a new sheet's to the text by itself
-        val amount = remember { FocusRequester() }
-        LaunchedEffect(typing) { if (!typing) amount.requestFocus() }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Segments(listOf(false to stringResource(R.string.spent), true to stringResource(R.string.got)), got) { got = it }
-            IconButton({ answer(onClose) }) { Glyph(R.drawable.ic_close, stringResource(R.string.close_it), Modifier.size(20.dp)) }
-        }
-        // While you type what it was for, a tap here brings the pad back
+        ) { trySave() }
+        else NumberPad({ minor = typeOn(minor, it, first); first = false; missing = false }, { minor = typeOn(minor, null); first = false }, ready = minor > 0) { trySave() }
+    }, head = { answer ->
+        CashTop(minor, got, cash, day.takeIf { it != today }, amount, { got = it }, { dates = true }, onCount?.let { { answer(it) } }) { answer(onClose) }
+    }) {
+        if (got) {
+            Text(stringResource(R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+            // Who gave you cash before, the latest first
+            val before = remember(data) { data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }.distinct().take(3) }
+            FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { before.forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
+        } else Kinds(tiles, category, texts, { category = it }) { choosing = true }
+        val line = colours.ink3.copy(alpha = 0.45f)
         Row(
-            Modifier.fillMaxWidth().then(if (typing) Modifier.clickable { amount.requestFocus() } else Modifier).focusRequester(amount).focusable().heightIn(min = 64.dp)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            Arrangement.Center, Alignment.CenterVertically,
-        ) {
-            MoneyFigure(Money(minor), typed = true, modifier = Modifier.weight(1f, fill = false), colour = if (minor == 0L) colours.ink3 else if (got) colours.accText else colours.ink)
-            if (!typing) Box(Modifier.padding(start = 4.dp).size(2.dp, 44.dp).background(colours.accText))
-        }
-        FlowRow(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
-            if (cash != null) {
-                VeilText(Secret.BALANCE, color = colours.ink3, style = MaterialTheme.typography.labelMedium.copy(textAlign = TextAlign.Center)) { stringResource(if (got) R.string.into_wallet else R.string.from_wallet, it.of(Money(cash.minor).exact(lang))) }
-                if (!got && onCount != null) QuietButton(stringResource(R.string.count_it)) { answer(onCount) }
-            }
-        }
-        Well(Modifier.padding(top = 4.dp)) { Typing(name, stringResource(if (got) R.string.name_in else R.string.cash_what), { name = it }) }
-        if (got) Text(stringResource(R.string.got_help), Modifier.padding(top = 12.dp), colours.ink3, style = MaterialTheme.typography.labelMedium, lineHeight = 20.sp)
-        FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
-            if (!got) {
-                // One picked under More joins them, so what's chosen always shows
-                (tiles.take(6) + tiles.filter { it.id == category }).distinct().forEach { c ->
-                    val on = c.id == category
-                    Chip(texts.category(c), on, dot = if (on) null else colours.category(c.colour), ticks = true) { category = if (on) null else c.id }
-                }
-                Chip(stringResource(R.string.more_kinds), false, R.drawable.ic_down) { choosing = true }
-            }
-            Chip(day?.shortText(lang) ?: stringResource(R.string.just_now), false, before = R.drawable.ic_plan, beforeLabel = stringResource(R.string.date)) { dates = true }
-        }
+            Modifier.padding(horizontal = 4.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) { Typing(name, stringResource(if (got) R.string.name_type else R.string.cash_what), { name = it }) }
+        if (got) Text(stringResource(R.string.got_help), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
     }
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }
     if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }, onSave = ::save)
+}
+
+/** The note's face: spent or got, the amount as its big figure, and under it your cash and the day, empty for today. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, day: LocalDate?, amount: FocusRequester, onGot: (Boolean) -> Unit, onDay: () -> Unit, onCount: (() -> Unit)?, onClose: () -> Unit) = NoteTop(0) {
+    val typing = WindowInsets.isImeVisible
+    // One cursor at a time: the amount has it while the pad is up. Android 8 gives a new sheet's to the text by itself
+    LaunchedEffect(typing) { if (!typing) amount.requestFocus() }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).selectableGroup()) {
+            Side(stringResource(R.string.spent), !got) { onGot(false) }
+            Side(stringResource(R.string.got), got) { onGot(true) }
+        }
+        IconButton(onClose) { Glyph(R.drawable.ic_close, stringResource(R.string.close_it), Modifier.size(22.dp), Band.ink) }
+    }
+    // While you type what it was for, a tap here brings the pad back
+    Row(
+        Modifier.fillMaxWidth().then(if (typing) Modifier.clickable { amount.requestFocus() } else Modifier).focusRequester(amount).focusable().padding(horizontal = 24.dp).heightIn(min = 88.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MoneyFigure(Money(minor), Modifier.weight(1f, fill = false), typed = true, colour = if (minor == 0L) Band.ink.copy(alpha = 0.45f) else Band.ink, unit = Band.ink2, size = 76.sp)
+        if (!typing) Box(Modifier.padding(start = 4.dp).size(2.dp, 54.dp).background(Band.ink))
+    }
+    FlowRow(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 6.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (got) Text(stringResource(R.string.into_wallet), color = Band.ink2, fontSize = 15.sp)
+            else if (cash != null) {
+                VeilText(Secret.BALANCE, Modifier.weight(1f, fill = false), Band.ink2, LocalTextStyle.current.copy(fontSize = 15.sp)) { stringResource(R.string.from_wallet, it.of(Money(cash.minor).exact(lang))) }
+                if (onCount != null) NoteLink(stringResource(R.string.count_it), under = true, onClick = onCount)
+            }
+        }
+        NoteLink(day?.shortText(lang) ?: stringResource(R.string.today), R.drawable.ic_down, onClick = onDay)
+    }
+}
+
+/** Spent or got, the chosen one underlined. */
+@Composable
+private fun Side(text: String, on: Boolean, onTap: () -> Unit) = Box(
+    Modifier.clip(RoundedCornerShape(8.dp)).selectable(on, role = Role.Tab, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 8.dp), Alignment.Center,
+) {
+    val line = if (on) Band.ink else Color.Transparent
+    Text(
+        text, Modifier.drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx()) }.padding(vertical = 5.dp), if (on) Band.ink else Band.ink2,
+        fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium,
+    )
+}
+
+/** What it was for, a tap each: the seven you use most, with [chosen] always among them, and the rest under More. */
+@Composable
+private fun Kinds(all: List<CategoryRow>, chosen: Long?, texts: EntryTexts, onChoose: (Long?) -> Unit, onMore: () -> Unit) {
+    val shown = remember(all, chosen) { all.take(7).let { top -> if (chosen == null || top.any { it.id == chosen }) top else top.dropLast(1) + all.filter { it.id == chosen } } }
+    val across = if (largeText) 2 else 4
+    Column(Modifier.offset((-4).dp).padding(top = 12.dp), Arrangement.spacedBy(4.dp)) {
+        (shown + null).chunked(across).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(4.dp)) {
+                row.forEach { c ->
+                    val on = c != null && c.id == chosen
+                    val tap = if (c == null) Modifier.clickable(role = Role.Button, onClick = onMore) else Modifier.toggleable(on, role = Role.Checkbox) { onChoose(if (on) null else c.id) }
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (on) colours.acc else Color.Transparent).then(tap).heightIn(min = 62.dp).padding(horizontal = 2.dp, vertical = 6.dp),
+                        Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+                    ) {
+                        Glyph(if (c == null) R.drawable.ic_down else iconOf(c.builtInKey), null, Modifier.size(24.dp), if (on) colours.onAcc else colours.accText)
+                        Text(
+                            if (c == null) stringResource(R.string.more_kinds) else if (c.builtInKey == "recharge") stringResource(R.string.recharge_short) else texts.category(c),
+                            color = if (on) colours.onAcc else colours.ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 18.sp, lineHeightStyle = Tight), fontWeight = if (on) FontWeight.Medium else null,
+                        )
+                    }
+                }
+                repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** Someone who gave you cash before. */
+@Composable
+private fun Giver(name: String, on: Boolean, onTap: () -> Unit) = Box(Modifier.toggleable(on, role = Role.Checkbox) { onTap() }.heightIn(min = 52.dp), Alignment.Center) {
+    val shape = RoundedCornerShape(10.dp)
+    Text(
+        name, Modifier.clip(shape).then(if (on) Modifier.background(colours.acc) else Modifier.border(1.dp, colours.rule2, shape)).padding(horizontal = 16.dp, vertical = 9.dp), if (on) colours.onAcc else colours.ink,
+        fontWeight = if (on) FontWeight.Medium else null, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** "More than your cash" (flow B3). A sheet where a dialog is drawn: the pad must be on it, as one under a dialog takes no taps. */

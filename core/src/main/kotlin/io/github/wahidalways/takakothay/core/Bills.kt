@@ -94,10 +94,10 @@ fun sameName(a: String, b: String): Boolean {
     return x.isNotEmpty() && y.isNotEmpty() && (x.containsAll(y) || y.containsAll(x))
 }
 
-/** Whether a bill's [name] says it's a deposit, to fill in its switch. */
+/** Whether the [name] of a bill or a category says it's a deposit. */
 fun soundsLikeSaving(name: String): Boolean = SAVING.containsMatchIn(name.lowercase())
 
-private val SAVING = Regex("""(?<![a-z])(dps|fdr)(?![a-z])|ডিপিএস|এফডিআর|সঞ্চয়|সঞ্চয়""")
+private val SAVING = Regex("""(?<![a-z])(dps|fdr|savings?)(?![a-z])|ডিপিএস|এফডিআর|সঞ্চয়|সঞ্চয়""")
 
 private val WORD = Regex("""[\p{L}\p{M}\p{N}]+""")
 

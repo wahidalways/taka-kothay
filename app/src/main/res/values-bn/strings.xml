@@ -18,6 +18,13 @@
     <string name="theme_dark">ডার্ক</string>
     <string name="theme_system">ফোনের মতো</string>
     <string name="theme_battery">ব্যাটারি সেভার</string>
+    <string name="accent">রং</string>
+    <string name="accent_green">৫০০ টাকার সবুজ</string>
+    <string name="accent_blue">১০০ টাকার নীল</string>
+    <string name="accent_purple">১০০০ টাকার বেগুনি</string>
+    <string name="accent_pink">১০ টাকার গোলাপি</string>
+    <string name="accent_brown">৫০ টাকার খয়েরি</string>
+    <string name="accent_black">কালো</string>
 
     <string name="sms_title">আপনার এসএমএস এই ফোনেই থাকে</string>
     <string name="sms_intro">টাকা কোথায় অ্যাপ আপনার লেনদেনের এসএমএস পড়ে, টাকা কোথায় যায় তা দেখাতে। এগুলো দিয়ে আর কিছুই করে না।</string>
@@ -228,11 +235,8 @@
     <string name="between_own_alone">খরচ বা আয়ে ধরা হবে না। অন্য অ্যাকাউন্টেরও এসএমএস এলে সেটিতেও এটি চালু করুন।</string>
     <string name="not_sorted">বাছাই হয়নি</string>
     <string name="not_sorted_yet">এখনো বাছাই হয়নি</string>
-    <string name="sent_waiting">পাঠানো, বাছাই হয়নি</string>
+    <string name="sent_waiting">কাকে কেন পাঠানো, বলা বাকি</string>
     <string name="got_waiting">অন্য যে টাকা এসেছে</string>
-    <string name="sent_waiting_sum">লোকজনকে পাঠানো, বাছাই হয়নি %1$s</string>
-    <string name="got_waiting_sum">অন্য যে টাকা এসেছে %1$s</string>
-    <string name="saved_sum">জমা বা বিনিয়োগ %1$s</string>
     <string name="i_lent">ধার দিয়েছি</string>
     <string name="i_lent_small">পরে ফেরত পাব। হিসাবে ধরা হবে না</string>
     <string name="i_repaid">ধার শোধ করেছি</string>
@@ -270,7 +274,6 @@
     <string name="own_which_body">আপনার অন্য অ্যাকাউন্টের এগুলো একই টাকা হতে পারে।</string>
     <string name="own_charge">%1$s। %2$s কম পৌঁছেছে, ফি হিসেবে ধরা হবে</string>
     <string name="own_none">এগুলোর কোনোটি নয়</string>
-    <string name="own_sum">নিজের অ্যাকাউন্টে ট্রান্সফার %1$s</string>
     <string name="name_number">নম্বরটির নাম দিন</string>
     <string name="name_missing">আগে নাম লিখুন</string>
     <string name="most_used">বেশি ব্যবহৃতগুলো আগে</string>
@@ -322,16 +325,17 @@
     </plurals>
 
     <!-- Add cash and Count your cash (05-add-cash) -->
-    <string name="add_cash">ক্যাশ যোগ করুন</string>
-    <string name="got">এসেছে</string>
     <string name="close_it">বন্ধ করুন</string>
-    <string name="from_wallet">হাতের ক্যাশ থেকে, আছে %1$s</string>
-    <string name="into_wallet">হাতের ক্যাশে যোগ হবে, আছে %1$s</string>
+    <string name="from_wallet">ক্যাশে আছে %1$s</string>
+    <string name="into_wallet">ক্যাশে যোগ হবে</string>
     <string name="count_it">গুনুন</string>
-    <string name="cash_what">কীসের জন্য</string>
+    <string name="cash_what">নোট, না লিখলেও চলবে</string>
     <string name="got_help">আয় হিসেবে ধরা হবে। কেউ ধার ফেরত দিলে সেটা \"লোকজন\" থেকে যোগ করুন।</string>
     <string name="more_kinds">আরও</string>
-    <string name="just_now">এখন</string>
+    <string name="save_short">সেভ</string>
+    <string name="recharge_short">রিচার্জ</string>
+    <string name="who_gave">কে দিয়েছেন?</string>
+    <string name="name_type">নাম লিখুন</string>
     <string name="save_amount">%1$s সেভ করুন</string>
     <string name="over_title">হাতের ক্যাশের চেয়ে বেশি</string>
     <string name="over_body">হাতের ক্যাশে আছে %1$s, তাই %2$s খরচ করলে তা শূন্যের নিচে নেমে যাবে। হয়তো কিছু ক্যাশ এসেছিল যা যোগ করা হয়নি।</string>
@@ -358,7 +362,6 @@
     <string name="cycles">মাসগুলো</string>
     <string name="spent_so_far">এ পর্যন্ত খরচ</string>
     <string name="cycle_sums">খরচ %1$s, আয় %2$s</string>
-    <string name="came_in_sum">আয় %1$s</string>
     <string name="day_of">%2$s দিনের %1$s দিন গেছে</string>
 
     <string name="payday_today">আজ বেতনের দিন</string>
@@ -366,27 +369,19 @@
     <string name="left_end">এভাবে চললে মাসের শেষে প্রায় %1$s থাকবে</string>
     <string name="short_by">এভাবে চললে মাসের শেষে প্রায় %1$s কম পড়তে পারে, %2$s নাগাদ থেকে</string>
     <string name="no_bills_yet">বিলগুলো যোগ করুন, তাহলে সেগুলোও হিসাবে আসবে</string>
-    <string name="home_first">হোমে শুরুতে কী দেখবেন?</string>
-    <string name="home_hint">শুরুতে কী দেখবেন, এখানে ট্যাপ করে বদলান</string>
-    <string name="first_left">আর কত খরচ করা যাবে</string>
-    <string name="first_left_small">এ মাসটা টাকায় চলবে তো?</string>
-    <string name="first_left_limit">এটা দেখতে আগে খরচের সীমা ঠিক করুন</string>
-    <string name="first_spent_small">টাকা কোথায় যাচ্ছে?</string>
-    <string name="left_to_spend">এ মাসে আর খরচ করতে পারেন</string>
-    <string name="over_income">এ মাসে যা এসেছে তার চেয়ে বেশি</string>
-    <string name="when_free">সময় পেলে দেখুন</string>
-    <string name="show_less">কম দেখান</string>
-    <string name="today_spent">আজ খরচ হয়েছে %1$s</string>
-    <string name="today_none">আজ এখনো কোনো খরচ নেই</string>
     <string name="sent_ask">আপনি %1$s পাঠিয়েছেন। কীসের জন্য?</string>
     <string name="sent_ask_body">একবার বলে দিলে হিসাব আরও ঠিক হবে। নিজের অ্যাকাউন্টে পাঠানো টাকা আবার খরচের টাকায় যোগ হবে।</string>
     <string name="sort_them">গুছিয়ে নিন</string>
+    <string name="spent_this">খরচ হয়েছে %1$s</string>
+    <string name="gone_this">গেছে বা রাখা আছে %1$s</string>
+    <string name="saved_there">%2$s-এ %1$s</string>
+    <string name="got">এসেছে</string>
+    <string name="add_it">লিখুন</string>
+    <string name="add_label">ক্যাশ খরচ বা পাওয়া টাকা লিখুন</string>
     <string name="over_by">এ মাসের প্ল্যানের চেয়ে বেশি</string>
     <string name="earned">আয়</string>
-    <string name="earned_expected">আয়, বেতন আসবে ধরে</string>
     <string name="month_limit">এ মাসে খরচের জন্য</string>
     <string name="to_save">জমানোর জন্য</string>
-    <string name="bills_left">বিল দেওয়া বাকি</string>
     <string name="sent_not_sorted">লোকজনকে পাঠানো, বাছাই হয়নি</string>
     <string name="sent_not_sorted_detail">নিজের অ্যাকাউন্টে গেলে এটা আবার যোগ হবে</string>
     <string name="lent_out">ধার দেওয়া বা শোধ করা</string>
@@ -397,18 +392,25 @@
     <string name="salary_expected_detail">আসার আগে পর্যন্ত গতবারের সমান ধরা</string>
     <string name="saved_of_it">এর মধ্যে %1$s জমা হয়েছে বা জমা দিতে হবে</string>
     <string name="plan_month">মাসের প্ল্যান</string>
-    <string name="plan_save">কত জমাবেন বলুন</string>
-    <string name="plan_save_small">বাকিটা বিল আর খরচের জন্য</string>
-    <string name="plan_spend">কত খরচ করবেন বলুন</string>
-    <string name="plan_spend_small">বিলও এর মধ্যে, বাকিটা জমবে</string>
-    <string name="plan_note">না বদলানো পর্যন্ত প্রতি মাসে এটাই থাকবে</string>
-    <string name="plan_too_much">এটা এ মাসের %1$s-এর চেয়ে বেশি</string>
-    <string name="plan_leaves_spend">বিল আর খরচের জন্য থাকবে %1$s</string>
-    <string name="plan_leaves_save">জমানোর জন্য থাকবে %1$s</string>
-    <string name="plan_ask">প্রতি মাসে কত জমাতে চান?</string>
-    <string name="plan_ask_body">হোম তখন এই টাকা খরচের হিসাবের বাইরে রাখবে। চাইলে কত খরচ করবেন সেটাও ঠিক করতে পারেন।</string>
-    <string name="limit_ask">প্রতি মাসে কত খরচ করতে চান?</string>
-    <string name="limit_ask_body">হোম তখন দেখাবে তার কত বাকি আছে, আর বেতন লুকানোই থাকবে।</string>
+    <string name="pocket_left">আর খরচ করা যাবে</string>
+    <string name="pocket">হাতখরচ</string>
+    <string name="pocket_small">রোজকার খরচ আর বিল, ব্যাংক বা ক্যাশ</string>
+    <string name="savings">জমা</string>
+    <string name="savings_small">আলাদা থাকবে, খরচ হবে না</string>
+    <string name="part_family">পাঠালে হিসাবে আসবে</string>
+    <string name="part_small">খরচ করলে হিসাবে আসবে</string>
+    <string name="kept_for">এটার জন্য এখনো রাখা আছে</string>
+    <string name="of_planned">%2$s-এর মধ্যে %1$s</string>
+    <string name="came_month">এ মাসে এসেছে</string>
+    <string name="add_part">আরেকটা ভাগ যোগ করুন</string>
+    <string name="all_placed">পুরো %1$s ভাগ করা হয়েছে</string>
+    <string name="plan_over">এ মাসে যা এসেছে তার চেয়ে %1$s বেশি</string>
+    <string name="use_plan">এই প্ল্যান রাখুন</string>
+    <string name="plan_guess">এটা শুধু একটা ধারণা। বদলাতে টাকার অঙ্কে ট্যাপ করুন।</string>
+    <string name="plan_carries">না বদলানো পর্যন্ত প্রতি মাসে এটাই থাকবে</string>
+    <string name="plan_no_income">এখনো বেতন আসেনি। মাসে কত খরচ করতে চান বলুন, বাকিটা জমবে।</string>
+    <string name="plan_remove">প্ল্যান মুছে দিন</string>
+    <string name="plan_ask_body">যা আসে তা জমা, পরিবার আর হাতখরচে ভাগ করুন</string>
     <string name="plan_saves">মাসে %1$s জমাবেন</string>
     <string name="plan_spends">মাসে %1$s পর্যন্ত খরচ করবেন</string>
     <string name="my_money">আমার টাকা</string>
@@ -419,6 +421,12 @@
     <string name="earned_spent">আয় %1$s, খরচ %2$s</string>
     <string name="bill_saving">এটা সঞ্চয়</string>
     <string name="bill_saving_small">ডিপিএস, এফডিআর বা জমার জন্য। খরচ নয়, জমা ধরা হবে</string>
+    <string name="out_of">%1$s-এর মধ্যে</string>
+    <!-- Under what you can spend a day, on Home -->
+    <plurals name="a_day_more">
+        <item quantity="one">দিনে, আরও %1$s দিন</item>
+        <item quantity="other">দিনে, আরও %1$s দিন</item>
+    </plurals>
     <plurals name="a_day_for">
         <item quantity="one">দিনে %2$s, আরও %1$s দিন</item>
         <item quantity="other">দিনে %2$s, আরও %1$s দিন</item>
@@ -447,14 +455,6 @@
         <item quantity="one">%1$s দিনে ভাগ করলে</item>
         <item quantity="other">%1$s দিনে ভাগ করলে</item>
     </plurals>
-    <plurals name="things_look">
-        <item quantity="one">সময় পেলে %1$sটি বিষয় গুছিয়ে নিন</item>
-        <item quantity="other">সময় পেলে %1$sটি বিষয় গুছিয়ে নিন</item>
-    </plurals>
-    <plurals name="sms_look">
-        <item quantity="one">সময় পেলে %1$sটি এসএমএস গুছিয়ে নিন</item>
-        <item quantity="other">সময় পেলে %1$sটি এসএমএস গুছিয়ে নিন</item>
-    </plurals>
     <plurals name="tag_biggest">
         <item quantity="one">যে %1$sটি প্রাপক সবচেয়ে বেশি পেয়েছে, তাদের ট্যাগ করুন</item>
         <item quantity="other">যে %1$sটি প্রাপক সবচেয়ে বেশি পেয়েছে, তাদের ট্যাগ করুন</item>
@@ -462,16 +462,31 @@
     <string name="tag_biggest_body">একবার ক্যাটাগরি বেছে দিন, পরের পেমেন্টগুলোও সেখানে যাবে</string>
     <string name="tag_done">%2$sটির মধ্যে %1$sটি হয়ে গেছে</string>
     <string name="where_went">টাকা কোথায় গেল</string>
-    <string name="percent">%1$s%%</string>
-    <string name="on_category">%1$s</string>
-    <string name="who_most">কে সবচেয়ে বেশি পেয়েছে</string>
-    <plurals name="got_share">
-        <item quantity="one">%1$sটি প্রাপক আপনার খরচের %2$s%% পেয়েছে</item>
-        <item quantity="other">%1$sটি প্রাপক আপনার খরচের %2$s%% পেয়েছে</item>
-    </plurals>
     <string name="latest">সাম্প্রতিক</string>
-    <string name="all_entries">সব লেনদেন</string>
-    <string name="who_where">কোথায়</string>
+    <string name="none_spent">কোনো খরচ নেই</string>
+    <string name="own_transfers">নিজের অ্যাকাউন্টে ট্রান্সফার</string>
+    <string name="not_in_spent">খরচে ধরা হয়নি</string>
+    <string name="spent_this_month">এ মাসে খরচ</string>
+    <string name="same">সমান</string>
+    <string name="by_less">%1$s কম</string>
+    <string name="by_more">%1$s বেশি</string>
+    <string name="than_by_now">গত মাসের এই সময়ের চেয়ে</string>
+    <string name="than_before">আগের মাসের চেয়ে</string>
+    <string name="as_by_now">গত মাসের এই সময়ের সাথে</string>
+    <string name="as_before">আগের মাসের সাথে</string>
+    <string name="less_last">গত মাসের চেয়ে %1$s কম</string>
+    <string name="more_last">গত মাসের চেয়ে %1$s বেশি</string>
+    <string name="less_before">আগের মাসের চেয়ে %1$s কম</string>
+    <string name="more_before">আগের মাসের চেয়ে %1$s বেশি</string>
+    <string name="same_last">গত মাসের সমান</string>
+    <string name="same_before">আগের মাসের সমান</string>
+    <string name="none_by_now">গত মাসে তখনো ছিল না</string>
+    <string name="none_before">আগের মাসে ছিল না</string>
+    <plurals name="times">
+        <item quantity="one">%1$s বার</item>
+        <item quantity="other">%1$s বার</item>
+    </plurals>
+    <string name="who_where">কোথায় খরচ</string>
 
     <string name="money">টাকা-পয়সা</string>
     <string name="accounts">অ্যাকাউন্ট</string>
@@ -658,7 +673,6 @@
     <string name="month_body">সেটিংস থেকে যেকোনো সময় বদলাতে পারবেন।</string>
     <string name="salary">বেতন</string>
     <string name="salary_for">%1$s মাসের বেতন</string>
-    <string name="salary_for_sum">%1$s মাসের বেতন %2$s</string>
     <string name="salary_ask">এটা কি আপনার বেতন?</string>
     <string name="salary_line">%2$s, %1$s</string>
     <string name="salary_tap">৫ সেকেন্ড দেখতে ট্যাপ করুন</string>
