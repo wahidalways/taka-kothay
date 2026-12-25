@@ -95,6 +95,7 @@ import io.github.wahidalways.takakothay.ui.EntryScreen
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.ui.Lift
 import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.LocalAway
 import io.github.wahidalways.takakothay.ui.LocalCoin
@@ -149,6 +150,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
@@ -179,9 +181,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun proved() = proving.let { proving = null; it?.invoke() }
 
+    /** The green of the lock page is going up. */
+    private var lifting by mutableStateOf(false)
+
     /** The app's own lock is open. When a report's notice asked for it, that was its PIN too. */
     private fun opened() {
         box?.lock?.open()
+        lifting = true
         if (toOpen is Private) box?.lock?.reports = true
     }
 
@@ -272,7 +278,7 @@ class MainActivity : AppCompatActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
-                            SideEffect { filled = true; proving = null }
+                            SideEffect { filled = true; proving = null; lifting = false }
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
@@ -337,6 +343,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
+                    if (lifting && !locked) Lift(lock, ready = { withTimeoutOrNull(1500) { c.entries.first { it != null } } }) { lifting = false }
                 }
             } }
         }

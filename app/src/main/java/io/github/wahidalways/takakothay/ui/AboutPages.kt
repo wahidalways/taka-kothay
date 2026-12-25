@@ -121,6 +121,7 @@ private fun AppNote() {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.name_bangla), color = Band.ink, style = MaterialTheme.typography.headlineLarge)
                 Text(stringResource(R.string.name_english), color = Band.ink2)
+                Text(stringResource(R.string.motto), color = Band.coin, fontWeight = FontWeight.Medium)
             }
             Text(said, color = Band.ink, style = MaterialTheme.typography.labelLarge)
         }
