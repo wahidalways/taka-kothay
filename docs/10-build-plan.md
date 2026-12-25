@@ -92,10 +92,10 @@ A new bank or wallet is one file and no code (R6). No Android tools are needed: 
 | In the SMS | Mask it like this |
 | --- | --- |
 | Phone numbers | `01`, the operator digit, `00000`, then any 3 digits: 01700000482. A sample test fails on any other `01…` number of 11 digits *(my call)* |
-| Account and card numbers | Keep the bank's own stars or X's; every other digit except the last 4 becomes 0 |
+| Account and card numbers | Keep the bank's own stars or X's; the last 4 digits become 4 made-up ones, and every other digit becomes 0 |
 | People's names | A made-up name of about the same length |
 | Transaction IDs | New letters and digits, same length and pattern |
-| Amounts, balances, dates | May stay. If changed, the balance must still chain from one sample to the next (R60) |
+| Amounts, balances, dates, times | Made-up ones, with the same number of digits, commas and decimals. The real ones never stay, because the repository is public |
 | Shop and biller names | Keep: rules match on them |
 | Everything else | Exactly as it came. Spaces, capitals, full stops and line breaks are what rules match |
 
