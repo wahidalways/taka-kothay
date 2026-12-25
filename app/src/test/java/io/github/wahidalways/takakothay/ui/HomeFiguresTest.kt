@@ -8,8 +8,10 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.DailyCost
+import io.github.wahidalways.takakothay.core.DailyPart
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.MonthPlan
@@ -22,6 +24,8 @@ import io.github.wahidalways.takakothay.data.CashHeld
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.SmsRow
+import io.github.wahidalways.takakothay.data.unpaid
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -303,6 +307,16 @@ class HomeFiguresTest {
         assertEquals("one lent, one family's, one hidden", emptyList<String>(), keys(one.copy(countAs = CountAs.LOAN), two.copy(categoryId = family), two.copy(hiddenAt = 1)))
     }
 
+    @Test fun `only this month's things are asked about, and an older month's once you open it`() {
+        fun at(day: String) = LocalDate.parse(day).atTime(13, 30).atZone(DHAKA).toInstant().toEpochMilli()
+        fun sms(id: Long, day: String) = SmsRow(id, "$id", "bKash", "bkash", at(day), at(day), body = "", status = "unread", statusAt = 0, readByVersion = "")
+        fun gap(id: Long, day: String) = Gap(1, id, Money(500_00), Instant.ofEpochMilli(at(day)), Instant.ofEpochMilli(at(day)))
+        val old = line("2026-11-18", 700, "01700000000", kind = EntryKind.SEND_MONEY)
+        val data = figures(listOf(old), null).copy(unread = listOf(sms(1, "2026-12-02"), sms(2, "2026-11-30")), checks = Checks(emptyList(), listOf(gap(3, "2026-12-01"), gap(4, "2026-11-30")), 0))
+        assertEquals(listOf("sms 1", "gap 3"), data.looks(today).map { it.key })
+        assertEquals(listOf("sent ${old.id}", "sms 2", "gap 4"), data.looks(today, true, YearMonth.of(2026, 11)).map { it.key })
+    }
+
     @Test fun `R22 cash you took out offers what the plan still keeps, once`() {
         val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
         val atm = line("2026-12-05", 15_000, "ATM", kind = EntryKind.ATM_WITHDRAWAL)
@@ -392,5 +406,89 @@ class HomeFiguresTest {
         assertEquals("other income", false, came.copy(known = true).maybeSalary)
         assertEquals("a loan", false, came.copy(countAs = CountAs.LOAN).maybeSalary)
         assertEquals("what you sent", false, line("2026-12-10", 500, "Ammu", kind = EntryKind.SEND_MONEY).maybeSalary)
+    }
+
+    // ---------- What you have now, and the closer categories (owner, 26 Dec) ----------
+
+    private val bills = 7L
+    private val snacks = 8L
+    private val rent = 9L
+    private val more = rows + listOf(CategoryRow(bills, "bills", colour = "other"), CategoryRow(snacks, "snacks", colour = "other"), CategoryRow(rent, "rent", colour = "other"))
+    private fun at(on: String) = LocalDate.parse(on).atTime(9, 0).atZone(DHAKA).toInstant().toEpochMilli()
+
+    /** Types everything: Tk [spend] in the wallet and Tk 40,000 put by on the 1st, with a plan of Tk 10,000 a month. */
+    private fun own(lines: List<EntryLine>, spend: Long = 50_000, plan: MonthPlan? = MonthPlan(false, 10_000_00), daily: Daily = Daily(), bill: List<Bill> = emptyList()) = EntriesData(
+        lines, listOf(AccountRow(1, "cash", "", currency = Money.BDT)), more, emptyList(), Checks(emptyList(), emptyList(), 0, cashMinor = spend * 100, countedAt = 1), MonthWay.CALENDAR,
+        bills = bill, plan = plan, daily = daily, own = true, savedMoney = 40_000_00L to at("2026-12-01"),
+    )
+
+    @Test fun `what your savings paid is in no plan, no pace and no day to day`() {
+        val lunch = line("2026-12-19", 400, "Shop", food, EntryKind.CASH_SPEND)
+        val laptop = line("2026-12-18", 12_000, "Laptop", other, EntryKind.CASH_SPEND).copy(fromSaved = true)
+        val (without, with) = own(listOf(lunch)) to own(listOf(lunch, laptop))
+        assertEquals(without.monthAnswer(today), with.monthAnswer(today))
+        assertEquals(without.dayToDay(december), with.dayToDay(december))
+        assertEquals("but the savings are less", listOf(40_000_00L, 28_000_00L), listOf(without.saved, with.saved))
+        assertEquals("and it was spent", 12_400_00L, with.lines.totals(december, with.months, with.categories.toCore()).spent.minor)
+    }
+
+    @Test fun `saving moves money to your savings, but DPS, a deposit that's a bill and an older one don't`() {
+        fun put(on: String, who: String) = line(on, 5_000, who, saved, EntryKind.CASH_SPEND).copy(saved = true)
+        assertEquals(45_000_00L, own(listOf(put("2026-12-10", "Bank"))).saved)
+        assertEquals("locked away", 40_000_00L, own(listOf(put("2026-12-10", "DPS"))).saved)
+        assertEquals("already in what you said", 40_000_00L, own(listOf(put("2026-11-30", "Bank"))).saved)
+        val paid = put("2026-12-10", "Bank")
+        val deposit = Bill(1, "Deposit", Money(5_000_00), false, firstDue = LocalDate.of(2026, 12, 10), answers = mapOf(LocalDate.of(2026, 12, 10) to BillAnswer(BillStatus.PAID, Money(5_000_00), paid.id)), saving = true)
+        assertEquals(40_000_00L, own(listOf(paid), bill = listOf(deposit)).saved)
+        assertNull("in your accounts once SMS tell", own(emptyList()).copy(own = false).saved)
+    }
+
+    @Test fun `a buy asks which money only when the month can't and your savings can`() {
+        val d = own(listOf(line("2026-12-19", 4_000, "Shop", food, EntryKind.CASH_SPEND)))
+        fun asks(taka: Long, category: Long? = other, on: LocalDate = today, data: EntriesData = d) = data.savingsCould(taka * 100, category, on, today)
+        assertEquals("6,000 is left this month", listOf(false, true, true, false), listOf(asks(6_000), asks(6_001), asks(40_000), asks(40_001)))
+        assertEquals("saving isn't buying, and an old day isn't this month's", listOf(false, false), listOf(asks(9_000, saved), asks(9_000, on = LocalDate.of(2026, 11, 3))))
+        assertEquals("less in the wallet than in the plan", true, asks(3_000, data = own(d.lines, spend = 2_000)))
+        val part = own(emptyList(), plan = MonthPlan(false, 10_000_00, mapOf(food to 7_000_00L)))
+        assertEquals("a part has its own and what's free", listOf(false, true, true), listOf(asks(10_000, snacks, data = part), asks(10_001, food, data = part), asks(3_001, data = part)))
+    }
+
+    @Test fun `the plan can say more than you have when you type it all, too`() {
+        assertEquals(listOf(true, false), listOf(own(emptyList(), spend = 5_000), own(emptyList(), spend = 10_000)).map { it.shortNow(today) })
+        assertEquals("nothing said yet", false, own(emptyList(), spend = 0).let { it.copy(checks = it.checks.copy(countedAt = 0)) }.shortNow(today))
+    }
+
+    @Test fun `a closer category comes out of the part it belongs to, until it has one`() {
+        val on = listOf(line("2026-12-19", 300, "Tea", snacks, EntryKind.CASH_SPEND), line("2026-12-18", 700, "Shop", food, EntryKind.CASH_SPEND), line("2026-12-02", 9_000, "Rent", rent, EntryKind.CASH_SPEND))
+        fun used(vararg parts: Pair<Long, Long>) = own(on, plan = MonthPlan(false, 30_000_00, mapOf(*parts))).let { d -> d.parts(december, today).map { it.used / 100 } to d.monthAnswer(today)!!.pace.minor }
+        val (home, pace) = used(food to 3_000_00L, bills to 9_000_00L)
+        assertEquals(listOf(1_000L, 9_000L), home)
+        assertEquals("nothing of it is day to day", 0L, pace)
+        assertEquals("with its own part, only there", listOf(700L, 300L), used(food to 3_000_00L, snacks to 500_00L).first)
+        assertEquals("rent is a bill of its own kind, whatever the plan has", 0L, used(food to 3_000_00L).second)
+        val paid = Bill(1, "House", Money(9_000_00), false, firstDue = LocalDate.of(2027, 1, 2), kindId = rent)
+        assertEquals("a bill for rent is kept in Bills once", bills, own(on, plan = MonthPlan(false, 30_000_00, mapOf(bills to 9_000_00L))).partOf(paid))
+    }
+
+    @Test fun `a day in parts keeps each part's money once`() {
+        val office = DailyCost(1, "Office", Money(200_00), null, DayOfWeek.entries.toSet(), true, today.plusDays(1), parts = listOf(DailyPart("Lunch", Money(150_00), food), DailyPart("Tea", Money(50_00), snacks)))
+        val plan = MonthPlan(false, 10_000_00, mapOf(food to 5_000_00L))
+        val d = own(emptyList(), plan = plan, daily = Daily(listOf(office)))
+        // 21 to 31 December: 11 days
+        assertEquals(5_000_00L - 11 * 200_00L, d.parts(december, today).single().kept)
+        assertEquals("the plan as a whole is the same", own(emptyList(), plan = plan).monthAnswer(today)!!.free, d.monthAnswer(today)!!.free)
+    }
+
+    @Test fun `a part an SMS told isn't added in cash again, and each payment is for one`() {
+        val lunch = DailyPart("Lunch", Money(120_00), food)
+        val tea = DailyPart("Tea", Money(30_00), snacks)
+        val bus = DailyPart("Bus", Money(80_00), other)
+        val office = DailyCost(1, "Office", Money(350_00), null, setOf(DayOfWeek.SUNDAY), true, today, parts = listOf(lunch, tea, bus, lunch.copy(name = "Second lunch")))
+        fun left(vararg told: EntryLine) = office.unpaid(today, told.toList(), more).map { it.name }
+        assertEquals(listOf("Lunch", "Tea", "Bus", "Second lunch"), left())
+        assertEquals("about as much, in the same category", listOf("Tea", "Bus", "Second lunch"), left(line("2026-12-20", 130, "KFC", food)))
+        assertEquals("not a dinner, nor yesterday's", 4, left(line("2026-12-20", 900, "KFC", food), line("2026-12-19", 120, "KFC", food)).size)
+        assertEquals("the exact sum when nobody said what it was", listOf("Lunch", "Tea", "Second lunch"), left(line("2026-12-20", 80, "01700")))
+        assertEquals("cash you wrote isn't an SMS", 4, left(line("2026-12-20", 120, "Shop", food, EntryKind.CASH_SPEND)).size)
     }
 }

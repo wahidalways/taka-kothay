@@ -15,7 +15,7 @@ import java.time.temporal.ChronoUnit
 // What a month's report says (R72, design/mockups/report-better-note), worked out without any Android, like HomeFigures.
 
 /** The plan [month] had, and whether that's known. Before the first one that was kept, it's the plan you have now. */
-fun EntriesData.planOf(month: YearMonth): Pair<MonthPlan?, Boolean> = plans.keys.filter { it <= month }.maxOrNull()?.let { plans[it] to true } ?: (plan to false)
+fun EntriesData.planOf(month: YearMonth): Pair<MonthPlan?, Boolean> = plans.keys.filter { it <= month }.maxOrNull()?.let { plans[it]?.on(month) to true } ?: (said?.on(month) to false)
 
 /** The month that just ended, in the first week after it: later, an update would tell of one long past. */
 fun EntriesData.justOver(today: LocalDate): YearMonth? {
@@ -33,7 +33,7 @@ fun EntriesData.beside(month: YearMonth): YearMonth? {
 
 /** What a month earned and where that went: [pocket] is what you spent besides [parts], which has family even when the plan doesn't. */
 data class WentTo(val money: MonthMoney, val pocket: Long, val parts: List<Part>, val plan: MonthPlan?, val known: Boolean) {
-    /** What the plan had for pocket money, or null when it didn't say. */
+    /** What the plan had for your own spending, or null when it didn't say. */
     val planned: Long? = plan?.takeIf { !it.save }?.let { p -> (p.minor - p.parts.values.sum()).coerceAtLeast(0) }
 
     /** What went past that. */
@@ -48,16 +48,13 @@ fun EntriesData.wentTo(month: YearMonth, today: LocalDate): WentTo {
     val money = monthMoney(month, today)
     val planned = copy(plan = was).parts(month, today)
     val core = categories.toCore()
-    val family = core.family.takeIf { id -> planned.none { it.category == id } }?.let { Part(it, 0, lines.totals(month, months, core).familySupport.minor, 0) }?.takeIf { it.used > 0 }
+    val family = core.family.takeIf { id -> planned.none { it.category == id } }?.let { Part(it, 0, lines.ofMonth().totals(month, months, core).familySupport.minor, 0) }?.takeIf { it.used > 0 }
     val parts = planned + listOfNotNull(family)
     return WentTo(money, money.spent - parts.sumOf { it.used }, parts, was, known)
 }
 
-/** The categories a day's own spending leaves out: family, Bills and the plan's parts. */
-private fun EntriesData.apart(month: YearMonth): Set<Long> = categories.filter { it.builtInKey == "bills" || it.builtInKey == "family" }.map { it.id }.toSet() + planOf(month).first?.parts?.keys.orEmpty()
-
-/** What [month] took day to day: no bill, no part of the plan, and no cash a count found missing, which has no day of its own. */
-fun EntriesData.dayToDay(month: YearMonth): List<EntryLine> = apart(month).let { apart -> lines.counted(month, months).filter { it.id !in billed && it.categoryId !in apart && !it.type.fromCount } }
+/** What [month] took day to day: no bill, no part of the plan, nothing your savings paid, and no cash a count found missing, which has no day of its own. */
+fun EntriesData.dayToDay(month: YearMonth): List<EntryLine> = apart(planOf(month).first?.parts?.keys.orEmpty()).let { apart -> lines.ofMonth().counted(month, months).filter { it.id !in billed && it.categoryId !in apart && !it.type.fromCount } }
 
 /** Each day of [month] of these. */
 fun EntriesData.daysOf(month: YearMonth, on: List<EntryLine>): List<Long> = months.start(month).let { start -> on.perDay(start, months.end(month) ?: maxOf(start, on.maxOfOrNull { it.day } ?: start)) }
@@ -83,8 +80,9 @@ fun EntriesData.moved(month: YearMonth): List<Moved> {
     val core = categories.toCore()
     val now = lines.totals(month, months, core).byCategory
     val then = lines.totals(last, months, core).byCategory
-    val apart = planOf(month).first?.parts?.keys.orEmpty() + setOfNotNull(core.family, core.fees)
-    val all = (now.keys + then.keys).filterNotNull().filter { it !in apart }.map { id ->
+    val parts = planOf(month).first?.parts?.keys.orEmpty()
+    val apart = parts + setOfNotNull(core.family, core.fees)
+    val all = (now.keys + then.keys).filterNotNull().filter { homeOf(it, parts) !in apart }.map { id ->
         val on = daysOf(month, lines.counted(month, months).filter { core.countedAs(it.categoryId) == id })
         Moved(id, now[id]?.minor ?: 0, then[id]?.minor ?: 0, on.bigDay(months.start(month))?.takeIf { it.minor >= it.rest }?.on)
     }.filter { kotlin.math.abs(it.by) >= maxOf(100_00L, it.was / 6) }
@@ -100,7 +98,7 @@ data class NextPlan(val pocket: Long, val plan: MonthPlan, val of: Int)
 
 /** What you usually spend, to the nearest Tk 500, and the plan you have. Only one when they're the same. Never more than what comes in leaves. */
 fun EntriesData.nextPlans(today: LocalDate): List<NextPlan> {
-    val was = plan?.takeIf { !it.save } ?: return emptyList()
+    val was = said?.takeIf { !it.save } ?: return emptyList()
     val kept = was.parts.values.sum()
     val same = NextPlan((was.minor - kept).coerceAtLeast(0), was, 0)
     val full = lastFull(today)

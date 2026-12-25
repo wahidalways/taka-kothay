@@ -104,7 +104,7 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
         Page(title, nav) {
             if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
                 card("own", R.string.accounts_yours, R.string.accounts_yours_note, rows = own.map(::row) + {
-                    Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { MoneyText(Money(cash.minor), secret = Secret.BALANCE) }
+                    Line(stringResource(if (data.own) R.string.own_count_title else R.string.cash_wallet), onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { if (cash.started) MoneyText(Money(cash.minor), secret = Secret.BALANCE) else Value(stringResource(R.string.cash_uncounted)) }
                 })
                 card("others", R.string.accounts_others, R.string.accounts_none, rows = others.map(::row))
                 if (hidden > 0) card("hidden", rows = listOf { AwayLine(hidden) })
@@ -546,7 +546,7 @@ internal fun IgnoredGroupPage(kind: IgnoredKind, texts: EntryTexts, db: AppDb, s
                 // To Needs a look, where Make an entry takes over. A fake is nobody's money
                 if (kind != IgnoredKind.FAKE) SecondButton(stringResource(R.string.money_sms), Modifier.padding(top = 12.dp)) {
                     scope.launch { db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis()) }
-                    nav.open(LookPlace(Look.Sms.key(sms.id)))
+                    nav.open(LookPlace(Look.Sms.key(sms.id), Instant.ofEpochMilli(sms.sentAt).dhakaDate().toString()))
                 }
             }
         }

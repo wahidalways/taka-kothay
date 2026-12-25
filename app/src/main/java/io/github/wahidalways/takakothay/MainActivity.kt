@@ -1,6 +1,5 @@
 package io.github.wahidalways.takakothay
 
-import io.github.wahidalways.takakothay.ui.LookScreen
 import android.Manifest
 import android.content.Intent
 import android.graphics.Color
@@ -20,7 +19,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -45,21 +46,24 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.withResumed
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.data.Lock
 import io.github.wahidalways.takakothay.data.Nightly
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Theme
@@ -77,8 +81,9 @@ import io.github.wahidalways.takakothay.reading.planEvening
 import io.github.wahidalways.takakothay.reading.planMidnight
 import io.github.wahidalways.takakothay.reading.planMorning
 import io.github.wahidalways.takakothay.ui.Accounts
+import io.github.wahidalways.takakothay.ui.Aside
 import io.github.wahidalways.takakothay.ui.Ask
-import io.github.wahidalways.takakothay.ui.BackupSetupStep
+import io.github.wahidalways.takakothay.ui.AwayAccounts
 import io.github.wahidalways.takakothay.ui.BillForm
 import io.github.wahidalways.takakothay.ui.BillPlace
 import io.github.wahidalways.takakothay.ui.BillScreen
@@ -90,13 +95,13 @@ import io.github.wahidalways.takakothay.ui.DailyForm
 import io.github.wahidalways.takakothay.ui.DaysOffPage
 import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.EntryScreen
-import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
-import io.github.wahidalways.takakothay.data.Lock
-import io.github.wahidalways.takakothay.ui.AwayAccounts
+import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.LocalAway
+import io.github.wahidalways.takakothay.ui.LocalCoin
+import io.github.wahidalways.takakothay.ui.LocalDeep
 import io.github.wahidalways.takakothay.ui.LocalFull
 import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
@@ -106,31 +111,38 @@ import io.github.wahidalways.takakothay.ui.LocalUnwarned
 import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
+import io.github.wahidalways.takakothay.ui.LookScreen
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
-import io.github.wahidalways.takakothay.ui.LoanScreen
-import io.github.wahidalways.takakothay.ui.MonthStep
+import io.github.wahidalways.takakothay.ui.Mine
 import io.github.wahidalways.takakothay.ui.MonthOver
+import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
+import io.github.wahidalways.takakothay.ui.Nav
 import io.github.wahidalways.takakothay.ui.NoPinWarning
+import io.github.wahidalways.takakothay.ui.Now
+import io.github.wahidalways.takakothay.ui.Opened
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.PlanScreen
-import io.github.wahidalways.takakothay.ui.Reading
-import io.github.wahidalways.takakothay.ui.SearchScreen
-import io.github.wahidalways.takakothay.ui.Nav
 import io.github.wahidalways.takakothay.ui.Private
+import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.ReportPlace
 import io.github.wahidalways.takakothay.ui.ReportScreen
 import io.github.wahidalways.takakothay.ui.ReportsPlace
+import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsPage
 import io.github.wahidalways.takakothay.ui.SettingsPlace
 import io.github.wahidalways.takakothay.ui.SettingsScreen
+import io.github.wahidalways.takakothay.ui.SetupWait
 import io.github.wahidalways.takakothay.ui.SplitScreen
+import io.github.wahidalways.takakothay.ui.Start
 import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
+import io.github.wahidalways.takakothay.ui.Yours
+import io.github.wahidalways.takakothay.ui.fadeOut
 import io.github.wahidalways.takakothay.ui.hideBars
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
@@ -140,23 +152,35 @@ import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
 import io.github.wahidalways.takakothay.ui.waiting
 import java.time.Instant
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, ASK, BLOCKED, READING, FOUND, ACCOUNTS, MONTH, CASH, LOCK, BACKUP, MAIN }
+    private enum class Step { WELCOME, START, ASK, BLOCKED, MINE, ASIDE, NOW, READING, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
     private var stopped by mutableStateOf(false)
     private var hasSms by mutableStateOf(false)
+    /** Off while you type everything yourself, even if Android allows it. */
+    private var readsSms by mutableStateOf(false)
     private var canAskAgain = false
+    /** The plan as setup has it so far. */
+    private var draft by mutableStateOf(MonthPlan(false, 0))
     private var fromBanner by mutableStateOf(false)
+    /** What you have to spend and put by, as setup has it so far. */
+    private var have by mutableStateOf(0L to 0L)
     /** How many pages with a green top are up: two while one slides over the other. */
     private var greens by mutableIntStateOf(0)
+    /** The same for pages that are green down to the phone's bottom bar. */
+    private val deep = mutableIntStateOf(0)
+    private val coin = Animatable(0.5f)
     private var filled = false
     private var toOpen by mutableStateOf<NavKey?>(null)
 
@@ -171,9 +195,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun proved() = proving.let { proving = null; it?.invoke() }
 
+    /** The setup page that's up. When it's Home's turn this stays behind until Home is all there. */
+    private var page by mutableStateOf<Step?>(null)
+
+    /** Whether Home has all it needs: its parts come from five places, and would push each other around. */
+    private var home by mutableStateOf(false)
+
+    /** The lock page is fading. */
+    private var lifting by mutableStateOf(false)
+
     /** The app's own lock is open. When a report's notice asked for it, that was its PIN too. */
     private fun opened() {
         box?.lock?.open()
+        lifting = true
         if (toOpen is Private) box?.lock?.reports = true
     }
 
@@ -188,18 +222,29 @@ class MainActivity : AppCompatActivity() {
                 // No popup came: refused twice, or Android 15's restricted setting for a downloaded APK (flow A2, 07 section 9).
                 // A second refusal flips the flag too, but there the popup did show.
                 !canAskAgain && !shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS) -> step = Step.BLOCKED
-                else -> step = Step.MAIN
+                // Said no: typing it yourself needs no SMS
+                else -> step = withoutSms()
             }
         }
     }
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** Where you go without SMS: back to Home, or in setup the other way. */
+    private fun withoutSms() = if (fromBanner) Step.MAIN else Step.MINE
+
+    /** Whether notifications come through. Android 13 wants to be asked first. */
+    private var tells by mutableStateOf(true)
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { on ->
+        tells = on
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // A new language or a turned phone makes a new screen; it carries on at the same step
-        step = savedInstanceState?.getString(STEP)?.let(Step::valueOf)
+        step = savedInstanceState?.getString(STEP)?.let { was -> Step.entries.firstOrNull { it.name == was } }
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
+        savedInstanceState?.getLongArray(HAVE)?.let { have = it[0] to it[1] }
+        savedInstanceState?.getString(DRAFT)?.let(MonthPlan::of)?.let { draft = it }
         // Not when the screen turns: the notification asked once
         if (savedInstanceState == null) toOpen = placeIn(intent)
         // Made each time, so an answer still reaches the app when the screen turned while Android asked
@@ -222,7 +267,13 @@ class MainActivity : AppCompatActivity() {
             }
         })
         setContent {
+            fun bars(top: Boolean, bottom: Boolean) {
+                fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bar(top), bar(bottom))
+            }
             if (stopped) {
+                val night = isDark(Theme.SYSTEM)
+                LaunchedEffect(night) { bars(true, night) }
                 Look(isDark(Theme.SYSTEM)) { Surface(Modifier.fillMaxSize()) { Stopped { lifecycleScope.launch { refresh() } } } }
                 return@setContent
             }
@@ -244,47 +295,63 @@ class MainActivity : AppCompatActivity() {
             val kept = rememberSaveableStateHolder()
             val dark = isDark(theme)
             // The status bar's icons follow the app's theme, which can differ from the phone's
-            val onBand = !locked && (step == Step.WELCOME || step == Step.MAIN && greens > 0)
-            LaunchedEffect(dark, onBand) {
-                fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                enableEdgeToEdge(bar(dark || onBand), bar(dark))
-            }
+            val onBand = locked || step != Step.MAIN || greens > 0
+            val onDeep = deep.intValue > 0
+            LaunchedEffect(dark, onBand, onDeep) { bars(dark || onBand, dark || onDeep) }
             LaunchedEffect(full) { window.hideBars(full, onBackPressedDispatcher::onBackPressed) }
-            Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full) {
+            Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full, LocalDeep provides deep, LocalCoin provides coin) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
-                            SideEffect { filled = true; proving = null }
-                            LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
+                            SideEffect { filled = true; proving = null; lifting = false }
+                            // Read while you type, so Home is ready when the PIN is
+                            LaunchedEffect(Unit) { c.entries.collect {} }
                             LockScreen(lock, c.settings, ::askFingerprint, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
                             LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin != null) proving = act else if (shownAnyway) act() else warning = act },
                             LocalUnwarned provides (lock.pin == null && !shownAnyway),
-                        ) { when (step) {
-                            Step.WELCOME -> Welcome(restorePicker(c.backups, Nightly.googleCopy(filesDir))) { chosen ->
-                                step = Step.ASK
+                        ) { Box {
+                        if (step == Step.MAIN) Main(c)
+                        val leaving = page.takeIf { step == Step.MAIN && it != Step.MAIN }
+                        val left = remember { Animatable(1f) }
+                        LaunchedEffect(step) {
+                            left.snapTo(1f)
+                            if (step == Step.MAIN && page != null && page != Step.MAIN) left.fadeOut(::homeReady)
+                            page = step
+                        }
+                        val shown = leaving ?: step.takeIf { it != Step.MAIN }
+                        if (shown != null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (leaving != null) left.value else 1f }) { when (shown) {
+                            Step.WELCOME -> Welcome(
+                                restorePicker(c.backups, Nightly.googleCopy(filesDir)),
                                 // The phone's own language stays "the phone's language" in Settings
-                                if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen))
-                            }
-                            Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.WELCOME }) {
+                                onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
+                            ) { step = Step.START }
+                            Step.START -> Start(onBack = { step = Step.WELCOME }, onSms = { fromBanner = false; step = Step.ASK }) { step = Step.MINE }
+                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
+                            Step.ASIDE -> c.entries.collectAsState().value?.let { data ->
+                                Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { step = Step.NOW }
+                            } ?: SetupWait()
+                            Step.NOW -> Now(have.first, have.second, { spend, saved -> have = spend to saved }, onBack = { step = if (draft.minor > 0) Step.ASIDE else Step.MINE }, onSkip = { finishOwn(c, 0L to 0L) }) { finishOwn(c, have) }
+                            // From Home, Not now is an answer, so the next open goes to Home too
+                            Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.START }, onLater = { if (fromBanner) go { c.settings.setSmsAsked(); Step.MAIN } else step = Step.START }) {
                                 canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)
                                 askSms.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
                             }
-                            Step.BLOCKED -> Blocked(onOpen = ::openAppInfo, onLater = { step = Step.MAIN })
+                            Step.BLOCKED -> Blocked(onOpen = ::openAppInfo, onLater = { step = withoutSms() })
                             Step.READING -> {
                                 val state = c.sync.import.collectAsState().value
-                                LaunchedEffect(state.finished) { if (state.finished) step = Step.FOUND }
+                                LaunchedEffect(state.finished) { // Long enough to see how many, when there are only a few
+                                    if (state.finished) { delay(900); step = Step.ACCOUNTS } }
                                 Reading(state) { c.scope.launch { c.sync.firstImport() } }
                             }
-                            Step.FOUND -> loaded { c.sync.found() }?.let { found -> FoundSms(found) { go { if (c.db.accountLines().isEmpty()) Step.MONTH else Step.ACCOUNTS } } }
-                            Step.ACCOUNTS -> loaded { c.db.accountLines() }?.let { lines ->
-                                Accounts(lines, c.senders, onBack = { step = Step.FOUND }) { own -> go { c.db.setOwn(own); Step.MONTH } }
-                            }
+                            Step.ACCOUNTS -> loaded { c.db.accountLines() to c.sync.found() }?.let { (lines, found) ->
+                                Accounts(lines, found, c.senders) { own -> go { if (lines.isNotEmpty()) c.db.setOwn(own); Step.MONTH } }
+                            } ?: SetupWait()
                             Step.MONTH -> loaded { c.db.dao().run { accounts().first() to entryLines().first() } }?.let { (accounts, lines) ->
                                 val salary = lines.likelySalary(accounts, Instant.now().dhakaDate())
-                                MonthStep(salary, rememberTexts(accounts, c.senders), onBack = { go { if (c.db.accountLines().isEmpty()) Step.FOUND else Step.ACCOUNTS } }) { way, isSalary, hide ->
+                                MonthStep(salary, rememberTexts(accounts, c.senders), onBack = { step = Step.ACCOUNTS }) { way, isSalary, hide ->
                                     go {
                                         c.settings.setMonthWay(way)
                                         c.settings.setHides(Secret.SALARY, hide)
@@ -292,36 +359,32 @@ class MainActivity : AppCompatActivity() {
                                         Step.CASH
                                     }
                                 }
-                            }
+                            } ?: SetupWait()
                             Step.CASH -> CashNow(onBack = { step = Step.MONTH }) { taka ->
                                 go {
                                     val now = System.currentTimeMillis()
                                     if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
                                     c.settings.setSetupDone()
-                                    Step.LOCK
+                                    // SMS turned on later: the lock was asked about already
+                                    if (lock.pin == null && !fromBanner) Step.LOCK else Step.MAIN
                                 }
                             }
-                            Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.BACKUP }
-                            Step.BACKUP -> BackupSetupStep(c.backups, c.nightly, c.settings) { made ->
-                                step = Step.MAIN
-                                if (made) c.scope.launch { c.nightly.run(again = true) }
-                            }
-                            Step.MAIN -> Main(c)
-                            null -> {}
-                        } } }
+                            Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
+                            Step.MAIN -> {}
+                        } } } } }
                         warning?.let { show -> NoPinWarning({ warning = null }, { toOpen = SettingsPlace(SettingsPage.PIN) }) { c.scope.launch { c.settings.setShownAnyway() }; show() } }
                         // A window of its own, or a sheet would stay on top of it
                         if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
                             // So the status bar's icons need telling here too
                             StayFull()
                             val view = LocalView.current
-                            SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !dark } }
+                            SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false } } }
                             Surface(Modifier.fillMaxSize()) {
-                                LaunchedEffect(Unit) { if (lock.fingerprint) askFingerprint() }
                                 LockScreen(lock, c.settings, ::askFingerprint, onCancel = { proving = null }, onOpen = ::proved)
                             }
                         }
                     }
+                    if (lifting && !locked) Opened(lock, ::homeReady) { lifting = false }
                 }
             } }
         }
@@ -344,11 +407,33 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putString(STEP, step?.name)
         outState.putBoolean(FROM_BANNER, fromBanner)
+        outState.putString(DRAFT, draft.code())
+        outState.putLongArray(HAVE, longArrayOf(have.first, have.second))
     }
 
     /** Saves what a step asked, then shows the next one. */
     private fun go(save: suspend () -> Step) {
         lifecycleScope.launch { step = save() }
+    }
+
+    private fun today() = Instant.now().dhakaDate()
+
+    /** Setup's end when you type everything yourself, with what you [have] to spend and put by. A plan of 0 is one you skipped. */
+    private fun finishOwn(c: AppContainer, have: Pair<Long, Long>) = go {
+        val day = today()
+        val plan = draft
+        saveHave(c, have.first, have.second)
+        if (plan.minor > 0) c.settings.setMonthPlan(plan.copy(parts = plan.parts.filterValues { it > 0 }, since = day), YearMonth.from(day))
+        c.settings.setSetupDone(own = true)
+        readsSms = false
+        Step.LOCK
+    }
+
+    /** 0 is nothing typed: a wallet begun at nothing would be below it with your first entry. */
+    private suspend fun saveHave(c: AppContainer, spend: Long, saved: Long) {
+        val now = System.currentTimeMillis()
+        if (spend > 0) c.db.countCash(spend, now)
+        if (saved > 0) c.settings.setSavedMoney(saved, now)
     }
 
     @Composable
@@ -363,64 +448,89 @@ class MainActivity : AppCompatActivity() {
         onDispose { greens-- }
     }
 
+    private suspend fun homeReady() { withTimeoutOrNull(3000) { snapshotFlow { home }.first { it } } }
+
     @Composable
     private fun Main(c: AppContainer) {
-        val ask = { fromBanner = true; step = Step.ASK }
-        val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
-        val data = c.entries.collectAsState().value
-        val asking = c.settings.tagCard.collectAsState(null).value
-        val who = c.settings.reports.collectAsState(null).value
+        val own = c.settings.ownWay.collectAsState(null).value ?: return
+        // Your SMS would show what a PIN hides, so with one it asks for that first (owner, 26 Dec)
+        val prove = LocalProve.current
+        val ask = { if (own) prove { fromBanner = true; step = Step.ASK } else { fromBanner = true; step = Step.ASK } }
+        // Typing it yourself is a choice, not something to fix
+        val banner: (@Composable () -> Unit)? = if (readsSms || own) null else ({ SmsOff(ask) })
+        val entries = c.entries.collectAsState().value
+        val tagCard = c.settings.tagCard.collectAsState(null).value
+        val makeYours = c.settings.makeYours.collectAsState(null).value
+        val lastBackup = c.settings.lastBackup.collectAsState(null).value
+        val reportsSet = c.settings.reports.collectAsState(null).value
+        val data = entries ?: return
+        val asking = tagCard ?: return
+        val yours = makeYours ?: return
+        val backedUp = lastBackup ?: return
+        val who = reportsSet ?: return
+        DisposableEffect(Unit) {
+            home = true
+            onDispose { home = false }
+        }
         // With something hidden they always ask: a report would show it (R42, R65)
-        val reveal = LocalReveal.current.takeIf { who?.pin != false || LocalSecrets.current.isNotEmpty() }
+        val reveal = LocalReveal.current.takeIf { who.pin || LocalSecrets.current.isNotEmpty() }
         val unlock = { then: () -> Unit -> if (reveal == null || c.lock.reports) then() else reveal { c.lock.reports = true; then() } }
         val reports = { nav: Nav -> { unlock { nav.open(ReportsPlace) } } }
         val savePlan = { plan: MonthPlan? ->
-            data?.months?.of(Instant.now().dhakaDate())?.let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
+            data.months.of(Instant.now().dhakaDate()).let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
             Unit
         }
         val noted = { note: String -> c.scope.launch { c.settings.setNoted(note) }; Unit }
-        if (data != null && asking != null) SideEffect { filled = true }
+        SideEffect { filled = true }
         Frame(
-            c.undo, waiting = remember(data) { data?.waiting(Instant.now().dhakaDate()).orEmpty() },
+            c.undo, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
             home = { nav ->
                 Green()
-                if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, banner, if (who?.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
                 // As for the notice: not when you turned that off, or keep reports out of sight (R72)
-                if (data != null && who?.tell == true && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
+                if (who.tell && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
-            went = { place, nav -> Green(); if (data != null) WentScreen(data, place, c.senders, nav) },
-            category = { place, nav -> Green(); if (data != null) CategoryScreen(data, place, c.senders, nav) },
-            entries = { view, onView, nav -> Green(); if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking == true) },
-            look = { place, nav -> Green(); if (data != null) LookScreen(data, place, c.senders, c.db, c.scope, nav, asking == true, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
-            entry = { place, nav -> Green(); if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
-            search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
-            hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
+            went = { place, nav -> Green(); WentScreen(data, place, c.senders, nav) },
+            category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav) },
+            entries = { view, onView, nav -> Green(); EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking) },
+            look = { place, nav -> Green(); LookScreen(data, place, c.senders, c.db, c.scope, nav, asking, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
+            entry = { place, nav -> Green(); EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
+            search = { place, nav -> SearchScreen(data, place, c.senders, nav) },
+            hidden = { place, nav -> HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
             make = { place, nav ->
-                if (data != null) MakeEntryScreen(data, place, c.senders, c.db, nav.back) { made ->
+                MakeEntryScreen(data, place, c.senders, c.db, nav.back) { made ->
                     val gap = data.checks.gaps.firstOrNull { it.entryId == place.gap }
                     c.scope.launch { if (place.entryId != null) c.db.edit(place.entryId, made) else if (place.smsId != null) c.writer.make(place.smsId, made) else if (gap != null) c.db.fillGap(gap, made) }
                     nav.back()
                 }
             },
-            count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> Green(); if (data != null) MyMoneyScreen(data, c.senders, nav, if (who?.away == false) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
-            report = { place, nav -> Green(); if (data != null) ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
-            plan = { nav -> Green(); if (data != null) PlanScreen(data, c.senders, c.db, nav) },
-            split = { nav -> Green(); if (data != null) SplitScreen(data, c.senders, c.db, nav, savePlan) },
-            bill = { place, nav -> Green(); if (data != null) BillScreen(data, place, c.senders, c.db, c.scope, nav) },
-            billForm = { place, nav -> if (data != null) BillForm(data, place, c.senders, c.db, c.scope, nav) },
-            daily = { place, nav -> if (data != null) DailyForm(data, place, c.senders, c.db, c.scope, nav) },
-            daysOff = { nav -> Green(); if (data != null) DaysOffPage(data, c.db, c.scope, nav) },
-            people = { nav -> Green(); if (data != null) PeopleScreen(data, c.senders, c.db, c.scope, nav) },
-            loan = { place, nav -> Green(); if (data != null) LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
-            settings = { place, nav -> Green(); if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, hasSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
+            count = { nav -> CountScreen(data, c.senders, c.db, c.scope, nav) },
+            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
+            plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav) },
+            split = { nav -> Green(); SplitScreen(data, c.senders, c.db, nav, savePlan) },
+            bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
+            billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
+            daily = { place, nav -> Green(); DailyForm(data, place, c.senders, c.db, c.scope, nav) },
+            daysOff = { nav -> Green(); DaysOffPage(data, c.db, c.scope, nav) },
+            people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
+            loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
+            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
-                    if (on && hasSms) c.sync.catchUp(c.alerts::fake)
+                    if (on && readsSms) c.sync.catchUp(c.alerts::fake)
                 }
             } },
             asked = toOpen, onAsked = { toOpen = null }, onReportsLeft = { c.lock.reports = false },
         )
+        // Once, on the first Home, when the setup page has faded. Android's own box says enough. Before Android 13 they're on already
+        val tellAsked = c.settings.tellAsked.collectAsState(true).value
+        val ready = !tellAsked && !tells && page == Step.MAIN
+        LaunchedEffect(ready) {
+            if (!ready) return@LaunchedEffect
+            if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            c.settings.setTellAsked()
+        }
     }
 
     /** Recent apps shows a plain cover while the lock is on (R43). Before Android 13 the only way also blocks screenshots. */
@@ -449,9 +559,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        box?.lock?.left()
-        // Not when the screen only turned
-        if (!isChangingConfigurations) box?.lock?.let { it.reports = false; it.accounts = false }
+        // Not when the screen only turned: with Right away that would lock it
+        if (!isChangingConfigurations) box?.lock?.let { it.left(); it.reports = false; it.accounts = false }
     }
 
     override fun onStart() {
@@ -474,29 +583,31 @@ class MainActivity : AppCompatActivity() {
             if (c.settings.setupDone()) c.updates.daily()
         }
         hasSms = canReadSms()
+        // Allowed, just now or on Android's own page
+        if (allowed || step == Step.BLOCKED && hasSms) c.settings.endOwnWay()
+        val own = c.settings.ownWay.first()
+        readsSms = hasSms && !own
+        tells = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val asked = c.settings.smsAsked()
         // A restored backup's, which sets the screen up again
         c.settings.takeLanguage()?.let { if (it != AppCompatDelegate.getApplicationLocales().toLanguageTags()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) }
         val imported = c.settings.firstImportDone()
         when {
             // Setup left halfway starts over the next time the app is opened (owner, 23 Dec); its SMS aren't read twice
-            step == null && (hasSms || !asked) && !c.settings.setupDone() -> step = Step.WELCOME
+            step == null && !c.settings.setupDone() -> step = Step.WELCOME
             // Back from another app: its own button goes on
-            (step == Step.WELCOME || step == Step.ASK) && !allowed && (hasSms || !asked) -> {}
+            step in CHOOSING || step == Step.ASK && !allowed && (hasSms || !asked) -> {}
+            // Its SMS stay unread until you ask for them
+            own -> if (step == null) step = Step.MAIN
             // Restored on a new phone, which hasn't been asked for SMS yet (flow H3)
             step == null && !hasSms && !asked -> { fromBanner = true; step = Step.ASK }
             !hasSms -> if (step == null || step == Step.READING) step = Step.MAIN
             !imported -> {
-                // The notification popup follows on the same screen, also when SMS was allowed in App info: the
-                // fake-SMS warning needs it (07 decision 1). Not again when the screen turns during the import.
-                if (step != Step.READING && c.sync.import.value.total == 0 && Build.VERSION.SDK_INT >= 33) {
-                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
                 step = Step.READING
                 c.scope.launch { c.sync.firstImport() }
             }
             else -> {
-                if (step !in AFTER_IMPORT) step = if (c.settings.setupDone()) Step.MAIN else Step.FOUND
+                if (step !in AFTER_IMPORT) step = if (c.settings.setupDone()) Step.MAIN else Step.ACCOUNTS
                 c.scope.launch { c.sync.catchUp(c.alerts::fake) }
             }
         }
@@ -523,7 +634,11 @@ class MainActivity : AppCompatActivity() {
         /** A fingerprint or face, or the phone's own PIN, pattern or password. */
         private const val PHONE_LOCK = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         private const val FROM_BANNER = "fromBanner"
-        private val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.BACKUP, Step.MAIN)
+        private const val DRAFT = "draft"
+        const val HAVE = "have"
+        /** Coming back to the app stays on these. */
+        private val CHOOSING = setOf(Step.WELCOME, Step.START, Step.MINE, Step.ASIDE, Step.NOW)
+        private val AFTER_IMPORT = setOf(Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.MAIN)
     }
 
     private fun openAppInfo() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))

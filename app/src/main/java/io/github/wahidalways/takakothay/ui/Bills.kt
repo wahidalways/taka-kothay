@@ -244,6 +244,8 @@ fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sende
     var saving by rememberSaveable { mutableStateOf(was?.saving) }
     // What the app takes it for until you say
     var part by rememberSaveable { mutableStateOf(was?.categoryId) }
+    var kind by rememberSaveable { mutableStateOf(was?.kindId) }
+    var kinds by rememberSaveable { mutableStateOf(false) }
     var pad by rememberSaveable { mutableStateOf(false) }
     var dates by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -261,10 +263,19 @@ fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sende
                 }
             }
             Field(R.string.repeats) { Choice(everyText(every), R.string.repeats, listOf(1, 2, 3, 6, 12).map { it to everyText(it) }) { every = it } }
-            val parts = data.plan?.parts?.keys.orEmpty()
+            val bills = data.categories.firstOrNull { it.builtInKey == "bills" }?.id
+            if (!(saving ?: soundsLikeSaving(name))) Field(R.string.category) {
+                Well(Modifier.clickable(role = Role.Button) { kinds = true }) {
+                    Glyph(iconOf(data.categories.firstOrNull { it.id == (kind ?: bills) }?.builtInKey), null, Modifier.size(20.dp), colours.accText)
+                    Text((kind ?: bills)?.let(texts::category).orEmpty(), Modifier.weight(1f))
+                    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+                }
+            }
+            if (kinds) CategorySheet(data, texts, db, kind ?: bills, onClose = { kinds = false }) { kinds = false; kind = it.takeIf { id -> id != bills } }
+            val parts = data.said?.parts?.keys.orEmpty()
             if (parts.isNotEmpty() && !(saving ?: soundsLikeSaving(name))) {
                 val pocket = stringResource(R.string.pocket)
-                val guess = data.partOf(Bill(was?.id ?: 0, name, Money(minor), about, today, answers = was?.answers.orEmpty(), categoryId = part)) ?: Bill.POCKET
+                val guess = data.partOf(Bill(was?.id ?: 0, name, Money(minor), about, today, answers = was?.answers.orEmpty(), categoryId = part, kindId = kind)) ?: Bill.POCKET
                 val shown = parts.map { it to texts.category(it) } + (Bill.POCKET to pocket)
                 Field(R.string.bill_part) { Choice(shown.first { it.first == guess }.second, R.string.bill_part, shown) { part = it } }
             }
@@ -305,7 +316,7 @@ fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sende
                     db.dao().saveBill(row.copy(
                         name = name.trim(), amountMinor = minor, isAbout = about, firstDueOn = if (moved) on.toString() else row.firstDueOn, everyMonths = every,
                         total = all.takeIf { ends }, paidBefore = if (ends) made - (was?.let { it.paid - it.paidBefore } ?: 0) else 0,
-                        saving = saving ?: soundsLikeSaving(name), categoryId = part,
+                        saving = saving ?: soundsLikeSaving(name), categoryId = part, kindId = kind,
                     ))
                     db.payBills()
                 }

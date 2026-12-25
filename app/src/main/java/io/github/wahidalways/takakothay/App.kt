@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import io.github.wahidalways.takakothay.core.Bill
+import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
@@ -22,9 +23,10 @@ import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.UndoBar
-import io.github.wahidalways.takakothay.ui.saving
 import io.github.wahidalways.takakothay.ui.debts
+import io.github.wahidalways.takakothay.ui.saving
 import io.github.wahidalways.takakothay.updates.Updates
+import java.time.YearMonth
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +61,8 @@ class AppContainer(context: Context) {
     val nightly = Nightly(context, settings, backups)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
-    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), plan, no.second, no.third) } } }
+    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), plan?.on(YearMonth.now(DHAKA)), no.second, no.third, said = plan) } } }
+        .let { combine(it, settings.ownWay, settings.savedMoney) { data, own, saved -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> data(way, bills, no, plan).copy(own = own, savedMoney = saved) } } }
         .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
         .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans) { data, loans, notes, plans -> data.copy(debts = debts(loans, data.lines, notes), plans = plans) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)

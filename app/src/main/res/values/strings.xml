@@ -31,21 +31,15 @@
     <string name="accent_black">Black</string>
     <string name="app_icon">App icon</string>
     <string name="icon_ask">Use the %1$s icon?</string>
-    <string name="icon_ask_body">The app will close. Open it again from the new icon.</string>
+    <string name="icon_ask_body">The app closes. Open it from the new icon.</string>
     <string name="white">White</string>
     <string name="gold">Gold</string>
 
     <!-- Flow A1 step 2 (design/mockups/02-first-open: sms) -->
-    <string name="sms_title">Your SMS stay on this phone</string>
-    <string name="sms_intro">Taka Kothay reads your money SMS to see where your money goes. That\'s all it does with them.</string>
     <string name="sms_reads">Reads money SMS only</string>
-    <string name="sms_reads_detail">bKash, Nagad, banks and cards. OTPs and chats are skipped</string>
     <string name="sms_never_sends">Never sends an SMS</string>
-    <string name="sms_never_sends_detail">It can\'t text anyone or cost you anything</string>
-    <string name="sms_online">Online only for exchange rates and updates</string>
-    <string name="sms_online_detail">Nothing about you or your money is sent</string>
-    <string name="sms_popup_note">Android\'s next popup will say \"send and view SMS messages\". That\'s Android\'s name for SMS access. Taka Kothay only reads.</string>
-    <string name="sms_allow">Allow SMS access</string>
+    <string name="sms_popup_note">Android will say \"send and view SMS\". This app only reads.</string>
+    <string name="sms_allow">Allow SMS</string>
 
     <!-- Flow A2 step 3, and Android 15's restricted setting (07 section 9) -->
     <string name="blocked_title">Android didn\'t show the SMS popup</string>
@@ -54,11 +48,9 @@
     <string name="not_now">Not now</string>
 
     <!-- Flow A1 step 4 (02-first-open: reading, found, none) -->
-    <string name="reading_title">Reading your SMS</string>
-    <string name="reading_body">The last 6 months, here on your phone. This takes up to 20 seconds.</string>
-    <string name="reading_count">%1$s money SMS so far</string>
-    <string name="found_title">Found %1$s money SMS</string>
-    <string name="found_unread">%1$s couldn\'t be read. They wait in Unread, so you can check them later</string>
+    <string name="reading_body">Reading 6 months of SMS, here on your phone.</string>
+    <string name="reading_count">money SMS so far</string>
+    <string name="found_unread">%1$s couldn\'t be read. Check them later.</string>
     <string name="failed_title">Reading stopped partway</string>
     <string name="failed_body">What was read so far is saved, and your SMS are untouched. If it stops again, check that your phone has free space.</string>
     <string name="stopped_title">Your entries can\'t be opened</string>
@@ -78,30 +70,39 @@
 
     <!-- Setup (02-first-open: welcome, found, accounts, cash) -->
     <string name="name_bangla" translatable="false">টাকা কোথায়?</string>
-    <string name="name_english" translatable="false">Taka Kothay</string>
-    <string name="ask_went">Where did my money go?</string>
-    <string name="ask_went_other">টাকা কোথায় গেল?</string>
-    <string name="ask_last">Will it last to payday?</string>
-    <string name="ask_last_other">বেতন পর্যন্ত চলবে তো?</string>
-    <string name="payday">Payday</string>
+    <string name="name_shown">Taka Kothay?</string>
     <string name="today">Today</string>
     <string name="today_small">today</string>
-    <string name="welcome_reads">Reads your bKash, Nagad and bank SMS</string>
-    <string name="welcome_stays">No account. Nothing about you leaves your phone</string>
-    <string name="go_on_english" translatable="false">Continue in English</string>
-    <string name="go_on_bangla" translatable="false">বাংলায় চালিয়ে যান</string>
     <string name="setup_step">%1$s of %2$s</string>
     <string name="next">Next</string>
     <string name="skip">Skip</string>
-    <string name="found_from">From %1$s to today, read here on your phone</string>
     <string name="month_bars">Money SMS each month: %1$s</string>
-    <string name="accounts_title">Which of these are yours?</string>
-    <string name="accounts_body">Untick any that isn\'t, like a parent\'s bank SMS that comes to your phone. Unticked ones stay out of every total.</string>
+    <string name="welcome_about">It writes your spending down and tells you how much you can still spend each day.</string>
+    <string name="motto">Know where every taka went.</string>
+    <string name="begin">Start</string>
+    <string name="sms_stay">Your SMS stay on this phone</string>
+    <string name="sample_sms" translatable="false">Payment of Tk 320.00 to Foodpanda is successful.</string>
+    <string name="sample_food">Food</string>
+    <string name="sample_from">bKash SMS</string>
+    <string name="salary_yes">Yes, it is</string>
+    <string name="salary_peek">Tap to see</string>
+    <string name="lock_0">Right away</string>
+    <string name="pin_retry">Try again</string>
+    <string name="fingerprint_yes">Yes, use it</string>
+    <string name="make_yours">Make it yours</string>
+    <string name="yours_plan">See what you can spend a day</string>
+    <string name="yours_tag">Then their next payments sort themselves</string>
+    <string name="yours_backup">In case you lose your phone</string>
+    <string name="is_done">Done</string>
+    <string name="start_one">Start with one entry</string>
+    <string name="start_one_body">What did you buy last?</string>
+    <string name="start_one_add">Add an entry</string>
+    <string name="start_one_sms">Automatic, from SMS instead</string>
+    <string name="accounts_title">%1$s found. Which are yours?</string>
+    <string name="accounts_body">Untick any that aren\'t, like a parent\'s bank.</string>
     <string name="account_sms">%1$s SMS</string>
-    <string name="accounts_later">You can see your balances later, in My money.</string>
-    <string name="cash_title">Cash on you now</string>
-    <string name="cash_body">Count your wallet. A rough number is fine, and you can change it any time.</string>
-    <string name="cash_help">Cash you spend comes out of this. What you don\'t log shows as Cash, not itemised</string>
+    <string name="cash_title">How much cash is on you?</string>
+    <string name="cash_body">A rough number is fine.</string>
     <string name="cash_unit">Tk</string>
     <string name="pad_delete">Delete</string>
     <string name="cash">Cash</string>
@@ -221,7 +222,7 @@
     <string name="gap_add">Add what it was</string>
     <string name="gap_leave">Leave it</string>
     <string name="gap_kept">Left as it is</string>
-    <string name="move_title">Did this %1$s in %2$s come from your own account?</string>
+    <string name="move_title">Is this %1$s in %2$s from your own account?</string>
     <string name="move_body">It came on %1$s. The same amount left your other account shortly before. Your own money isn\'t counted as spent or as coming in.</string>
     <string name="move_from">From %1$s, %2$s</string>
     <string name="move_other">No, someone sent it</string>
@@ -258,7 +259,7 @@
     <string name="fee_label">Fee</string>
     <string name="added">Added</string>
     <string name="added_by_you">By you, no SMS</string>
-    <string name="fee_counts">The %1$s fee counts as spending, under Fees</string>
+    <string name="fee_counts">The %1$s fee is spending, under Fees</string>
     <string name="change">Change</string>
     <string name="delete">Delete</string>
     <string name="deleted">Deleted. You can recover it for 60 days</string>
@@ -310,7 +311,7 @@
     <string name="less_pay_body">Your plan stays the same, so you\'d save less this month. Want to change it?</string>
     <string name="less_pay_plan">Change the plan</string>
     <string name="less_pay_ok">It\'s fine</string>
-    <string name="cash_ask">You took out %2$s on %1$s. How much is still on you?</string>
+    <string name="cash_ask">You took out %2$s on %1$s. What\'s left?</string>
     <string name="cash_ask_body">Counting it keeps what\'s left to spend right.</string>
     <string name="not_counted">Not counted</string>
     <string name="loans">Loans</string>
@@ -399,7 +400,7 @@
     <string name="delete_out">%1$s comes out of your Cash wallet. Recently deleted keeps it for 60 days</string>
     <string name="delete_same">Your Cash wallet stays the same. Recently deleted keeps this entry for 60 days</string>
     <string name="delete_gap">The app then shows this money as moved with no SMS again. Recently deleted keeps this entry for 60 days</string>
-    <string name="count_why">From your cash count, so it can\'t be hidden or deleted</string>
+    <string name="count_why">From your cash count, so it can\'t be removed</string>
     <string name="who_this_cycle">%1$s this month</string>
     <string name="who_in_month">%1$s in %2$s</string>
     <plurals name="from_now_and">
@@ -458,8 +459,8 @@
     <!-- The payday answer (home-b-instrument: track, short; 06-home-more: yes, short) -->
     <string name="payday_today">Payday is today</string>
     <string name="salary_late">Salary not arrived yet. Expected %1$s</string>
-    <string name="left_end">At your pace, about %1$s left at the end of the month</string>
-    <string name="short_by">At your pace, about %1$s short by the end of the month, from around %2$s</string>
+    <string name="left_end">About %1$s left at month\'s end</string>
+    <string name="short_by">About %1$s short from %2$s</string>
     <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
     <string name="spent_this">Spent %1$s</string>
     <string name="gone_this">Used or set aside %1$s</string>
@@ -473,14 +474,14 @@
     <string name="to_save">To save</string>
     <string name="sent_not_sorted">Sent to people, not sorted</string>
     <string name="sent_not_sorted_detail">Comes back if it turns out to be your own</string>
-    <string name="left_end_saved">At your pace, about %1$s left at the end of the month, plus %2$s to save</string>
+    <string name="left_end_saved">%1$s left at month\'s end, %2$s saved</string>
     <string name="earned_detail">Your salary and what you said you earned</string>
     <string name="salary_expected">Salary, expected</string>
     <string name="salary_expected_detail">As much as last time, until it comes</string>
     <string name="saved_of_it">%1$s of it is saved, or due as a deposit</string>
     <string name="plan_month">Plan my month</string>
     <string name="pocket_left">Left to spend</string>
-    <string name="pocket">Pocket money</string>
+    <string name="pocket">My spending</string>
     <string name="savings">Savings</string>
     <string name="savings_small">Kept, not spent</string>
     <string name="part_family">Counts when you send it</string>
@@ -491,11 +492,115 @@
     <string name="all_placed">All %1$s has a place</string>
     <string name="plan_over">That\'s %1$s more than came in this month</string>
     <string name="use_plan">Use this plan</string>
+    <string name="cat_snacks">Tea, snacks</string>
+    <string name="cat_fuel">Fuel, car</string>
+    <string name="cat_rent">Rent</string>
+    <string name="cat_house">Home things</string>
+    <string name="cat_help">House help</string>
+    <string name="cat_clothes">Clothes</string>
+    <string name="cat_care">Personal care</string>
+    <string name="cat_sports">Sports, gym</string>
+    <string name="cat_gadgets">Gadgets</string>
+    <string name="cat_subscriptions">Subscriptions</string>
+    <string name="cat_fun">Fun</string>
+    <string name="cat_trips">Trips</string>
+    <string name="cat_children">Children</string>
+    <string name="cat_gifts">Gifts</string>
+    <string name="cat_giving">Giving</string>
+    <string name="all_categories">All categories</string>
+    <string name="make_category">Make your own</string>
+    <string name="group_daily">Every day</string>
+    <string name="group_home">Home</string>
+    <string name="group_myself">Myself</string>
+    <string name="group_people">People</string>
+    <string name="group_rest">The rest</string>
+    <string name="group_yours">Your own</string>
+    <string name="from_savings">From savings</string>
+    <string name="from_savings_small">Not from the month\'s money</string>
+    <string name="now_title">What do you have now?</string>
+    <string name="now_sub">A guess is fine. Change it any time.</string>
+    <string name="now_spend">To spend</string>
+    <string name="now_spend_small">Cash, bank, bKash</string>
+    <string name="now_saved">Saved</string>
+    <string name="now_saved_small">Leave out DPS and FDR</string>
+    <string name="now_spend_goes">Changes as you add entries</string>
+    <string name="now_saved_goes">Goes up when you save</string>
+    <string name="now_type">Type it in</string>
+    <string name="now_none">Not typed yet</string>
+    <string name="now_why">Then you\'ll see how long it lasts, and if you can buy something big.</string>
+    <string name="own_from_wallet">To spend, %1$s</string>
+    <string name="own_into_wallet">Added to what you can spend</string>
+    <string name="own_over_title">More than you have to spend</string>
+    <string name="own_over_body">You have %1$s to spend, so %2$s would take it below zero. Maybe money came in that wasn\'t added.</string>
+    <string name="own_over_now">What do you have now, after paying it?</string>
+    <string name="own_over_effect">You\'d have %1$s to spend. The %2$s gap is noted, but not counted as income.</string>
+    <string name="own_count_title">Money to spend</string>
+    <string name="own_count_intro">Look in your hand, bank and bKash, and type what\'s there. What you forgot to add shows up here.</string>
+    <string name="own_count_now">What do you have to spend now?</string>
+    <string name="which_money">Which money pays for it?</string>
+    <string name="which_money_body">It\'s more than this month has left</string>
+    <string name="which_saved">Saved money</string>
+    <string name="which_saved_small">The month\'s plan stays the same</string>
+    <string name="which_spend">Money to spend</string>
+    <string name="which_spend_small">It comes out of this month\'s plan</string>
+    <string name="afford_saved">Yes, from your savings</string>
+    <string name="afford_saved_left">You\'d have %1$s saved then. This month\'s money stays the same.</string>
+    <string name="afford_saved_plan">This month\'s money stays the same.</string>
+    <string name="afford_not_yet">Not now</string>
+    <string name="afford_saved_short">%1$s short, even with your savings.</string>
+    <string name="daily_what">What\'s it for?</string>
+    <string name="daily_type">Type the amount</string>
+    <string name="daily_split">Write it in parts</string>
+    <string name="daily_split_small">Rickshaw, bus or food, each apart</string>
+    <string name="daily_part_add">Add a part</string>
+    <string name="daily_part">A part</string>
+    <string name="daily_part_remove">Remove this part</string>
+    <string name="part_rickshaw">Rickshaw</string>
+    <string name="part_bus">Bus</string>
+    <string name="part_metro">Metro</string>
+    <string name="part_cng">CNG</string>
+    <string name="part_auto">Auto</string>
+    <string name="part_breakfast">Breakfast</string>
+    <string name="part_lunch">Lunch</string>
+    <string name="part_tea">Tea</string>
+    <string name="part_other">Something else</string>
+    <string name="daily_untick">Untick what didn\'t happen</string>
+    <string name="daily_add_these">Add</string>
+    <string name="daily_told">An SMS already has one like it</string>
+    <string name="accounts_typed">%1$s SMS costs aren\'t counted, as you typed those days yourself. They\'re in Hidden entries.</string>
+    <string name="start_title">How do you want to start?</string>
+    <string name="start_best">Recommended</string>
+    <string name="start_sms">Automatic, from your SMS</string>
+    <string name="start_sms_body">When you pay, your bank or bKash sends an SMS. The app reads it and adds the entry for you.</string>
+    <string name="start_sms_safe">Reads money SMS only, on this phone</string>
+    <string name="start_hand">I\'ll type it myself</string>
+    <string name="start_hand_body">You add each cost when you spend</string>
+    <string name="start_switch">You can switch later in Settings</string>
+    <string name="mine_title">My spending each month?</string>
+    <string name="mine_sub">What you spend on yourself</string>
+    <string name="mine_rest">For the rest of %1$s: %2$s</string>
+    <string name="aside_title">Setting money aside?</string>
+    <string name="aside_sub">It stays out of My spending</string>
+    <string name="aside_month">Each month</string>
+    <string name="aside_from">Each month, from %1$s</string>
+    <string name="aside_add">Add another</string>
+    <string name="aside_sum">Your plan each month</string>
+    <string name="cash_uncounted">Not counted yet</string>
+    <string name="tell_evening">Evening reminder</string>
+    <string name="tell_evening_small">At 9 pm, only if you added nothing</string>
+    <string name="evening_ask">Anything to add today?</string>
+    <string name="yours_bills">Add your bills</string>
+    <string name="yours_bills_why">Know before each one is due</string>
+    <string name="saved_done">Saved</string>
+    <string name="saved_day">Saved. About %1$s a day left</string>
+    <string name="saved_over">Saved. %1$s over your plan</string>
+    <string name="comes_in">Add what comes in</string>
+    <string name="comes_in_small">If you\'d like savings worked out too</string>
     <string name="plan_guess">This is a first guess. Tap an amount to change it.</string>
     <string name="plan_carries">It carries on each month until you change it</string>
-    <string name="plan_no_income">No salary has come yet. Say how much you want to use each month, and the rest is saved.</string>
+    <string name="plan_no_income">The most you want to spend in a month</string>
     <string name="plan_remove">Remove the plan</string>
-    <string name="plan_ask_body">Split what comes in into savings, family and pocket money</string>
+    <string name="plan_ask_body">Split it: savings, family, your spending</string>
     <string name="my_money">My money</string>
     <string name="in_all">All together, you have</string>
     <string name="left_each_month">Left at the end of each month</string>
@@ -510,16 +615,16 @@
     <string name="in_thousands">In thousands</string>
     <string name="spent_and_sent">Spent and sent</string>
     <plurals name="lasts_days">
-        <item quantity="one">About %1$s day at what you spend a month</item>
-        <item quantity="other">About %1$s days at what you spend a month</item>
+        <item quantity="one">About %1$s day at your usual spending</item>
+        <item quantity="other">About %1$s days at your usual spending</item>
     </plurals>
     <plurals name="lasts_months">
-        <item quantity="one">About %1$s month at what you spend a month</item>
-        <item quantity="other">About %1$s months at what you spend a month</item>
+        <item quantity="one">About %1$s month at your usual spending</item>
+        <item quantity="other">About %1$s months at your usual spending</item>
     </plurals>
     <string name="so_far">%1$s so far</string>
     <string name="bill_saving">It\'s savings</string>
-    <string name="bill_saving_small">For a DPS, FDR or any deposit. Counts as saved, not spent</string>
+    <string name="bill_saving_small">For a DPS, FDR or any deposit. Saved, not spent</string>
     <string name="out_of">of %1$s</string>
     <!-- Under what you can spend a day, on Home -->
     <plurals name="a_day_more">
@@ -530,17 +635,17 @@
         <item quantity="one">%2$s a day, for %1$s more day</item>
         <item quantity="other">%2$s a day, for %1$s more days</item>
     </plurals>
-    <string name="over_end">At your pace, about %1$s short by the end of the month</string>
+    <string name="over_end">About %1$s short by month\'s end</string>
     <string name="how_worked">How it\'s worked out</string>
     <string name="how_see">See how it\'s worked out</string>
     <string name="afford">Can I afford it?</string>
     <string name="afford_price">What does it cost?</string>
     <string name="afford_type">I\'ll say if you can buy it now or later.</string>
     <string name="afford_yes">Yes, you can</string>
-    <string name="afford_yes_end">You\'d still have about %1$s at the end of the month.</string>
+    <string name="afford_yes_end">You\'d still have about %1$s at month\'s end.</string>
     <string name="afford_tight">You can, but it would be tight</string>
     <string name="afford_no">Not with this month\'s money</string>
-    <string name="afford_no_saved">%1$s short, so it would come out of your savings.</string>
+    <string name="afford_no_saved">%1$s short. It would come from savings.</string>
     <string name="afford_no_short">You\'d be %1$s short.</string>
     <string name="afford_this">If you buy this</string>
     <string name="afford_when">When?</string>
@@ -551,8 +656,8 @@
     <string name="afford_after">You\'d still have about %1$s after buying it.</string>
     <string name="afford_sum">See the sum</string>
     <string name="afford_had">Already saved for this</string>
-    <string name="afford_exact">You\'d have just the price then, with nothing over.</string>
-    <string name="afford_over_saved">With this month\'s savings, at the pace you spend</string>
+    <string name="afford_exact">You\'d have just the price, nothing over.</string>
+    <string name="afford_over_saved">With this month\'s savings, at your pace</string>
     <string name="afford_over">Left at the end of this month</string>
     <string name="afford_over_small">At the pace you spend, about</string>
     <string name="afford_the_price">Price</string>
@@ -564,7 +669,7 @@
     <string name="afford_tight_day">Only %1$s a day would be left.</string>
     <string name="afford_easier">The end of %1$s would be easier.</string>
     <string name="afford_not_now">Not now, at the end of %1$s</string>
-    <string name="afford_not_now_each">Save %1$s a month and you can buy it then.</string>
+    <string name="afford_not_now_each">Save %1$s a month to buy it then.</string>
     <string name="afford_when_title">When can I buy it?</string>
     <string name="afford_buy">Buy it at the end of %1$s</string>
     <string name="afford_a_month">%1$s a month</string>
@@ -593,7 +698,7 @@
         <item quantity="one">Tag your biggest receiver</item>
         <item quantity="other">Tag your %1$s biggest receivers</item>
     </plurals>
-    <string name="tag_biggest_body">Pick a category once, and their next payments get it too</string>
+    <string name="tag_biggest_body">Pick once. Their next payments get it too.</string>
     <string name="tag_done">%1$s of %2$s done</string>
     <string name="where_went">Where it went</string>
     <string name="latest">Latest</string>
@@ -654,7 +759,7 @@
     <string name="gaps_left">%1$s left</string>
     <string name="gaps_came">%1$s came in</string>
     <string name="gaps_note">The balances in this account\'s SMS show that money moved and no SMS came. Add what it was and it counts like any other entry. What you leave counts nowhere.</string>
-    <string name="gaps_none">None. Every balance follows from the one before it.</string>
+    <string name="gaps_none">None. Every balance fits the one before.</string>
     <string name="cards">Cards</string>
     <string name="cards_note">What you pay with these cards comes out of this account. Tap one that belongs somewhere else.</string>
 
@@ -669,7 +774,7 @@
     <string name="banks_specialised">Specialised banks</string>
     <string name="banks_foreign">Foreign banks</string>
     <string name="bank_missing">Your bank isn\'t here?</string>
-    <string name="bank_missing_detail">Send one SMS, with numbers hidden, so it can be added</string>
+    <string name="bank_missing_detail">Send one SMS, with the numbers hidden.</string>
 
     <string name="new_category">New category</string>
     <string name="add_category">Add a category</string>
@@ -687,7 +792,7 @@
     <string name="asks_each_time">Asks each time</string>
     <string name="delete_rule">Delete rule</string>
 
-    <string name="deleted_none">What you delete waits here for 60 days, so you can change your mind.</string>
+    <string name="deleted_none">What you delete waits here for 60 days.</string>
     <string name="deleted_category">Category: %1$s</string>
     <string name="deleted_rule">Rule: %1$s</string>
     <string name="restore_category">Its entries count as Other for now. Recover gives them back.</string>
@@ -721,17 +826,15 @@
     <string name="open_it">Open</string>
 
     <!-- App lock (02-first-open: lock, locked, forgot; 09-settings: lock) -->
-    <string name="lock_title">Lock Taka Kothay</string>
-    <string name="lock_body">Choose a 4-digit PIN.</string>
-    <string name="lock_body_finger">Choose a 4-digit PIN. You can add your fingerprint next.</string>
+    <string name="lock_title">Choose a PIN</string>
+    <string name="lock_body">4 digits, to keep your money private</string>
     <string name="pin_again">Type the same PIN again</string>
-    <string name="pin_differ">The two PINs weren\'t the same. Choose one again.</string>
-    <string name="lock_note">You\'ll get a recovery code next. It lets you in if you forget your PIN.</string>
+    <string name="pin_differ">The PINs didn\'t match. Choose one again.</string>
+    <string name="lock_note">You\'ll get a recovery code, in case you forget it.</string>
     <string name="pin_dots">%1$s of %2$s digits typed</string>
     <string name="pin_enter">Enter your PIN</string>
-    <string name="pin_wrong">Wrong PIN. Try again</string>
-    <string name="pin_wait">Too many wrong PINs. Try again in %1$s seconds</string>
-    <string name="pin_or_finger">Or touch the fingerprint sensor</string>
+    <string name="pin_wrong">Wrong PIN</string>
+    <string name="pin_wait">Too many wrong PINs. Wait %1$s seconds</string>
     <string name="pin_forgot">Forgot PIN?</string>
     <string name="pin_forgot_title">Forgot your PIN?</string>
     <string name="pin_forgot_body">There\'s no recovery code on this phone yet.\n\nIf you set up your fingerprint, it still opens Taka Kothay. Then make a recovery code in Settings, Lock and hiding.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost, unless you have a backup.</string>
@@ -745,7 +848,6 @@
     <string name="off">Off</string>
     <string name="pin_lock">Open with a PIN</string>
     <string name="pin_change">Change PIN</string>
-    <string name="pin_new">New PIN</string>
     <string name="lock_after">Lock again after</string>
     <string name="lock_30">30 seconds</string>
     <string name="lock_60">1 minute</string>
@@ -755,15 +857,20 @@
     <string name="recovery_code">Recovery code</string>
     <string name="recovery_none">None yet</string>
     <string name="recovery_title">Your recovery code</string>
-    <string name="recovery_body">If you forget your PIN, this code lets you choose a new one.</string>
-    <string name="recovery_once">Write it down and keep it safe, but not on this phone. It won\'t be shown again.</string>
-    <string name="recovery_done">I wrote it down</string>
-    <string name="recover_body">Type your recovery code. Then you can choose a new PIN.</string>
+    <string name="recovery_body">Forgot your PIN? This code sets a new one.</string>
+    <string name="recovery_once">It won\'t be shown again.</string>
+    <string name="recovery_keep">Write it on paper, or send it to someone you trust. Kept only on this phone, it\'s lost with the phone.</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="yours_tell_title">Know when money moves</string>
+    <string name="yours_tell">Turn on notifications</string>
+    <string name="recovery_done">I\'ve kept it</string>
+    <string name="recover_body">Type your recovery code to set a new PIN.</string>
     <string name="recover_wrong">That code isn\'t right. Check it and try again</string>
-    <string name="recover_wait">Too many wrong tries. Wait 30 seconds, then try again</string>
+    <string name="recover_wait">Too many wrong tries. Wait 30 seconds.</string>
     <string name="recover_none">Lost the code? Your fingerprint still opens the app, if you set it up. If not, clear the app\'s data in Android Settings and restore your backup.</string>
     <string name="hide_needs_pin">Turn on the lock too. Without it, anyone who opens the app can show these.</string>
-    <string name="pace_over">At your pace, money may run short before the month ends</string>
+    <string name="pace_over">Money may run short before month\'s end</string>
 
     <!-- Your month and salary (R26, R28) -->
     <string name="your_month">Your month</string>
@@ -772,14 +879,13 @@
     <string name="way_payday">Payday to payday</string>
     <string name="way_payday_small">A month starts the day your salary comes, like 25 November to 24 December</string>
     <string name="way_calendar">Plain calendar month</string>
-    <string name="way_calendar_small">1st to the last day. A salary counts on the day it comes</string>
+    <string name="way_calendar_small">1st to last day. A salary counts when it comes</string>
     <string name="month_title">How do you count your month?</string>
     <string name="month_body">You can change this in Settings any time.</string>
     <string name="salary">Salary</string>
     <string name="salary_for">Salary for %1$s</string>
     <string name="salary_ask">Is this your salary?</string>
     <string name="salary_line">%1$s on %2$s</string>
-    <string name="salary_tap">Tap to see it for 5 seconds</string>
     <string name="is_salary">This is my salary</string>
     <string name="my_salary">My salary</string>
     <string name="my_salary_small">The app knows the next one</string>
@@ -810,7 +916,6 @@
     <string name="balances_too_body">Someone could work out your salary from how they change on payday.</string>
     <string name="hide_too">Hide them too</string>
     <string name="hide_salary_setup">Hide my salary in the app</string>
-    <string name="hide_salary_small">Shows as dots. With a PIN lock, only you can show it</string>
     <string name="show_figure">show</string>
     <!-- Backup and restore (R48, R56) -->
     <string name="backup">Backup</string>
@@ -829,15 +934,10 @@
     <string name="night_detail">Stays if you uninstall the app</string>
     <string name="google">Locked copy in my Google account</string>
     <string name="google_detail">Android carries the latest one, about once a day on Wi-Fi, if this phone\'s own Google backup is on. Google can\'t read it</string>
-    <string name="google_ask">Also keep a locked copy in your Google account?</string>
-    <string name="google_ask_body">If you lose this phone, it comes back when you install Taka Kothay again. Google can\'t read it. It needs this phone\'s own Google backup to be on.</string>
     <string name="restore_found">Found your backup</string>
     <string name="restore_found_body">It came back from your Google account. SMS that came after it are read again, and nothing is counted twice.</string>
-    <string name="night_failed">The backup wasn\'t saved. Check that the phone has room</string>
+    <string name="night_failed">Backup not saved. Is the phone full?</string>
     <string name="keep_title">Keep a backup</string>
-    <string name="keep_body">Every night a locked copy goes to Documents/Taka Kothay on this phone. It stays even if you uninstall the app.</string>
-    <string name="keep_body_chosen">Every night a locked copy goes to a folder you choose on this phone. It stays even if you uninstall the app.</string>
-    <string name="keep_on">Turn on backup</string>
     <string name="channel_bill">Bill reminders</string>
     <string name="remind_bill">%1$s is due %2$s</string>
     <string name="channel_over">When the month looks tight</string>
@@ -863,7 +963,7 @@
     <string name="restore_from">Backup from %1$s</string>
     <string name="restore_body">It takes the place of everything in the app now. SMS that came after it are read again, and nothing is counted twice.</string>
     <string name="restore_anyway">Restore anyway</string>
-    <string name="restore_not_one">This isn\'t a Taka Kothay backup. Its name ends in .tkb</string>
+    <string name="restore_not_one">Not a Taka Kothay backup. Look for .tkb</string>
     <string name="restore_newer">This backup is from a newer Taka Kothay. Update the app first</string>
     <string name="restore_wrong">That password doesn\'t open this backup</string>
     <string name="restore_damaged">This file is damaged. Try an older backup</string>
@@ -908,7 +1008,7 @@
     <string name="bill_open_small">The bill is due again for this day</string>
     <string name="delete_bill_note">Its payments stay in Entries.</string>
     <string name="deleted_bill">Bill: %1$s</string>
-    <string name="restore_bill">Recover puts it back on Plan, with its payments.</string>
+    <string name="restore_bill">Recover puts it back, with its payments.</string>
     <string name="every_month">Every month</string>
     <string name="every_months">Every %1$s months</string>
     <string name="every_year">Every year</string>
@@ -928,15 +1028,15 @@
     <string name="total_missing">Type how many payments there are in all</string>
     <string name="total_small">More are paid than there are in all</string>
     <string name="daily_costs">Daily costs</string>
-    <string name="daily_note">Cash you spend on set days, like office transport</string>
+    <string name="daily_note">Cash for set days, like office transport</string>
     <string name="daily_add">Add a daily cost</string>
     <string name="daily_change">Change daily cost</string>
     <string name="daily_auto">added by itself</string>
     <string name="daily_asks">asks you</string>
     <string name="daily_name_hint">Office transport</string>
-    <string name="daily_amount">Amount a day</string>
-    <string name="daily_days_label">Days</string>
-    <string name="daily_ask_switch">Ask me each day</string>
+    <string name="daily_amount">A day in all</string>
+    <string name="daily_days_label">Which days</string>
+    <string name="daily_ask_switch">Ask me each evening</string>
     <string name="daily_ask_small">Off, it\'s added by itself at 9 pm</string>
     <string name="daily_days_missing">Pick at least one day</string>
     <string name="daily_name_missing">Say what it\'s for</string>
@@ -976,7 +1076,7 @@
     <string name="reports_locked">Your reports are locked</string>
     <string name="reports_locked_body">They lock again each time you leave.</string>
     <string name="reports_open">Open reports</string>
-    <string name="reports_none">Your first report comes once a month has some entries.</string>
+    <string name="reports_none">The first report comes after a month.</string>
     <string name="this_month_part">This month</string>
     <string name="months_before">Months before</string>
     <string name="report_heading">How %1$s might end</string>
@@ -993,7 +1093,7 @@
     <string name="report_stays">Left, about</string>
     <string name="report_otherwise">If it goes another way</string>
     <string name="report_no_more">If you spend no more</string>
-    <string name="report_all_of_it">If you use all your pocket money</string>
+    <string name="report_all_of_it">If you use all of My spending</string>
     <string name="report_note">Worked out again every day. When the month ends, this becomes its real report.</string>
     <string name="report_went">How %1$s went</string>
     <string name="report_kept">You kept</string>
@@ -1001,7 +1101,7 @@
     <string name="report_more_than">%2$s more than in %1$s</string>
     <string name="report_less_than">%2$s less than in %1$s</string>
     <string name="report_by_plan">Beside your plan now</string>
-    <string name="report_pocket">Pocket money</string>
+    <string name="report_pocket">My spending</string>
     <string name="report_plan">Plan %1$s</string>
     <string name="report_plan_over">Plan %1$s, %2$s over</string>
     <string name="report_a_month">About %1$s spent a month</string>
@@ -1021,7 +1121,7 @@
     <string name="reports_away_detail">It goes from My money</string>
     <string name="reports_how">Then open them like this</string>
     <string name="reports_how_body">On Home, press and hold the tiny line under the green, then prove it\'s you. Try it here on the one above.</string>
-    <string name="reports_lost">If you forget, you\'ll always find them on this page.</string>
+    <string name="reports_lost">Forgot? They\'re always on this page.</string>
     <string name="reports_no_pin">There\'s no PIN yet, so anyone with your phone can open them. Set one in Lock and hiding.</string>
     <string name="report_home">%1$s is over</string>
     <string name="report_home_body">See how it went, and plan %1$s.</string>
@@ -1042,7 +1142,7 @@
     <string name="report_day_most">%1$ss took the most</string>
     <string name="report_day_sums">%1$s %2$ss: %3$s. The other %4$s days: %5$s.</string>
     <string name="report_day_top">The most on %1$s: %2$s.</string>
-    <string name="report_days_without">Bills, family and cash you didn\'t write down aren\'t in here.</string>
+    <string name="report_days_without">Without bills, family and unwritten cash.</string>
     <string name="report_beside">beside %1$s</string>
     <string name="report_none_then">None in %1$s</string>
     <string name="report_miss">Easy to miss</string>
@@ -1054,13 +1154,13 @@
     <string name="report_next_over">You went over by %1$s. Keep the same plan, or make it fit you better?</string>
     <string name="report_next_ask">Keep the plan you have, or change it?</string>
     <string name="report_next_none">With a plan, the next report can say how it went.</string>
-    <string name="report_next_set">Your plan is set. Pocket money: %1$s.</string>
+    <string name="report_next_set">Your plan is set. My spending: %1$s.</string>
     <string name="report_next_kept">Your plan is set.</string>
     <string name="report_plan_month">Plan %1$s</string>
     <string name="report_plan_keep">Keep the same plan</string>
     <string name="next_keep">You\'d keep</string>
     <string name="next_would_keep">You\'d keep %1$s</string>
-    <string name="next_pocket">Pocket money for the month</string>
+    <string name="next_pocket">My spending for the month</string>
     <string name="next_usual">What you usually spend</string>
     <string name="next_same">The plan you have now</string>
     <string name="next_a_day">About %1$s a day from now, after bills</string>
@@ -1087,7 +1187,7 @@
     <string name="look_back">The one before</string>
     <string name="look_next">The next one</string>
     <string name="own_ask">Is this always your own account?</string>
-    <string name="own_ask_body">Then money to and from it is never counted as spending or income</string>
+    <string name="own_ask_body">Then it\'s never counted as spent or earned</string>
     <string name="own_always">Yes, always</string>
     <string name="own_once">Just this time</string>
     <string name="own_saved">We\'ll always know this as your account</string>
@@ -1149,18 +1249,18 @@
     <string name="salary_again">There\'s a salary close to this one</string>
     <string name="salary_again_body">Is this one too? If two SMS came for one salary, cancel and hide this one.</string>
     <string name="salary_both">Both are</string>
-    <string name="not_here">As far as the app knows, you don\'t have all of the plan\'s money now</string>
-    <string name="not_here_salary">Your salary isn\'t here yet, so not all of the plan\'s money is</string>
+    <string name="not_here">The plan\'s money isn\'t all here yet</string>
+    <string name="not_here_salary">Your salary isn\'t here yet</string>
     <string name="afford_not_here">The plan has room, but money is short now</string>
-    <string name="afford_not_here_small">Buy it once more money comes, and you won\'t run short.</string>
+    <string name="afford_not_here_small">Buy it once more money comes in.</string>
     <string name="spent_abroad">Spent in %1$s</string>
-    <string name="abroad_note">What you spend in %1$s isn\'t in the month\'s total yet.</string>
+    <string name="abroad_note">Your %1$s spending isn\'t in the total yet.</string>
     <string name="plan_of">%1$s plan</string>
     <string name="plan_make">Make a plan</string>
     <string name="plan_where">Where it stands</string>
     <string name="plan_each">To spend each month</string>
     <string name="plan_share">Share it out</string>
-    <string name="pocket_over">Pocket money left</string>
+    <string name="pocket_over">My spending left</string>
     <string name="pocket_spent">Spent, of %1$s</string>
     <string name="pocket_gone">Gone or kept, of %1$s</string>
     <string name="pocket_a_day">About %1$s a day</string>
@@ -1319,5 +1419,13 @@
     <plurals name="n_accounts_away">
         <item quantity="one">%s hidden account</item>
         <item quantity="other">%s hidden accounts</item>
+    </plurals>
+    <plurals name="daily_month">
+        <item quantity="one">%2$s: %1$s day, %3$s</item>
+        <item quantity="other">%2$s: %1$s days, %3$s</item>
+    </plurals>
+    <plurals name="daily_ahead">
+        <item quantity="one">%1$s more day this month, %2$s kept</item>
+        <item quantity="other">%1$s more days this month, %2$s kept</item>
     </plurals>
 </resources>

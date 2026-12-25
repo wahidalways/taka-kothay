@@ -283,11 +283,11 @@ class MoneyRulesTest {
 
     @Test
     fun `R13 a category in Recently deleted counts as Other, and one that came with the app can only be turned off`() {
-        val gifts = Category(13, name = "Gifts", deletedAt = at("2026-12-20T09:00"))
+        val gifts = Category(99, name = "Gifts", deletedAt = at("2026-12-20T09:00"))
         val cats = Categories(categories.byId.values + gifts)
-        val e = entry(bkash, Direction.OUT, EntryKind.PAYMENT, 500, "2026-12-15T12:00") { it.copy(categoryId = 13) }
+        val e = entry(bkash, Direction.OUT, EntryKind.PAYMENT, 500, "2026-12-15T12:00") { it.copy(categoryId = 99) }
         assertEquals(mapOf<Long?, Money>(other to tk(500)), totals(listOf(e), cycle, own, cats).byCategory)
-        assertEquals(13L, e.categoryId, "the entry keeps its category, so Restore has nothing to undo")
+        assertEquals(99L, e.categoryId, "the entry keeps its category, so Restore has nothing to undo")
         assertEquals(listOf(gifts), cats.byId.values.filter { it.canDelete })
         assertEquals(Category.STARTER - setOf("fees", "other"), cats.byId.values.filter { it.canTurnOff }.map { it.builtInKey })
     }

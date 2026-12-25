@@ -1,11 +1,21 @@
 package io.github.wahidalways.takakothay.ui
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,8 +23,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Money
@@ -30,7 +43,7 @@ internal fun MonthWay.title() = when (this) { MonthWay.SALARY_NEXT -> R.string.w
 private fun MonthWay.small() = when (this) { MonthWay.SALARY_NEXT -> R.string.way_next_small; MonthWay.PAYDAY -> R.string.way_payday_small; MonthWay.CALENDAR -> R.string.way_calendar_small }
 
 @Composable
-private fun Ways(chosen: MonthWay, onPick: (MonthWay) -> Unit) = Panel(Modifier.selectableGroup(), PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+private fun Ways(chosen: MonthWay, onPick: (MonthWay) -> Unit) = Column(Modifier.selectableGroup()) {
     MonthWay.entries.forEachIndexed { i, way ->
         if (i > 0) HorizontalDivider(color = colours.rule)
         Answer(stringResource(way.title()), stringResource(way.small()), way == chosen) { onPick(way) }
@@ -60,27 +73,59 @@ internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (
     if (salaries.isEmpty()) part("none") { Head(stringResource(R.string.your_salaries)); PageNote(R.string.salary_none) }
 }
 
-/** Setup's month step: [salary] is what looks like yours, taken as it is unless you switch it off. */
+/** Setup's salary step: [salary] is what looks like yours, and one tap says whether it is. With none found it asks how you count a month, which is otherwise behind Change. */
 @Composable
 fun MonthStep(salary: List<EntryLine>, texts: EntryTexts, onBack: () -> Unit, onNext: (MonthWay, isSalary: Boolean, hide: Boolean) -> Unit) {
     var way by rememberSaveable { mutableStateOf(MonthWay.SALARY_NEXT) }
-    var mine by rememberSaveable { mutableStateOf(true) }
     var hide by rememberSaveable { mutableStateOf(false) }
-    SetupPage(
-        4, stringResource(R.string.month_title), stringResource(R.string.month_body), onBack,
-        foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(way, mine, hide) } },
+    var changing by rememberSaveable { mutableStateOf(false) }
+    val hiding = @Composable { SwitchRow(stringResource(R.string.hide_salary_setup), null, hide, side = 0.dp) { hide = it } }
+    if (salary.isEmpty()) return SetupPage(
+        SALARY_STEP, stringResource(R.string.month_title), stringResource(R.string.month_body), onBack,
+        foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(way, false, hide) } },
     ) {
         Ways(way) { way = it }
-        Panel(padding = PaddingValues(vertical = 4.dp)) {
-            if (salary.isNotEmpty()) {
-                SwitchRow(stringResource(R.string.is_salary), null, mine) { mine = it }
-                // Dots whatever you choose below, as someone may be watching. A tap shows it at once: the PIN comes later in setup
-                val reveal = LocalReveal.current.takeIf { LocalHasPin.current } ?: { it() }
-                CompositionLocalProvider(LocalSecrets provides LocalSecrets.current + Secret.SALARY, LocalReveal provides reveal) {
-                    VeilText(Secret.SALARY, Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp), colours.ink3, MaterialTheme.typography.bodySmall) { salaryLines(salary, texts, it) + if (it.on) "\n" + stringResource(R.string.salary_tap) else "" }
+        HorizontalDivider(color = colours.rule)
+        hiding()
+    }
+    SetupPage(
+        SALARY_STEP, stringResource(R.string.salary_ask), null, onBack,
+        foot = {
+            MainButton(stringResource(R.string.salary_yes), Modifier.fillMaxWidth()) { onNext(way, true, hide) }
+            SecondButton(stringResource(R.string.no), Modifier.fillMaxWidth()) { onNext(way, false, hide) }
+        },
+    ) {
+        // Dots whatever you choose below, as someone may be watching. A tap shows one at once: the PIN comes later in setup
+        val reveal = LocalReveal.current.takeIf { LocalHasPin.current } ?: { it() }
+        CompositionLocalProvider(LocalSecrets provides LocalSecrets.current + Secret.SALARY, LocalReveal provides reveal) {
+            Column(Modifier.fillMaxWidth().background(colours.paper, RoundedCornerShape(6.dp)).border(1.dp, colours.rule2, RoundedCornerShape(6.dp)).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Text(texts.account(salary.first().accountId), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.salary_peek), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                }
+                salary.take(3).forEach { e ->
+                    HorizontalDivider(color = colours.rule2)
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Text(texts.day(e.day), Modifier.weight(1f))
+                        VeilText(Secret.SALARY, Modifier.heightIn(min = 48.dp).wrapContentHeight(), style = LocalTextStyle.current.copy(fontWeight = FontWeight.Medium)) { it.of(Money(e.amountMinor, e.currency).text(lang)) }
+                    }
                 }
             }
-            SwitchRow(stringResource(R.string.hide_salary_setup), stringResource(R.string.hide_salary_small), hide) { hide = it }
         }
+        Spacer(Modifier.height(8.dp))
+        hiding()
+        HorizontalDivider(color = colours.rule)
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { changing = true }.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.your_month))
+                Text(stringResource(way.title()), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(stringResource(R.string.change), color = colours.accText, fontWeight = FontWeight.Medium)
+        }
+    }
+    if (changing) Sheet({ changing = false }) { answer ->
+        SheetTitle(stringResource(R.string.your_month), Modifier.padding(bottom = 8.dp))
+        Ways(way) { way = it }
+        MainButton(stringResource(R.string.done), Modifier.fillMaxWidth().padding(top = 16.dp)) { answer { changing = false } }
     }
 }

@@ -12,9 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -33,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
@@ -174,37 +171,6 @@ private fun folderPicker(store: Settings, scope: CoroutineScope, onChosen: () ->
 /** Opens at the phone's own storage: Android 8 hides it behind a menu, and starts on an empty Recent page. Its Documents folder may not exist. */
 private object PhoneFolder : ActivityResultContracts.OpenDocumentTree() {
     override fun createIntent(context: Context, input: Uri?) = super.createIntent(context, input).putExtra("android.content.extra.SHOW_ADVANCED", true)
-}
-
-/** Setup's last step (flow A1 step 9). [onDone] says whether a backup can be made now. */
-@Composable
-fun BackupSetupStep(backups: Backups, nightly: Nightly, store: Settings, onDone: (Boolean) -> Unit) = Box(Modifier.imePadding()) {
-    val draft = remember { NewPassword() }
-    val scope = rememberCoroutineScope()
-    val chooseFolder = folderPicker(store, scope) { onDone(true) }
-    val canGoogle = Nightly.canGoogleCopy(LocalContext.current)
-    var google by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    SetupPage(
-        BACKUP_STEP, stringResource(R.string.keep_title), stringResource(if (ASKS_FOLDER) R.string.keep_body_chosen else R.string.keep_body), onBack = null, onSkip = { onDone(false) }, skip = R.string.not_now,
-        foot = {
-            MainButton(stringResource(if (draft.busy) R.string.wait else R.string.keep_on), Modifier.fillMaxWidth()) {
-                if (draft.ready()) scope.launch {
-                    backups.setPassword(draft.one)
-                    nightly.setGoogleCopy(google == true)
-                    draft.busy = false
-                    if (ASKS_FOLDER) chooseFolder() else onDone(true)
-                }
-            }
-        },
-    ) {
-        Panel(padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) { PasswordFields(draft) }
-        Note(R.string.password_warning)
-        if (canGoogle) Panel {
-            Text(stringResource(R.string.google_ask), fontWeight = FontWeight.Medium)
-            Text(stringResource(R.string.google_ask_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-            Segments(listOf(true to stringResource(R.string.yes), false to stringResource(R.string.no)), google) { google = it }
-        }
-    }
 }
 
 /** False, with nothing left behind, when it couldn't be saved. */

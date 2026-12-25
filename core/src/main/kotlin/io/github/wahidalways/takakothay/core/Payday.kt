@@ -43,19 +43,26 @@ fun nextPayday(salaries: List<LocalDate>, today: LocalDate): LocalDate? {
 
 /**
  * What you plan for every month (R29, owner 25 Dec): to use no more than [minor], of which [parts] are kept for their
- * categories, like family, and the rest is your pocket money. What came in above it is saved. An older plan says how
- * much to [save] instead.
+ * categories, like family, and the rest is your own spending. What came in above it is saved. An older plan says how
+ * much to [save] instead. [since] is the day you began with it, when that wasn't the start of a month.
  */
-data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Long> = emptyMap()) {
+data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Long> = emptyMap(), val since: LocalDate? = null) {
     /** "spend 2000000 2=1000000", as Settings keeps it. An older version of the app reads its first two words. */
-    fun code(): String = (listOf(if (save) "save" else "spend", "$minor") + parts.map { (id, on) -> "$id=$on" }).joinToString(" ")
+    fun code(): String = (listOf(if (save) "save" else "spend", "$minor") + parts.map { (id, on) -> "$id=$on" } + listOfNotNull(since?.let { "since=$it" })).joinToString(" ")
+
+    /** What of it [month] has: the one it began in, only your own spending for the days that were left, to about Tk 50. The parts begin the month after. */
+    fun on(month: YearMonth): MonthPlan {
+        if (since == null || save || YearMonth.from(since) != month || since.dayOfMonth == 1) return this
+        val share = (minor - parts.values.sum()) * (month.lengthOfMonth() - since.dayOfMonth + 1) / month.lengthOfMonth()
+        return MonthPlan(false, Money(share).about().minor.takeIf { it > 0 } ?: share)
+    }
 
     companion object {
         fun of(code: String): MonthPlan? {
             val words = code.split(' ')
             val minor = words.getOrNull(1)?.toLongOrNull() ?: return null
             val parts = words.drop(2).mapNotNull { w -> w.split('=').mapNotNull(String::toLongOrNull).takeIf { it.size == 2 } }
-            return MonthPlan(words[0] == "save", minor, parts.associate { (id, on) -> id to on })
+            return MonthPlan(words[0] == "save", minor, parts.associate { (id, on) -> id to on }, words.firstNotNullOfOrNull { it.removePrefix("since=").takeIf { d -> d != it }?.let(LocalDate::parse) })
         }
     }
 }

@@ -21,6 +21,8 @@ data class Bill(
     /** The part of the plan it comes out of, [POCKET] for none of them, or empty until you say. */
     val categoryId: Long? = null,
     val remind: Boolean = true,
+    /** What its payments are for, like rent, or empty for Bills. */
+    val kindId: Long? = null,
 ) {
     val paid: Int get() = paidBefore + answers.values.count { it.status == BillStatus.PAID }
 
@@ -48,7 +50,7 @@ data class Bill(
     fun dueFor(day: LocalDate): LocalDate? = dues().takeWhile { it <= day.plusDays(10) }.lastOrNull()?.takeIf { it !in answers }
 
     companion object {
-        /** Paid from your pocket money, so no part of the plan keeps it. */
+        /** Paid from your own spending, so no part of the plan keeps it. */
         const val POCKET = 0L
     }
 
@@ -104,6 +106,11 @@ fun sameName(a: String, b: String): Boolean {
 
 /** Whether the [name] of a bill or a category says it's a deposit. */
 fun soundsLikeSaving(name: String): Boolean = SAVING.containsMatchIn(name.lowercase())
+
+/** Money put away that can't be taken out when you like: it can't pay for anything today. */
+fun locksAway(name: String): Boolean = LOCKED.containsMatchIn(name.lowercase())
+
+private val LOCKED = Regex("""(?<![a-z])(dps|fdr)(?![a-z])|ডিপিএস|এফডিআর""")
 
 private val SAVING = Regex("""(?<![a-z])(dps|fdr|savings?)(?![a-z])|ডিপিএস|এফডিআর|সঞ্চয়|সঞ্চয়""")
 

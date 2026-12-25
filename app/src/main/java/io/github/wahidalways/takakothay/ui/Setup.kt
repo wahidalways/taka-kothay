@@ -1,99 +1,130 @@
 package io.github.wahidalways.takakothay.ui
 
-import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Lang
+import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthPlan
+import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AccountLine
+import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 
-// First open, flow A1 steps 1 to 6 (design/mockups/02-first-open.html). Payday joins in M2.4.
+// First open, flow A1 (design/mockups/first-open-note, owner 25 Dec): Welcome, which way, your SMS, Reading, your accounts,
+// your salary (MonthPage.kt), your cash and your lock (LockScreen.kt), then Home. Typing it yourself goes from which way
+// to your own spending, what you set aside, what you have now (Now.kt) and your lock (own-way-note, owner 26 Dec).
 
-/** Your SMS, Reading and what it found, Your accounts, Cash on you. */
-private const val STEPS = 7L
-internal const val LOCK_STEP = 6L
-internal const val BACKUP_STEP = 7L
+/** Which way, your accounts, your salary, your cash, your lock. Your SMS and Reading are between the first two. */
+private const val STEPS = 5
+internal const val SALARY_STEP = 3f
+internal const val LOCK_STEP = 5f
 
 fun Sender.name(lang: Lang) = if (lang == Lang.BN) nameBn else name
 
+/** How many pages that are green down to the phone's bottom bar are up, so its signs turn white too. */
+internal val LocalDeep = staticCompositionLocalOf<MutableIntState> { mutableIntStateOf(0) }
+
 @Composable
-private fun Heading(text: String, modifier: Modifier = Modifier) = Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+internal fun Deep() {
+    val deep = LocalDeep.current
+    DisposableEffect(Unit) {
+        deep.intValue++
+        onDispose { deep.intValue-- }
+    }
+}
 
 /** On a phone held sideways or at a large font, the pad would push the amount off the screen, so it scrolls along. */
 @Composable
@@ -102,182 +133,304 @@ internal fun tightForPad(): Boolean {
     return with(density) { LocalWindowInfo.current.containerSize.height.toDp() } < 500.dp * density.fontScale
 }
 
-/** One setup step: its count, what it asks, and its one filled button at the foot. */
+/** Where the coin of that line is. All the pages share it, so it rolls on from one to the next, and back. */
+internal val LocalCoin = staticCompositionLocalOf { Animatable(0.5f) }
+
+/** How far you are: the icon's coin rolls along a line. */
+@Composable
+internal fun CoinLine(step: Float, modifier: Modifier = Modifier) {
+    val said = stringResource(R.string.setup_step, step.toLong().lakh(lang), STEPS.toLong().lakh(lang))
+    val at = LocalCoin.current
+    LaunchedEffect(step) { at.animateTo(step, tween(450)) }
+    Canvas(modifier.height(20.dp).clearAndSetSemantics { contentDescription = said }) {
+        val x = size.width * (at.value - 0.5f) / STEPS
+        val y = size.height / 2
+        val gap = 12.dp.toPx()
+        val thick = 2.dp.toPx()
+        if (x > gap) drawLine(Band.ink, Offset(0f, y), Offset(x - gap, y), thick)
+        drawLine(Band.ink.copy(alpha = 0.3f), Offset(x + gap, y), Offset(size.width, y), thick)
+        drawCircle(Band.coin, 9.dp.toPx(), Offset(x, y))
+    }
+}
+
+/** A setup page's green bar. */
+@Composable
+internal fun SetupBar(step: Float?, onBack: (() -> Unit)?, onHigh: (Int) -> Unit = {}, after: @Composable RowScope.() -> Unit = {}) = NoteRow(onHigh) {
+    if (onBack != null) IconButton(onBack) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) } else Spacer(Modifier.size(12.dp))
+    if (step != null) CoinLine(step, Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) else Spacer(Modifier.weight(1f))
+    after()
+}
+
+/**
+ * What's under a setup page's bar comes in: up over a page that was all green, else from the side you're going to.
+ * The bar itself stays, and nothing is laid out again on the way, so an old phone keeps up.
+ */
+@Composable
+private fun Modifier.arrives(step: Float?): Modifier {
+    val coin = LocalCoin.current
+    val deep = LocalDeep.current
+    val up = remember { deep.intValue > 0 }
+    val side = remember { if (step != null && step < coin.value) -48.dp else 48.dp }
+    val at = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { at.animateTo(1f, tween(300, easing = LinearOutSlowInEasing)) }
+    return background(if (up) Band.back else colours.nav).graphicsLayer {
+        if (up) translationY = (1 - at.value) * size.height
+        else { translationX = (1 - at.value) * side.toPx(); alpha = at.value }
+    }.background(colours.nav)
+}
+
+/** The next page while what it shows is being read: the same green, so nothing blinks. */
+@Composable
+internal fun SetupWait() {
+    val deep = LocalDeep.current
+    val green = remember { deep.intValue > 0 }
+    if (green) Deep()
+    Column(Modifier.fillMaxSize().background(if (green) Band.back else colours.nav)) { SetupBar(LocalCoin.current.value, null) }
+}
+
+/** One setup step: how far you are, what it asks, and its one filled button at the foot. [art] is a picture of it, on the green, or the question itself when there's no [title]. */
 @Composable
 internal fun SetupPage(
-    step: Long?, title: String, text: String?, onBack: (() -> Unit)?,
-    foot: @Composable ColumnScope.() -> Unit = {}, onSkip: (() -> Unit)? = null, @StringRes skip: Int = R.string.skip, pad: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {},
-) = Column(Modifier.fillMaxSize()) {
+    step: Float?, title: String?, text: String?, onBack: (() -> Unit)?,
+    foot: @Composable ColumnScope.() -> Unit = {}, onSkip: (() -> Unit)? = null, pad: (@Composable () -> Unit)? = null, art: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {},
+) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     val tight = pad != null && tightForPad()
     val bottom = @Composable {
-        Column(Modifier.padding(12.dp).then(if (pad == null) Modifier.navigationBarsPadding() else Modifier), Arrangement.spacedBy(8.dp), content = foot)
-        pad?.invoke()
+        // The pad keeps clear of the phone's bar by itself, and here the button under it does
+        if (pad != null) Box(Modifier.consumeWindowInsets(WindowInsets.navigationBars)) { pad() }
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp).navigationBarsPadding(), Arrangement.spacedBy(8.dp), content = foot)
     }
     BackHandler(onBack != null) { onBack?.invoke() }
-    Row(Modifier.fillMaxWidth().belowCamera().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onBack) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(20.dp)) }
-        Spacer(Modifier.weight(1f))
-        if (onSkip != null) QuietButton(stringResource(skip), onClick = onSkip)
-        if (step != null) {
-            Text(stringResource(R.string.setup_step, step.lakh(lang), STEPS.lakh(lang)), Modifier.padding(start = 4.dp, end = 16.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
-        }
-    }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
-                Heading(title)
-                if (text != null) Text(text, color = colours.ink2, lineHeight = 22.sp)
+    var bar by remember { mutableIntStateOf(0) }
+    SetupBar(step, onBack, { bar = it }) { if (onSkip != null) NoteLink(stringResource(R.string.skip), onClick = onSkip) }
+    if (art == null) SmallPrint()
+    Column(Modifier.weight(1f).arrives(step)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            if (art != null) NoteTop(bar) { art() }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp)) {
+                if (title != null) Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                if (text != null) Text(text, Modifier.padding(top = 6.dp), colours.ink2)
+                if (title != null) Spacer(Modifier.height(12.dp))
+                content()
             }
-            content()
+            if (tight) bottom()
         }
-        if (tight) bottom()
+        if (!tight) bottom()
     }
-    if (!tight) bottom()
 }
 
 // ---------- 1 Welcome ----------
 
-/** Home's band before there are any numbers: one cycle drawn payday to today to payday, with the two questions on it. */
+private val stem = PathParser().parsePathString("M59,41C88,41 102,54 102,85V182A47,47 0,1 0,149 135").toPath()
+
+/** The app icon's ৳, curled round a coin that is [down] once it's 1. */
 @Composable
-fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
-    BoxWithConstraints(Modifier.weight(1f).background(Band.back).belowCamera()) {
-        val width = min(maxWidth, 480.dp)
-        // Flatter on a short screen, so both facts under it still show
-        val height = (maxHeight - 304.dp).coerceIn(width * 0.55f, max(width * 0.55f, width * 336 / 360))
-        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween) {
-            Column(Modifier.padding(top = 36.dp, bottom = 12.dp)) {
-                Column(Modifier.padding(horizontal = 28.dp).semantics { heading() }) {
-                    Text(stringResource(R.string.name_bangla), color = Band.ink, style = MaterialTheme.typography.displaySmall)
-                    Text(stringResource(R.string.name_english), color = Band.ink2, fontSize = 17.sp, lineHeight = 24.sp)
-                }
-                // At a large font the questions wouldn't fit on the drawing, so they go above it (Q8)
-                val roomy = LocalDensity.current.fontScale > 1.3f
-                if (roomy) Column(Modifier.padding(start = 28.dp, end = 28.dp, top = 24.dp), Arrangement.spacedBy(16.dp)) {
-                    Question(R.string.ask_went, R.string.ask_went_other)
-                    Question(R.string.ask_last, R.string.ask_last_other)
-                }
-                Box(Modifier.padding(top = 16.dp).width(width).align(Alignment.CenterHorizontally)) {
-                    CycleDrawing(width, height)
-                    if (!roomy) {
-                        Question(R.string.ask_went, R.string.ask_went_other, Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 42.dp))
-                        Question(R.string.ask_last, R.string.ask_last_other, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 28.dp), TextAlign.End)
-                    }
-                }
-            }
-            Column(Modifier.fillMaxWidth().background(colours.page).padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp)) {
-                listOf(R.drawable.ic_message to R.string.welcome_reads, R.drawable.ic_phone to R.string.welcome_stays).forEach { (icon, text) ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Glyph(icon, null, Modifier.size(20.dp), colours.ink3)
-                        Text(stringResource(text), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
-        }
-    }
-    // The language in use comes first, filled
-    val languages = listOf("en" to R.string.go_on_english, "bn" to R.string.go_on_bangla).let { if (lang == Lang.BN) it.reversed() else it }
-    Column(Modifier.padding(12.dp).navigationBarsPadding(), Arrangement.spacedBy(8.dp)) {
-        MainButton(stringResource(languages[0].second), Modifier.fillMaxWidth()) { onLanguage(languages[0].first) }
-        SecondButton(stringResource(languages[1].second), Modifier.fillMaxWidth()) { onLanguage(languages[1].first) }
-        QuietButton(stringResource(R.string.restore_from_backup), Modifier.fillMaxWidth(), onRestore)
+internal fun Taka(modifier: Modifier, down: () -> Float = { 1f }) = Canvas(modifier.aspectRatio(200 / 226f).clearAndSetSemantics {}) {
+    val k = size.width / 200
+    withTransform({ scale(k, k, Offset.Zero); translate(-24f, -22f) }) {
+        drawPath(stem, Band.ink, style = Stroke(29f))
+        drawLine(Band.ink, Offset(57f, 94f), Offset(207f, 94f), 26f)
+        drawCircle(Band.coin, 18.5f, Offset(149f, 182f - (1 - down()) * 170), down().coerceIn(0f, 1f))
     }
 }
 
+/** The icon, big, and what the app is for. The coin drops in once; Android's "remove animations" skips that. */
 @Composable
-private fun Question(text: Int, other: Int, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) =
-    Column(modifier, horizontalAlignment = if (align == TextAlign.End) Alignment.End else Alignment.Start) {
-        Text(stringResource(text), color = Band.ink, textAlign = align, style = MaterialTheme.typography.labelLarge)
-        Text(stringResource(other), color = Band.ink2, textAlign = align, style = MaterialTheme.typography.bodyMedium)
-    }
-
-/** The payday line without amounts, since they'd be made up. It draws once; Android's "remove animations" skips that. */
-@Composable
-private fun CycleDrawing(width: Dp, height: Dp) {
-    val payday = stringResource(R.string.payday)
-    val today = stringResource(R.string.today)
-    val bangla = lang == Lang.BN
-    val measure = rememberTextMeasurer()
-    val label = MaterialTheme.typography.bodySmall
-    var drawn by rememberSaveable { mutableStateOf(false) }
-    val line = remember { Animatable(if (drawn) 1f else 0f) }
-    val late = remember { Animatable(if (drawn) 1f else 0f) }
+fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit, onStart: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(Band.back).waves()) {
+    Deep()
+    var dropped by rememberSaveable { mutableStateOf(false) }
+    val coin = remember { Animatable(if (dropped) 1f else 0f) }
+    val line = LocalCoin.current
     LaunchedEffect(Unit) {
-        line.animateTo(1f, tween(1000, 150, CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
-        late.animateTo(1f, tween(350))
-        drawn = true
+        line.snapTo(0.5f)
+        coin.animateTo(1f, spring(0.55f, Spring.StiffnessLow))
+        dropped = true
     }
-    val back = Band.back
-    val acc = Band.acc
-    Canvas(Modifier.size(width, height)) {
-        // The mockup's own units: 360 wide, 10 a day, 30 days, today on day 22. Its heights are stretched to fit
-        val k = size.width / 360
-        fun x(day: Int) = 30.5f + day * 10
-        val end = measure.measure(payday, label)
-        val now = measure.measure(today, label)
-        val base = size.height / k - maxOf(37.5f, 20 + end.size.height / k)
-        fun y(at: Float) = at * base / 298.5f
-        val past = listOf(0 to y(44f), 7 to y(84f), 7 to y(126f), 15 to y(162f), 15 to y(198f), 22 to y(222f))
-        val path = Path().apply { past.forEachIndexed { i, (d, y) -> if (i == 0) moveTo(x(d), y) else lineTo(x(d), y) } }
-        val dash = PathEffect.dashPathEffect(floatArrayOf(4f, 3f))
-        scale(k, k, Offset.Zero) {
-            val under = Path().apply { addPath(path); lineTo(x(22), base); lineTo(x(0), base); close() }
-            drawPath(under, Band.ink, 0.045f * late.value)
-            drawLine(Band.ink2, Offset(x(30), maxOf(y(60f), 56f)), Offset(x(30), base), 1f, alpha = 0.5f)
-            drawLine(Band.ink2, Offset(x(0) - 1, base), Offset(x(30) + 1, base), 1f, alpha = 0.6f)
-            for (d in 0..30) {
-                val long = d == 0 || d == 22 || d == 30
-                drawLine(
-                    if (long && d > 0) acc else Band.ink2, Offset(x(d), base), Offset(x(d), base + if (long) 14 else 7),
-                    if (long) 2f else 1f, alpha = if (long || d < 22) 1f else 0.45f,
-                )
+    val high = maxHeight
+    Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = high).belowCamera().navigationBarsPadding().padding(horizontal = 24.dp), Arrangement.SpaceBetween) {
+        Row(
+            Modifier.align(Alignment.End).padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Band.ink.copy(alpha = 0.4f), RoundedCornerShape(12.dp)).selectableGroup(),
+        ) {
+            listOf("en" to R.string.language_english, "bn" to R.string.language_bangla).forEach { (code, name) ->
+                val on = (code == "bn") == (lang == Lang.BN)
+                Box(
+                    Modifier.selectable(on, role = Role.RadioButton) { onLanguage(code) }.background(if (on) colours.bandCtr else Band.back).heightIn(min = 48.dp).padding(horizontal = 16.dp), Alignment.Center,
+                ) { Text(stringResource(name), color = if (on) colours.onBandCtr else Band.ink, fontWeight = if (on) FontWeight.Medium else null) }
             }
-            val soFar = Path().also { part -> PathMeasure().apply { setPath(path, false) }.let { it.getSegment(0f, it.length * line.value, part) } }
-            drawPath(soFar, acc, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            // A path, because Android 8 draws a dashed line solid
-            val ahead = Path().apply { moveTo(x(22), y(222f)); lineTo(x(30), y(262f)) }
-            drawPath(ahead, acc, late.value, Stroke(2f, pathEffect = dash))
-            fun ring(day: Int, y: Float, r: Float, alpha: Float) {
-                drawCircle(back, r, Offset(x(day), y), alpha)
-                drawCircle(acc, r, Offset(x(day), y), alpha, Stroke(2f))
-            }
-            ring(7, y(84f), 4f, late.value)
-            ring(15, y(162f), 4f, late.value)
-            drawCircle(acc, 4f, Offset(x(0), y(44f)))
-            drawCircle(acc, 5f, Offset(x(22), y(222f)), late.value)
-            ring(30, y(262f), 5f, late.value)
         }
-        val row = (base + 18) * k
-        drawText(end, Band.ink2, Offset((x(0) - 1.5f) * k, row))
-        drawText(end, Band.ink, Offset((x(30) + 0.5f) * k - end.size.width, row))
-        // In Bangla আজ next to বেতনের দিন reads "today is payday", so it sits above its dot. So does any font too wide for the row
-        val above = bangla || x(22) * k + now.size.width / 2 > (x(30) * k - end.size.width - 4)
-        drawText(now, Band.ink, Offset(x(22) * k - now.size.width / 2, if (above) (y(222f) - 8) * k - now.size.height else row))
+        // Smaller on a short screen, so the button still shows
+        Taka(Modifier.align(Alignment.End).padding(vertical = 16.dp).height((high * 0.42f).coerceIn(120.dp, 340.dp))) { coin.value }
+        Column {
+            Text(stringResource(R.string.name_shown), Modifier.semantics { heading() }, Band.ink, fontSize = 42.sp, lineHeight = 56.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.motto), Modifier.padding(top = 4.dp), Band.coin, fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.welcome_about), Modifier.padding(top = 8.dp, bottom = 24.dp), Band.ink2)
+            Button(onStart, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(colours.bandCtr, colours.onBandCtr)) { Text(stringResource(R.string.begin), textAlign = TextAlign.Center) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { NoteLink(stringResource(R.string.restore_from_backup), onClick = onRestore) }
+        }
     }
 }
 
-// ---------- 2 and 3 Your SMS ----------
+// ---------- 2 Which way ----------
 
-/** Why SMS access is needed and that nothing leaves the phone (R1). [step] is empty when it's opened from Home's banner. */
+/** A setup page's question on the green, with [content] under it. */
 @Composable
-fun Ask(first: Boolean, onBack: () -> Unit, onAllow: () -> Unit) = SetupPage(
-    if (first) 1 else null, stringResource(R.string.sms_title), stringResource(R.string.sms_intro), onBack,
-    foot = { MainButton(stringResource(R.string.sms_allow), Modifier.fillMaxWidth(), onAllow) },
-) {
-    Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-        listOf(
-            R.string.sms_reads to R.string.sms_reads_detail, R.string.sms_never_sends to R.string.sms_never_sends_detail, R.string.sms_online to R.string.sms_online_detail,
-        ).forEachIndexed { i, (title, detail) ->
-            if (i > 0) HorizontalDivider(color = colours.rule)
-            Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp)) {
-                Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(detail), color = colours.ink3, style = MaterialTheme.typography.labelMedium, lineHeight = 18.sp)
-            }
+internal fun Asked(@StringRes title: Int, @StringRes small: Int?, content: @Composable ColumnScope.() -> Unit = {}) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) {
+    Text(stringResource(title), Modifier.semantics { heading() }, Band.ink, style = MaterialTheme.typography.headlineLarge)
+    if (small != null) Text(stringResource(small), Modifier.padding(top = 4.dp), Band.ink2)
+    content()
+}
+
+/** From your SMS, which is less work and comes first, or typed by you (owner, 26 Dec). */
+@Composable
+fun Start(onBack: () -> Unit, onSms: () -> Unit, onHand: () -> Unit) = SetupPage(1f, null, null, onBack, art = { Asked(R.string.start_title, null) }, foot = {
+    Text(stringResource(R.string.start_switch), Modifier.fillMaxWidth().padding(bottom = 8.dp), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+}) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).border(2.dp, colours.accText, shape).clickable(role = Role.Button, onClick = onSms).padding(20.dp)) {
+        Text(
+            stringResource(R.string.start_best), Modifier.background(colours.accCtr, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 4.dp), colours.onAccCtr,
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
+        )
+        WayHead(R.drawable.ic_message, R.string.start_sms, Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.start_sms_body), Modifier.padding(top = 8.dp), colours.ink2)
+        // One made-up SMS and what it becomes. The words over it say the same
+        Row(Modifier.padding(top = 14.dp).fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.sample_from), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            Glyph(R.drawable.ic_right, null, Modifier.size(14.dp), colours.ink3)
+            Glyph(R.drawable.ic_cat_food, null, Modifier.size(20.dp), colours.accText)
+            Text(stringResource(R.string.sample_food), Modifier.weight(1f))
+            Text("−" + Money(32_000).text(lang), fontWeight = FontWeight.Medium)
+        }
+        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = colours.rule)
+        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Glyph(R.drawable.ic_lock, null, Modifier.size(16.dp), colours.ink3)
+            Text(stringResource(R.string.start_sms_safe), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
         }
     }
-    Text(
-        stringResource(R.string.sms_popup_note), Modifier.fillMaxWidth().border(1.dp, colours.rule2, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
-        colours.ink2, style = MaterialTheme.typography.bodyMedium,
-    )
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(shape).border(1.dp, colours.rule2, shape).clickable(role = Role.Button, onClick = onHand).padding(20.dp)) {
+        WayHead(R.drawable.ic_edit, R.string.start_hand)
+        Text(stringResource(R.string.start_hand_body), Modifier.padding(top = 4.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun WayHead(@DrawableRes icon: Int, @StringRes title: Int, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Glyph(icon, null, Modifier.size(22.dp), colours.accText)
+    Text(stringResource(title), Modifier.weight(1f), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+}
+
+/** The most you want to spend on yourself in a month, typed on the app's own pad. Partway into a month it says what that leaves for its last days. Nothing typed is the same as Skip. */
+@Composable
+fun Mine(taka: Long, today: LocalDate, onType: (Long) -> Unit, onBack: () -> Unit, onSkip: () -> Unit, onNext: () -> Unit) = SetupPage(
+    2f, null, null, onBack,
+    foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth(), if (taka > 0) onNext else onSkip) }, onSkip = onSkip,
+    pad = { NumberPad({ typed -> "$taka$typed".toLongOrNull()?.takeIf { it < 100_000_000 }?.let(onType) }, { onType(taka / 10) }, bare = true) },
+    art = {
+        Asked(R.string.mine_title, R.string.mine_sub) {
+            Row(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) { TypedOnNote(taka * 100) }
+            val month = YearMonth.from(today)
+            // Always there, or the page would jump at the first digit
+            Text(stringResource(R.string.pocket_a_day, Money(taka * 100 / month.lengthOfMonth()).about().text(lang)), Modifier.padding(top = 4.dp), Band.ink)
+            if (today.dayOfMonth > 1) Text(stringResource(R.string.mine_rest, month.month.text(lang, long = true), Money(MonthPlan(false, taka * 100, since = today).on(month).minor).text(lang)), color = Band.short)
+        }
+    },
+)
+
+/** What you keep aside each month, family first, and the whole plan under it. The parts begin next month when this one is already going. */
+@Composable
+fun Aside(plan: MonthPlan, data: EntriesData, senders: Map<String, Sender>, db: AppDb, today: LocalDate, onPlan: (MonthPlan) -> Unit, onBack: () -> Unit, onDone: () -> Unit) {
+    val texts = rememberTexts(data, senders)
+    val family = data.categories.firstOrNull { it.builtInKey == "family" }?.id
+    val mine = plan.minor - plan.parts.values.sum()
+    val rows = listOfNotNull(family).associateWith { 0L } + plan.parts
+    fun set(id: Long, minor: Long) = (plan.parts + (id to minor)).let { onPlan(plan.copy(minor = mine + it.values.sum(), parts = it)) }
+    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    SetupPage(
+        3f, null, null, onBack, onSkip = { onPlan(plan.copy(minor = mine, parts = emptyMap())); onDone() }, art = { Asked(R.string.aside_title, R.string.aside_sub) },
+        foot = {
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.aside_sum), color = colours.ink2)
+                Text(Money(plan.minor).text(lang), fontWeight = FontWeight.Medium)
+            }
+            MainButton(stringResource(R.string.use_plan), Modifier.fillMaxWidth(), onDone)
+        },
+    ) {
+        val small = if (today.dayOfMonth == 1) stringResource(R.string.aside_month) else stringResource(R.string.aside_from, YearMonth.from(today).plusMonths(1).month.text(lang, long = true))
+        rows.forEach { (id, minor) ->
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { editing = id }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Glyph(iconOf(data.categories.firstOrNull { it.id == id }?.builtInKey), null, Modifier.size(22.dp), colours.accText)
+                Column(Modifier.weight(1f)) {
+                    Text(texts.category(id))
+                    Text(small, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                }
+                // Underlined, as it can be typed
+                Text(Money(minor).text(lang), color = if (minor > 0) colours.ink else colours.ink3, fontWeight = FontWeight.Medium, style = LocalTextStyle.current.copy(textDecoration = TextDecoration.Underline))
+            }
+            HorizontalDivider(color = colours.rule)
+        }
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { adding = true }.heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Glyph(R.drawable.ic_plus, null, Modifier.size(22.dp), colours.accText)
+            Text(stringResource(R.string.aside_add), color = colours.accText, fontWeight = FontWeight.Medium)
+        }
+    }
+    editing?.let { id -> PadSheet(plan.parts[id]?.takeIf { it > 0 }, { set(id, it ?: 0) }) { editing = null } }
+    if (adding) {
+        // Savings are what the plan leaves, never a part of it
+        val savings = data.categories.toCore().savings
+        CategorySheet(remember(data) { data.copy(categories = data.categories.filter { it.id !in savings }) }, texts, db, null, onClose = { adding = false }, title = stringResource(R.string.aside_add)) { id ->
+            adding = false
+            if (id !in plan.parts) set(id, 0)
+            editing = id
+        }
+    }
+}
+
+// ---------- 2 Your SMS ----------
+
+/** Why SMS access is needed and that the SMS stay on the phone (R1). [first] is false when it's opened from Home. */
+@Composable
+fun Ask(first: Boolean, onBack: () -> Unit, onLater: () -> Unit, onAllow: () -> Unit) = SetupPage(
+    if (first) 1.25f else null, stringResource(R.string.start_sms), null, onBack, art = { SmsBecomes() },
+    foot = {
+        MainButton(stringResource(R.string.sms_allow), Modifier.fillMaxWidth(), onAllow)
+        QuietButton(stringResource(R.string.not_now), Modifier.fillMaxWidth(), onLater)
+    },
+) {
+    listOf(R.drawable.ic_message to R.string.sms_reads, R.drawable.ic_no_send to R.string.sms_never_sends, R.drawable.ic_phone to R.string.sms_stay).forEach { (icon, text) ->
+        Row(Modifier.heightIn(min = 44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Glyph(icon, null, Modifier.size(22.dp), colours.accText)
+            Text(stringResource(text))
+        }
+    }
+    Text(stringResource(R.string.sms_popup_note), Modifier.padding(top = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** A made-up SMS turning into an entry. The words under it say the same, so TalkBack skips it. */
+@Composable
+private fun SmsBecomes() = Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp).clearAndSetSemantics {}) {
+    val day = paletteOf(LocalAccent.current, dark = false)
+    Column(Modifier.fillMaxWidth(0.88f).background(Band.ink, RoundedCornerShape(4.dp, 16.dp, 16.dp, 16.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Text("bKash", color = day.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(stringResource(R.string.sample_sms), color = day.ink, fontSize = 15.sp, lineHeight = 20.sp)
+    }
+    Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+        val u = 1.dp.toPx()
+        val (from, to) = size.width * 0.2f to size.width * 0.66f
+        val foot = size.height - 4 * u
+        val way = Path().apply { moveTo(from, 0f); cubicTo(from, 28 * u, to, 6 * u, to, foot) }
+        drawPath(way, Band.coin, style = Stroke(2 * u, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * u, 4 * u))))
+        drawPath(Path().apply { moveTo(to - 6 * u, foot - 7 * u); lineTo(to, foot); lineTo(to + 6 * u, foot - 7 * u) }, Band.coin, style = Stroke(2 * u))
+    }
+    Row(Modifier.align(Alignment.End).fillMaxWidth(0.88f).background(day.card, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Glyph(R.drawable.ic_cat_food, null, Modifier.size(22.dp), day.accText)
+        Column(Modifier.weight(1f)) {
+            Text("Foodpanda", color = day.ink)
+            Text(stringResource(R.string.sample_food), color = day.ink3, style = MaterialTheme.typography.bodyMedium)
+        }
+        Text(Money(32_000).text(lang), color = day.ink, fontWeight = FontWeight.Medium)
+    }
 }
 
 /** No popup came (flow A2 step 3): the steps in App info, including Android 15's restricted setting (07 section 9). */
@@ -297,155 +450,117 @@ fun Stopped(onRetry: () -> Unit) = SetupPage(
     foot = { MainButton(stringResource(R.string.try_again), Modifier.fillMaxWidth(), onRetry) },
 )
 
-// ---------- 4 Reading, then what it found ----------
+// ---------- 3 Reading ----------
 
+/** The money SMS found so far, counted on the green, with a bar for each month. */
 @Composable
 fun Reading(state: SmsSync.Import, onRetry: () -> Unit) {
     if (state.failed) {
-        SetupPage(2, stringResource(R.string.failed_title), stringResource(R.string.failed_body), null, foot = { MainButton(stringResource(R.string.try_again), Modifier.fillMaxWidth(), onRetry) })
+        SetupPage(1.5f, stringResource(R.string.failed_title), stringResource(R.string.failed_body), null, foot = { MainButton(stringResource(R.string.try_again), Modifier.fillMaxWidth(), onRetry) })
         return
     }
-    SetupPage(2, stringResource(R.string.reading_title), stringResource(R.string.reading_body), null) {
-        Panel {
-            MonthBars(state.found?.byMonth ?: (6L downTo 0L).map { YearMonth.now(DHAKA).minusMonths(it) to 0 }, reading = true)
-            LinearProgressIndicator(
-                { if (state.total == 0) 0f else state.done.toFloat() / state.total }, Modifier.fillMaxWidth().padding(top = 20.dp), colours.accText, colours.raised,
-            )
-            Text(stringResource(R.string.reading_count, (state.found?.money ?: 0).toLong().lakh(lang)), Modifier.padding(top = 8.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-fun FoundSms(found: SmsSync.Found, onNext: () -> Unit) {
-    val none = found.money == 0
-    SetupPage(
-        2,
-        if (none) stringResource(R.string.none_title) else stringResource(R.string.found_title, found.money.toLong().lakh(lang)),
-        if (none) stringResource(R.string.none_body) else stringResource(R.string.found_from, found.from.dayMonth(lang)),
-        null, foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth(), onNext) },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Panel { MonthBars(found.byMonth, reading = false) }
-            if (!none) Panel {
-                found.bySender.forEachIndexed { i, (sender, n) ->
-                    Column(Modifier.padding(bottom = if (i == found.bySender.lastIndex) 0.dp else 16.dp).semantics(mergeDescendants = true) {}) {
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                            Text(sender.name(lang), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = MaterialTheme.typography.labelLarge.fontWeight)
-                            Text(n.toLong().lakh(lang), style = MaterialTheme.typography.bodyMedium)
-                        }
-                        val share = n.toFloat() / found.bySender.first().second
-                        Box(
-                            Modifier.padding(top = 6.dp).fillMaxWidth(share).height(6.dp)
-                                .background(colours.accounts[i.coerceAtMost(colours.accounts.lastIndex)], RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)),
-                        )
-                    }
+    Deep()
+    Column(Modifier.fillMaxSize().background(Band.back)) {
+        var bar by remember { mutableIntStateOf(0) }
+        SetupBar(1.5f, null, { bar = it })
+        BoxWithConstraints(Modifier.weight(1f).waves(bar)) {
+            val high = maxHeight
+            Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = high).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 32.dp), Arrangement.SpaceBetween) {
+                Column(Modifier.semantics(mergeDescendants = true) {}) {
+                    Text((state.found?.money ?: 0).toLong().lakh(lang), color = Band.ink, style = Reading, fontSize = 104.sp, lineHeight = 112.sp, maxLines = 1)
+                    Text(stringResource(R.string.reading_count), color = Band.ink, fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
+                }
+                Column {
+                    MonthBars(state.found?.byMonth ?: (6L downTo 0L).map { YearMonth.now(DHAKA).minusMonths(it) to 0 }, (high - 340.dp).coerceIn(80.dp, 230.dp).value)
+                    Text(stringResource(R.string.reading_body), Modifier.padding(top = 28.dp), Band.ink2)
                 }
             }
         }
-        if (found.unread > 0) {
-            Text(stringResource(R.string.found_unread, found.unread.toLong().lakh(lang)), Modifier.padding(horizontal = 16.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-        }
     }
 }
 
-/** One thin bar a month. While [reading], the months still to come are dashed; with nothing found, each shows its 0. */
+/** One bar a month, up to [high] dp, with the coin on the newest. The months still to come are dashed. */
 @Composable
-private fun MonthBars(months: List<Pair<YearMonth, Int>>, reading: Boolean) {
+private fun MonthBars(months: List<Pair<YearMonth, Int>>, high: Float) {
     val most = months.maxOf { it.second }
-    val newest = if (reading) months.indexOfLast { it.second > 0 } else months.lastIndex
-    val spoken = stringResource(R.string.month_bars, months.filterIndexed { i, _ -> i <= newest }.map { (m, n) -> m.month.text(lang, long = true) + " " + n.toLong().lakh(lang) }.joinToString(", "))
-    val (bar, wait) = colours.barHi to colours.ink3
+    val newest = months.indexOfLast { it.second > 0 }
+    val spoken = stringResource(R.string.month_bars, months.take(newest + 1).map { (m, n) -> m.month.text(lang, long = true) + " " + n.toLong().lakh(lang) }.joinToString(", "))
     Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().height((high + 36).dp), Arrangement.spacedBy(10.dp), Alignment.Bottom) {
             months.forEachIndexed { i, (_, n) ->
-                Column(Modifier.weight(1f).heightIn(min = if (most == 0 && !reading) 0.dp else 148.dp), Arrangement.Bottom, Alignment.CenterHorizontally) {
-                    if (most == 0 && !reading || reading && i == newest) {
-                        Text(n.toLong().lakh(lang), Modifier.padding(bottom = 4.dp), colours.ink, style = MaterialTheme.typography.bodySmall)
-                    }
-                    val height = if (i > newest) 77.dp else if (most == 0) 0.dp else 128.dp * n / most
-                    Box(Modifier.size(16.dp, height).drawBehind {
-                        val r = CornerRadius(4.dp.toPx())
-                        // Drawn a little past the axis and cut there, so only the top is round
-                        val tall = Size(size.width, size.height + r.y)
-                        drawContext.canvas.save()
-                        drawContext.canvas.clipRect(-1f, -1f, size.width + 1, size.height)
-                        if (i > newest) drawRoundRect(wait, size = tall, cornerRadius = r, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
-                        else drawRoundRect(bar, size = tall, cornerRadius = r)
-                        drawContext.canvas.restore()
-                    })
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (i == newest) Box(Modifier.padding(bottom = 8.dp).size(24.dp).background(Band.coin, CircleShape))
+                    if (i > newest) Spacer(Modifier.fillMaxWidth().height((high * 0.4f).dp).drawBehind {
+                        val u = 1.dp.toPx()
+                        drawRoundRect(Band.ink.copy(alpha = 0.4f), cornerRadius = CornerRadius(5 * u), style = Stroke(1.5f * u, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * u, 4 * u))))
+                    }) else Spacer(Modifier.fillMaxWidth().height((high * n / most).dp).clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)).background(Band.ink).engraved(Band.back.copy(alpha = 0.35f)))
                 }
             }
         }
-        HorizontalDivider(color = colours.axis)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            months.forEach { (m, _) -> Text(m.month.text(lang), Modifier.weight(1f), colours.ink3, textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.bodySmall, fontSize = 11.sp) }
+        HorizontalDivider(color = Band.ink.copy(alpha = 0.5f))
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(10.dp)) {
+            months.forEach { (m, _) -> Text(m.month.text(lang), Modifier.weight(1f), Band.ink2, textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
 
-// ---------- 5 Your accounts ----------
+// ---------- 4 Your accounts ----------
 
+/** What it found, and which of it is yours. */
 @Composable
-fun Accounts(lines: List<AccountLine>, senders: Map<String, Sender>, onBack: () -> Unit, onNext: (Set<Long>) -> Unit) {
+fun Accounts(lines: List<AccountLine>, found: SmsSync.Found, senders: Map<String, Sender>, onNext: (Set<Long>) -> Unit) {
     val texts = rememberTexts(lines.map { it.account }, senders)
     var others by rememberSaveable { mutableStateOf(ArrayList(lines.filterNot { it.account.isOwn }.map { it.account.id })) }
     val own = lines.filter { it.account.id !in others }
+    if (lines.isEmpty()) return SetupPage(2f, stringResource(R.string.none_title), stringResource(R.string.none_body), null, foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(emptySet()) } })
     SetupPage(
-        3, stringResource(R.string.accounts_title), stringResource(R.string.accounts_body), onBack,
+        2f, stringResource(R.string.accounts_title, found.money.toLong().lakh(lang)), stringResource(R.string.accounts_body), null,
         foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(own.map { it.account.id }.toSet()) } },
     ) {
-        Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            lines.forEachIndexed { i, line ->
-                if (i > 0) HorizontalDivider(color = colours.rule)
-                val on = line.account.id !in others
-                Row(
-                    Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { others = ArrayList(if (it) others - line.account.id else others + line.account.id) }
-                        .heightIn(min = 56.dp).padding(vertical = 8.dp),
-                    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
-                ) {
-                    Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
-                    Column(Modifier.weight(1f)) {
-                        Text(texts.account(line.account.id))
-                        Text(stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
-                    }
+        lines.forEachIndexed { i, line ->
+            if (i > 0) HorizontalDivider(color = colours.rule)
+            val on = line.account.id !in others
+            Row(
+                Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { others = ArrayList(if (it) others - line.account.id else others + line.account.id) }
+                    .heightIn(min = 60.dp).padding(vertical = 8.dp),
+                Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+            ) {
+                Glyph(signOf(line.account.kind), null, Modifier.size(22.dp), colours.accText)
+                Column(Modifier.weight(1f)) {
+                    Text(texts.account(line.account.id))
+                    Text(stringResource(R.string.account_sms, line.sms.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
                 }
+                Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
             }
         }
-        // No money yet: whose they are doesn't need it, and there's no PIN so far (owner, 25 Dec)
-        if (lines.any { it.balance != null }) Text(stringResource(R.string.accounts_later), Modifier.padding(horizontal = 16.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        if (found.typed > 0) Text(stringResource(R.string.accounts_typed, found.typed.toLong().lakh(lang)), Modifier.padding(top = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        if (found.unread > 0) Text(stringResource(R.string.found_unread, found.unread.toLong().lakh(lang)), Modifier.padding(top = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+@DrawableRes
+private fun signOf(kind: String) = when (kind) { "bank" -> R.drawable.ic_bank; "card" -> R.drawable.ic_card; else -> R.drawable.ic_wallet }
 
 /** "today", or 19 Dec. */
 @Composable
 internal fun shortDay(at: Long): String = Instant.ofEpochMilli(at).dhakaDate().let { if (it == Instant.now().dhakaDate()) stringResource(R.string.today_small) else it.dayMonth(lang) }
 
-// ---------- 6 Cash on you ----------
+// ---------- 6 Your cash ----------
 
 /** The Cash wallet's starting amount in whole taka (R22), typed on the app's own pad. Empty is the same as Skip. */
 @Composable
 fun CashNow(onBack: () -> Unit, onDone: (Long?) -> Unit) {
     var taka by rememberSaveable { mutableStateOf("") }
     SetupPage(
-        5, stringResource(R.string.cash_title), stringResource(R.string.cash_body), onBack,
+        4f, stringResource(R.string.cash_title), stringResource(R.string.cash_body), onBack,
         foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onDone(taka.toLongOrNull()) } },
         onSkip = { onDone(null) },
-        pad = { NumberPad({ if (taka.length + it.length <= 8) taka = (taka + it).trimStart('0').ifEmpty { "0" } }, { taka = taka.dropLast(1) }) },
+        pad = { NumberPad({ if (taka.length + it.length <= 8) taka = (taka + it).trimStart('0').ifEmpty { "0" } }, { taka = taka.dropLast(1) }, bare = true) },
     ) {
-        val tight = tightForPad()
-        val help = @Composable { Text(stringResource(R.string.cash_help), if (tight) Modifier.padding(bottom = 8.dp) else Modifier.padding(top = 8.dp), colours.ink3, style = MaterialTheme.typography.labelMedium, lineHeight = 18.sp) }
-        Panel {
-            if (tight) help() // the amount stays next to the pad
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 72.dp).background(colours.raised, RoundedCornerShape(12.dp)).border(2.dp, colours.accText, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp)
-                    .semantics(mergeDescendants = true) {},
-                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.cash_unit), color = colours.ink3, fontSize = 20.sp, lineHeight = 24.sp)
-                Text((taka.toLongOrNull() ?: 0).lakh(lang), color = if (taka.isEmpty()) colours.ink3 else colours.ink, style = Reading, maxLines = 1)
-            }
-            if (!tight) help()
+        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.cash_unit), Modifier.alignByBaseline(), colours.ink3, fontSize = 26.sp, lineHeight = 32.sp)
+            Text((taka.toLongOrNull() ?: 0).lakh(lang), Modifier.alignByBaseline(), if (taka.isEmpty()) colours.ink3 else colours.ink, style = Reading, fontSize = 60.sp, lineHeight = 72.sp, maxLines = 1)
         }
+        HorizontalDivider(thickness = 2.dp, color = colours.accText)
     }
 }

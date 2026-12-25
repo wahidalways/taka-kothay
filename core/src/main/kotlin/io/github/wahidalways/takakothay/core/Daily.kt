@@ -4,15 +4,21 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** One thing of a day that takes several (owner, 26 Dec): the rickshaw, the bus, lunch. */
+data class DailyPart(val name: String, val amount: Money, val categoryId: Long?)
+
 /**
  * Cash that goes out the same way on set days, like office transport (R64). Each day is added by itself at [EVENING], or
- * while it [asks] once you say so. [answered] are the days that have an answer, each with its entry unless you said not
- * today. A day whose entry you delete stays answered.
+ * while it [asks] once you say so. [answered] are the days that have an answer, with their entries, none when you said not
+ * today. With [parts] the [amount] is what they add up to. A day whose entry you delete stays answered.
  */
 data class DailyCost(
     val id: Long, val name: String, val amount: Money, val categoryId: Long?, val days: Set<DayOfWeek>, val asks: Boolean, val startsOn: LocalDate,
-    val answered: Map<LocalDate, Long?> = emptyMap(),
+    val answered: Map<LocalDate, List<Long>> = emptyMap(), val parts: List<DailyPart> = emptyList(),
 ) {
+    /** What a day is made of: its parts, or the one amount. */
+    val each: List<DailyPart> get() = parts.ifEmpty { listOf(DailyPart(name, amount, categoryId)) }
+
     /** Its days in [from]..[to] with no answer yet, without the days [off]. */
     fun open(from: LocalDate, to: LocalDate, off: DaysOff): List<LocalDate> =
         generateSequence(maxOf(from, startsOn)) { it.plusDays(1) }.takeWhile { it <= to }.filter { it.dayOfWeek in days && it !in answered && it !in off }.toList()
@@ -29,6 +35,12 @@ data class DaysOff(val own: List<DayRange> = emptyList(), val changed: Map<Strin
 
 /** Your daily costs and the days off they share. */
 data class Daily(val costs: List<DailyCost> = emptyList(), val off: DaysOff = DaysOff()) {
+    /** Every entry they added. */
+    val added: Set<Long> get() = costs.flatMap { it.answered.values.flatten() }.toSet()
+
+    /** Only what goes to the categories that [match], a day's other parts left out. */
+    fun only(match: (Long?) -> Boolean): Daily = copy(costs = costs.mapNotNull { c -> c.each.filter { match(it.categoryId) }.takeIf { it.isNotEmpty() }?.let { on -> c.copy(amount = Money(on.sumOf { it.amount.minor }), parts = on) } })
+
     /** What [from]..[to] still takes, a day at a time. */
     fun ahead(from: LocalDate, to: LocalDate): Map<LocalDate, Long> =
         costs.flatMap { c -> c.open(from, to, off).map { it to c.amount.minor } }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }

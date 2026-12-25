@@ -49,12 +49,16 @@ object RecoveryCode {
 
 /** A PIN scrambled one way: "rounds:salt:hash". Four digits can be guessed by trying them all, so it's the app's own folder that keeps the hash safe. */
 object Pin {
-    private const val ROUNDS = 120_000
+    /** Quick on a slow phone too. More wouldn't keep four digits safer, only make you wait (owner, 26 Dec). */
+    private const val ROUNDS = 20_000
 
-    fun hash(pin: String): String {
+    fun hash(pin: String, rounds: Int = ROUNDS): String {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        return "$ROUNDS:${text(salt)}:${text(scramble(pin, salt, ROUNDS))}"
+        return "$rounds:${text(salt)}:${text(scramble(pin, salt, rounds))}"
     }
+
+    /** Made with another number of rounds than now. */
+    fun isOld(hash: String) = hash.substringBefore(':') != "$ROUNDS"
 
     fun matches(pin: String, hash: String): Boolean {
         val (rounds, salt, was) = hash.split(':')

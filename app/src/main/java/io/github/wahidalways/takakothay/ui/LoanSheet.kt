@@ -104,7 +104,7 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     val picked = maybe.firstOrNull { it.id == pick }
     val shown = if (picking) picked?.amountMinor ?: 0L else minor
     val linked = stringResource(R.string.part_linked)
-    val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld() }.value
+    val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld().takeIf { it.started } }.value
     val out = (if (more) side.given else side.back) == Direction.OUT
 
     fun at(now: Instant) = (day?.let { now.on(it) } ?: now).toEpochMilli()
@@ -181,7 +181,7 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         } else SwitchRow(stringResource(if (out) R.string.cash_out else R.string.cash_in), stringResource(if (out) R.string.cash_out_small else R.string.cash_in_small), inCash, side = 4.dp) { inCash = it }
     }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> d != today } }
-    if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }) { save(it) }
+    if (over && cash != null) OverSheet(cash.minor, minor, data.own, leave = saved, onClose = { over = false }) { save(it) }
     if (late && cash != null) LateAsk(cash, { late = false }, { late = false; trySave(asked = true) }) { late = false; save(before = cash.countedAt) }
 }
 

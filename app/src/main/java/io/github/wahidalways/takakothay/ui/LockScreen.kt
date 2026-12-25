@@ -1,23 +1,33 @@
 package io.github.wahidalways.takakothay.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,11 +45,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -47,10 +65,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.LockSetup
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
@@ -58,7 +80,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// App lock (R43, design/mockups/02-first-open.html lock, locked and forgot; 09-settings.html lock).
+// App lock (R43, design/mockups/pin-note; 09-settings.html lock).
 
 private const val DIGITS = 4
 
@@ -85,44 +107,81 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
     var recovering by rememberSaveable { mutableStateOf(false) }
     if (recovering) return Recover(store, { recovering = false }, onOpen)
 
-    BoxWithConstraints(Modifier.fillMaxSize().belowCamera()) {
-        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
-            Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-                Text(stringResource(if (onCancel == null) R.string.app_name else R.string.prove_title), Modifier.semantics { heading() }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-                val says = when {
-                    waiting -> stringResource(R.string.pin_wait, ((until - now + 999) / 1000).lakh(lang))
-                    wrong -> stringResource(R.string.pin_wrong)
-                    else -> stringResource(R.string.pin_enter)
-                }
-                // The seconds counting down aren't read out one by one
-                Text(says, Modifier.semantics { if (!waiting) liveRegion = LiveRegionMode.Polite }, colours.ink2, textAlign = TextAlign.Center)
-                Dots(typed.length, Modifier.padding(vertical = 24.dp))
-                if (finger) {
-                    IconButton(onFingerprint, Modifier.size(56.dp).background(colours.card, CircleShape)) { Glyph(R.drawable.ic_fingerprint, stringResource(R.string.fingerprint), Modifier.size(28.dp)) }
-                    Text(stringResource(R.string.pin_or_finger), color = colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                PinPad(typed, !checking && !waiting) { pin ->
-                    typed = pin
-                    wrong = false
-                    if (pin.length == DIGITS) {
-                        checking = true
-                        scope.launch {
-                            if (store.tryPin(pin)) onOpen() else wrong = true
-                            typed = ""
-                            checking = false
-                        }
-                    }
-                }
-                FlowRow(Modifier.navigationBarsPadding().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-                    if (onCancel != null) QuietButton(stringResource(R.string.cancel), onClick = onCancel)
-                    QuietButton(stringResource(R.string.pin_forgot)) { if (setup.hasCode) recovering = true else forgot = true }
-                }
+    val enter = stringResource(R.string.pin_enter)
+    PinFace(
+        if (wrong || waiting) stringResource(R.string.pin_wrong) else if (onCancel == null) enter else stringResource(R.string.prove_title),
+        if (waiting) stringResource(R.string.pin_wait, ((until - now + 999) / 1000).lakh(lang)) else if (wrong) stringResource(R.string.pin_retry) else if (onCancel == null) null else enter,
+        typed, !checking && !waiting, warn = wrong || waiting, mark = onCancel == null, onFinger = onFingerprint.takeIf { finger },
+        head = { if (onCancel != null) IconButton(onCancel) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) } },
+        foot = { NoteLink(stringResource(R.string.pin_forgot)) { if (setup.hasCode) recovering = true else forgot = true } },
+        // The seconds counting down aren't read out one by one
+        quiet = waiting,
+    ) { pin ->
+        typed = pin
+        wrong = false
+        if (pin.length == DIGITS) {
+            checking = true
+            scope.launch {
+                if (store.tryPin(pin)) onOpen() else wrong = true
+                typed = ""
+                checking = false
             }
         }
     }
     if (forgot) Notice(R.string.pin_forgot_title, stringResource(R.string.pin_forgot_body)) { forgot = false }
+}
+
+/** The lock page once it's open. It stays until the app under it is all there, then goes the way Android's own lock does: its words first, so the two pages' never mix, then its green. */
+@Composable
+internal fun Opened(setup: LockSetup, ready: suspend () -> Unit, onDone: () -> Unit) {
+    val left = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { left.fadeOut(ready); onDone() }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = (left.value / 0.6f).coerceAtMost(1f) }.background(Band.back).waves().graphicsLayer { alpha = ((left.value - 0.6f) / 0.4f).coerceAtLeast(0f) }.clearAndSetSemantics {}) {
+        PinFace(stringResource(R.string.pin_enter), null, "0".repeat(DIGITS), false, mark = true, onFinger = {}.takeIf { setup.fingerprint && hasFingerprint() }, foot = { NoteLink(stringResource(R.string.pin_forgot)) {} }) {}
+    }
+}
+
+/** A page going away over the one that's [ready] under it. That one's first frames are the slow ones, so they come before it moves. */
+internal suspend fun Animatable<Float, *>.fadeOut(ready: suspend () -> Unit) {
+    ready()
+    repeat(2) { withFrameNanos {} }
+    animateTo(0f, tween(200))
+}
+
+/**
+ * Every PIN page (design/mockups/start-note, owner 25 Dec): green like Welcome, a coin for each digit, and with [onFinger]
+ * a fingerprint key on the pad. [mark] shows the app's sign, name and motto, and [head] is what its bar has.
+ */
+@Composable
+private fun PinFace(
+    title: String, says: String?, typed: String, live: Boolean, warn: Boolean = false, mark: Boolean = false, onFinger: (() -> Unit)? = null, head: @Composable RowScope.() -> Unit = {},
+    foot: @Composable () -> Unit = {}, quiet: Boolean = false, onType: (String) -> Unit,
+) = BoxWithConstraints(Modifier.fillMaxSize().background(Band.back).waves()) {
+    Deep()
+    val high = maxHeight
+    val small = high < 700.dp
+    Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = high).belowCamera().navigationBarsPadding(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+        if (mark) Spacer(Modifier) else Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, content = head)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (mark) {
+                // What the words and the pad leave free, up to the drawing's own size
+                Taka(Modifier.height((high - 440.dp - 142.dp * LocalDensity.current.fontScale).coerceIn(48.dp, 92.dp)))
+                Text(stringResource(R.string.name_shown), Modifier.padding(top = 12.dp), Band.ink, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.motto), Modifier.padding(bottom = if (small) 12.dp else 24.dp), Band.coin, textAlign = TextAlign.Center)
+            }
+            Column(Modifier.semantics(mergeDescendants = true) { if (!quiet) liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
+                val size = if (mark) 18.sp else 24.sp
+                Text(title, Modifier.semantics { heading() }, if (warn) Band.short else Band.ink, textAlign = TextAlign.Center, fontSize = size, lineHeight = size * 1.35f, fontWeight = FontWeight.Medium)
+                // Its line stays when it's empty, or the coins would jump
+                Text(says ?: " ", Modifier.padding(top = 4.dp), Band.ink2, textAlign = TextAlign.Center)
+            }
+            Dots(typed.length, Modifier.padding(top = 12.dp, bottom = 20.dp))
+        }
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            PinPad(typed, live, if (small) 50.dp else 58.dp, onFinger, onType)
+            Box(Modifier.heightIn(min = if (small) 64.dp else 72.dp).padding(horizontal = 24.dp, vertical = 8.dp), Alignment.Center) { foot() }
+        }
+    }
 }
 
 /** "Forgot PIN?" with a recovery code: the right one lets you choose a new PIN, which comes with a new code (flow H4). */
@@ -130,15 +189,15 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
 private fun Recover(store: Settings, onBack: () -> Unit, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
     var right by remember { mutableStateOf(false) }
-    if (right) return NewPin(store, onOpen = {}, onDone = onOpen) { body, dots, pad -> NewPinPage(null, body, false, dots, pad) }
+    if (right) return NewPin(store, onOpen = {}, onDone = onOpen)
     val until = store.pinWait.collectAsState(0L).value
     var typed by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().imePadding()) {
-        TopBar(stringResource(R.string.pin_forgot_title), onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().background(colours.nav).imePadding()) {
+        PinBar(stringResource(R.string.pin_forgot_title), onBack)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.recover_body), color = colours.ink2)
             Well { Typing(typed, stringResource(R.string.recovery_code), { typed = it; wrong = false }) }
             if (wrong) Text(stringResource(if (store.waiting(until)) R.string.recover_wait else R.string.recover_wrong), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -153,23 +212,45 @@ private fun Recover(store: Settings, onBack: () -> Unit, onOpen: () -> Unit) {
     }
 }
 
-/** [green] in Settings, as its other pages. Not in setup or behind the lock, where the status bar has dark signs. */
 @Composable
-private fun PinBar(title: String, onBack: (() -> Unit)?, green: Boolean) = if (green) Column(Modifier.padding(bottom = 16.dp)) {
+private fun PinBar(title: String, onBack: (() -> Unit)?) = Column(Modifier.padding(bottom = 16.dp)) {
     NoteBar(title, null, onBack)
     SmallPrint()
-} else TopBar(title, onBack)
+}
 
 /** A new recovery code, shown this once. */
 @Composable
-private fun CodePage(code: String, green: Boolean, onDone: () -> Unit) = Column(Modifier.fillMaxSize()) {
-    PinBar(stringResource(R.string.recovery_title), null, green)
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(16.dp)) {
+private fun CodePage(code: String, onDone: () -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+    PinBar(stringResource(R.string.recovery_title), null)
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.recovery_body), color = colours.ink2)
-        Panel { Text(code, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall) }
-        Text(stringResource(R.string.recovery_once), color = colours.ink2)
+        CodeSlip(code)
+        Text(stringResource(R.string.recovery_keep), color = colours.ink2)
+        Text(stringResource(R.string.recovery_once), fontWeight = FontWeight.Medium)
     }
-    MainButton(stringResource(R.string.recovery_done), Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), onDone)
+    MainButton(stringResource(R.string.recovery_done), Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp), onDone)
+}
+
+/** The code on paper. A tap anywhere on it copies it. */
+@Composable
+private fun CodeSlip(code: String) {
+    val context = LocalContext.current
+    var copied by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(colours.paper).border(1.dp, colours.rule2, RoundedCornerShape(6.dp)).clickable(role = Role.Button) {
+            // Hidden in the little preview Android 13 shows of what was copied
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, code).apply { description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) } })
+            copied = true
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(code, Modifier.padding(horizontal = 12.dp, vertical = 20.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 1.sp))
+        HorizontalDivider(color = colours.rule2)
+        Row(Modifier.heightIn(min = 52.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Glyph(if (copied) R.drawable.ic_check else R.drawable.ic_copy, null, Modifier.size(20.dp), colours.accText)
+            Text(stringResource(if (copied) R.string.copied else R.string.copy), color = colours.accText, fontWeight = FontWeight.Medium)
+        }
+    }
 }
 
 /** `.pins`: one dot for each digit, never the digits. */
@@ -177,17 +258,36 @@ private fun CodePage(code: String, green: Boolean, onDone: () -> Unit) = Column(
 private fun Dots(n: Int, modifier: Modifier = Modifier) {
     val said = stringResource(R.string.pin_dots, n.toLong().lakh(lang), DIGITS.toLong().lakh(lang))
     Row(modifier.clearAndSetSemantics { contentDescription = said; liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(24.dp)) {
-        repeat(DIGITS) { Box(Modifier.size(16.dp).then(if (it < n) Modifier.background(colours.ink, CircleShape) else Modifier.border(1.5.dp, colours.ink2, CircleShape))) }
+        repeat(DIGITS) { Box(Modifier.size(16.dp).then(if (it < n) Modifier.background(Band.coin, CircleShape) else Modifier.border(1.5.dp, Band.ink2, CircleShape))) }
     }
 }
 
+/** The digits on the green, with the fingerprint's own key beside the 0. */
 @Composable
-private fun PinPad(typed: String, live: Boolean, onChange: (String) -> Unit) =
-    NumberPad({ if (live && typed.length < DIGITS) onChange(typed + it) }, { if (live) onChange(typed.dropLast(1)) }, pin = true)
+private fun PinPad(typed: String, live: Boolean, keyHigh: Dp, onFinger: (() -> Unit)?, onChange: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp)) {
+    listOf("123", "456", "789", " 0<").forEach { keys ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+            keys.forEach { key ->
+                if (key == ' ' && onFinger == null) return@forEach Spacer(Modifier.weight(1f))
+                val onTap = { if (key == ' ') onFinger?.invoke() ?: Unit else if (!live) Unit else if (key == '<') onChange(typed.dropLast(1)) else if (typed.length < DIGITS) onChange(typed + key) }
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (key == ' ') Band.ink else if (key == '<') Color.Transparent else Band.ink.copy(alpha = 0.1f)).clickable(role = Role.Button, onClick = onTap).heightIn(min = keyHigh),
+                    Alignment.Center,
+                ) {
+                    when (key) {
+                        ' ' -> Glyph(R.drawable.ic_fingerprint, stringResource(R.string.fingerprint), Modifier.size(30.dp), paletteOf(LocalAccent.current, dark = false).accText)
+                        '<' -> Glyph(R.drawable.ic_delete, stringResource(R.string.pad_delete), Modifier.size(24.dp), Band.ink)
+                        else -> Text(key.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }, color = Band.ink, fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
 
-/** A new PIN, typed twice, in setup, in Settings and with a recovery code. Then its own recovery code, and the fingerprint, if the phone has one. */
+/** A new PIN, typed twice, in setup, in Settings and with a recovery code. Then its own recovery code, and the fingerprint, if the phone has one. [head] is what its bar has. */
 @Composable
-private fun NewPin(store: Settings, onOpen: () -> Unit, onDone: () -> Unit, green: Boolean = false, page: @Composable (body: String, dots: @Composable () -> Unit, pad: @Composable () -> Unit) -> Unit) {
+private fun NewPin(store: Settings, onOpen: () -> Unit, onDone: () -> Unit, head: @Composable RowScope.() -> Unit = {}) {
     // Leaving the page stops it, so it can't go back twice
     val scope = rememberCoroutineScope()
     // Never saved with the screen, so a PIN isn't left in the phone's own notes about the app
@@ -199,36 +299,46 @@ private fun NewPin(store: Settings, onOpen: () -> Unit, onDone: () -> Unit, gree
     var code by remember { mutableStateOf<String?>(null) }
     val finger = hasFingerprint()
     val made = code
-    if (made != null) CodePage(made, green) { if (finger) asking = true else onDone() }
-    else page(
-        stringResource(if (differ) R.string.pin_differ else if (first != null) R.string.pin_again else if (finger) R.string.lock_body_finger else R.string.lock_body),
-        { Box(Modifier.fillMaxWidth(), Alignment.Center) { Dots(typed.length, Modifier.padding(vertical = 24.dp)) } },
-        {
-            PinPad(typed, !saving && !asking) { pin ->
-                typed = pin
-                differ = false
-                if (pin.length == DIGITS) when (first) {
-                    null -> { first = pin; typed = "" }
-                    pin -> {
-                        saving = true
-                        // First, or the new lock would shut this page
-                        onOpen()
-                        scope.launch { store.setPin(pin); code = store.newCode() }
-                    }
-                    else -> { first = null; typed = ""; differ = true }
-                }
+    if (made != null) CodePage(made) { if (finger) asking = true else onDone() }
+    else PinFace(
+        stringResource(if (first == null) R.string.lock_title else R.string.pin_again), if (first != null) null else stringResource(if (differ) R.string.pin_differ else R.string.lock_body),
+        typed, !saving && !asking, warn = differ, head = head,
+        foot = { Text(stringResource(R.string.lock_note), color = Band.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium) },
+    ) { pin ->
+        typed = pin
+        differ = false
+        if (pin.length == DIGITS) when (first) {
+            null -> { first = pin; typed = "" }
+            pin -> {
+                saving = true
+                // First, or the new lock would shut this page
+                onOpen()
+                scope.launch { store.setPin(pin); code = store.newCode() }
             }
-        },
-    )
-    if (asking) Question(stringResource(R.string.fingerprint_ask), { onDone() }, stringResource(R.string.fingerprint_ask_body), no = R.string.not_now) { scope.launch { store.setFingerprint(true); onDone() } }
+            else -> { first = null; typed = ""; differ = true }
+        }
+    }
+    if (asking) Sheet(onDone) { answer ->
+        Glyph(R.drawable.ic_fingerprint, null, Modifier.size(40.dp), colours.accText)
+        SheetTitle(stringResource(R.string.fingerprint_ask), Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.fingerprint_ask_body), Modifier.padding(top = 4.dp, bottom = 20.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        MainButton(stringResource(R.string.fingerprint_yes), Modifier.fillMaxWidth()) { answer { scope.launch { store.setFingerprint(true); onDone() } } }
+        QuietButton(stringResource(R.string.not_now), Modifier.fillMaxWidth()) { answer(onDone) }
+    }
 }
 
-/** Flow A1 step 8. */
+/** Flow A1 step 7. */
 @Composable
-fun LockSetupStep(store: Settings, onOpen: () -> Unit, onDone: () -> Unit) = NewPin(store, onOpen, onDone) { body, dots, pad ->
-    SetupPage(LOCK_STEP, stringResource(R.string.lock_title), body, onBack = null, onSkip = onDone, skip = R.string.not_now, pad = pad) {
-        dots()
-        Note(R.string.lock_note)
+fun LockSetupStep(store: Settings, onOpen: () -> Unit, onDone: () -> Unit) {
+    // The bar's green grows down over the white page before it
+    val down = remember { Animatable(0.12f) }
+    LaunchedEffect(Unit) { down.animateTo(1f, tween(300, easing = LinearOutSlowInEasing)) }
+    Box(Modifier.fillMaxSize().background(colours.nav).drawWithContent { clipRect(bottom = size.height * down.value) { this@drawWithContent.drawContent() } }) {
+        NewPin(store, onOpen, onDone) {
+            Spacer(Modifier.size(12.dp))
+            CoinLine(LOCK_STEP, Modifier.weight(1f).padding(start = 4.dp, end = 12.dp))
+            NoteLink(stringResource(R.string.not_now), onClick = onDone)
+        }
     }
 }
 
@@ -254,7 +364,7 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
         if (hidden || on) set() else reveal(set)
     }
     fun makeCode() { scope.launch { code = store.newCode() } }
-    code?.let { return CodePage(it, green = true) { code = null } }
+    code?.let { return CodePage(it) { code = null } }
     Page(stringResource(R.string.lock), nav) {
         part("sample") { Sample(secrets) }
         part("dots") { Head(stringResource(R.string.as_dots), stringResource(R.string.as_dots_note)) }
@@ -292,7 +402,7 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
     if (renew) Question(stringResource(R.string.recovery_renew), { renew = false }, stringResource(R.string.recovery_renew_body), R.string.recovery_renew_yes, R.string.cancel) { renew = false; makeCode() }
 }
 
-private val TIMES = listOf(30 to R.string.lock_30, 60 to R.string.lock_60, 300 to R.string.lock_300)
+private val TIMES = listOf(0 to R.string.lock_0, 30 to R.string.lock_30, 60 to R.string.lock_60, 300 to R.string.lock_300)
 
 /** Made-up money that shows what each switch below hides. */
 @Composable
@@ -310,19 +420,4 @@ private fun Sample(secrets: Set<Secret>) = Column(Modifier.padding(start = 24.dp
 
 /** Settings > Lock > a new PIN. Settings asked who you are before the Lock page opened. */
 @Composable
-internal fun PinPage(store: Settings, onOpen: () -> Unit, nav: Nav) = NewPin(store, onOpen, nav.back, green = true) { body, dots, pad -> NewPinPage(nav.back, body, true, dots, pad) }
-
-@Composable
-private fun NewPinPage(onBack: (() -> Unit)?, body: String, green: Boolean, dots: @Composable () -> Unit, pad: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        PinBar(stringResource(R.string.pin_new), onBack, green)
-        val tight = tightForPad()
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-            Text(body, Modifier.padding(horizontal = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, colours.ink2)
-            dots()
-            Note(R.string.lock_note)
-            if (tight) pad()
-        }
-        if (!tight) pad()
-    }
-}
+internal fun PinPage(store: Settings, onOpen: () -> Unit, nav: Nav) = NewPin(store, onOpen, nav.back) { IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) } }

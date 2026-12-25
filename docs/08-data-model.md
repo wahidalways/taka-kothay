@@ -63,7 +63,7 @@ Rows marked *(my call)* are proposals; the rest follow the shared contract with 
 | `cycle` | One cycle's dates | M1 (calendar months), M2 (paydays) |
 | `cash_count` | One "Count your cash" | M1 |
 | `bill`, `bill_payment` | A bill, installment or DPS, and the answer for each due date | M2 |
-| `daily_cost`, `daily_cost_part`, `daily_cost_day`, `day_off`, `holiday_choice` | A daily cost, its parts and its days, and the days off | M2 |
+| `daily_cost`, `daily_part`, `daily_cost_day`, `day_off`, `holiday_choice` | A daily cost, its parts and its days, and the days off | M2 |
 | `person` | Someone you know: a named number (R16), family (R40) or someone with a loan | M1 (names, R16); `isFamily` used from M3 |
 | `loan` | Money lent or borrowed | M1 (what is owed), M3 (due dates) |
 | `loan_note` | A loan's money that went through no account or Cash of yours | M2 |
@@ -187,6 +187,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `pairEntryId` | The other side of a transfer between your own accounts (R24) | empty (Add money, Sat 19 Dec: the DBBL debit) |
 | `loanId` | The loan this money gave, took or paid back (R37) | empty (Send money, Sat 19 Dec: Rafi's loan) |
 | `noRepaymentQuestion` | 1 after "No, it's other money" on "Is Sumi paying back?", so the question isn't asked again for this entry (flow E4 step 3, People mockup) *(my call)* | 0 |
+| `fromSaved` | 1 when what you put by paid it: in no plan, and not out of the wallet (R22), since version 15 | 0 |
 | `hiddenAt` | When you hid it; out of every total until Show again (R20) | empty |
 | `deletedAt` | When you deleted it; only for entries without an SMS (R66) | empty (Rickshaw: Sun 20 Dec) |
 
@@ -330,7 +331,8 @@ Serves R16, R37–R40, R73.
 | `total`, `paidBefore` | An installment or DPS: how many in all, and how many were paid before it was added (R52). Empty and 0 for a bill that goes on. There is no separate kind *(my call)* | empty (Phone EMI: 12, 7) |
 | `saving` | 1 for a DPS or another deposit: what pays it is Saved or invested, not Spent, and it fills the amount to save (R29). Its switch starts on when the name says so *(my call)* | 0 |
 | `remind` | 1 to be reminded 2 days before (R34), since version 13 | 1 |
-| `categoryId` | The part of the plan it comes out of; 0 for pocket money, empty until you say (R31) | empty |
+| `kindId` | The category its payments get, since version 15; empty for Bills | Rent |
+| `categoryId` | The part of the plan it comes out of; 0 for your own spending, empty until you say (R31) | empty |
 | `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1), by the first payment matched, or by the one you pick | Link3 |
 | `deletedAt` | When it went to Recently deleted (R66) | empty |
 
@@ -368,12 +370,15 @@ Serves R29, R31–R34, R40 (a monthly family amount as a bill), R49, R52.
 
 Edits apply from then on; entries already made keep their amounts, and so do they after Stop (R64).
 
-### `daily_cost_part` (not built, 23 Dec)
+### `daily_part`
+
+Since version 15. A daily cost without any is its own one amount.
 
 | Column | What it holds | Example |
 | --- | --- | --- |
-| `dailyCostId`, `position` | Its daily cost, and its place in the list as typed; the pair is the key | Office transport, 1 |
+| `id`, `costId` | Key, and its daily cost. They're listed as typed | 1, Office day |
 | `name`, `amountMinor` | One part, in its daily cost's currency. The parts add up to the amount | Rickshaw, 4000 |
+| `categoryId` | Where its entry goes | Transport |
 
 ### `daily_cost_day`
 
@@ -381,6 +386,7 @@ Edits apply from then on; entries already made keep their amounts, and so do the
 | --- | --- | --- |
 | `costId`, `day` | The key: one row per answered day. No row: not come yet, or still asked | Office transport, 2026-12-20 |
 | `entryId` | The cash entry made for that day, at the usual amount or a changed one; empty for not today | Office transport, −Tk 150, Sun 20 Dec, 9:00 pm |
+| `more` | The other parts' entries, when it has parts, since version 15 | 412,413 |
 
 ### `day_off` and `holiday_choice`
 
@@ -393,7 +399,7 @@ Edits apply from then on; entries already made keep their amounts, and so do the
 
 - **The government holiday list** isn't in the database. It's a list in `:core` (Daily.kt) from the Cabinet Division's gazette, so the R64 Check runs as a JVM test *(my call on where)*. Each holiday has a key, its names in English and Bangla, its first and last day, whether it "May move a day", and whether it starts ticked. Only your changes are stored, so a new year's file needs no database change.
 - Days off apply to every daily cost *(my call; owner decision 7)*.
-- **Index:** `daily_cost_day.entryId`, for following the link back from an entry.
+- **Index:** `daily_cost_day.entryId`, for following the link back from an entry. The entries in `more` are looked up from the row.
 
 Serves R29, R64, R66.
 
@@ -506,7 +512,12 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `hiddenAccounts` | The accounts you hide, by id | empty | R75 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
-| `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
+| `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is your own spending; "since=" and the day it began, when that was partway into a month. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
+| `ownWay` | You type everything yourself: no SMS is read, even if Android allows it | true | R1 |
+| `ownSince` | When you began that, until your SMS are read | 1798270000000 | R22 |
+| `savedMoney` | What you put by, in paisa, and when you said so. What went in and out since is worked out | 4000000 1798270000000 | R22 |
+| `eveningAsks` | "Anything to add today?" at 9 pm | false | R46 |
+| `tellAsked` | Home asked about notifications once; not in a backup | true | R46 |
 | `plans` | The plan from each month on, as "month plan"; "none" is that you took it away | 2026-11 spend 2000000 | R29, R72 |
 | `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one; which month's report you saw; and that a month's plan is settled | empty | R22, R29, R72 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
@@ -706,7 +717,7 @@ R66's Check, with the rickshaw (Tk 60 cash, Sat 19 Dec, 6:15 pm):
 - Days left = 60 − the days since it was deleted, counted in Dhaka dates: on Sun 3 Jan, 60 − 14 = 46. The Settings mockup agrees: Tea and snacks, deleted Thu 10 Dec, has 50 days left on Sun 20 Dec.
 - What can be deleted: entries without an SMS, categories and receiver rules (R66). SMS entries can only be hidden (R20).
 - Removing an entry for good takes with it what only describes it: its tags, and the bill payment or goal saving it was. A daily-cost day keeps its answer and loses the link.
-- Removing a category for good moves its entries, rules and daily costs to Other, and removes its budget *(my call)*.
+- Removing a category for good moves its entries, rules, daily costs and their parts to Other, bills it gave a kind go back to Bills, and removes its budget *(my call)*.
 - Delete now does the same at once, after its question.
 
 ## Changing the database safely (Q6)

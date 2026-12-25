@@ -1,9 +1,5 @@
 package io.github.wahidalways.takakothay.data
 
-import java.time.YearMonth
-import io.github.wahidalways.takakothay.ui.totals
-import io.github.wahidalways.takakothay.ui.months
-import io.github.wahidalways.takakothay.core.MonthWay
 import android.database.sqlite.SQLiteDatabase
 import io.github.wahidalways.takakothay.core.BillAnswer
 import io.github.wahidalways.takakothay.core.BillStatus
@@ -16,17 +12,28 @@ import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.cashBalance
+import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
+import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.addsTo
 import io.github.wahidalways.takakothay.ui.boughtFor
-import io.github.wahidalways.takakothay.ui.EntriesData
+import io.github.wahidalways.takakothay.ui.day
 import io.github.wahidalways.takakothay.ui.debts
 import io.github.wahidalways.takakothay.ui.maybeBack
-import io.github.wahidalways.takakothay.ui.toCore
+import io.github.wahidalways.takakothay.ui.months
 import io.github.wahidalways.takakothay.ui.sums
+import io.github.wahidalways.takakothay.ui.toCore
+import io.github.wahidalways.takakothay.ui.totals
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.util.regex.Pattern
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -41,12 +48,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.io.File
-import java.time.Instant
-import io.github.wahidalways.takakothay.ui.day
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.util.regex.Pattern
 
 /** The entry writer on a real Room database, run as Android 8.0 (M1.5's Done-when in docs/10-build-plan.md). */
 @RunWith(RobolectricTestRunner::class)
@@ -675,6 +676,7 @@ class EntryWriterTest {
     }
 
     @Test fun `R22 cash from an account that isn't yours isn't in your wallet`() = runBlocking {
+        db.startCashWallet(sat19 - 3 * day)
         db.addCash(spend(6_000, sat19 - 2 * day), sat19 - 2 * day)
         writer().write(withdraw("5,000.00", sat19 - day))
         val bank = wallet("dutch-bangla-bank").single().account.id
@@ -717,7 +719,19 @@ class EntryWriterTest {
         assertEquals(Triple(76_000L, null, 138_000L), state())
     }
 
-    @Test fun `B3 more than you have, and the first spend with no wallet yet`() = runBlocking {
+    @Test fun `R22 cash you write before you ever count says nothing about what's on you`() = runBlocking {
+        db.addCash(spend(6_000, sat19), sat19)
+        assertEquals(6_000L, spent())
+        assertEquals(CashHeld(0, 0, started = false), db.cashHeld())
+        assertEquals("no cash out goes in yet", emptyList<CashCountRow>(), dao.cashCounts())
+        db.countCash(76_000, sat19 + day)
+        assertEquals("what you wrote was gone before you counted", 76_000L to 6_000L, db.cashHeld().minor to spent())
+        db.addCash(spend(6_000, sat19 + 2 * day), sat19 + 2 * day)
+        assertEquals(70_000L, db.cashHeld().minor)
+    }
+
+    @Test fun `B3 more than you have, and the first spend`() = runBlocking {
+        db.startCashWallet(sat19 - 1)
         db.addCash(spend(6_000, sat19), sat19)
         assertEquals(-6_000L to 6_000L, db.cashHeld().minor to spent())
         assertNull("the wallet's start is nobody's count", db.toCount(sat19 + minute).corrects)
@@ -863,7 +877,7 @@ class EntryWriterTest {
         }
         val now = AppDb.open(app, "old.db")
         assertFalse("the copy goes after a good open", upgradeCopy(file).exists())
-        assertEquals("and gets the category that came later", listOf(CategoryRow(2, "groceries", "Bazar", "groceries"), CategoryRow(3, "saved", "", "other")), now.dao().categories().first())
+        assertEquals("and gets the categories that came later", listOf(CategoryRow(2, "groceries", "Bazar", "groceries"), CategoryRow(3, "saved", "", "other")) + Category.STARTER.drop(12).mapIndexed { i, k -> CategoryRow(4L + i, k, "", "other") }, now.dao().categories().first())
         assertEquals(listOf(1L), now.dao().ownAccountIds())
         assertEquals("what you sent waits for your answer again", CountAs.SPENT to true, now.dao().entry(1)!!.let { it.countAs to it.toCore().waits })
         now.close()
@@ -943,6 +957,55 @@ class EntryWriterTest {
         db.unanswerDaily(cost, tuesday)
         assertEquals(1, dao.entryLines().first().size)
         assertFalse(tuesday in db.daily().first().costs.single().answered)
+    }
+
+    @Test fun `a day in parts is an entry each, with the day's name, and one Undo takes them all`() = runBlocking {
+        val (food, transport) = listOf("food", "transport").map { dao.builtInCategory(it) }
+        val row = DailyCostRow(name = "Office day", amountMinor = 230_00, categoryId = transport, weekdays = "SUNDAY,MONDAY", startsOn = "2026-12-20")
+        dao.saveDailyCost(row, listOf(DailyPartRow(costId = 0, name = "Bus", amountMinor = 110_00, categoryId = transport), DailyPartRow(costId = 0, name = "Lunch", amountMinor = 120_00, categoryId = food)))
+        suspend fun cost() = db.daily().first().costs.single()
+        db.addDaily(LocalDateTime.parse("2026-12-20T21:00"))
+        assertEquals(setOf(listOf("Bus", 110_00L, transport, "Office day"), listOf("Lunch", 120_00L, food, "Office day")), dao.entryLines().first().map { listOf(it.who, it.amountMinor, it.categoryId, it.note) }.toSet())
+        val sunday = LocalDate.of(2026, 12, 20)
+        assertEquals("both are known as its own", dao.entryLines().first().map { it.id }.toSet(), db.daily().first().added)
+        db.unanswerDaily(cost(), sunday)
+        assertTrue(dao.entryLines().first().isEmpty())
+        db.answerDaily(cost(), sunday, cost().parts.take(1))
+        assertEquals("only what was ticked", listOf("Bus"), dao.entryLines().first().map { it.who })
+        dao.saveDailyCost(row.copy(id = cost().id, amountMinor = 50_00), listOf(DailyPartRow(costId = 0, name = "Tea", amountMinor = 50_00)))
+        assertEquals("a change takes the old parts' place", listOf("Tea"), cost().parts.map { it.name })
+    }
+
+    @Test fun `what your savings paid never leaves the wallet, unless it's money that came in after all`() = runBlocking {
+        db.countCash(8_500_00, sat19)
+        val id = db.addCash(MadeEntry(CountAs.SPENT, 12_000_00, "Laptop", null, null, sat19 + day), sat19 + day, fromSaved = true)
+        assertEquals(8_500_00L, db.cashHeld().minor)
+        assertTrue(dao.entryLines().first().first { it.id == id }.fromSaved)
+        db.edit(id, MadeEntry(CountAs.IN, 500_00, "Laptop", null, null, sat19 + day))
+        assertEquals(9_000_00L, db.cashHeld().minor)
+    }
+
+    @Test fun `SMS turned on later don't count what you typed again, and the wallet starts over`() = runBlocking {
+        db.countCash(8_500_00, sat19)
+        // Typed on the 20th. On the 21st only a daily cost came in by itself
+        db.addCash(MadeEntry(CountAs.SPENT, 640_00, "Shwapno", null, null, sat19 + day), sat19 + day)
+        dao.saveDailyCost(DailyCostRow(name = "Bus", amountMinor = 80_00, weekdays = "MONDAY", startsOn = "2026-12-21"))
+        db.addDaily(LocalDateTime.parse("2026-12-21T21:00"))
+        val w = writer()
+        listOf(-1, 1, 2).forEach { w.write(shwapno("BLK8M2Q7R${it + 2}", sat19 + it * day)) }
+        db.takeOverFromTyping(sat19, sat19 + 3 * day)
+        val told = dao.entryLines().first().filter { it.type != EntryKind.CASH_SPEND && !it.type.fromCount }.sortedBy { it.occurredAt }
+        assertEquals("before you began, a day you typed, and one you forgot", listOf(false, true, false), told.map { it.hiddenAt != null })
+        assertEquals(1, dao.hiddenFromSms())
+        assertFalse(db.cashHeld().started)
+    }
+
+    @Test fun `a bill for rent is rent however it's paid`() = runBlocking {
+        val on = LocalDate.of(2026, 12, 10)
+        val rent = dao.builtInCategory("rent")
+        dao.saveBill(BillRow(name = "House", amountMinor = 900_000, firstDueOn = "$on", kindId = rent))
+        db.answerBill(bill(), on, BillStatus.PAID, cash = true, now = on.noon())
+        assertEquals(rent, dao.entryLines().first().single().categoryId)
     }
 
     @Test fun `R33 a bill paid in cash adds the spend, and Undo takes both back`() = runBlocking {
@@ -1086,6 +1149,7 @@ class EntryWriterTest {
 
     @Test fun `R37 a loan needs no name, and settles with one tap`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        db.startCashWallet(0)
         val number = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
         suspend fun moved(taka: Long, at: Long, back: Boolean = false, from: Long? = null) = dao.insertEntry(EntryRow(
             accountId = 1, direction = if (back) Direction.IN else Direction.OUT, type = if (back) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = from,
@@ -1196,6 +1260,7 @@ class EntryWriterTest {
 
     @Test fun `R68 paid for someone else, a refund and a loan back in cash`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        db.startCashWallet(0)
         suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.gotWaiting).map { m -> m.minor / 100 } }
         suspend fun owed() = debts().filter { it.open }.map { it.who to it.money.minor / 100 }
         fun shop(taka: Long, category: Long?, at: Long) = EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", name = "Star Tech", categoryId = category)

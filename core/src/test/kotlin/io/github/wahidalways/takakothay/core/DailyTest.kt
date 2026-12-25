@@ -16,8 +16,8 @@ class DailyTest {
     fun `R64 Tk 600 is set aside for the four days before payday, until each has its entry`() {
         fun aside(c: DailyCost) = Daily(listOf(c)).ahead(day("2026-12-01"), day("2026-12-23")).values.sum()
         assertEquals(600_00, aside(office))
-        assertEquals(450_00, aside(office.copy(answered = mapOf(day("2026-12-20") to 7L))))
-        assertEquals(450_00, aside(office.copy(answered = mapOf(day("2026-12-20") to null))), "not today")
+        assertEquals(450_00, aside(office.copy(answered = mapOf(day("2026-12-20") to listOf(7L)))))
+        assertEquals(450_00, aside(office.copy(answered = mapOf(day("2026-12-20") to emptyList()))), "not today")
         val a = PaydayAnswer(Money(1_000_00), Money(100_00), day("2026-12-20"), day("2026-12-24"), daily = Daily(listOf(office)).ahead(day("2026-12-20"), day("2026-12-23")))
         assertEquals(Money(400_00) to Money(0), a.free to a.left)
         assertEquals(day("2026-12-23"), a.after(Money(100_00)).shortOn)
@@ -42,5 +42,15 @@ class DailyTest {
         assertEquals(listOf(20), asked("2026-12-20T21:00"))
         assertEquals(listOf(21, 20), asked("2026-12-22T08:00"))
         assertEquals(listOf(28, 27, 24, 23, 22), asked("2026-12-28T21:00"))
+    }
+
+    @Test
+    fun `a day in parts gives each category its own, and DPS money is locked away`() {
+        val parts = listOf(DailyPart("Bus", Money(80_00), 1), DailyPart("Lunch", Money(120_00), 2), DailyPart("Rickshaw", Money(30_00), 1))
+        val cost = DailyCost(1, "Office", Money(230_00), 1, setOf(DayOfWeek.SUNDAY), true, day("2026-12-20"), parts = parts)
+        fun left(d: Daily) = d.ahead(day("2026-12-20"), day("2026-12-26")).values.sum()
+        val daily = Daily(listOf(cost))
+        assertEquals(listOf(230_00L, 110_00L, 120_00L, 0L), listOf(left(daily), left(daily.only { it == 1L }), left(daily.only { it == 2L }), left(daily.only { it == 3L })))
+        assertEquals(listOf(true, true, true, false, false), listOf("DPS, City", "ব্যাংকের এফডিআর", "my fdr", "Emergency", "Adps").map(::locksAway))
     }
 }

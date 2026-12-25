@@ -60,7 +60,7 @@ import java.time.Instant
 import kotlinx.serialization.Serializable
 
 // Splitting what came in (design/mockups/salary-plan, owner 25 Dec): savings, a part for family and others you add, and
-// pocket money. Savings is whatever the others leave, so every taka always has a place.
+// your own spending. Savings is whatever the others leave, so every taka always has a place.
 
 /** Plan my month. Whoever opens it has proved it's them: it shows what came in. */
 @Serializable
@@ -71,10 +71,10 @@ data class Split(val income: Long, val pocket: Long, val parts: Map<Long, Long>)
     /** What the others leave. Below zero, they're more than came in. */
     val savings: Long get() = income - pocket - parts.values.sum()
 
-    /** Saving more leaves less pocket money. The parts stay. */
+    /** Saving more leaves less for yourself. The parts stay. */
     fun save(minor: Long) = copy(pocket = (income - parts.values.sum() - minor).coerceAtLeast(0))
 
-    /** A bigger part comes out of your pocket money, and then out of savings. With no income known there's nothing to share out. */
+    /** A bigger part comes out of your own spending, and then out of savings. With no income known there's nothing to share out. */
     fun part(id: Long, minor: Long) = copy(parts = parts + (id to minor), pocket = if (income == 0L) pocket else (pocket - minor + (parts[id] ?: 0)).coerceAtLeast(0))
 
     fun plan(): MonthPlan = parts.filterValues { it > 0 }.let { MonthPlan(save = false, pocket + it.values.sum(), it) }
@@ -102,12 +102,12 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
     val month = data.months.of(today)
     val money = remember(data, today) { data.monthMoney(month, today) }
     // Tk 500 a student earned isn't what a limit of Tk 8,000 is shared out of
-    val income = if (money.limitOnly(data.plan)) 0 else money.income
+    val income = if (money.limitOnly(data.said)) 0 else money.income
     val start = remember {
         val family = data.categories.firstOrNull { it.builtInKey == "family" && it.deletedAt == null }?.let { c ->
             c.id to listOf(month, month.minusMonths(1)).maxOf { data.lines.totals(it, data.months, data.categories.toCore()).byCategory[c.id]?.minor ?: 0 }
         }
-        Split.of(data.plan, income, family)
+        Split.of(data.said, income, family)
     }
     // As text, which outlives the phone turning
     var kept by rememberSaveable { mutableStateOf(MonthPlan(false, start.pocket, start.parts).code()) }
@@ -129,7 +129,7 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
                 Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                     Text(stringResource(if (income == 0L) R.string.plan_each else if (money.earned > 0) R.string.came_month else R.string.salary_expected), Modifier.padding(top = 4.dp), Band.ink2)
                     MoneyFigure(Money(if (income > 0) income else split.plan().minor), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
-                    // Savings white, then each part, and pocket money amber
+                    // Savings white, then each part, and your own spending amber
                     val shares = (listOf(Triple(stringResource(R.string.savings), split.savings, Band.ink)) +
                         split.parts.entries.mapIndexed { i, (id, minor) -> Triple(texts.category(id), minor, Band.ink.copy(alpha = (0.6f - 0.15f * i).coerceAtLeast(0.25f))) } +
                         Triple(stringResource(R.string.pocket), split.pocket, Band.short)).filter { it.second > 0 }
@@ -164,7 +164,7 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
             PartRow(stringResource(R.string.pocket), stringResource(R.string.pocket_a_day, Money(split.pocket / month.lengthOfMonth()).about().text(lang)), split.pocket, income == 0L && split.parts.isEmpty(), { editing = POCKET }) { set(split, POCKET, it) }
             HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
             AddRow(R.string.add_part) { adding = true }
-            if (data.plan != null) Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) { QuietButton(stringResource(R.string.plan_remove)) { onPlan(null); nav.gone(SplitPlace) } }
+            if (data.said != null) Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) { QuietButton(stringResource(R.string.plan_remove)) { onPlan(null); nav.gone(SplitPlace) } }
         }
         Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             val over = income > 0 && split.savings < 0
@@ -175,10 +175,10 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
             MainButton(stringResource(R.string.use_plan), R.drawable.ic_check, Modifier.fillMaxWidth()) {
                 val plan = split.plan()
                 // Nothing said is no plan
-                onPlan(plan.takeIf { it.minor > 0 || income > 0 })
+                onPlan(plan.copy(since = data.said?.since).takeIf { it.minor > 0 || income > 0 })
                 nav.gone(SplitPlace)
             }
-            Text(stringResource(if (data.plan == null) R.string.plan_guess else R.string.plan_carries), color = colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(if (data.said == null) R.string.plan_guess else R.string.plan_carries), color = colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
         }
     }
 
