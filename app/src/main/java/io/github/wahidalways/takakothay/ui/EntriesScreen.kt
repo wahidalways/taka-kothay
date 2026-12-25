@@ -134,6 +134,8 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val noBills: Set<Long> = emptySet(),
     val plan: MonthPlan? = null,
     val daily: Daily = Daily(),
+    /** The notes you said OK to: [payNote] and [cashNote]. */
+    val noted: Set<String> = emptySet(),
 ) {
     val months: Months = way.months(lines)
 
@@ -169,7 +171,7 @@ data class SearchPlace(val query: String = "", val id: Long = 0) : NavKey
 @Composable
 fun EntriesScreen(
     data: EntriesData, view: EntriesView, onView: (EntriesView) -> Unit, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav,
-    banner: (@Composable () -> Unit)?, tagging: Boolean, onTagged: () -> Unit,
+    banner: (@Composable () -> Unit)?, tagging: Boolean, onTagged: () -> Unit, onNoted: (String) -> Unit,
 ) {
     val (looking, filter) = view
     val texts = rememberTexts(data, senders)
@@ -203,7 +205,7 @@ fun EntriesScreen(
                     ) { picked = emptySet(); onView(view.copy(looking = it)) }
                 }
                 val dismissed = stringResource(R.string.dismissed)
-                if (looking) LookList(data, texts, db, scope, nav, tagging, onTagged) { sms ->
+                if (looking) LookList(data, texts, db, scope, nav, tagging, onTagged, onNoted) { sms ->
                     nav.undoable(dismissed, { db.dao().moveSms(sms.id, "ignored", EntryWriter.DISMISSED, System.currentTimeMillis()) }) {
                         db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis())
                     }
@@ -414,15 +416,16 @@ internal fun EntryRow(
         if (picked == null && icon == null && asks && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
             val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN || e.saved
-            val money = Money(if (e.countAs == CountAs.SPENT) -e.amountMinor else e.amountMinor, e.currency)
+            val money = Money(if (e.countAs == CountAs.SPENT) -e.spentMinor else e.amountMinor, e.currency)
             MoneyText(
-                money, plus = e.countAs == CountAs.IN, color = if (e.countAs == CountAs.IN) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
+                money, plus = e.countAs == CountAs.IN || e.refund, color = if (e.countAs == CountAs.IN || e.refund) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
                 style = if (quiet || e.hiddenAt != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge,
                 secret = Secret.SALARY.takeIf { e.maybeSalary },
             )
             val label = when {
                 e.hiddenAt != null -> R.string.hidden
-                e.countAs == CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid) else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+                e.countAs == CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid) else if (e.type in BOUGHT) R.string.for_someone else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+                e.refund -> R.string.refund
                 uncounted(e) -> R.string.not_counted
                 e.countAs != CountAs.TRANSFER -> null
                 e.type == EntryKind.CASH_OUT || e.type == EntryKind.ATM_WITHDRAWAL -> R.string.to_cash
@@ -648,10 +651,12 @@ private fun Group(@StringRes name: Int, chips: @Composable () -> Unit) {
 
 /** The cards whose account isn't known (R25), money that may be your own (R24), the SMS no rule could read (R9), and the balances that don't follow (R60). */
 @Composable
-private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav, tagging: Boolean, onTagged: () -> Unit, onDismiss: (SmsRow) -> Unit) {
+private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav, tagging: Boolean, onTagged: () -> Unit, onNoted: (String) -> Unit, onDismiss: (SmsRow) -> Unit) {
     val today = Instant.now().dhakaDate()
     val salary = remember(data, today) { data.lines.likelySalary(data.accounts, today) }
     val sent = remember(data, today) { data.monthMoney(data.months.of(today), today).sent }
+    val less = remember(data, today) { data.lessPay(today) }
+    val cash = remember(data, today) { data.cashOut(today) }
     val biggest = remember(data.lines) { data.lines.biggest() }
     val tags = tagging && biggest.any { it.newest != null }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
@@ -682,6 +687,20 @@ private fun LookList(data: EntriesData, texts: EntryTexts, db: AppDb, scope: Cor
                 TonalButton(stringResource(R.string.sort_them)) { nav.entries(EntriesView(filter = Filter(When.MONTH, waiting = Direction.OUT, month = data.months.of(today)))) }
             }
         }
+        less?.let { (now, last) -> item("pay") {
+            val veil = veil(Secret.SALARY)
+            Ask(stringResource(R.string.less_pay, veil.of(Money(last.minor - now.minor).text(lang))), stringResource(R.string.less_pay_body)) {
+                val note = payNote(data.months.of(today))
+                TonalButton(stringResource(R.string.less_pay_plan)) { nav.open(SplitPlace) }
+                SecondButton(stringResource(R.string.less_pay_ok)) { onNoted(note) }
+            }
+        } }
+        cash?.let { out -> item("cash") {
+            Ask(stringResource(R.string.cash_ask, texts.day(out.day), Money(out.amountMinor).text(lang)), stringResource(R.string.cash_ask_body)) {
+                TonalButton(stringResource(R.string.count_title)) { nav.open(CountPlace) }
+                SecondButton(stringResource(R.string.not_now)) { onNoted(cashNote(out.id)) }
+            }
+        } }
         if (tags) item("tag") {
             TagBiggest(biggest, onTagged) { r ->
                 val e = r.newest ?: return@TagBiggest

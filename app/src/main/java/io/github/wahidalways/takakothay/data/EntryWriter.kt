@@ -502,6 +502,20 @@ suspend fun AppDb.setIncome(id: Long): Answered = withTransaction {
     Answered(rows, receiver)
 }
 
+/** Paid for something of someone else's, or a loan, that's your own spending after all. */
+suspend fun AppDb.notLoan(id: Long): Answered = withTransaction {
+    val e = dao().entry(id)?.takeIf { it.countAs == CountAs.LOAN } ?: return@withTransaction Answered(emptyList())
+    dao().updateEntries(listOf(e.copy(countAs = e.type.defaultCountAs(), loanId = null)))
+    Answered(listOf(e))
+}
+
+/** "A refund" (R68): it comes off Spent, in the [categoryId] of what it was for. */
+suspend fun AppDb.setRefund(id: Long, categoryId: Long?): Answered = withTransaction {
+    val e = dao().entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null && it.direction == Direction.IN } ?: return@withTransaction Answered(emptyList())
+    dao().updateEntries(listOf(e.copy(countAs = CountAs.SPENT, loanId = null, known = true, isSalary = false, categoryId = categoryId, categoryOneOff = true)))
+    Answered(listOf(e))
+}
+
 /** "Something else": in no total, and nothing is remembered. */
 suspend fun AppDb.setUncounted(id: Long): Answered = withTransaction {
     val e = dao().entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null } ?: return@withTransaction Answered(emptyList())
@@ -555,7 +569,7 @@ suspend fun AppDb.findSalaries() = withTransaction {
 /** Undo for an answer. A name you gave a number goes too; the person stays for next time. */
 suspend fun AppDb.putBack(before: Answered) = withTransaction {
     val dao = dao()
-    dao.updateEntries(before.rows.mapNotNull { was -> dao.entry(was.id)?.copy(countAs = was.countAs, loanId = was.loanId, known = was.known, isSalary = was.isSalary, salaryFor = was.salaryFor) })
+    dao.updateEntries(before.rows.mapNotNull { was -> dao.entry(was.id)?.copy(countAs = was.countAs, loanId = was.loanId, known = was.known, isSalary = was.isSalary, salaryFor = was.salaryFor, categoryId = was.categoryId, categoryOneOff = was.categoryOneOff) })
     before.receiver?.let { was -> dao.receiver(was.id)?.let { dao.updateReceiver(it.copy(personId = was.personId, income = was.income)) } }
 }
 
@@ -623,7 +637,7 @@ fun AppDb.checks(now: () -> Long = System::currentTimeMillis): Flow<Checks> = co
     }
     // Every one, however old: until it's answered, that cycle's Spent and In may both be too high
     val moves = possibleMoves(rows.map { it.toCore() }, accounts.filter { it.isOwn }.map { it.id }.toSet(), -1)
-    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt }, by.mapNotNull { (id, its) -> its.balance()?.let { id to it } }.toMap(), cashHeld().minor)
+    Checks(cards, gaps.sortedByDescending { it.to }, dao().cashStartedAt() ?: Long.MAX_VALUE, moves.sortedByDescending { it.into.occurredAt }, by.mapNotNull { (id, its) -> its.balance()?.let { id to it } }.toMap(), cashHeld().minor, dao().cashCounts().firstOrNull()?.countedAt ?: 0)
 }
 
 private const val GAP_WAITS = 24 * 60 * 60_000L
@@ -649,9 +663,10 @@ suspend fun AppDb.startCashWallet(at: Long): Long = withTransaction {
 
 /**
  * + Cash (R23), saved at [now]. [onYou] is what's on you after paying, when it was more than the wallet had (flow B3):
- * a count at the same moment, in one transaction, so there's never a spend without its count. Returns its entry.
+ * a count at the same moment, in one transaction, so there's never a spend without its count. [backFrom] is who paid you
+ * back a loan with it. Returns its entry.
  */
-suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null): Long = withTransaction {
+suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null, backFrom: String? = null): Long = withTransaction {
     val dao = dao()
     // Just before it, or the wallet's first spend would be from before it started
     val wallet = startCashWallet(now - 1)
@@ -659,6 +674,7 @@ suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null): Long
     val id = dao.insertEntry(row)
     dao.fitCount(row)
     if (onYou != null) countCash(onYou, now)
+    if (backFrom != null) setLoan(id, LoanSide.LENT, backFrom)
     id
 }
 

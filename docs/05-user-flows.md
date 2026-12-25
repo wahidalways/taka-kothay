@@ -218,6 +218,8 @@ Branches:
 3. When money later arrives from the same number, its page says "Rafi owes you Tk 2,000" under **They paid me back**, which takes it off the balance. Partial amounts are fine.
 4. Borrowing works the same way from a received entry, with **I borrowed it**, and back with **I paid back a loan**. The payday answer subtracts what's due before payday.
 5. A reminder comes on the due date (R39).
+6. A payment you made for someone: its page → **For someone else** → who. It leaves Spent, and they owe you. Cash they give back: Add → Got → their name, with **Paying you back** on.
+7. My money lists who owes you and whom you owe.
 
 ### E5. Family support
 

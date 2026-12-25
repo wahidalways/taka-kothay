@@ -103,6 +103,7 @@ Check: tag a bus ticket, a hotel and meals #CoxsBazarTrip → the tag shows the 
 
 **R22 Cash wallet [M1].** A bKash cash out or an ATM withdrawal moves money into a **Cash** wallet. It isn't spending yet. Cash spends you add by hand come out of that wallet, and whatever you haven't logged shows as **Cash, not itemised**.
 Check: withdraw Tk 5,000 and log Tk 3,200 of cash spends → then count Tk 0 in the wallet → the cycle shows Tk 3,200 in their categories and Tk 1,800 as "Cash, not itemised" *(count step: owner decision, 21 Dec; 08 decision 3)*. Total spent is Tk 5,000, not Tk 8,200.
+Three days after a withdrawal with no cash written down or counted since, To look at asks once how much is still on you, for two weeks at most *(owner, 25 Dec)*.
 
 **R23 Manual entries [M1].** Add a cash spend or cash income. Fields: amount, category, an optional note, and the date (defaults to now). It takes three taps plus typing the amount.
 Check: a cash spend is saved from the main screen in under 10 seconds.
@@ -147,13 +148,15 @@ Check: a salary of Tk 45,000 on 25 Nov → December's Earned has it and November
 
 **R29 What's left to spend [M2].** *(Changed by the owner, 23 Dec, from an answer that went by account balances: savings aren't money to spend.)* At the top of the main screen, for this month (R28):
 
-- **Left to spend** = what you earned this month (R68) − what you plan to save − bills still due by the month's end − what you spent − money sent to people and not sorted (R67) − what you lent. Old balances and savings never count; they're under **My money** (R69).
+- **Left to spend** = what you earned this month (R68) − what you plan to save − bills still due by the month's end − what you spent − money sent to people and not sorted (R67). Old balances and savings never count; they're under **My money** (R69).
 - **Splitting what came in** *(owner, 25 Dec)*: savings, a part for family and for any category you add, and pocket money. A part is kept until it's used, so sending it changes nothing; more than planned comes out of pocket money. Savings is what the others leave, so every taka has a place, and more income is saved until you say otherwise *(my call)*. Bills come out of pocket money.
 - **An older plan** is one amount for every month: either how much to save, or how much to spend, bills included, with the rest saved. A limit above what you earned gives what you earned.
 - **Before the salary comes**, the last one is expected again and marked so, until it's 45 days old *(the age is my call)*.
 - **A deposit** (DPS, FDR, savings) fills the amount to save and isn't taken off twice. Saving more than planned takes off what you saved.
-- **Lending** takes from the month and a repayment gives back. Borrowed money is never income, and paying it back takes from the month, unless it was borrowed in the same one *(my call)*.
-- **A day** = left to spend ÷ days left. **At your pace**: "about Tk X left at the end of the month, plus Tk Y to save", or "about Tk X over, from around the Nth". The pace is your average daily spending this month without bills, transfers and loans *(my call)*. While the month is under a week old, it's the last 30 days' *(my call)*.
+- **Loans are no part of a month** *(owner, 25 Dec; before, lending took from it)*: money lent, borrowed, paid back or paid for someone else changes neither Earned, Spent nor what's left. What's owed stands under **My money** (R69).
+- **Nothing is kept twice** *(owner, 25 Dec)*: a daily cost still to come is taken out of its category's part, and a deposit already made is taken off the deposits still due.
+- **A smaller salary** than last month's is said once in To look at, which asks whether to change the plan. The plan never changes by itself *(owner, 25 Dec)*.
+- **A day** = left to spend ÷ days left. **At your pace**: "about Tk X left at the end of the month, plus Tk Y to save", or "about Tk X over, from around the Nth". The pace is your average daily spending this month without bills, transfers, loans and family, and a day counts for at most three usual days, so one big buy isn't taken for a habit *(owner, 25 Dec; three is my call)*. While the month is under a week old, it's the last 30 days' *(my call)*.
 - With nothing earned, a spending limit works on its own. With neither, Home shows what you spent.
 - A bill whose day has passed unpaid is still taken off, until it's paid or skipped *(my call)*. Daily costs (R64) and savings goals (R36) come with their own steps.
 
@@ -194,13 +197,13 @@ Check: Food budget Tk 6,000, spend Tk 4,800 → the 80% notification arrives.
 
 **R37 Lend and borrow.** Record money given to or taken from a person, with amount, date and an optional due date. A send-money or received SMS can be marked as a loan or a repayment. Partial repayments are allowed. Each person shows a running balance ("Rafi owes you Tk 2,000").
 
-**R38 Loans aren't spending.** Loans and repayments are left out of Spent and In. The payday answer subtracts what you must repay before payday.
+**R38 Loans aren't spending.** Loans and repayments are left out of Spent and In. A payment you made for someone else is one too: its page has the switch **For someone else**, which asks who *(owner, 25 Dec)*. It's the whole payment or none of it *(my call)*. The payday answer subtracts what you must repay before payday.
 Check: send Tk 2,000 to a friend and mark it as a loan → Spent doesn't change; the friend shows "owes you Tk 2,000".
 
 **R67 Money to and from people waits [M1].** *(Owner, 23 Dec.)* No SMS says why money went to a person or came in, so it's in neither Spent nor Earned until you say. Home shows both sums on their own lines. An entry's page asks once: spending, family, saved or invested, a loan, a loan paid back or your own account; and for money that came in, "I earned it", your salary, a loan paid back, a loan, your own account or something else. Spending, family, saved and earned are remembered for that sender or receiver; a loan is asked about each time, and so is the next money while something is owed.
 Check: Tk 10,000 sent to Rafi as a loan, then Tk 9,000 back → "Rafi owes you Tk 1,000", and Spent and In don't change.
 
-**R68 Earned is what you earned [M1].** *(Owner, 23 Dec.)* Earned is your salary and the money you said you earned, such as teaching or freelance work. Everything else that comes in waits as **Other money in**, past months too, until you say what it was. A refund, a gift or investment money coming back is one tap on "Something else" and isn't counted; the app keeps no track of investments. A credit with no sender's name can't be remembered, so it's asked about each time. Money you put into savings, a DPS, an FDR or an investment is **Saved or invested**: a line of its own, out of Spent, remembered for that receiver. It's a category that came with the app, so any entry can have it *(my call)*. Cash you add as "Got" counts as earned *(my call)*.
+**R68 Earned is what you earned [M1].** *(Owner, 23 Dec.)* Earned is your salary and the money you said you earned, such as teaching or freelance work. Everything else that comes in waits as **Other money in**, past months too, until you say what it was. A **refund** asks what it was for and comes off that category's spending in the month it arrives *(owner, 25 Dec)*. A gift or investment money coming back is one tap on "Something else" and isn't counted; the app keeps no track of investments. A credit with no sender's name can't be remembered, so it's asked about each time. Money you put into savings, a DPS, an FDR or an investment is **Saved or invested**: a line of its own, out of Spent, remembered for that receiver. It's a category that came with the app, so any entry can have it *(my call)*. Cash you add as "Got" counts as earned *(my call)*, unless it's someone paying you back: whoever owes you is offered first, with **Paying you back** on.
 Check: a salary of Tk 15,000 and Tk 50,000 of unexplained money → Earned Tk 15,000, Other money in Tk 50,000; Tk 3,000 to a DPS → Saved or invested Tk 3,000, and Spent doesn't change.
 
 **R39 Loan reminders.** A notification arrives on the due date, for money you owe and for money owed to you.

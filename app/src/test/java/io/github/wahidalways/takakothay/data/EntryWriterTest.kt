@@ -16,7 +16,10 @@ import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.cashBalance
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
+import io.github.wahidalways.takakothay.ui.addsTo
+import io.github.wahidalways.takakothay.ui.boughtFor
 import io.github.wahidalways.takakothay.ui.owed
+import io.github.wahidalways.takakothay.ui.toCore
 import io.github.wahidalways.takakothay.ui.sums
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -973,6 +976,41 @@ class EntryWriterTest {
         db.pick(sent, 1)
         assertEquals(listOf(10_000L, 500L, 0L, 0L), figures())
         assertNull(dao.entry(sent)!!.loanId)
+    }
+
+    @Test fun `R68 paid for someone else, a refund and a loan back in cash`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.gotWaiting).map { m -> m.minor / 100 } }
+        suspend fun owed() = dao.entryLines().first().owed().map { it.who to it.money.minor / 100 }
+        fun shop(taka: Long, category: Long?, at: Long) = EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", name = "Star Tech", categoryId = category)
+        fun came(taka: Long, at: Long) = shop(taka, null, at).copy(direction = Direction.IN, type = EntryKind.RECEIVED, countAs = CountAs.IN, name = "")
+
+        val laptop = dao.insertEntry(shop(11_900, 1, sat19))
+        val more = dao.insertEntry(shop(100, 1, sat19 + minute))
+        assertEquals(listOf(12_000L, 0L, 0L), figures())
+        listOf(laptop, more).forEach { db.setLoan(it, LoanSide.LENT, "Rafi") }
+        assertEquals("theirs, not your spending", listOf(0L, 0L, 0L) to listOf("Rafi" to 12_000L), figures() to owed())
+        assertEquals("it keeps the shop's name", setOf("Rafi" to "Star Tech"), dao.entryLines().first().map { it.who to it.shop }.toSet())
+        val back = dao.insertEntry(came(11_000, sat19 + day))
+        db.setLoan(back, LoanSide.LENT, "Rafi")
+        assertEquals(listOf(0L, 0L, 0L) to listOf("Rafi" to 1_000L), figures() to owed())
+        db.addCash(MadeEntry(CountAs.IN, 100_000, "Rafi", null, null, sat19 + 2 * day), sat19 + 2 * day, backFrom = "Rafi")
+        assertEquals("the last of it in cash isn't earned", listOf(0L, 0L, 0L) to emptyList<Any>(), figures() to owed())
+        assertEquals("but it's in your wallet", 100_000L, db.cashHeld().minor)
+        db.notLoan(more)
+        assertEquals("yours after all, in its old category", listOf(100L, 1L), listOf(figures()[0], dao.entry(more)!!.categoryId))
+
+        val shoe = dao.insertEntry(shop(2_000, 6, sat19 + 3 * day))
+        val refund = dao.insertEntry(came(500, sat19 + 4 * day))
+        assertEquals(listOf(2_100L, 0L, 500L), figures())
+        val lines = dao.entryLines().first()
+        assertEquals("the newest that cost as much, not what was Rafi's", listOf(shoe), lines.boughtFor(lines.first { it.id == refund }).map { it.id })
+        val before = db.setRefund(refund, 6)
+        assertEquals(listOf(1_600L, 0L, 0L), figures())
+        assertEquals("off its own category", 150_000L, dao.entryLines().first().sumOf { it.addsTo(6, dao.categories().first().toCore()) })
+        db.putBack(before)
+        assertEquals(listOf(2_100L, 0L, 500L), figures())
+        assertNull(dao.entry(refund)!!.categoryId)
     }
 
     @Test fun `a debit card's SMS go to its bank's account, whichever came first`() = runBlocking {

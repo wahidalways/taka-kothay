@@ -85,6 +85,9 @@ data class Entry(
     /** You called it income. */
     val known: Boolean = false,
 ) {
+    /** What it adds to Spent once it counts there: a refund takes its amount off (R68). */
+    val spentMinor: Long get() = if (direction == Direction.IN) -amount.minor else amount.minor
+
     val waits: Boolean get() = waits(kind, countAs, if (direction == Direction.OUT) categoryId != null else known)
 
     /** Hidden and deleted entries count for nothing anywhere (R20, R66). */

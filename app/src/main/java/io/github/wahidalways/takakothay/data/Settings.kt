@@ -159,6 +159,11 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setMorningPassOn(day: LocalDate) = store.edit { it[MORNING_PASS_ON] = day.toString() }
 
+    /** The notes under Needs a look you said OK to, each once. */
+    val noted: Flow<Set<String>> = store.data.map { it[NOTED].orEmpty() }.distinctUntilChanged()
+
+    suspend fun setNoted(note: String) = store.edit { it[NOTED] = it[NOTED].orEmpty() + note }
+
     /** The last month you were told you'd go over, so each month says it once (R46). */
     suspend fun overToldIn(): YearMonth? = store.data.first()[OVER_TOLD_IN]?.let(YearMonth::parse)
 
@@ -285,6 +290,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val LAST_BACKUP_REMINDER_AT = longPreferencesKey("lastBackupReminderAt")
         val MORNING_PASS_ON = stringPreferencesKey("morningPassOn")
         val OVER_TOLD_IN = stringPreferencesKey("overToldIn")
+        val NOTED = stringSetPreferencesKey("noted")
         val LANGUAGE = stringPreferencesKey("language")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)

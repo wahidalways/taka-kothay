@@ -72,7 +72,8 @@ class EntryTexts(
     fun title(e: EntryLine): String = when {
         e.otherType == EntryKind.ADD_MONEY -> res.getString(R.string.add_money_from, accountShort(e.accountId))
         e.paired -> res.getString(R.string.transfer)
-        else -> e.who?.takeIf { byWho(e) } ?: kind(e)
+        // Paid for someone else: where it went, as before. Who owes it is on its page
+        else -> e.shop?.takeIf { e.type in BOUGHT } ?: e.who?.takeIf { byWho(e) } ?: kind(e)
     }
 
     /** One in Recently deleted, which is in no list: what you typed, or what it was. */
@@ -84,12 +85,12 @@ class EntryTexts(
     /** What you said money to or from a person was. */
     fun answer(e: EntryLine): String = res.getString(
         when (e.countAs) {
-            CountAs.SPENT -> if (e.saved) R.string.cat_saved else R.string.spending
+            CountAs.SPENT -> if (e.refund) R.string.refund else if (e.saved) R.string.cat_saved else R.string.spending
             CountAs.IN -> R.string.came_in
             CountAs.TRANSFER -> R.string.transfer
             CountAs.NONE -> R.string.not_counted
             CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid)
-            else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+            else if (e.type in BOUGHT) R.string.for_someone else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
         },
     )
 
@@ -136,8 +137,8 @@ class EntryTexts(
                 res.getString(R.string.from_count).takeIf { e.type.fromCount },
             ).joinToString(", "),
             dot = e.categoryId?.let(::colour),
-            money = Money(if (spent) -e.amountMinor else e.amountMinor, e.currency),
-            plus = e.countAs == CountAs.IN,
+            money = Money(if (spent) -e.spentMinor else e.amountMinor, e.currency),
+            plus = e.countAs == CountAs.IN || e.refund,
             note = if (spent || e.feeMinor == 0L || e.hiddenAt != null) null else res.getString(R.string.fee_counts, money(e.feeMinor)),
             at = at(e.occurredAt, today),
             rows = buildList {
@@ -217,6 +218,9 @@ fun rememberTexts(accounts: List<AccountRow>, senders: Map<String, Sender>, cate
 
 @Composable
 fun rememberTexts(data: EntriesData, senders: Map<String, Sender>): EntryTexts = rememberTexts(data.accounts, senders, data.categories, data.months.way)
+
+/** What a shop or a company got. Money to a person asks what it was by itself. */
+internal val BOUGHT = setOf(EntryKind.PAYMENT, EntryKind.BILL_PAY, EntryKind.MOBILE_RECHARGE, EntryKind.CARD_PURCHASE)
 
 /** You said it's something else, so it's in no total. A count's "Cash from elsewhere" says so itself. */
 internal fun uncounted(e: EntryLine) = e.countAs == CountAs.NONE && !e.type.fromCount

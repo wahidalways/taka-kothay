@@ -53,20 +53,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
-import io.github.wahidalways.takakothay.data.maybeSalary
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
-import io.github.wahidalways.takakothay.core.Money
-import io.github.wahidalways.takakothay.core.salaryMonth
-import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.LoanSide
+import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.salaryMonth
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.Answered
 import io.github.wahidalways.takakothay.data.AppDb
@@ -74,20 +72,24 @@ import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryParts
 import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.data.PersonRow
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.earlierToTag
 import io.github.wahidalways.takakothay.data.joinOwn
+import io.github.wahidalways.takakothay.data.maybeSalary
 import io.github.wahidalways.takakothay.data.nameNumber
+import io.github.wahidalways.takakothay.data.notLoan
+import io.github.wahidalways.takakothay.data.notSalary
 import io.github.wahidalways.takakothay.data.ownMatches
 import io.github.wahidalways.takakothay.data.pick
 import io.github.wahidalways.takakothay.data.putBack
 import io.github.wahidalways.takakothay.data.setDeleted
 import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.setIncome
-import io.github.wahidalways.takakothay.data.notSalary
 import io.github.wahidalways.takakothay.data.setLoan
+import io.github.wahidalways.takakothay.data.setRefund
 import io.github.wahidalways.takakothay.data.setSalary
-import io.github.wahidalways.takakothay.data.setUncounted
 import io.github.wahidalways.takakothay.data.setTransfer
+import io.github.wahidalways.takakothay.data.setUncounted
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.unjoin
 import io.github.wahidalways.takakothay.sms.Sender
@@ -103,7 +105,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, LENT, BORROWED, SALARY }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, LENT, BORROWED, REFUND, SALARY }
 
 /**
  * design/mockups/04-entry-detail.html. Later steps add the rest of what's drawn: Event tag, Note and Receipt photo
@@ -141,7 +143,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     var again by rememberSaveable { mutableStateOf(false) }
     val asking = personal && (e.waits || again)
     // While a question is open, a new SMS can make this half of a pair
-    LaunchedEffect(spent, personal) { if (!spent && !personal && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN && ask != Ask.SALARY) ask = null }
+    LaunchedEffect(spent, personal) { if (!spent && !personal && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN && ask != Ask.SALARY && ask != Ask.REFUND) ask = null }
     val owed = remember(lines) { lines.owed() }
     val closing by justChanged(ask)
     fun pick(category: Long) {
@@ -159,6 +161,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val loanSaved = stringResource(R.string.loan_saved)
     val incomeSaved = receiver?.let { stringResource(R.string.income_saved, e.who.orEmpty()) } ?: stringResource(R.string.income_saved_one)
     val uncounted = stringResource(R.string.uncounted_saved)
+    val mineAgain = stringResource(R.string.for_someone_off)
+    val refundSaved = stringResource(R.string.refund_saved)
     val salarySaved = stringResource(R.string.salary_saved)
     val salaryOff = stringResource(R.string.salary_off)
     fun answer(done: String, save: suspend () -> Answered) {
@@ -195,7 +199,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         @Composable
         fun rows(asking: Boolean) = buildList<@Composable () -> Unit> {
             // A pair comes apart first, or its two sides would differ
-            if (shown && main.entry.source == "hand" && !e.paired && e.countAs != CountAs.LOAN && !uncounted(e)) add {
+            if (shown && main.entry.source == "hand" && !e.paired && e.countAs != CountAs.LOAN && !e.refund && !uncounted(e)) add {
                 TapRow(R.string.amount_name_date, stringResource(R.string.edit)) {
                     val smsId = main.entry.smsId
                     edit { if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id)) }
@@ -209,7 +213,11 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             }
             val salaryFor = e.salaryMonth
             if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add { TapRow(R.string.counts_for, texts.month(salaryFor, today)) { ask = Ask.SALARY } }
-            if (!asking && !personal && canSwitch(e)) add {
+            if (shown && e.type in BOUGHT && !e.paired && (spent || e.countAs == CountAs.LOAN)) add {
+                val theirs = e.countAs == CountAs.LOAN
+                SwitchRow(stringResource(R.string.for_someone), if (theirs) stringResource(R.string.for_someone_on, e.who.orEmpty()) else stringResource(R.string.for_someone_small), theirs) { on -> if (on) ask = Ask.LENT else answer(mineAgain) { db.notLoan(e.id) } }
+            }
+            if (!asking && !personal && e.countAs != CountAs.LOAN && canSwitch(e)) add {
                 OwnSwitch(e.countAs == CountAs.TRANSFER, alone = !e.paired && e.type.defaultCountAs() != CountAs.TRANSFER) { on -> if (on) own() else scope.launch { db.setTransfer(e.id, false) } }
             }
         }
@@ -230,6 +238,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                             Reply(R.string.income, stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { guard { answer(incomeSaved) { db.setIncome(e.id) } } },
                             Reply(R.string.my_salary, stringResource(R.string.my_salary_small)) { answer(salarySaved) { db.setSalary(e.id) } },
                             Reply(R.string.they_repaid_me, debt(LoanSide.LENT)?.let { stringResource(R.string.they_owe_you, it.who, it.money.text(lang)) } ?: stringResource(R.string.they_repaid_small)) { guard { loan(LoanSide.LENT) } },
+                            Reply(R.string.refund, stringResource(R.string.refund_small), opens = true) { guard { ask = Ask.REFUND } },
                             Reply(R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { guard { loan(LoanSide.BORROWED) } },
                             Reply(R.string.from_own, stringResource(R.string.to_own_small)) { guard { own() } }.takeIf { canSwitch(e) },
                             Reply(R.string.something_else, stringResource(R.string.something_else_small)) { guard { answer(uncounted) { db.setUncounted(e.id) } } },
@@ -301,11 +310,12 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             ask = null
             scope.launch { db.nameNumber(receiver.id, name) }
         }
-        Ask.LENT, Ask.BORROWED -> WhoSheet(db, receiver?.takeIf { it.kind != "number" }?.name ?: main.entry.name, onClose = { if (ask == Ask.LENT || ask == Ask.BORROWED) ask = null }) { name ->
+        Ask.LENT, Ask.BORROWED -> WhoSheet(db, if (e.type in BOUGHT) "" else receiver?.takeIf { it.kind != "number" }?.name ?: main.entry.name, onClose = { if (ask == Ask.LENT || ask == Ask.BORROWED) ask = null }) { name ->
             val side = if (ask == Ask.LENT) LoanSide.LENT else LoanSide.BORROWED
             ask = null
             answer(loanSaved) { db.setLoan(e.id, side, name) }
         }
+        Ask.REFUND -> RefundSheet(e, remember(lines, e) { lines.boughtFor(e) }, data, texts, today, onClose = { if (ask == Ask.REFUND) ask = null }) { ask = null; answer(refundSaved) { db.setRefund(e.id, it) } }
         Ask.SALARY -> Sheet({ if (ask == Ask.SALARY) ask = null }) { close ->
             SheetTitle(stringResource(R.string.salary_which))
             Column(Modifier.selectableGroup()) {
@@ -355,6 +365,18 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
         }
     })
     QuietButton(stringResource(R.string.own_none), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { onPick(null) } }
+}
+
+/** "What was it for?" (R68): what you bought that the money can be back for, or only which category. */
+@Composable
+private fun RefundSheet(e: EntryLine, bought: List<EntryLine>, data: EntriesData, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (Long?) -> Unit) = Sheet(onClose) { answer ->
+    SheetTitle(stringResource(R.string.refund_for))
+    Text(stringResource(R.string.refund_body, Money(e.amountMinor, e.currency).text(lang)), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    if (bought.isNotEmpty()) Rows(bought.map<EntryLine, @Composable () -> Unit> { b ->
+        { Line(texts.title(b), listOfNotNull(b.categoryId?.let(texts::category), texts.day(b.day, today)).joinToString(", "), onTap = { answer { onPick(b.categoryId) } }) { MoneyText(Money(b.amountMinor, b.currency)) } }
+    })
+    Text(stringResource(if (bought.isEmpty()) R.string.pick_category else R.string.refund_other), Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }, fontWeight = FontWeight.Medium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { data.byUse().filter { it.builtInKey != "saved" }.forEach { c -> Chip(texts.category(c), false) { answer { onPick(c.id) } } } }
 }
 
 /** A phone or account number, which a name reads better than. A shop or the bank's own words have one already. */

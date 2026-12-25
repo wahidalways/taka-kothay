@@ -93,7 +93,7 @@ data class Sums(val count: Int, val out: Money, val inflow: Money)
 fun List<EntryLine>.sums(): Sums = Sums(
     size,
     // shortcut: taka only, until other currencies come with their rates (R63, M3)
-    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits && !it.saved) it.amountMinor else 0 }),
+    Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits && !it.saved) it.spentMinor else 0 }),
     Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.amountMinor else 0 }),
 )
 
@@ -118,7 +118,7 @@ fun listRows(lines: List<EntryLine>, filter: Filter, today: LocalDate, months: M
 }
 
 private fun days(lines: List<EntryLine>): List<ListRow> = lines.groupBy { it.day }.flatMap { (day, on) ->
-    listOf(ListRow.Day(day, on.sums().out)) + on.mapIndexed { i, e -> ListRow.Line(e, i == 0, i == on.lastIndex) }
+    listOf(ListRow.Day(day, on.filter { !it.refund }.sums().out)) + on.mapIndexed { i, e -> ListRow.Line(e, i == 0, i == on.lastIndex) }
 }
 
 /**

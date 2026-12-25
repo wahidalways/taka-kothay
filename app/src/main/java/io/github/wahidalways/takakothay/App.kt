@@ -57,8 +57,8 @@ class AppContainer(context: Context) {
     val nightly = Nightly(context, settings, backups)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
-    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Pair<List<Long>, Daily>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), plan, no.second) } } }
-        .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), ::Pair), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
+    val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), plan, no.second, no.third) } } }
+        .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files, off = { settings.banksOff.first() })
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)

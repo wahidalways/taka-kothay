@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.text
@@ -32,6 +33,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
     val held = data.held()
     val cash = data.checks.cashMinor.coerceAtLeast(0)
     val now = data.months.of(today)
+    val owed = remember(data.lines) { data.lines.owed() }
     val months = remember(data, today) {
         data.lines.filter { it.hiddenAt == null }.map { data.months.of(it) }.filter { it <= now }.distinct().sortedDescending().take(12).map { it to data.monthMoney(it, today) }
     }
@@ -56,6 +58,10 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onH
                 val small = if (h.balance == null) stringResource(R.string.no_balance_yet) else h.stale(today)?.let { days(R.plurals.days_old, it) }
                 Line(texts.account(h.account.id), small, onTap = { nav.open(SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString())) }) { h.balance?.let { MoneyText(it.now, secret = Secret.BALANCE) } }
             } } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) ({ Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }) { MoneyText(Money(cash), secret = Secret.BALANCE) } }) else null))
+            // Out of what's left to spend, so it has to be seen here (R38)
+            if (owed.isNotEmpty()) card("owed", R.string.loans, rows = owed.map { o -> {
+                Line(o.who, stringResource(if (o.side == LoanSide.LENT) R.string.owed_to_you else R.string.you_owe), onTap = { nav.open(SearchPlace(o.who, System.nanoTime())) }) { MoneyText(o.money) }
+            } })
             if (show == null) card("months", R.string.left_each_month, R.string.left_each_month_note, months.map { (month, m) -> {
                 // Only what came: a salary still expected isn't left over yet
                 val name = texts.month(month, today).let { if (month == now) stringResource(R.string.so_far, it) else it }

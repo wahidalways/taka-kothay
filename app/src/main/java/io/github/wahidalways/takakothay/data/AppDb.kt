@@ -125,11 +125,19 @@ data class EntryLine(
     /** Put into savings, a DPS or an investment, so not Spent. */
     val saved: Boolean = false,
     val receiverId: Long? = null,
+    /** What the entry itself names while it's part of a loan: the shop, when you paid there for someone else. */
+    val shop: String? = null,
 ) {
     val paired: Boolean get() = otherType != null
 
     /** Not sorted yet, so in no total: see `:core`'s [io.github.wahidalways.takakothay.core.waits]. */
     val waits: Boolean get() = waits(type, countAs, if (direction == Direction.OUT) categoryId != null else known)
+
+    /** Money back for something you bought: Spent's own way round (R68). */
+    val refund: Boolean get() = countAs == CountAs.SPENT && direction == Direction.IN
+
+    /** What it adds to Spent once it counts there. */
+    val spentMinor: Long get() = if (refund) -amountMinor else amountMinor
 
     /** Your salary, or money that came and you haven't said what it is: with your salary hidden, its amount is too (R42). */
     val maybeSalary: Boolean get() = isSalary || direction == Direction.IN && waits
@@ -152,6 +160,8 @@ data class Checks(
     val cards: List<CardRow>, val gaps: List<Gap>, val startedAt: Long, val moves: List<Move> = emptyList(),
     /** What each of your banks and wallets holds, as far as its SMS say, and your cash (R29). */
     val balances: Map<Long, Balance> = emptyMap(), val cashMinor: Long = 0,
+    /** When you last counted your cash (R22). */
+    val countedAt: Long = 0,
 ) {
     val newGaps: List<Gap> get() = gaps.filter { it.to.toEpochMilli() >= startedAt }
 }
@@ -201,7 +211,8 @@ interface MoneyDao {
            CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt,
            e.known, l.id AS loanId, l.side AS loanSide, e.isSalary AND e.countAs = 'in' AS isSalary, e.salaryFor,
            e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary,
-           e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId
+           e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId,
+           CASE WHEN l.id IS NOT NULL THEN COALESCE(NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) END AS shop
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId

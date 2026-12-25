@@ -482,6 +482,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
 | `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |
+| `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal | empty | R22, R29 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
 | `paydayDay`, `paydayWeekend`, `paydayWeekendBy` | The day of the month; the rule for a Friday or Saturday (the Thursday before or the Sunday after); and where that rule came from: learned (what the office did the last time payday fell on a Friday or Saturday, from the salary SMS), hand, or the starting rule (the Sunday after, until such a month is seen). A rule set by hand isn't replaced by learning *(user decisions, 21 Dec; my call on the last part)* | 25, Thursday before, learned (the salary came Thu 24 Sep, when the 25th was a Friday) | R26 |
 | `salaryMinor`, `salaryCurrency`, `salaryAccountId` | The salary and where it lands | 4500000, BDT, DBBL savings | R26, R42 |
@@ -528,7 +529,8 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Any other money received, named or not | Nothing yet: it waits as "Other money in" until you say you earned it, or it was a loan or something else *(owner, 23 Dec)*. Earned is remembered for a named sender | 01552•••907 Tk 1,000 |
 | Cash got (R23) | In: you said so by adding it *(my call)* | |
 | Money saved or invested (R68) | Nothing but its fee, on its own line | DPS Tk 3,000 |
-| Received, and "Something else" | None, such as a refund, a gift or investment money back | |
+| A refund (R68) | Spent, with money coming in: it comes off its category *(owner, 25 Dec)* | Tk 500 back for food: Food is Tk 500 less |
+| Received, and "Something else" | None, such as a gift or investment money back | |
 | Cash out, ATM withdrawal (R22) | Transfer into the Cash wallet | Tk 2,000, Fri 18 Dec: the wallet goes up Tk 2,000 |
 | Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)*. Marked as not yours, it waits as Other money in and the wallet keeps its cash | |
 | Cash spend you add (R23) | Spent, out of the Cash wallet | Rickshaw Tk 60 |
@@ -536,12 +538,12 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Cash from elsewhere (a count found more, or setup's cash) | None: the wallet goes up, In doesn't | |
 | Between your own accounts (R24), card bill payment (R25) | Transfer | DBBL to bKash Tk 2,000 |
 | Add money that finds no pair (a bank that sends no SMS, flow E2) | Transfer, since Add Money comes from a bank or card in your name *(my call)* | |
-| Loan given or taken, and repayments (R37, R38) | Loan | Rafi Tk 500 |
+| Loan given or taken, a payment for someone else, and repayments (R37, R38) | Loan | Rafi Tk 500 |
 | An account that isn't yours | Nothing | a parent's bank SMS |
 
 For one cycle, over entries on your own accounts that aren't hidden or deleted:
 
-- **Spent** = the amounts of spent entries, without what's in Saved or invested, + every fee.
+- **Spent** = the amounts of spent entries, less refunds, without what's in Saved or invested, + every fee.
 - **In**, on screen **Earned** = the amounts of in entries that you or the salary rule confirmed.
 - **Family support** = the spent entries in Family support: inside Spent, on their own line (R40).
 

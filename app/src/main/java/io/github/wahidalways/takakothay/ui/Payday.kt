@@ -173,7 +173,6 @@ fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, parts: List<Pair<
     // Its fees too, which no list of what you spent has
     Sum(stringResource(R.string.spent_so_far), Money(-m.spent)) { answer { onClose(); nav.open(WentPlace(month.toString())) } }
     if (m.sent > 0) Sum(stringResource(R.string.sent_not_sorted), Money(-m.sent), stringResource(R.string.sent_not_sorted_detail), onTap = list(Filter(waiting = Direction.OUT)))
-    if (m.lent != 0L) Sum(stringResource(if (m.lent > 0) R.string.lent_out else R.string.lent_back), Money(-m.lent), onTap = list(Filter(kinds = setOf(CountAs.LOAN))))
     parts.forEach { (name, part) -> if (part.kept > 0) Sum(name, Money(-part.kept), stringResource(R.string.kept_for)) }
     HorizontalDivider(color = colours.rule)
     Sum(stringResource(R.string.pocket_left), a.free, strong = true)

@@ -71,11 +71,13 @@ import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
+import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.CashHeld
 import io.github.wahidalways.takakothay.data.CategoryRow
@@ -120,6 +122,9 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     val today = Instant.now().dhakaDate()
     val tiles = remember(data.categories) { data.byUse() }
     // Kept out here: a sheet is a window of its own, which forgets when Count your cash opens over this page
+    val lent = remember(data.lines) { data.lines.owed().filter { it.side == LoanSide.LENT } }
+    // Someone who owes you gave it: most likely that
+    var back by rememberSaveable { mutableStateOf(true) }
     var got by rememberSaveable { mutableStateOf(old?.type == EntryKind.CASH_GOT) }
     var minor by rememberSaveable { mutableStateOf(old?.amountMinor ?: 0L) }
     var first by rememberSaveable { mutableStateOf(true) }
@@ -135,6 +140,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     // Not once it's saved: the figures would change under the sheet as it slides away
     val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld() }.value
 
+    val debt = if (got && old == null) lent.firstOrNull { it.who.equals(name.trim(), ignoreCase = true) } else null
+
     fun at(now: Instant): Long {
         val from = old?.let { Instant.ofEpochMilli(it.occurredAt) } ?: now
         return (day?.let { from.on(it) } ?: from).toEpochMilli()
@@ -144,7 +151,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         saved = true
         val now = Instant.now()
         val made = MadeEntry(if (got) CountAs.IN else CountAs.SPENT, minor, name, category, null, at(now))
-        scope.launch { if (old == null) db.addCash(made, now.toEpochMilli(), onYou) else db.edit(old.id, made) }
+        val loan = debt?.who.takeIf { back }
+        scope.launch { if (old == null) db.addCash(made, now.toEpochMilli(), onYou, loan) else db.edit(old.id, made) }
     }
 
     fun trySave() {
@@ -169,7 +177,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         if (got) {
             Text(stringResource(R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             // Who gave you cash before, the latest first
-            val before = remember(data) { data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }.distinct().take(3) }
+            val before = remember(data) { (lent.map { it.who } + data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }).distinct().take(3) }
             FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { before.forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
         } else Kinds(tiles, category, texts, { category = it }) { choosing = true }
         val line = colours.ink3.copy(alpha = 0.45f)
@@ -177,7 +185,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
             Modifier.padding(horizontal = 4.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
             verticalAlignment = Alignment.CenterVertically,
         ) { Typing(name, stringResource(if (got) R.string.name_type else R.string.cash_what), { name = it }) }
-        if (got) Text(stringResource(R.string.got_help), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        if (debt != null) SwitchRow(stringResource(R.string.loan_back), stringResource(R.string.they_owe_you, debt.who, debt.money.text(lang)), back) { back = it }
+        else if (got) Text(stringResource(R.string.got_help), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
     }
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }

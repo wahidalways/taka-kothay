@@ -122,6 +122,8 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | you owe | আপনি দেবেন | |
 | paid back | ফেরত দিয়েছে | ফেরত দিয়েছেন when it's you |
 | settled | মিটে গেছে | |
+| for someone else | অন্যের জন্য দেওয়া | A payment they pay you back for (R38) |
+| a refund | কেনাকাটার টাকা ফেরত | R68 |
 | family support | পরিবারে পাঠানো | |
 | total | মোট | For a sum: মোট ৳৫০০. Inside a sentence: সব মোট হিসাবে ধরা হয়; not in any total: কোনো হিসাবে নেই. Never মোটে, which means "only" |
 | pace | খরচের গতি | |

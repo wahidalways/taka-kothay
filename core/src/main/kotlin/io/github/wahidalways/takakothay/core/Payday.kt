@@ -64,14 +64,15 @@ data class Part(val category: Long, val planned: Long, val used: Long, val kept:
 
 /**
  * A month's own money (R29, owner 23 Dec): what you [earned] in it, never what your accounts hold. [expected] is the
- * salary that hasn't come yet. [sent] to people isn't sorted, [lent] is still out, and [saved] is what you put into
- * savings, with the deposits still due this month.
+ * salary that hasn't come yet. [sent] to people isn't sorted, and [saved] is what you put into
+ * savings, with the deposits still due this month. Loans and what you paid for others are no part of it: they're owed,
+ * neither earned nor spent (R38, owner 25 Dec).
  */
-data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long = 0, val sent: Long = 0, val lent: Long = 0, val saved: Long = 0) {
+data class MonthMoney(val earned: Long, val expected: Long = 0, val spent: Long = 0, val sent: Long = 0, val saved: Long = 0) {
     val income: Long get() = earned + expected
 
     /** What isn't gone, with what you saved. */
-    val left: Long get() = income - spent - sent - lent
+    val left: Long get() = income - spent - sent
 
     /** What the month has for bills and spending. A deposit fills the plan, so it isn't taken off twice. With no income known, a limit stands on its own. */
     fun toUse(plan: MonthPlan?): Long = when {

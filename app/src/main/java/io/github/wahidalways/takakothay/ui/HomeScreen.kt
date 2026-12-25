@@ -339,6 +339,7 @@ fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>
         Apart(stringResource(R.string.savings), totals.saved.minor, Filter(categories = categories.savings)),
         Apart(stringResource(R.string.sent_waiting), totals.sentWaiting.minor, Filter(waiting = Direction.OUT)),
         Apart(stringResource(R.string.got_waiting), totals.gotWaiting.minor, Filter(waiting = Direction.IN), Secret.SALARY),
+        Apart(stringResource(R.string.lent_or_for), lines.filter { it.loanSide != null && it.direction == Direction.OUT }.sumOf { it.amountMinor }, Filter(kinds = setOf(CountAs.LOAN))),
         Apart(stringResource(R.string.own_transfers), own, Filter(kinds = setOf(CountAs.TRANSFER))),
     ).filter { it.minor > 0 && (it.secret == null || it.secret !in secrets) }
 
@@ -496,7 +497,7 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
     var month by rememberSaveable { mutableStateOf(YearMonth.parse(place.month)) }
     val open = month == months.of(today)
     val categories = remember(data.categories) { data.categories.toCore() }
-    val lines = remember(data, place, month, categories) { data.lines.counted(month, months).filter { it.addsTo(place.category, categories) > 0 } }
+    val lines = remember(data, place, month, categories) { data.lines.counted(month, months).filter { it.addsTo(place.category, categories) != 0L } }
     val ranks = remember(lines, texts) { lines.ranked(texts::title) { it.addsTo(place.category, categories) } }
     val last = remember(data, month, today) { data.lines.before(month, months, today.takeIf { open }).sumOf { it.addsTo(place.category, categories) } }
     val row = data.categories.firstOrNull { it.id == place.category }
@@ -505,16 +506,16 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
     val end = months.end(month) ?: maxOf(today, start.plusDays(29))
     val days = remember(lines, start, end) {
         val by = lines.groupBy { it.day }.mapValues { (_, on) -> on.sumOf { it.addsTo(place.category, categories) } }
-        (0..ChronoUnit.DAYS.between(start, end)).map { by[start.plusDays(it)] ?: 0L }
+        (0..ChronoUnit.DAYS.between(start, end)).map { (by[start.plusDays(it)] ?: 0L).coerceAtLeast(0) }
     }
     var all by rememberSaveable { mutableStateOf(false) }
     NotePage(row?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), if (row == null) R.drawable.ic_tag else iconOf(row.builtInKey), nav, { MonthLink(data, month, texts, today) { month = it } }, top = {
-        SpentTop(ranks.sumOf { it.money.minor }, last, open)
+        SpentTop(lines.sumOf { it.addsTo(place.category, categories) }, last, open)
         DayBars(days, start, today.takeIf { open })
     }) {
-        if (ranks.isEmpty()) item("none") { Text(stringResource(R.string.none_spent), Modifier.padding(24.dp), colours.ink2) }
+        if (lines.isEmpty()) item("none") { Text(stringResource(R.string.none_spent), Modifier.padding(24.dp), colours.ink2) }
         else {
-            item("where") { PartHead(stringResource(R.string.who_where)) }
+            if (ranks.isNotEmpty()) item("where") { PartHead(stringResource(R.string.who_where)) }
             val shown = if (all || ranks.size <= 6) ranks else ranks.take(5)
             itemsIndexed(shown, key = { _, r -> "r${r.name}" }) { i, r ->
                 ShareRow(null, r.name, r.money.minor, ranks.first().money.minor, colours.first, first = i == 0, small = { times(r.count) }) { nav.open(SearchPlace(r.name, System.nanoTime())) }

@@ -34,7 +34,7 @@ data class Totals(
 
 /**
  * Adds up a cycle over live entries on your own accounts: Spent = spent amounts + every fee; In, "Earned" on screen, = in amounts.
- * Transfers, loans and "none" count for nothing (08), and neither does what [waits]. What you saved is on its own.
+ * Transfers, loans and "none" count for nothing (08), and neither does what [waits]. A refund makes Spent smaller. What you saved is on its own.
  */
 fun totals(entries: List<Entry>, cycle: Cycle, own: Set<Long>, categories: Categories, currency: String = Money.BDT): Totals {
     val counted = entries.filter { it.live && it.accountId in own && cycle.holds(it.occurredAt) }
@@ -43,11 +43,11 @@ fun totals(entries: List<Entry>, cycle: Cycle, own: Set<Long>, categories: Categ
     val (savedEntries, spentEntries) = sorted.filter { it.countAs == CountAs.SPENT }.partition { it.categoryId in categories.savings }
     val fees = counted.sumOf { it.fee?.minor ?: 0L }
     val notItemised = spentEntries.filter { it.kind == EntryKind.CASH_NOT_ITEMISED }
-    val byCategory = (spentEntries - notItemised).groupBy { categories.countedAs(it.categoryId) }.mapValues { (_, l) -> l.sumOf { it.amount.minor } }
+    val byCategory = (spentEntries - notItemised).groupBy { categories.countedAs(it.categoryId) }.mapValues { (_, l) -> l.sumOf { it.spentMinor } }
         .toMutableMap()
     if (fees != 0L) byCategory[categories.fees] = (byCategory[categories.fees] ?: 0L) + fees
     return Totals(
-        spent = Money(spentEntries.sumOf { it.amount.minor } + fees, currency),
+        spent = Money(spentEntries.sumOf { it.spentMinor } + fees, currency),
         inflow = Money(sorted.filter { it.countAs == CountAs.IN }.sumOf { it.amount.minor }, currency),
         familySupport = Money(byCategory[categories.family] ?: 0L, currency),
         notItemised = Money(notItemised.sumOf { it.amount.minor }, currency),
