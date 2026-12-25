@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The band's graphite (design/mockups/instrument.css). -->
-    <color name="ic_launcher_background">#1F2120</color>
+    <!-- The green note's own colour, as the app opens in it. -->
+    <color name="ic_launcher_background">#17594D</color>
 </resources>

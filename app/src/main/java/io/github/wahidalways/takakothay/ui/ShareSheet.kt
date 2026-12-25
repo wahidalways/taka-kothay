@@ -14,7 +14,6 @@ import android.provider.MediaStore.MediaColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +41,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.layout
@@ -153,10 +151,7 @@ private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?) = Column(Mod
     }
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            Canvas(Modifier.size(14.dp)) {
-                drawCircle(Band.ink, 5.5.dp.toPx(), style = Stroke(1.3.dp.toPx()))
-                drawCircle(Band.ink, 2.dp.toPx())
-            }
+            Glyph(R.drawable.ic_mark, null, Modifier.size(18.dp), Band.ink)
             Text(stringResource(R.string.name_bangla), color = Band.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
         SmallPrint()
