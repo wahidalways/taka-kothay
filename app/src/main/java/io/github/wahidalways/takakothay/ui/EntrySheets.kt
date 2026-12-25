@@ -155,7 +155,7 @@ fun CategorySheet(
 
 @Composable
 private fun NewTile(modifier: Modifier, onTap: () -> Unit) = Row(
-    modifier.clip(RoundedCornerShape(12.dp)).background(colours.raised).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(start = 10.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+    modifier.clip(RoundedCornerShape(12.dp)).background(colours.raised).border(1.dp, colours.rule2, RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(start = 10.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
     Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
 ) {
     Glyph(R.drawable.ic_plus, null, Modifier.size(16.dp))
@@ -177,7 +177,7 @@ internal fun NameForm(name: String, wrong: (String) -> Int? = { null }, typing: 
     var saved by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (typing) focus.requestFocus() }
-    Field(R.string.name) { Well { Typing(typed, stringResource(R.string.name), { typed = it; problem = null }, Modifier.focusRequester(focus)) } }
+    Field(R.string.name) { Well { Typing(typed, stringResource(R.string.name_type), { typed = it; problem = null }, Modifier.focusRequester(focus)) } }
     problem?.let { Text(stringResource(it), Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium) }
     MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 20.dp)) {
         problem = if (typed.isBlank()) R.string.name_missing else wrong(typed.trim())

@@ -111,7 +111,7 @@ private fun light(note: Note) = Colours(
 )
 
 private fun dark(note: Note) = Colours(
-    page = Color(0xFF101513), card = Color(0xFF18201D), raised = Color(0xFF222B28), top = Color(0xFF222B28), nav = Color(0xFF101513), paper = Color(0xFF222B28), paperFoot = Color(0xFF1D2522),
+    page = Color(0xFF101513), card = Color(0xFF18201D), raised = Color(0xFF2B3632), top = Color(0xFF222B28), nav = Color(0xFF101513), paper = Color(0xFF222B28), paperFoot = Color(0xFF1D2522),
     ink = Color(0xFFE9EFEC), ink2 = Color(0xFFB4BFBB), ink3 = Color(0xFF94A19C), rule = Color(0x16E9EFEC), rule2 = Color(0x2CE9EFEC),
     acc = note.accentDark, onAcc = note.topDark, accText = note.accentDark, accCtr = note.topDark.mix(note.accentDark, 0.22f), onAccCtr = Band.ink,
     scrim = Color(0x99000000), band = note.topDark, bandBright = note.accentDark, bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = note.topDark.mix(note.accentDark, 0.22f), onBandCtr = Band.ink, short = Color(0xFFE9BE7C),

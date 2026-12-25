@@ -616,7 +616,7 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
         if (!opened) focus.requestFocus()
         opened = true
     }
-    Well(Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp).border(2.dp, colours.accText, RoundedCornerShape(12.dp)), colours.top) {
+    Well(Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp), colours.top) {
         Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
         Typing(query, stringResource(R.string.search), onChange, Modifier.focusRequester(focus), search = true)
         IconButton(onClose) { Glyph(R.drawable.ic_close, stringResource(R.string.search_close), Modifier.size(20.dp), colours.ink3) }

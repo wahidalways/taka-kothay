@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -330,12 +331,17 @@ fun Chip(
 @Composable
 fun Dot(colour: Color) = Box(Modifier.size(8.dp).background(colour, CircleShape))
 
-/** `.well`: a field's body. */
+/** `.well`: a field's body. Its line shows where to tap, and turns your colour while you type in it. */
 @Composable
-fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colour).heightIn(min = 48.dp).padding(horizontal = 14.dp),
-    Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content,
-)
+fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content: @Composable RowScope.() -> Unit) {
+    var typing by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier.fillMaxWidth().onFocusChanged { typing = it.hasFocus }.clip(shape).background(colour)
+            .border(if (typing) 2.dp else 1.dp, if (typing) colours.accText else colours.ink3, shape).heightIn(min = 48.dp).padding(horizontal = 14.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content,
+    )
+}
 
 /** Text you type, inside a [Well], with [hint] while it's empty. */
 @Composable

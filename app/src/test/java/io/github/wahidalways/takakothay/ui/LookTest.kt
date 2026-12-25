@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import io.github.wahidalways.takakothay.data.Accent
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +24,11 @@ class LookTest {
             for ((ink, back) in listOf(c.onAcc to c.acc, c.onAccCtr to c.accCtr, c.onInv to c.inv, c.accInv to c.inv, c.short to c.card, c.onBandCtr to c.bandCtr, c.danger to c.nav, c.danger to c.top, c.onDanger to c.danger, OtherApps.ink to OtherApps.muse, OtherApps.ink to OtherApps.shono)) readable(ink, back)
             for (ink in listOf(Band.ink, Band.ink2.compositeOver(c.band), c.bandBright, Band.short)) readable(ink, c.band)
         }
+    }
+
+    /** In dark a field's box had the sheet's own colour, so nobody could see where to tap (owner, 25 Dec). */
+    @Test fun `a box on a sheet can be seen`() {
+        for (accent in Accent.entries) for (dark in listOf(false, true)) paletteOf(accent, dark).let { assertNotEquals("$accent, dark $dark", it.top, it.raised) }
     }
 
     private fun readable(ink: Color, back: Color) {
