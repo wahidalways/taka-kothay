@@ -18,13 +18,15 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.shortText
+import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.ui.exact
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 
-/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46), a daily cost's question (R64) and "Back up now?" (R61). The payment notice with its category buttons (R45) comes later. */
+/** The fake-SMS warning (R59), a bill that's due (R34), going over this month (R46), a daily cost's question (R64) and "Back up now?" (R61) and a month's report (R72). The payment notice with its category buttons (R45) comes later. */
 class Alerts(private val appContext: Context) {
     private val manager = NotificationManagerCompat.from(appContext)
 
@@ -43,6 +45,9 @@ class Alerts(private val appContext: Context) {
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(OVER, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_over)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(REPORT, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.reports)).build(),
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(BACKUP, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_backup)).build(),
@@ -120,6 +125,18 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** [month]'s report is ready (R72), without a figure, as anyone may see the notice. A tap opens it, behind the PIN. */
+    @SuppressLint("MissingPermission")
+    fun reportReady(month: YearMonth) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        manager.notify(
+            REPORT.hashCode(),
+            NotificationCompat.Builder(context, REPORT).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(context.getString(R.string.report_ready, month.month.text(context.lang, long = true)))
+                .setContentText(context.getString(R.string.report_ready_body)).setContentIntent(opening(4) { putExtra(MainActivity.OPEN_REPORT, month.toString()) }).setAutoCancel(true).build(),
+        )
+    }
+
     /** "Office transport, Tk 150 today?" (R64). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the app, where the question waits too. */
     @SuppressLint("MissingPermission")
     fun askDaily(cost: DailyCost, day: LocalDate, noAmount: Boolean) {
@@ -154,6 +171,7 @@ class Alerts(private val appContext: Context) {
 
     private companion object {
         const val BILL = "bill"
+        const val REPORT = "report"
         const val OVER = "over"
         const val DAILY = "daily"
         const val FIRST_BILL = 100

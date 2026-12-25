@@ -136,7 +136,12 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val daily: Daily = Daily(),
     /** The notes you said OK to: [payNote] and [cashNote]. */
     val noted: Set<String> = emptySet(),
+    /** Every loan, settled ones too. */
+    val debts: List<Debt> = emptyList(),
 ) {
+    /** The loans with money still owed. */
+    val owed: List<Debt> get() = debts.filter { it.open }
+
     val months: Months = way.months(lines)
 
     /** The categories you can pick. */
@@ -424,7 +429,7 @@ internal fun EntryRow(
             )
             val label = when {
                 e.hiddenAt != null -> R.string.hidden
-                e.countAs == CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid) else if (e.type in BOUGHT) R.string.for_someone else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+                e.countAs == CountAs.LOAN -> loanText(e)
                 e.refund -> R.string.refund
                 uncounted(e) -> R.string.not_counted
                 e.countAs != CountAs.TRANSFER -> null

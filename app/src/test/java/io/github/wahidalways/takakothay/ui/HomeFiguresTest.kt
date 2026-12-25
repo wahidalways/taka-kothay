@@ -15,6 +15,7 @@ import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
+import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.defaultCountAs
 import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
@@ -184,6 +185,24 @@ class HomeFiguresTest {
         assertEquals("family's is no daily pace", 3_600_00L / 20, base.copy(lines = listOf(home, lunch, pay)).monthAnswer(today)!!.pace.minor)
         assertEquals("what isn't in the plan is saved", 25_000_00L, base.monthMoney(december, today).aside(base.plan))
         assertEquals("a deleted category keeps nothing", 16_400L, left(of = base.copy(plan = MonthPlan(false, 20_000_00, mapOf(gone to 10_000_00L)))))
+    }
+
+    @Test fun `R72 the month's estimate adds up to what your pace leaves`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val home = line("2026-12-05", 4_000, "Ammu", family, EntryKind.SEND_MONEY).copy(known = true)
+        val lunch = line("2026-12-10", 3_600, "Star Kabab", food)
+        val data = EntriesData(listOf(lunch, home, pay), listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, plan = MonthPlan(save = false, 20_000_00, mapOf(family to 10_000_00L)))
+        val e = data.estimate(today)!!
+        // 12 days at Tk 180 on top of the Tk 3,600, and family's 10,000 whole
+        assertEquals(listOf(family to 10_000_00L), e.parts)
+        assertEquals(listOf(3_600_00L, 2_150_00L, 25_000_00L), listOf(e.pocket, e.ahead, e.aside))
+        assertEquals(29_250_00L, e.left)
+        assertEquals(31_400_00L, e.most)
+        assertEquals("it's the plan's share and what Home says is left", e.aside + data.monthAnswer(today)!!.left.about().minor, e.left)
+        val limit = data.copy(lines = listOf(lunch), plan = MonthPlan(save = false, 10_000_00)).estimate(today)!!
+        assertEquals("with no income, what you'd spend", 5_750_00L, limit.out)
+        assertNull(data.copy(lines = listOf(lunch), plan = null).estimate(today))
+        assertEquals(listOf(YearMonth.of(2026, 11)), data.copy(lines = data.lines + line("2026-11-03", 100, "Pathao")).over(today))
     }
 
     @Test fun `R29 nothing is kept twice, and one big buy is no habit`() {

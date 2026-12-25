@@ -75,7 +75,7 @@ import kotlinx.serialization.Serializable
 
 // design/mockups/09-settings. Later steps add the rows for what they bring: Payday and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, BACKUP, LOCK, PIN, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, BACKUP, LOCK, PIN, REPORTS, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
 
 /** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
 @Serializable
@@ -84,7 +84,7 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 @Composable
 fun SettingsScreen(
     data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, scope: CoroutineScope,
-    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
+    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav, onReports: () -> Unit, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
     when (place.page) {
@@ -100,6 +100,7 @@ fun SettingsScreen(
         SettingsPage.BACKUP -> BackupPage(backups, nightly, store, texts, scope, nav)
         SettingsPage.LOCK -> LockPage(store, scope, nav)
         SettingsPage.PIN -> PinPage(store, onOpen, nav)
+        SettingsPage.REPORTS -> ReportsPage(store, scope, nav, onReports)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
         SettingsPage.ABOUT -> AboutPage(nav)
@@ -166,6 +167,7 @@ private fun MainPage(
             { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = { prove(open(SettingsPage.LOCK)) }) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
             { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> hide(Secret.SALARY, on); if (on) { if (secrets.hide(Secret.BALANCE)) offer() else balancesToo = true } } },
             { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { on -> hide(Secret.BALANCE, on); if (on) offer() } },
+            { Line(stringResource(R.string.reports), stringResource(R.string.reports_who), onTap = { prove(open(SettingsPage.REPORTS)) }) },
             { Line(stringResource(R.string.backup), if (last == null) null else if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, texts.at(last)), onTap = open(SettingsPage.BACKUP)) },
             { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } },
         ))
@@ -182,9 +184,10 @@ private fun MainPage(
                     Text(stringResource(R.string.theme), Modifier.padding(end = 12.dp))
                     Segments(
                         listOf(
+                            // First, as it's right for most (owner, 25 Dec)
+                            Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
                             Theme.LIGHT to stringResource(R.string.theme_light),
                             Theme.DARK to stringResource(R.string.theme_dark),
-                            Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
                         ),
                         theme,
                     ) { scope.launch { if (it != null) store.setTheme(it) } }
@@ -250,7 +253,7 @@ private fun LanguageSheet(onClose: () -> Unit) = ModalBottomSheet(onClose) {
     val chosen = remember { AppCompatDelegate.getApplicationLocales().get(0)?.language }
     Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).selectableGroup()) {
         SheetTitle(stringResource(R.string.language), Modifier.padding(bottom = 8.dp))
-        listOf("bn" to R.string.language_bangla, "en" to R.string.language_english, null to R.string.language_phone).forEach { (code, name) ->
+        listOf(null to R.string.language_phone, "bn" to R.string.language_bangla, "en" to R.string.language_english).forEach { (code, name) ->
             Row(
                 Modifier.fillMaxWidth().selectable(code == chosen, role = Role.RadioButton) {
                     onClose()

@@ -23,6 +23,7 @@ import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.UndoBar
 import io.github.wahidalways.takakothay.ui.saving
+import io.github.wahidalways.takakothay.ui.debts
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,7 @@ class AppContainer(context: Context) {
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
     val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), plan, no.second, no.third) } } }
         .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
+        .let { combine(it, db.dao().loans(), db.dao().loanNotes()) { data, loans, notes -> data.copy(debts = debts(loans, data.lines, notes)) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files, off = { settings.banksOff.first() })
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)

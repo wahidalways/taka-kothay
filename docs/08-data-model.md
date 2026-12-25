@@ -66,6 +66,7 @@ Rows marked *(my call)* are proposals; the rest follow the shared contract with 
 | `daily_cost`, `daily_cost_part`, `daily_cost_day`, `day_off`, `holiday_choice` | A daily cost, its parts and its days, and the days off | M2 |
 | `person` | Someone you know: a named number (R16), family (R40) or someone with a loan | M1 (names, R16); `isFamily` used from M3 |
 | `loan` | Money lent or borrowed | M1 (what is owed), M3 (due dates) |
+| `loan_note` | A loan's money that went through no account or Cash of yours | M2 |
 | `event_tag`, `entry_tag` | An event tag, and which entries carry it | M3 |
 | `exchange_rate` | A fetched rate | M3 |
 | `budget` | A category's limit per cycle | M4 |
@@ -284,15 +285,30 @@ Serves R13, R15, R17, R19, R35, R40, R66.
 | Column | What it holds | Example |
 | --- | --- | --- |
 | `id` | Key | |
-| `personId` | | Rafi |
+| `personId` | Empty for a loan without a name *(owner, 25 Dec)* | Rafi |
 | `side` | lent or borrowed | lent |
 | `dueOn` | *(M3)* The optional due date (R37) | 2026-12-31 |
 | `remind` | *(M3)* The due-date reminder (R39); on unless switched off | 1 |
-| `settledAt` | *(M3)* When you marked it Settled: closed without more money (People mockup) | empty |
 
-- A loan's money is its entries (`entry.loanId`, counted as loan): what was given or taken, and every repayment, whole or partial (R37). What's owed is given minus paid back, and nothing once it's settled; Settled makes no entry, so the unpaid part never becomes spending (People mockup). Sumi's loan in the People mockup: Tk 3,000 sent Mon 2 Nov, Tk 1,000 back Fri 20 Nov, so she owes Tk 2,000.
+- A loan's money is its entries (`entry.loanId`, counted as loan): what was given or taken, and every repayment, whole or partial (R37). What's owed is given minus paid back. Settled writes the rest as paid back in a `loan_note`, not an entry, so it's in no total and no account; **Add to cash** turns that note into a Cash entry *(owner, 25 Dec)*. Sumi's loan in the People mockup: Tk 3,000 sent Mon 2 Nov, Tk 1,000 back Fri 20 Nov, so she owes Tk 2,000.
 - Built early, in M1 *(owner, 23 Dec)*: one running loan each way for a person, in the order the money moved. More back than was given, as for a loan from before the app, leaves nothing owed and never turns the loan round *(my call)*.
+- A loan without a name stands by itself. Naming it moves its money into the loan that person already has on that side, if there is one *(my call)*.
+- An entry counted as loan with no `loanId` is money back for a loan never written down: out of every total, and on nobody's page.
 - **Index:** `loan.personId`: a person's page and the People totals.
+
+### `loan_note`
+
+Since version 11.
+
+| Column | What it holds | Example |
+| --- | --- | --- |
+| `id` | Key | |
+| `loanId` | The loan | Rafi's |
+| `direction` | in or out, as for an entry | in |
+| `amountMinor` | | 300000 |
+| `occurredAt` | When | 25 Dec |
+
+- **Index:** `loanId`.
 
 Serves R16, R37–R40.
 
@@ -477,6 +493,8 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `theme` | system, light or dark | system | Q11 |
 | `accent` | green, blue, purple, pink, brown or black | green | R71 |
 | `hideSalary`, `hideBalances` | on or off | off; unset | R42, R65 |
+| `reportsPin`, `reportsTell`, `reportsAway` | whether reports ask for the PIN each time, tell you when one is ready, and are out of sight | on, on, off | R72 |
+| `reportToldFor` | the newest month whose report you were told about; not in a backup | 2026-11 | R72 |
 | `balancesStartHidden` | on once setup is done; while `hideBalances` is unset, balances are hidden | unset for whoever used the app before 25 Dec | R65 |
 | `hideAll` | on or off; not in a backup | off | R70 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |

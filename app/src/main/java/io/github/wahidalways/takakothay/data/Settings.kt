@@ -34,6 +34,9 @@ enum class Accent { GREEN, BLUE, PURPLE, PINK, BROWN, BLACK }
 /** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
 enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL }
 
+/** As [Settings.reports] keeps it. */
+data class Reports(val pin: Boolean = true, val tell: Boolean = true, val away: Boolean = false)
+
 /** The app's single values, in DataStore (08 "Settings in DataStore"). */
 class Settings(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.applicationContext.store)
@@ -89,6 +92,16 @@ class Settings(private val store: DataStore<Preferences>) {
     private fun hidden(p: Preferences) = Secret.entries.filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
 
     suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
+
+    /** Who may see your reports (R72): [pin] asks each time, [tell] says when a month's is ready, and [away] takes them out of My money. */
+    val reports: Flow<Reports> = store.data.map { Reports(it[REPORTS_PIN] ?: true, it[REPORTS_TELL] ?: true, it[REPORTS_AWAY] ?: false) }.distinctUntilChanged()
+
+    suspend fun setReports(r: Reports) = store.edit { it[REPORTS_PIN] = r.pin; it[REPORTS_TELL] = r.tell; it[REPORTS_AWAY] = r.away }
+
+    /** The newest month whose report you were told about, so each comes once. */
+    suspend fun reportToldFor(): YearMonth? = store.data.first()[REPORT_TOLD_FOR]?.let(YearMonth::parse)
+
+    suspend fun setReportToldFor(month: YearMonth) = store.edit { it[REPORT_TOLD_FOR] = month.toString() }
 
     /** Whether you chose "Show anyway" with no PIN set, so the warning isn't shown again (R65). A PIN, or turning it off, forgets it. */
     val shownAnyway: Flow<Boolean> = store.data.map { it[SHOWN_ANYWAY] ?: false }.distinctUntilChanged()
@@ -188,9 +201,13 @@ class Settings(private val store: DataStore<Preferences>) {
     /** In place of this phone's, but what's hidden here stays hidden, or a restore would show it without the PIN. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
     suspend fun fromBackup(backup: String) = store.edit {
         val hidden = hidden(it)
+        val away = it[REPORTS_AWAY] ?: false
+        val asks = it[REPORTS_PIN] ?: true
         IN_BACKUP.forEach { key -> it -= key }
         it.putAll(*read(backup).toTypedArray())
         hidden.forEach { s -> it[s.key] = true }
+        if (away) it[REPORTS_AWAY] = true
+        if (asks) it[REPORTS_PIN] = true
         it[CAUGHT_UP_TO]?.let { at -> it[CAUGHT_UP_TO] = at - DAY }
     }
 
@@ -272,6 +289,10 @@ class Settings(private val store: DataStore<Preferences>) {
         val HIDE_ALL = booleanPreferencesKey("hideAll")
         val BALANCES_START_HIDDEN = booleanPreferencesKey("balancesStartHidden")
         val SHOWN_ANYWAY = booleanPreferencesKey("shownAnyway")
+        val REPORTS_PIN = booleanPreferencesKey("reportsPin")
+        val REPORTS_TELL = booleanPreferencesKey("reportsTell")
+        val REPORTS_AWAY = booleanPreferencesKey("reportsAway")
+        val REPORT_TOLD_FOR = stringPreferencesKey("reportToldFor")
         val THEME = stringPreferencesKey("theme")
         val ACCENT = stringPreferencesKey("accent")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
@@ -293,7 +314,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val NOTED = stringSetPreferencesKey("noted")
         val LANGUAGE = stringPreferencesKey("language")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ)

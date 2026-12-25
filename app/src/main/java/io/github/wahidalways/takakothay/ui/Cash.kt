@@ -123,7 +123,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     val today = Instant.now().dhakaDate()
     val tiles = remember(data.categories) { data.byUse() }
     // Kept out here: a sheet is a window of its own, which forgets when Count your cash opens over this page
-    val lent = remember(data.lines) { data.lines.owed().filter { it.side == LoanSide.LENT } }
+    val lent = remember(data.debts) { data.owed.filter { it.side == LoanSide.LENT && it.who != null } }
     // Someone who owes you gave it: most likely that
     var back by rememberSaveable { mutableStateOf(true) }
     var got by rememberSaveable { mutableStateOf(old?.type == EntryKind.CASH_GOT) }
@@ -152,7 +152,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         saved = true
         val now = Instant.now()
         val made = MadeEntry(if (got) CountAs.IN else CountAs.SPENT, minor, name, category, null, at(now))
-        val loan = debt?.who.takeIf { back }
+        val loan = debt?.id.takeIf { back }
         scope.launch { if (old == null) db.addCash(made, now.toEpochMilli(), onYou, loan) else db.edit(old.id, made) }
     }
 
@@ -178,7 +178,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         if (got) {
             Text(stringResource(R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             // Who gave you cash before, the latest first
-            val before = remember(data) { (lent.map { it.who } + data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }).distinct().take(3) }
+            val before = remember(data) { (lent.mapNotNull { it.who } + data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }).distinct().take(3) }
             FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { before.forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
         } else Kinds(tiles, category, texts, { category = it }) { choosing = true }
         val line = colours.ink3.copy(alpha = 0.45f)
@@ -186,7 +186,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
             Modifier.padding(horizontal = 4.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
             verticalAlignment = Alignment.CenterVertically,
         ) { Typing(name, stringResource(if (got) R.string.name_type else R.string.cash_what), { name = it }) }
-        if (debt != null) SwitchRow(stringResource(R.string.loan_back), stringResource(R.string.they_owe_you, debt.who, debt.money.text(lang)), back) { back = it }
+        if (debt != null) SwitchRow(stringResource(R.string.loan_back), stringResource(R.string.they_owe_you, debt.who.orEmpty(), debt.money.text(lang)), back) { back = it }
         else if (got) Text(stringResource(R.string.got_help), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
     }
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
@@ -237,7 +237,7 @@ internal fun RowScope.TypedOnNote(minor: Long, cursor: Boolean = true) {
 
 /** Spent or got, the chosen one underlined. */
 @Composable
-private fun Side(text: String, on: Boolean, onTap: () -> Unit) = Box(
+internal fun Side(text: String, on: Boolean, onTap: () -> Unit) = Box(
     Modifier.clip(RoundedCornerShape(8.dp)).selectable(on, role = Role.Tab, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 8.dp), Alignment.Center,
 ) {
     val line = if (on) Band.ink else Color.Transparent
@@ -278,7 +278,7 @@ private fun Kinds(all: List<CategoryRow>, chosen: Long?, texts: EntryTexts, onCh
 
 /** Someone who gave you cash before. */
 @Composable
-private fun Giver(name: String, on: Boolean, onTap: () -> Unit) = Box(Modifier.toggleable(on, role = Role.Checkbox) { onTap() }.heightIn(min = 52.dp), Alignment.Center) {
+internal fun Giver(name: String, on: Boolean, onTap: () -> Unit) = Box(Modifier.toggleable(on, role = Role.Checkbox) { onTap() }.heightIn(min = 52.dp), Alignment.Center) {
     val shape = RoundedCornerShape(10.dp)
     Text(
         name, Modifier.clip(shape).then(if (on) Modifier.background(colours.acc) else Modifier.border(1.dp, colours.rule2, shape)).padding(horizontal = 16.dp, vertical = 9.dp), if (on) colours.onAcc else colours.ink,
@@ -288,7 +288,7 @@ private fun Giver(name: String, on: Boolean, onTap: () -> Unit) = Box(Modifier.t
 
 /** "More than your cash" (flow B3). A sheet where a dialog is drawn: the pad must be on it, as one under a dialog takes no taps. */
 @Composable
-private fun OverSheet(has: Long, minor: Long, leave: Boolean, onClose: () -> Unit, onSave: (onYou: Long?) -> Unit) {
+internal fun OverSheet(has: Long, minor: Long, leave: Boolean, onClose: () -> Unit, onSave: (onYou: Long?) -> Unit) {
     var onYou by rememberSaveable { mutableStateOf<Long?>(null) }
     var missing by rememberSaveable { mutableStateOf(false) }
     Sheet(onClose, held = onYou != null, leave = leave, foot = {
@@ -313,7 +313,7 @@ private fun OverSheet(has: Long, minor: Long, leave: Boolean, onClose: () -> Uni
 }
 
 @Composable
-private fun Missing() =
+internal fun Missing() =
     Text(stringResource(R.string.amount_missing), Modifier.padding(horizontal = 24.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
 
 /** What came and went since the last count, what should be on you, and what is (R22). */

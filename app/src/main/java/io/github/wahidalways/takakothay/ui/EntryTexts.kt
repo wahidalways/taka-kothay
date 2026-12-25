@@ -89,10 +89,15 @@ class EntryTexts(
             CountAs.IN -> R.string.came_in
             CountAs.TRANSFER -> R.string.transfer
             CountAs.NONE -> R.string.not_counted
-            CountAs.LOAN -> if (e.loanSide == LoanSide.BORROWED) (if (e.direction == Direction.IN) R.string.you_borrowed else R.string.you_repaid)
-            else if (e.type in BOUGHT) R.string.for_someone else if (e.direction == Direction.OUT) R.string.you_lent else R.string.they_repaid
+            CountAs.LOAN -> loanText(e)
         },
     )
+
+    /** "Sat 12 Dec, bKash", "by hand" for cash, and first the shop when you paid there for someone. */
+    fun where(m: LoanMove, today: LocalDate): String = listOfNotNull(
+        m.line?.shop?.takeIf { m.line.type in BOUGHT }, day(m.day, today),
+        m.line?.let { if (accountById[it.accountId]?.kind == "cash") res.getString(R.string.by_hand) else accountShort(it.accountId) },
+    ).joinToString(", ")
 
     /** What happened. Money a wallet moves isn't a bank transfer. */
     private fun kind(e: EntryLine): String = res.getString(if (e.type == EntryKind.TRANSFER && accountById[e.accountId]?.kind == "bank") R.string.kind_transfer else kind(e.type))
@@ -224,3 +229,11 @@ internal val BOUGHT = setOf(EntryKind.PAYMENT, EntryKind.BILL_PAY, EntryKind.MOB
 
 /** You said it's something else, so it's in no total. A count's "Cash from elsewhere" says so itself. */
 internal fun uncounted(e: EntryLine) = e.countAs == CountAs.NONE && !e.type.fromCount
+
+/** What a loan's money was. With no loan it was paid back for one you never wrote down. */
+@StringRes
+internal fun loanText(e: EntryLine): Int {
+    val given = e.direction == e.loanSide?.given
+    return if (given && e.type in BOUGHT) R.string.for_someone
+    else if (e.direction == Direction.OUT) (if (given) R.string.you_lent else R.string.you_repaid) else if (given) R.string.you_borrowed else R.string.they_repaid
+}

@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Payday each month (R26): [day], and when that's a Friday or Saturday the Thursday [before] it or the Sunday after. */
 data class PaydayRule(val day: Int, val before: Boolean) {
@@ -116,6 +117,38 @@ data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate,
 
     /** As if you'd spent [money] today (R51). */
     fun after(money: Money) = copy(money = Money(this.money.minor - money.minor, money.currency))
+}
+
+/** When what's put by reaches a [price] (R51, owner 25 Dec): this month's end leaves [start] for it, and each month after adds [each]. */
+data class SaveUp(val price: Long, val start: Long, val each: Long) {
+    /** What there is at the end of the month that's [months] after this one. */
+    fun at(months: Int): Long = start + months * each
+
+    /** The first month's end that has enough, or null when three years don't. */
+    val ready: Int? get() = (0..36).firstOrNull { at(it) >= price }
+
+    /** The month ends to draw, up to the [ready] one: every one of them, or 6 evenly picked when it's far. */
+    val shown: List<Int> get() = (ready ?: 6).let { if (it <= 6) (0..maxOf(it, 3)).toList() else (0..5).map { i -> (i * it / 5f).roundToInt() } }
+}
+
+/**
+ * What you could put by a month for a [price] when this month leaves [start] of it (R51), up to three ways. The first is the
+ * one to begin with: what a month [usual]ly leaves you, or what half a year takes. The others take half as long again, and half as long.
+ */
+fun paces(price: Long, start: Long, usual: Long): List<Long> {
+    val gap = price - start
+    if (gap <= 0) return emptyList()
+    val own = (usual / 500_00 * 500_00).takeIf { it > 0 && SaveUp(price, start, it).ready != null }
+    val months = own?.let { SaveUp(price, start, it).ready } ?: 6
+    return (listOf(own ?: roundUp(gap, months)) + listOf((months * 3 + 1) / 2, months / 2, 2, 1).filter { it in 1..36 }.map { roundUp(gap, it) })
+        .distinctBy { SaveUp(price, start, it).ready }.take(3)
+}
+
+/** A month's share of [gap], up to a figure that's easy to keep: Tk 500 steps, and bigger ones for more. */
+fun roundUp(gap: Long, months: Int): Long {
+    val each = (gap + months - 1) / months
+    val step = if (each >= 20_000_00) 5_000_00 else if (each >= 10_000_00) 1_000_00 else 500_00
+    return (each + step - 1) / step * step
 }
 
 /** To the nearest Tk 50, for "about", without its sign. */

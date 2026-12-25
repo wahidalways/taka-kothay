@@ -20,6 +20,9 @@ class Lock(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     private var opened by mutableStateOf(false)
     private var leftAt by mutableStateOf<Long?>(null)
 
+    /** Whether you've proved it's you to see your reports (R72). Leaving them, or the app, ends it. */
+    var reports by mutableStateOf(false)
+
     fun open() { opened = true; leftAt = null }
 
     /** The last screen left; the time away counts from here. */

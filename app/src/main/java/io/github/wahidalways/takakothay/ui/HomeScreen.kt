@@ -90,7 +90,7 @@ data class CategoryPlace(val category: Long?, val month: String) : NavKey
 /** One calm page, like a banknote: the month's answer with two things to do, where it went, and the latest. What waits for you is a dot on its tab, never a card here (owner, 25 Dec). */
 @Composable
 fun HomeScreen(
-    data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, banner: (@Composable () -> Unit)?, onHide: (Boolean) -> Unit,
+    data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, banner: (@Composable () -> Unit)?, onReports: (() -> Unit)?, onHide: (Boolean) -> Unit,
 ) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
@@ -144,7 +144,7 @@ fun HomeScreen(
     Box(Modifier.weight(1f)) {
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 88.dp)) { // the last row clears Add
             item("top") {
-                NoteTop(bar) {
+                NoteTop(bar, onReports) {
                     if (pocket != null) {
                         val start = months.start(month)
                         val gone = if (pocket.days == 0L) null else (ChronoUnit.DAYS.between(start, today) + 1f) / ChronoUnit.DAYS.between(start, pocket.until)
@@ -178,11 +178,8 @@ fun HomeScreen(
     if (how && pocket != null) HowSheet(pocket, money, data.plan, parts.map { texts.category(it.category) to it }, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
     // You've proved it's you, so its answer shows
     if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) {
-        val kept = listOfNotNull(
-            stringResource(R.string.cat_bills).takeIf { answer.dues.isNotEmpty() }, stringResource(R.string.savings).takeIf { money.aside(data.plan) > 0 }, stringResource(R.string.daily_costs).takeIf { answer.daily.isNotEmpty() },
-        ) + parts.filter { it.kept > 0 }.map { texts.category(it.category) }
         val told = tells || Secret.SALARY !in secrets
-        AffordSheet(answer, forPocket, pocketSpent, kept.distinct(), if (told) money.aside(data.plan) else 0, if (told) money.spare(data.plan) else 0) { affording = false }
+        AffordSheet(answer, forPocket, if (told) money.spare(data.plan) else 0, now, if (told) remember(data, today) { money.spare(data.plan).takeIf { it > 0 } ?: data.usuallyLeft(today) } else 0) { affording = false }
     }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
 }
@@ -348,7 +345,7 @@ fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>
         Apart(stringResource(R.string.savings), totals.saved.minor, Filter(categories = categories.savings)),
         Apart(stringResource(R.string.sent_waiting), totals.sentWaiting.minor, Filter(waiting = Direction.OUT)),
         Apart(stringResource(R.string.got_waiting), totals.gotWaiting.minor, Filter(waiting = Direction.IN), Secret.SALARY),
-        Apart(stringResource(R.string.lent_or_for), lines.filter { it.loanSide != null && it.direction == Direction.OUT }.sumOf { it.amountMinor }, Filter(kinds = setOf(CountAs.LOAN))),
+        Apart(stringResource(R.string.lent_or_for), lines.filter { it.countAs == CountAs.LOAN && it.direction == Direction.OUT }.sumOf { it.amountMinor }, Filter(kinds = setOf(CountAs.LOAN))),
         Apart(stringResource(R.string.own_transfers), own, Filter(kinds = setOf(CountAs.TRANSFER))),
     ).filter { it.minor > 0 && (it.secret == null || it.secret !in secrets) }
 

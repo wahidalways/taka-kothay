@@ -181,12 +181,26 @@ data class PersonRow(
     val isFamily: Boolean = false,
 )
 
-/** Money lent to or borrowed from someone (R37): one running loan each way for a person. Its money is the entries with its id. Due dates come with M3. */
+/**
+ * Money lent or borrowed (R37): one running loan each way for a person, or one of its own while it has no name. Its money
+ * is the entries with its id, and its [LoanNoteRow]s. Due dates come with M3.
+ */
 @Entity(tableName = "loan", indices = [Index("personId")])
 data class LoanRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val personId: Long,
+    /** Empty until you say who: a name is never asked for first (owner, 25 Dec). */
+    val personId: Long? = null,
     val side: LoanSide,
+)
+
+/** Money of a loan that's in no account here: "Settled", or a part that went round your accounts and the Cash wallet. */
+@Entity(tableName = "loan_note", indices = [Index("loanId")])
+data class LoanNoteRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val loanId: Long,
+    val direction: Direction,
+    val amountMinor: Long,
+    val occurredAt: Long,
 )
 
 /** A bill, or one that ends after [total] payments: an installment or a DPS (R31, R52). */

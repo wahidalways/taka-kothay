@@ -31,6 +31,8 @@ import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.LoanLine
+import io.github.wahidalways.takakothay.data.LoanNoteRow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -85,15 +87,34 @@ fun List<EntryLine>.ranked(name: (EntryLine) -> String?, minor: (EntryLine) -> L
         who?.let { Rank(it, Money(on.sumOf(minor)), on.count { e -> minor(e) > 0 }) }
     }.filter { it.money.minor > 0 }.sortedByDescending { it.money.minor }
 
-/** What's still owed between you and someone, on one [side] (R37). */
-data class Owed(val who: String, val side: LoanSide, val money: Money)
+/** One time a loan's money moved: [line] or, round your accounts, [note]. */
+data class LoanMove(val at: Long, val direction: Direction, val minor: Long, val line: EntryLine? = null, val note: LoanNoteRow? = null)
 
-/** Every open loan, the biggest first. */
-fun List<EntryLine>.owed(): List<Owed> = filter { it.loanSide != null && it.hiddenAt == null && it.currency == Money.BDT }.groupBy { it.loanId }.values.mapNotNull { on ->
-    val side = on.first().loanSide ?: return@mapNotNull null
-    val left = side.owed(on.sortedWith(compareBy({ it.occurredAt }, { it.id })).map { it.direction to it.amountMinor })
-    Owed(on.first().who.orEmpty(), side, Money(left)).takeIf { left > 0 }
-}.sortedByDescending { it.money.minor }
+/**
+ * Money between you and someone, on one [side] (R37). [who] is empty until you say. [given] is what was lent since
+ * nothing was owed last, and [money] what's still owed of it. [moves] has the newest first.
+ */
+data class Debt(val id: Long, val who: String?, val side: LoanSide, val given: Long, val money: Money, val moves: List<LoanMove>) {
+    val back: Long get() = given - money.minor
+    val open: Boolean get() = money.minor > 0
+}
+
+/** Every loan with money in it, the most owed first and the settled ones last, the newest of those first. */
+fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow>): List<Debt> {
+    val moved = lines.filter { it.loanId != null && it.hiddenAt == null && it.currency == Money.BDT }.sortedBy { it.id }.groupBy { it.loanId }
+    val noted = notes.groupBy { it.loanId }
+    return loans.mapNotNull { l ->
+        val moves = (moved[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, line = it) } + noted[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, note = it) }).sortedBy { it.at }
+        if (moves.isEmpty()) return@mapNotNull null
+        var given = 0L
+        var left = 0L
+        moves.forEach { m ->
+            if (m.direction == l.side.given) given = m.minor + if (left == 0L) 0 else given
+            left = l.side.owed(listOf(l.side.given to left, m.direction to m.minor))
+        }
+        Debt(l.id, l.who, l.side, given, Money(left), moves.reversed())
+    }.sortedWith(compareByDescending<Debt> { it.money.minor }.thenByDescending { it.moves.first().at })
+}
 
 /** A receiver on Home's first-time card. [newest] is its newest entry that isn't tagged, empty once all are. */
 data class ToTag(val key: String, val name: String, val money: Money, val count: Int, val newest: EntryLine?)
@@ -140,11 +161,19 @@ fun EntriesData.leftIn(month: YearMonth, today: LocalDate): Long = monthMoney(mo
  * The month your entries begin in is most likely only a part of one, so it doesn't count.
  */
 fun EntriesData.lasts(minor: Long, today: LocalDate): Long? {
-    val now = months.of(today)
-    val all = lines.filter { it.hiddenAt == null }.map { months.of(it.day) }.filter { it < now }.distinct().sortedDescending().dropLast(1).take(3)
+    val all = lastFull(today)
     val each = all.sumOf { m -> monthMoney(m, today).let { it.spent + it.sent } } / all.size.coerceAtLeast(1)
     return if (minor <= 0 || each <= 0) null else minor * 30 / each
 }
+
+/** Your last full months, 3 at most. */
+private fun EntriesData.lastFull(today: LocalDate): List<YearMonth> {
+    val now = months.of(today)
+    return lines.filter { it.hiddenAt == null }.map { months.of(it.day) }.filter { it < now }.distinct().sortedDescending().dropLast(1).take(3)
+}
+
+/** What a month usually leaves you to put by, over your last full ones: deposits are gone already. 0 with none to go by. */
+fun EntriesData.usuallyLeft(today: LocalDate): Long = lastFull(today).map { m -> monthMoney(m, today).let { it.left - it.expected - it.saved } }.ifEmpty { listOf(0L) }.average().toLong().coerceAtLeast(0)
 
 /** The day after this month's last one. Payday to payday, the month is open until the salary comes. */
 private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).let { m ->
@@ -195,6 +224,37 @@ fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? {
         dailyLeft(today),
     )
 }
+
+/**
+ * How this month would end at your pace (R72). [income] is with a salary still expected, and 0 when only a limit is known.
+ * [parts] is what each part of the plan used and still keeps, [pocket] what you spent besides, and [sent] what isn't sorted.
+ * [due] is what bills and daily costs still take, and [ahead] what the days left would, about. [aside] is what stays by the plan.
+ */
+data class Estimate(val income: Long, val parts: List<Pair<Long, Long>>, val pocket: Long, val sent: Long, val due: Long, val ahead: Long, val aside: Long, val days: Long) {
+    /** What it all takes. */
+    val out: Long get() = parts.sumOf { it.second } + pocket + sent + due + ahead
+    val left: Long get() = income - out
+
+    /** Were not another taka spent. */
+    val most: Long get() = left + ahead
+}
+
+/** Null with nothing to go by, as for [monthAnswer]. */
+fun EntriesData.estimate(today: LocalDate): Estimate? {
+    val a = monthAnswer(today) ?: return null
+    val month = months.of(today)
+    val m = monthMoney(month, today)
+    val parts = parts(month, today)
+    // To the nearest 50, as everywhere the pace is guessed, and what's ahead is what that leaves
+    val end = a.left.about().minor * if (a.left.minor < 0) -1 else 1
+    return Estimate(
+        m.income, parts.map { it.category to it.used + it.kept }, m.spent - parts.sumOf { it.used }, m.sent, a.dues.sumOf { it.bill.amount.minor } + a.daily.values.sum(),
+        a.free.minor - end, m.aside(plan), a.days,
+    )
+}
+
+/** The months that are over and have entries, the newest first. */
+fun EntriesData.over(today: LocalDate): List<YearMonth> = months.of(today).let { now -> lines.filter { it.hiddenAt == null }.map { months.of(it) }.filter { it < now }.distinct().sortedDescending() }
 
 /** How much you'd go over by the end of this month at your pace, or null when it lasts or [told] says you know (R46). */
 fun EntriesData.overBy(today: LocalDate, told: YearMonth?): Money? =

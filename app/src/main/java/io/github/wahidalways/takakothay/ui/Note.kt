@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
@@ -31,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +47,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,17 +76,26 @@ import kotlin.math.sin
 
 /** Home's green top, with waves behind it and the small print under it. [above] is how much of the same waves the bar over it shows, in pixels. */
 @Composable
-internal fun NoteTop(above: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().background(Band.back).waves(above)) {
-    content()
-    SmallPrint()
+internal fun NoteTop(above: Int, onHold: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val hold by rememberUpdatedState(onHold)
+    val buzz = LocalHapticFeedback.current
+    // The strip is thin, so the empty green just over it counts too. What's tapped there keeps its own taps
+    val held = if (onHold == null) Modifier else Modifier.pointerInput(Unit) {
+        detectTapGestures(onLongPress = { at -> if (at.y > size.height - 48.dp.toPx()) { buzz.performHapticFeedback(HapticFeedbackType.LongPress); hold?.invoke() } })
+    }
+    Column(Modifier.fillMaxWidth().background(Band.back).waves(above).then(held)) {
+        content()
+        SmallPrint()
+    }
 }
 
 /** A page under Home with a note's top: its bar stays, and [top] and [content] scroll. [after] ends the bar. */
 @Composable
-internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @Composable () -> Unit, top: @Composable ColumnScope.() -> Unit, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @Composable () -> Unit, top: @Composable ColumnScope.() -> Unit, tab: Boolean = false, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     var bar by remember { mutableIntStateOf(0) }
     Row(Modifier.fillMaxWidth().onSizeChanged { bar = it.height }.background(Band.back).waves().statusBarsPadding().heightIn(min = 56.dp).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
+        // A tab's first page has nowhere to go back to
+        if (tab) Spacer(Modifier.size(12.dp)) else IconButton(nav.back) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) }
         if (icon != null) Glyph(icon, null, Modifier.padding(end = 8.dp).size(22.dp), Band.ink)
         Text(title, Modifier.weight(1f).semantics { heading() }, Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
         after()
@@ -194,13 +209,28 @@ internal fun Modifier.engraved(line: Color = Color.White.copy(alpha = 0.27f)): M
     }
 }
 
-/** A note's tiny line of print: the app's own name, over and over, with no space to wrap at. In dp, so large text leaves it tiny. */
+/**
+ * A note's microprint: the app's own name over and over in one tiny line, as a real note has its bank's (owner, 25 Dec:
+ * sharp, but never big). Whole names only, spaced to end at both edges, and the waves stop short of it. In dp, so large
+ * text leaves it tiny.
+ */
 @Composable
 private fun SmallPrint() {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodySmall.copy(fontSize = with(LocalDensity.current) { 5.dp.toSp() }, lineHeight = TextUnit.Unspecified, fontWeight = FontWeight.Medium, color = Band.ink.copy(alpha = 0.85f))
     val name = stringResource(R.string.name_bangla)
-    val size = with(LocalDensity.current) { 4.5.dp.toSp() }
-    Text(
-        "$name\u00A0•\u00A0".replace(' ', '\u00A0').repeat(60), Modifier.fillMaxWidth().padding(bottom = 3.dp).clearAndSetSemantics {}, Band.ink.copy(alpha = 0.6f),
-        fontSize = size, maxLines = 1, overflow = TextOverflow.Clip, style = MaterialTheme.typography.bodySmall.copy(lineHeight = size * 1.5f, lineHeightStyle = Tight),
-    )
+    val back = Band.back
+    Spacer(Modifier.fillMaxWidth().height(10.dp).drawWithCache {
+        val text = measurer.measure(name, style, softWrap = false)
+        val dot = 0.5.dp.toPx()
+        val across = (size.width / (text.size.width + 3.dp.toPx())).toInt().coerceAtLeast(1)
+        val each = size.width / across
+        onDrawBehind {
+            drawRect(back)
+            repeat(across) {
+                drawText(text, topLeft = Offset(each * it + (each - text.size.width) / 2, (size.height - text.size.height) / 2))
+                if (it > 0) drawCircle(style.color, dot, Offset(each * it, size.height / 2))
+            }
+        }
+    }.clearAndSetSemantics {})
 }

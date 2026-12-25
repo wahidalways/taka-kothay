@@ -1,52 +1,266 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.text
+import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.LoanNoteRow
+import io.github.wahidalways.takakothay.data.nameLoan
+import io.github.wahidalways.takakothay.data.noteToCash
+import io.github.wahidalways.takakothay.data.settleLoan
+import io.github.wahidalways.takakothay.sms.Sender
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
-/**
- * The People tab (design/mockups/08-people): who owes you and who you owe (R37). A tap finds all of theirs. M3 brings a
- * person's own page, due dates, Settled and family.
- */
+/** One loan (R37): what's left, what came back and when. */
+@Serializable
+data class LoanPlace(val id: Long) : NavKey
+
+/** The People tab (R37, design/mockups/loan-note): who owes you and who you owe, with a name or without, each settled with one tap. */
 @Composable
-fun PeopleScreen(data: EntriesData, nav: Nav) = Column(Modifier.fillMaxSize()) {
-    TopBar(stringResource(R.string.tab_people)) { SettingsButton(nav) }
-    val owed = remember(data.lines) { data.lines.owed() }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 32.dp), Arrangement.spacedBy(12.dp)) {
-        if (owed.isEmpty()) Panel {
-            Text(stringResource(R.string.people_none), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.people_none_body), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-        }
-        listOf(LoanSide.LENT to R.string.owed_to_you, LoanSide.BORROWED to R.string.you_owe).forEach { (side, title) ->
-            val on = owed.filter { it.side == side }
-            if (on.isNotEmpty()) GroupCard(padding = PaddingValues(vertical = 4.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
-                    MoneyText(Money(on.sumOf { it.money.minor }), style = MaterialTheme.typography.labelLarge)
-                }
-                on.forEach { o ->
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
-                    Line(o.who, onTap = { nav.open(SearchPlace(o.who, System.nanoTime())) }) { MoneyText(o.money, style = MaterialTheme.typography.bodyMedium) }
+fun PeopleScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Box(Modifier.fillMaxSize()) {
+    val texts = rememberTexts(data, senders)
+    val today = Instant.now().dhakaDate()
+    val sides = listOf(LoanSide.LENT to R.string.owed_to_you, LoanSide.BORROWED to R.string.you_owe).map { (side, title) -> title to data.owed.filter { it.side == side } }.filter { it.second.isNotEmpty() }
+    val settled = data.debts.filter { !it.open }
+    val settle = settling(db, nav)
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var past by rememberSaveable { mutableStateOf(false) }
+    NotePage(stringResource(R.string.tab_people), null, nav, { SettingsButton(nav, Band.ink) }, top = { Totals(sides) }, tab = true) {
+        sides.forEachIndexed { i, (title, debts) ->
+            item("side$title") {
+                Column {
+                    if (i > 0) Gap()
+                    PartHead(stringResource(title))
+                    debts.forEachIndexed { n, d -> DebtRow(d, texts, today, n == 0, onSettle = { settle(d) }) { nav.open(LoanPlace(d.id)) } }
                 }
             }
         }
+        if (settled.isNotEmpty()) item("settled") {
+            Column {
+                if (sides.isNotEmpty()) Gap()
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { past = !past }.heightIn(min = 56.dp).padding(horizontal = 24.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                    Text(stringResource(R.string.settled), Modifier.weight(1f), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+                    Text(settled.size.toLong().lakh(lang), color = colours.ink3)
+                    Glyph(if (past) R.drawable.ic_down else R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+                }
+                if (past) settled.forEachIndexed { i, d -> PlainRow(d.name(), texts.day(d.moves.first().day, today), null, i == 0) { nav.open(LoanPlace(d.id)) } }
+            }
+        }
+        // Room for Add over the last row
+        item("room") { Spacer(Modifier.height(72.dp)) }
+    }
+    AddButton(nav, Modifier.align(Alignment.BottomEnd), R.string.loan_add, R.string.loan_add) { adding = true }
+    if (adding) LoanSheet(data, db, scope, null, more = true) { adding = false }
+}
+
+/** Both sides' sums beside each other, or the one there is as the page's big figure. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.Totals(sides: List<Pair<Int, List<Debt>>>) {
+    fun sum(debts: List<Debt>) = Money(debts.sumOf { it.money.minor })
+    if (sides.size == 2) FlowRow(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(32.dp), Arrangement.spacedBy(8.dp)) {
+        sides.forEach { (title, debts) ->
+            Column {
+                Text(stringResource(title), color = Band.ink2)
+                MoneyFigure(sum(debts), colour = Band.ink, unit = Band.ink2, size = 36.sp, exact = false)
+            }
+        }
+    } else Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+        val one = sides.firstOrNull()
+        if (one != null) {
+            Text(stringResource(one.first), Modifier.padding(top = 4.dp), Band.ink2)
+            MoneyFigure(sum(one.second), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+        } else {
+            Text(stringResource(R.string.people_none), Modifier.padding(top = 8.dp), Band.ink, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.people_none_body), Modifier.padding(top = 8.dp), Band.ink2)
+        }
     }
 }
+
+/** A loan with what's left of it, and Settled. */
+@Composable
+private fun DebtRow(d: Debt, texts: EntryTexts, today: LocalDate, first: Boolean, onSettle: () -> Unit, onTap: () -> Unit) = Column(Modifier.clickable(role = Role.Button, onClick = onTap)) {
+    if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+    val name = d.name()
+    val label = stringResource(R.string.settle_label, name)
+    @Composable
+    fun what(modifier: Modifier) = Column(modifier, Arrangement.spacedBy(2.dp)) {
+        Text(name, style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
+        Text(
+            if (d.back > 0) stringResource(if (d.side == LoanSide.LENT) R.string.repaid_so_far else R.string.repaid_you_so_far, Money(d.back).text(lang)) else texts.where(d.moves.first { it.direction == d.side.given }, today),
+            color = colours.ink3, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight),
+        )
+    }
+    @Composable
+    fun Settle() = Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onSettle).heightIn(min = 48.dp).semantics { contentDescription = label }, Alignment.Center) {
+        Text(stringResource(R.string.settle), Modifier.border(1.dp, colours.rule2, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 7.dp), colours.accText, fontWeight = FontWeight.Medium)
+    }
+    if (largeText) Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+        what(Modifier)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { MoneyText(d.money, style = MaterialTheme.typography.labelLarge); Settle() }
+    } else Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        what(Modifier.weight(1f))
+        MoneyText(d.money, style = MaterialTheme.typography.labelLarge)
+        Settle()
+    }
+    if (d.back > 0) PaidBar(d, 8.dp, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 14.dp))
+}
+
+/** How much of a loan is back. The words beside it say it too, so TalkBack skips this. */
+@Composable
+private fun PaidBar(d: Debt, high: Dp, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().height(high), Arrangement.spacedBy(2.dp)) {
+    if (d.back > 0) Box(Modifier.weight(d.back.toFloat()).fillMaxHeight().background(colours.first).engraved())
+    if (d.open) Box(Modifier.weight(d.money.minor.toFloat()).fillMaxHeight().background(colours.axis).engraved())
+}
+
+/** A loan's own page. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
+    val d = data.debts.firstOrNull { it.id == place.id }
+    // Its last entry was deleted. A moment first, as its parts are read one after another
+    LaunchedEffect(d == null) { if (d == null) { delay(700); nav.gone(place) } }
+    if (d == null) return
+    val texts = rememberTexts(data, senders)
+    val today = Instant.now().dhakaDate()
+    val page = rememberCoroutineScope()
+    val settle = settling(db, nav)
+    val lent = d.side == LoanSide.LENT
+    // More was lent, or a part is back
+    var typing by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf<Long?>(null) }
+    Box(Modifier.fillMaxSize()) {
+        NotePage(d.name(), null, nav, { if (d.who == null) NoteLink(stringResource(R.string.give_name), under = true) { naming = true } }, top = {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+                Text(stringResource(if (!d.open) R.string.settled else if (lent) R.string.owed_to_you else R.string.you_owe), Modifier.padding(top = 4.dp), Band.ink2)
+                MoneyFigure(d.money, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+            }
+        }) {
+            if (d.open) item("left") {
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                    if (d.back > 0) {
+                        PaidBar(d, 16.dp)
+                        Text(stringResource(if (lent) R.string.repaid_of else R.string.repaid_you_of, Money(d.given).text(lang), Money(d.back).text(lang)), Modifier.padding(top = 8.dp, bottom = 16.dp), colours.ink3)
+                    }
+                    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (largeText) 1 else 2) {
+                        Act(R.drawable.ic_check, R.string.settle_all, true, Modifier.weight(1f)) { settle(d) }
+                        Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, if (lent) R.string.got_some else R.string.paid_some, false, Modifier.weight(1f)) { typing = false }
+                    }
+                }
+            }
+            item("moves") {
+                Column {
+                    if (d.open) Gap()
+                    PartHead(stringResource(R.string.when_what))
+                    d.moves.forEachIndexed { i, m ->
+                        val given = m.direction == d.side.given
+                        PlainRow(stringResource(if (lent) (if (given) R.string.you_lent else R.string.they_repaid) else if (given) R.string.you_borrowed else R.string.you_repaid), texts.where(m, today), m.minor, i == 0, lead = {
+                            Glyph(if (m.direction == d.side.given == lent) R.drawable.ic_out else R.drawable.ic_in, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText)
+                        }) { if (m.line != null) nav.open(EntryPlace(m.line.id)) else note = m.note?.id }
+                    }
+                }
+            }
+            item("room") { Spacer(Modifier.navigationBarsPadding().height(84.dp)) }
+        }
+        AddButton(nav, Modifier.align(Alignment.BottomEnd).navigationBarsPadding(), if (lent) R.string.lend_more else R.string.borrow_more, if (lent) R.string.lend_more else R.string.borrow_more) { typing = true }
+    }
+    typing?.let { LoanSheet(data, db, scope, d, more = it) { typing = null } }
+    if (naming) WhoSheet(db, "", { naming = false }) { name ->
+        naming = false
+        // It may go into a loan that person has already
+        page.launch { db.nameLoan(d.id, name).let { if (it != d.id) { nav.open(LoanPlace(it)); nav.gone(place) } } }
+    }
+    d.moves.firstOrNull { it.note != null && it.note.id == note }?.note?.let { n -> NoteSheet(n, db, nav) { note = null } }
+}
+
+/** `.bb`: one of a loan's two buttons, the [main] one filled. */
+@Composable
+private fun Act(icon: Int, text: Int, main: Boolean, modifier: Modifier, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier.clip(shape).then(if (main) Modifier.background(colours.acc) else Modifier.border(1.dp, colours.rule2, shape)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+    ) {
+        Glyph(icon, null, Modifier.size(20.dp), if (main) colours.onAcc else colours.accText)
+        Text(stringResource(text), color = if (main) colours.onAcc else colours.ink, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** What isn't in any account has no page of its own, so this says so, and takes it away. */
+@Composable
+private fun NoteSheet(n: LoanNoteRow, db: AppDb, nav: Nav, onClose: () -> Unit) = Sheet(onClose) { answer ->
+    val removed = stringResource(R.string.note_removed)
+    SheetTitle(stringResource(R.string.note_title))
+    Text(stringResource(R.string.note_body), Modifier.padding(top = 4.dp, bottom = 16.dp), colours.ink2)
+    SecondButton(stringResource(R.string.note_remove), Modifier.fillMaxWidth()) { answer { onClose(); nav.undoable(removed, { db.dao().removeLoanNote(n.id) }) { db.dao().insertLoanNote(n) } } }
+}
+
+/** Settles a loan at once. The Undo bar takes it back, or puts it in the Cash wallet when that's how it was paid. */
+@Composable
+private fun settling(db: AppDb, nav: Nav): (Debt) -> Unit {
+    val done = stringResource(R.string.settled_done)
+    val into = stringResource(R.string.into_cash)
+    val out = stringResource(R.string.out_of_cash)
+    return { d ->
+        var note: LoanNoteRow? = null
+        nav.undoableOr(done, (if (d.side == LoanSide.LENT) into else out) to { note?.let { db.noteToCash(it, System.currentTimeMillis()) } }, { note = db.settleLoan(d.id, System.currentTimeMillis()) }) { note?.let { db.dao().removeLoanNote(it.id) } }
+    }
+}
+
+/** Its person, or No name. */
+@Composable
+internal fun Debt.name(): String = who ?: stringResource(R.string.no_name)
+
+internal val LoanMove.day: LocalDate get() = Instant.ofEpochMilli(at).dhakaDate()

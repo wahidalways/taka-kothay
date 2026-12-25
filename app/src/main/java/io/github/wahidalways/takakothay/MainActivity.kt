@@ -45,12 +45,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import androidx.navigation3.runtime.NavKey
@@ -99,6 +102,7 @@ import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
+import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
 import io.github.wahidalways.takakothay.ui.NoPinWarning
@@ -107,6 +111,11 @@ import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.SearchScreen
+import io.github.wahidalways.takakothay.ui.Nav
+import io.github.wahidalways.takakothay.ui.Private
+import io.github.wahidalways.takakothay.ui.ReportPlace
+import io.github.wahidalways.takakothay.ui.ReportScreen
+import io.github.wahidalways.takakothay.ui.ReportsPlace
 import io.github.wahidalways.takakothay.ui.SettingsPage
 import io.github.wahidalways.takakothay.ui.SettingsPlace
 import io.github.wahidalways.takakothay.ui.SettingsScreen
@@ -150,6 +159,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun proved() = proving.let { proving = null; it?.invoke() }
 
+    /** The app's own lock is open. When a report's notice asked for it, that was its PIN too. */
+    private fun opened() {
+        box?.lock?.open()
+        if (toOpen is Private) box?.lock?.reports = true
+    }
+
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         // Allow was tapped twice: Android answers the second tap with nothing while its popup is still open
         if (answers.isNotEmpty()) lifecycleScope.launch {
@@ -177,7 +192,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) toOpen = placeIn(intent)
         // Made each time, so an answer still reaches the app when the screen turned while Android asked
         fingerprint = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { if (proving == null) box?.lock?.open() else proved() }
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { if (proving == null) opened() else proved() }
         })
         // Android's opening picture stays until there's something to show, not an empty page (Q3)
         val root = findViewById<View>(android.R.id.content)
@@ -216,7 +231,7 @@ class MainActivity : AppCompatActivity() {
                         if (locked) {
                             SideEffect { filled = true; proving = null }
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
-                            LockScreen(lock, c.settings, ::askFingerprint) { c.lock.open() }
+                            LockScreen(lock, c.settings, ::askFingerprint, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
                             LocalSecrets provides hides, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
@@ -272,6 +287,9 @@ class MainActivity : AppCompatActivity() {
                         warning?.let { show -> NoPinWarning({ warning = null }, { toOpen = SettingsPlace(SettingsPage.PIN) }) { c.scope.launch { c.settings.setShownAnyway() }; show() } }
                         // A window of its own, or a sheet would stay on top of it
                         if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+                            // So the status bar's icons need telling here too
+                            val view = LocalView.current
+                            SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !dark } }
                             Surface(Modifier.fillMaxSize()) {
                                 LaunchedEffect(Unit) { if (lock.fingerprint) askFingerprint() }
                                 LockScreen(lock, c.settings, ::askFingerprint, onCancel = { proving = null }, onOpen = ::proved)
@@ -291,6 +309,7 @@ class MainActivity : AppCompatActivity() {
     /** The page a notification asks for. */
     private fun placeIn(intent: Intent): NavKey? = when {
         intent.getBooleanExtra(OPEN_BACKUP, false) -> SettingsPlace(SettingsPage.BACKUP)
+        intent.hasExtra(OPEN_REPORT) -> intent.getStringExtra(OPEN_REPORT)?.let(::ReportPlace)
         intent.hasExtra(OPEN_BILL) -> BillPlace(intent.getLongExtra(OPEN_BILL, 0))
         else -> null
     }
@@ -324,13 +343,18 @@ class MainActivity : AppCompatActivity() {
         val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
         val data = c.entries.collectAsState().value
         val asking = c.settings.tagCard.collectAsState(null).value
+        val who = c.settings.reports.collectAsState(null).value
+        // With something hidden they always ask: a report would show it (R42, R65)
+        val reveal = LocalReveal.current.takeIf { who?.pin != false || LocalSecrets.current.isNotEmpty() }
+        val unlock = { then: () -> Unit -> if (reveal == null || c.lock.reports) then() else reveal { c.lock.reports = true; then() } }
+        val reports = { nav: Nav -> { unlock { nav.open(ReportsPlace) } } }
         val savePlan = { plan: MonthPlan? -> c.scope.launch { c.settings.setMonthPlan(plan) }; Unit }
         if (data != null && asking != null) SideEffect { filled = true }
         Frame(
             c.undo, waiting = remember(data) { data?.waiting(Instant.now().dhakaDate()).orEmpty() },
             home = { nav ->
                 Green()
-                if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, banner) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, banner, if (who?.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
             },
             went = { place, nav -> Green(); if (data != null) WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> Green(); if (data != null) CategoryScreen(data, place, c.senders, nav) },
@@ -346,21 +370,23 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> Green(); if (data != null) MyMoneyScreen(data, c.senders, nav) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            money = { nav -> Green(); if (data != null) MyMoneyScreen(data, c.senders, nav, if (who?.away == false) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            report = { place, nav -> Green(); if (data != null) ReportScreen(data, place, c.senders, nav, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
             plan = { nav -> if (data != null) PlanScreen(data, c.senders, c.db, c.scope, nav) },
             split = { nav -> if (data != null) SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> if (data != null) BillScreen(data, place, c.senders, c.db, nav) },
             billForm = { place, nav -> if (data != null) BillForm(data, place, c.db, c.scope, nav) },
             daily = { place, nav -> if (data != null) DailyForm(data, place, c.senders, c.db, c.scope, nav) },
             daysOff = { nav -> if (data != null) DaysOffPage(data, c.db, c.scope, nav) },
-            people = { nav -> if (data != null) PeopleScreen(data, nav) },
-            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, { c.alerts.openSwitches(this) }, nav, onOpen = c.lock::open) { bank, on ->
+            people = { nav -> Green(); if (data != null) PeopleScreen(data, c.senders, c.db, c.scope, nav) },
+            loan = { place, nav -> Green(); if (data != null) LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
+            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, { c.alerts.openSwitches(this) }, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)
                 }
             } },
-            asked = toOpen, onAsked = { toOpen = null },
+            asked = toOpen, onAsked = { toOpen = null }, onReportsLeft = { c.lock.reports = false },
         )
     }
 
@@ -381,6 +407,8 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         box?.lock?.left()
+        // Not when the screen only turned
+        if (!isChangingConfigurations) box?.lock?.reports = false
     }
 
     override fun onStart() {
@@ -445,6 +473,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val OPEN_BACKUP = "openBackup"
+        const val OPEN_REPORT = "openReport"
         const val OPEN_BILL = "openBill"
         private const val STEP = "step"
         private const val FROM_BANNER = "fromBanner"

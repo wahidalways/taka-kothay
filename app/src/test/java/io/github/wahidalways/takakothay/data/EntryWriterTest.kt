@@ -18,7 +18,7 @@ import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.addsTo
 import io.github.wahidalways.takakothay.ui.boughtFor
-import io.github.wahidalways.takakothay.ui.owed
+import io.github.wahidalways.takakothay.ui.debts
 import io.github.wahidalways.takakothay.ui.toCore
 import io.github.wahidalways.takakothay.ui.sums
 import kotlinx.coroutines.flow.first
@@ -934,7 +934,7 @@ class EntryWriterTest {
         fun got(taka: String, at: Long) = Sms("bKash", "You have received Tk $taka from 01800000321. Fee Tk 0.00. Balance Tk 1,275.50. TrxID BKX50TEST${n++} at 19/12/2026 15:20", at)
         suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.sentWaiting, it.gotWaiting).map { m -> m.minor / 100 } }
         suspend fun last() = dao.entriesBetween(0, Long.MAX_VALUE).maxBy { it.occurredAt }.id
-        suspend fun owed() = dao.entryLines().first().owed().map { Triple(it.who, it.side, it.money.minor / 100) }
+        suspend fun owed() = debts().filter { it.open }.map { Triple(it.who, it.side, it.money.minor / 100) }
         val w = writer()
 
         w.write(dbbl("10,000.00", "4,150.00", sat19))
@@ -978,10 +978,51 @@ class EntryWriterTest {
         assertNull(dao.entry(sent)!!.loanId)
     }
 
+    private suspend fun debts() = debts(dao.loans().first(), dao.entryLines().first(), dao.loanNotes().first())
+
+    @Test fun `R37 a loan needs no name, and settles with one tap`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val number = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
+        suspend fun moved(taka: Long, at: Long, back: Boolean = false, from: Long? = null) = dao.insertEntry(EntryRow(
+            accountId = 1, direction = if (back) Direction.IN else Direction.OUT, type = if (back) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = from,
+        ))
+        suspend fun open() = debts().filter { it.open }.map { it.who to it.money.minor / 100 }
+
+        val one = moved(6_000, sat19, from = number)
+        db.setLoan(one, LoanSide.LENT)
+        db.setLoan(moved(500, sat19 + 1), LoanSide.LENT)
+        assertEquals("each on its own", listOf(null to 6_000L, null to 500L), open())
+        val back = moved(1_000, sat19 + day, back = true, from = number)
+        db.setLoan(back, LoanSide.LENT)
+        assertEquals("the same number paid a part back", listOf(null to 5_000L, null to 500L), open())
+        db.setPaidBack(back, null)
+        assertEquals("or it was for one you never wrote down", listOf(null to 6_000L, null to 500L), open())
+        assertEquals("which isn't earned", 0L, sums().let { it.inflow.minor + it.gotWaiting.minor })
+
+        val note = db.settleLoan(debts().first().id, sat19 + 2 * day)!!
+        assertEquals(listOf(null to 500L), open())
+        assertNull("nothing left to settle", db.settleLoan(note.loanId, sat19 + 2 * day))
+        dao.removeLoanNote(note.id)
+        assertEquals("undone", listOf(null to 6_000L, null to 500L), open())
+        db.noteToCash(db.settleLoan(note.loanId, sat19 + 2 * day)!!, sat19 + 2 * day)
+        assertEquals("paid in cash", listOf(null to 500L) to 600_000L, open() to db.cashHeld().minor)
+
+        val rafi = db.nameLoan(debts().first { it.open }.id, "Rafi")
+        db.addToLoan(null, LoanSide.LENT, null, MadeEntry(CountAs.SPENT, 200_000, "", null, null, sat19 + 3 * day), sat19 + 3 * day, cash = false)
+        assertEquals("round the wallet", 600_000L, db.cashHeld().minor)
+        assertEquals("named later, it joins what Rafi owes", rafi, db.nameLoan(debts().first { it.open }.id, "rafi"))
+        assertEquals(listOf<Pair<String?, Long>>("Rafi" to 2_500L), open())
+        db.addToLoan(rafi, LoanSide.LENT, null, MadeEntry(CountAs.IN, 100_000, "", null, null, sat19 + 4 * day), sat19 + 4 * day, cash = true)
+        assertEquals(listOf(2_500L, 1_000L, 1_500L, 7_000L), debts().first().let { listOf(it.given / 100, it.back / 100, it.money.minor / 100, db.cashHeld().minor / 100) })
+        db.settleLoan(rafi, sat19 + 5 * day)
+        db.setLoan(moved(300, sat19 + 6 * day), LoanSide.LENT, "Rafi")
+        assertEquals("a new loan starts from nothing", listOf(300L, 0L), debts().first().let { listOf(it.given / 100, it.back / 100) })
+    }
+
     @Test fun `R68 paid for someone else, a refund and a loan back in cash`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
         suspend fun figures() = sums().let { listOf(it.spent, it.inflow, it.gotWaiting).map { m -> m.minor / 100 } }
-        suspend fun owed() = dao.entryLines().first().owed().map { it.who to it.money.minor / 100 }
+        suspend fun owed() = debts().filter { it.open }.map { it.who to it.money.minor / 100 }
         fun shop(taka: Long, category: Long?, at: Long) = EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", name = "Star Tech", categoryId = category)
         fun came(taka: Long, at: Long) = shop(taka, null, at).copy(direction = Direction.IN, type = EntryKind.RECEIVED, countAs = CountAs.IN, name = "")
 
@@ -994,7 +1035,7 @@ class EntryWriterTest {
         val back = dao.insertEntry(came(11_000, sat19 + day))
         db.setLoan(back, LoanSide.LENT, "Rafi")
         assertEquals(listOf(0L, 0L, 0L) to listOf("Rafi" to 1_000L), figures() to owed())
-        db.addCash(MadeEntry(CountAs.IN, 100_000, "Rafi", null, null, sat19 + 2 * day), sat19 + 2 * day, backFrom = "Rafi")
+        db.addCash(MadeEntry(CountAs.IN, 100_000, "Rafi", null, null, sat19 + 2 * day), sat19 + 2 * day, loan = dao.loans().first().single().id)
         assertEquals("the last of it in cash isn't earned", listOf(0L, 0L, 0L) to emptyList<Any>(), figures() to owed())
         assertEquals("but it's in your wallet", 100_000L, db.cashHeld().minor)
         db.notLoan(more)

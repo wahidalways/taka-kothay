@@ -42,6 +42,34 @@ class PaydayTest {
     }
 
     @Test
+    fun `R51 three ways to put by for a price`() {
+        // Half a year, 9 months and 3, when nothing says what a month leaves
+        assertEquals(listOf(7_500_00L, 5_000_00L, 15_000_00L), paces(45_000_00, 2_950_00, 0))
+        // Your own usual one first: 11 months, with 17 and 5 beside it
+        assertEquals(listOf(4_000_00L, 2_500_00L, 8_500_00L), paces(45_000_00, 2_950_00, 4_100_00))
+        // What a usual month can't reach in three years goes by half a year
+        assertEquals(500_000_00L, paces(3_000_000_00, 0, 500_00).first())
+        assertEquals(listOf(500_00L, 1_000_00L), paces(3_950_00, 2_950_00, 0))
+        assertEquals(emptyList<Long>(), paces(1_000_00, 2_950_00, 500_00))
+    }
+
+    @Test
+    fun `R51 the first month that has the price`() {
+        val tv = SaveUp(60_000_00, 5_000_00, 20_000_00)
+        assertEquals(3, tv.ready)
+        assertEquals(65_000_00, tv.at(3))
+        assertEquals(listOf(0, 1, 2, 3), tv.shown)
+        // Enough at this month's end already, or never with nothing put by
+        assertEquals(0, tv.copy(price = 5_000_00).ready)
+        assertEquals(null, tv.copy(each = 0).ready)
+        // Far off, the months are picked, with the first and the ready one
+        assertEquals(listOf(0, 2, 4, 7, 9, 11), tv.copy(each = 5_000_00).shown)
+        // Three years is the most it looks ahead
+        assertEquals(36, SaveUp(36, 0, 1).ready)
+        assertEquals(null, SaveUp(37, 0, 1).ready)
+    }
+
+    @Test
     fun `R51 Can I afford it`() {
         val a = PaydayAnswer(tk(8_500), tk(700), today, today.plusDays(10)).after(tk(3_000))
         assertEquals(tk(1_500), a.left.about())

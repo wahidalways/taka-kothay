@@ -45,7 +45,7 @@ fun waits(kind: EntryKind, countAs: CountAs, sorted: Boolean): Boolean = !sorted
 }
 
 /** Whose money a loan was: yours that you lent, or theirs that you borrowed (R37). */
-enum class LoanSide(val given: Direction) { LENT(Direction.OUT), BORROWED(Direction.IN) }
+enum class LoanSide(val given: Direction, val back: Direction) { LENT(Direction.OUT, Direction.IN), BORROWED(Direction.IN, Direction.OUT) }
 
 /**
  * What's still owed after a loan's [moves], the oldest first: given minus paid back. More back than was given, as with a

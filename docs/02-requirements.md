@@ -97,7 +97,7 @@ Check: Food Tk 5,300 last cycle and Tk 6,200 this one → "Tk 900 more than last
 **R55 Event tags [M3].** Any entry can carry event tags, such as #EidShopping, #CoxsBazarTrip or #Wedding, across categories. Each tag shows its total, split by category, and its entries.
 Check: tag a bus ticket, a hotel and meals #CoxsBazarTrip → the tag shows the total of all three.
 
-**R57 Year view [M4].** The whole year by month and by category, with each month's Spent, In and Family support, so seasonal spikes like Eid, Ramadan and weddings stand out.
+**R57 Year view [M4; a first one built early in R72].** The whole year by month and by category, with each month's Spent, In and Family support, so seasonal spikes like Eid, Ramadan and weddings stand out.
 
 ## 3. Cash, own transfers and cards
 
@@ -162,14 +162,14 @@ Check: a salary of Tk 45,000 on 25 Nov → December's Earned has it and November
 
 Check: earned Tk 40,000, Tk 8,000 to save, Tk 10,000 of bills due, Tk 12,000 spent, 10 days left → "Tk 10,000 left, Tk 1,000 a day".
 
-**R69 My money [M2].** *(Owner, 23 Dec.)* A page from Home, with no amount on the row that opens it: all your accounts and cash together, each with when its balance is from, in amber once that's over 7 days (R30), who owes whom, and what each of the last six months left: earned less spent and sent, with savings inside it, a bar a month that opens its figures *(owner, 25 Dec)*. Under the total, about how long it lasts at what your last three full months took *(my call: the month your entries begin in is only a part of one, so it doesn't count)*. That line hides with the total, and the months hide with your salary too, as either would tell it.
+**R69 My money [M2].** *(Owner, 23 Dec.)* A page from Home, with no amount on the row that opens it: all your accounts and cash together, each with when its balance is from, in amber once that's over 7 days (R30), and who owes whom. What each month left is in your reports (R72) *(owner, 25 Dec)*. Under the total, about how long it lasts at what your last three full months took *(my call: the month your entries begin in is only a part of one, so it doesn't count)*. That line hides with the total, as it would tell it.
 
 **R30 Stale balances [M2].** A balance from an SMS more than 7 days old *(my call)*, or an account that never sent one, says so under My money.
 
 **R50 Late salary [M2].** If payday passes and no salary SMS has arrived, the cycle stays open and the answer says "Salary not arrived yet", instead of starting a new cycle at zero. The new cycle starts when the salary SMS arrives, or when you start it by hand.
 Check: payday is the 25th and no salary SMS has arrived by the 26th → the main screen says "Salary not arrived yet" and the old cycle continues.
 
-**R51 Can I afford it? [M2].** Type an amount and see the payday answer as if you'd spent it: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd". Nothing is saved. *(Owner, 25 Dec: `design/mockups/afford-note`.)* The answer comes as you type: yes, yes but tight, or not with this month's money. The band shows what the price takes, and what's left and what that is a day stand before and after. When the price is more than what's left, it says how much would come out of savings, but not while the salary is hidden, unless opening the page asked for it: trying prices would tell it (R42) *(my call)*.
+**R51 Can I afford it? [M2].** Type a price and get one answer *(owner, 25 Dec: `design/mockups/afford-simple-note`)*: **yes** with what a day would still have, **yes, but tight** with when it would be easier, or **not now** with the month it would be. Nothing is saved. The band shows what the price takes. When the price is more than what's left but your planned savings cover it, it says how much would come out of them, but not while the salary is hidden, unless opening the page asked for it: trying prices would tell it (R42) *(my call)*. When it isn't an easy yes, **When?** opens the one page under it: up to three ways to put by a month, each with the month it gets you there, or your own amount, and a bar a month against the price. The first way is the plan's savings, else what your last 3 full months left, marked as what you usually have left, else what half a year would take; the others take half as long again, and half as long. This month counts with what it leaves at your pace. The sum folds out on a tap. What you have for it already is typed by you, never read from your balances, as those stay on My money (R65).
 Check: same numbers as R29, test Tk 3,000 → "You'd run short by about Tk 1,500".
 
 ## 5. Bills and subscriptions [M2]
@@ -195,7 +195,7 @@ Check: Food budget Tk 6,000, spend Tk 4,800 → the 80% notification arrives.
 
 ## 7. People: lending, borrowing and family [M3]
 
-**R37 Lend and borrow.** Record money given to or taken from a person, with amount, date and an optional due date. A send-money or received SMS can be marked as a loan or a repayment. Partial repayments are allowed. Each person shows a running balance ("Rafi owes you Tk 2,000").
+**R37 Lend and borrow.** Record money given to or taken from a person, with amount, date and an optional due date. A send-money or received SMS can be marked as a loan or a repayment. Partial repayments are allowed. Each person shows a running balance ("Rafi owes you Tk 2,000"). *(Owner, 25 Dec, design/mockups/loan-note:)* the name is optional; one tap settles a loan, and a second puts the money in Cash; a part payback asks only the amount, and whether it goes to Cash; and money that came back for a loan you never wrote down is still **They paid me back**, not income.
 
 **R38 Loans aren't spending.** Loans and repayments are left out of Spent and In. A payment you made for someone else is one too: its page has the switch **For someone else**, which asks who *(owner, 25 Dec)*. It's the whole payment or none of it *(my call)*. The payday answer subtracts what you must repay before payday.
 Check: send Tk 2,000 to a friend and mark it as a loan → Spent doesn't change; the friend shows "owes you Tk 2,000".
@@ -225,6 +225,13 @@ Check: Tk 45,000 comes in, Tk 25,000 to save, Tk 10,000 for family, Tk 3,600 spe
 
 **R70 Hide all money [M1].** *(Added 24 Dec, user decision.)* An eye button on Home, beside the gear. A tap turns every amount to dots on every page, in SMS text and in the app's notices (a fake-SMS warning still quotes its SMS); it stays so until you tap the eye again, which asks for the PIN or fingerprint when the lock is on. There's no tap on single figures meanwhile. What you type always shows, and a form that opens with an amount asks for the PIN first. Percentages, counts and charts stay.
 Check: eye on → Home, Entries, an entry with its SMS, Plan, People, My money and Settings show no amount; add cash → the amount you type shows; eye again → the PIN, then every amount is back.
+
+**R72 Your reports, only for you [M2].** *(Owner, 25 Dec: `design/mockups/reports-note`.)* Every report in one place: what each month left (earned less spent and sent, with savings inside it), how this month would end at your pace, each past month, and the year by month and by category.
+- **The estimate** starts from what you earned, takes off what's gone, what the plan's parts still keep, the bills and daily costs still due, and your pace for the days left. Under it: if you spend no more, and if you use all your pocket money. With only a limit known, it says what you'd spend.
+- **A past month** stands beside the month before it and beside the plan you have now, as older plans aren't kept *(my call)*.
+- **Private:** a row with a lock at the end of My money, never on Home. It asks for the PIN or fingerprint each time, also inside the open app, and again once you leave the reports or the app. Inside, nothing is dots. A switch turns the asking off, but it still asks while anything is hidden (R42, R65, R70) *(my call)*. With no PIN, the warning of R65 comes first.
+- **Out of sight:** a switch takes the row away. Then holding the small print on Home opens them, behind the PIN. That's hard to find or remember, so it's off at first, can be tried where it's switched on, and Settings › Reports always opens them.
+- **The notice** when a month's report is ready comes at 9 am in the next month's first week, once, with no amount, and never while the reports are out of sight.
 
 **R43 App lock [M1].** A PIN, with fingerprint as an option. The app locks after 1 minute away *(my call; adjustable)*, and its content is hidden in the recent-apps screen. On Android 13 and newer that leaves screenshots working; on Android 12 and older the only way also blocks screenshots of the app, and the app uses it *(user decision, 21 Dec)*. Share and Download still make pictures and PDFs. There's no server, so the app can't send you a new PIN. *(Added 24 Dec, user decisions:)* each new PIN comes with a recovery code, shown once and kept only as a hash, which lets you choose a new PIN; without it or a fingerprint you'd clear the app's data and restore a backup. Inside the open app, the PIN or fingerprint is asked again before the Lock page, a hidden figure (R42, R65), or a new backup password.
 

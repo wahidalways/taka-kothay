@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -215,7 +216,7 @@ fun SecondButton(text: String, modifier: Modifier = Modifier, onClick: () -> Uni
 
 /** `.pad` in its panel: the app's own number pad, so money is typed one way everywhere. [onType] gets a digit or 000. With [pin] it sits on the page and has no 000. With [bare] the keys have no panel, and with [onSave] Save stands beside them too, quiet until it's [ready]. */
 @Composable
-fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false, ready: Boolean = true, bare: Boolean = false, onSave: (() -> Unit)? = null) {
+fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = false, ready: Boolean = true, bare: Boolean = false, save: String? = null, @DrawableRes saveIcon: Int = R.drawable.ic_check, onSave: (() -> Unit)? = null) {
     val open = bare || onSave != null
     val lang = lang
     val gap = if (open) 0.dp else 8.dp
@@ -251,8 +252,8 @@ fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, pin: Boolean = fal
             Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp).size(88.dp, row * 4 - 8.dp).alpha(if (ready) 1f else 0.45f).clip(RoundedCornerShape(16.dp)).background(colours.acc).clickable(role = Role.Button, onClick = onSave),
             Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
-            Glyph(R.drawable.ic_check, null, Modifier.size(28.dp), colours.onAcc)
-            Text(stringResource(R.string.save_short), color = colours.onAcc, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            Glyph(saveIcon, null, Modifier.size(28.dp), colours.onAcc)
+            Text(save ?: stringResource(R.string.save_short), color = colours.onAcc, fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -269,14 +270,14 @@ fun typeOn(minor: Long, key: String?, first: Boolean = false): Long {
 
 /** `.fab`: Add, for money no SMS tells of (R23, owner 25 Dec). It moves up while the Undo bar shows. */
 @Composable
-fun AddButton(nav: Nav, modifier: Modifier = Modifier, onTap: () -> Unit) {
-    val label = stringResource(R.string.add_label)
+fun AddButton(nav: Nav, modifier: Modifier = Modifier, @StringRes text: Int = R.string.add_it, @StringRes label: Int = R.string.add_label, onTap: () -> Unit) {
+    val label = stringResource(label)
     Button(
         onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).heightIn(min = 52.dp).semantics { contentDescription = label },
         shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(colours.acc, colours.onAcc), elevation = ButtonDefaults.buttonElevation(4.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
     ) {
         Glyph(R.drawable.ic_plus, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)
-        Text(stringResource(R.string.add_it), fontWeight = FontWeight.Medium)
+        Text(stringResource(text), fontWeight = FontWeight.Medium)
     }
 }
 

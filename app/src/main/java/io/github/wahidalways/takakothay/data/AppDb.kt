@@ -28,17 +28,17 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 10
+internal const val VERSION = 11
 
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
-        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class,
+        CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class, LoanNoteRow::class,
         BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -115,7 +115,7 @@ data class EntryLine(
     val hiddenAt: Long?,
     /** You called it income. */
     val known: Boolean = false,
-    /** The loan it's part of while it counts as one (R37). [who] is then its person. */
+    /** The loan it's part of while it counts as one (R37). [who] is then its person. Paid back with none, it's for a loan you never wrote down. */
     val loanId: Long? = null,
     val loanSide: LoanSide? = null,
     val isSalary: Boolean = false,
@@ -145,6 +145,9 @@ data class EntryLine(
 
 /** [EntryLine.maybeSalary], for an entry on its own. */
 val EntryRow.maybeSalary: Boolean get() = isSalary || direction == Direction.IN && waits(type, countAs, known)
+
+/** A loan with its person's name, once it has one. */
+data class LoanLine(val id: Long, val side: LoanSide, val who: String?)
 
 /** An account with what setup's accounts step and Settings show: how many SMS made entries, and its balance. */
 data class AccountLine(val account: AccountRow, val sms: Int, val balance: Balance?)
@@ -595,8 +598,42 @@ interface MoneyDao {
     @Query("SELECT id FROM loan WHERE personId = :personId AND side = :side")
     suspend fun loanId(personId: Long, side: LoanSide): Long?
 
+    @Query("SELECT l.id, l.side, p.name AS who FROM loan l LEFT JOIN person p ON p.id = l.personId")
+    fun loans(): Flow<List<LoanLine>>
+
+    @Query("SELECT * FROM loan WHERE id = :id")
+    suspend fun loan(id: Long): LoanRow?
+
+    /** The loans with no name that money to or from this receiver is part of. */
+    @Query("SELECT DISTINCT l.id FROM loan l JOIN entry e ON e.loanId = l.id WHERE l.side = :side AND l.personId IS NULL AND e.receiverId = :receiverId AND e.countAs = 'loan' AND e.deletedAt IS NULL ORDER BY l.id")
+    suspend fun namelessLoans(receiverId: Long, side: LoanSide): List<Long>
+
     @Insert
     suspend fun insertLoan(row: LoanRow): Long
+
+    @Query("UPDATE loan SET personId = :personId WHERE id = :id")
+    suspend fun setLoanPerson(id: Long, personId: Long)
+
+    @Query("UPDATE entry SET loanId = :to WHERE loanId = :from")
+    suspend fun moveLoanEntries(from: Long, to: Long)
+
+    @Query("UPDATE loan_note SET loanId = :to WHERE loanId = :from")
+    suspend fun moveLoanNotes(from: Long, to: Long)
+
+    @Query("DELETE FROM loan WHERE id = :id")
+    suspend fun removeLoan(id: Long)
+
+    @Query("SELECT * FROM loan_note")
+    fun loanNotes(): Flow<List<LoanNoteRow>>
+
+    @Query("SELECT * FROM loan_note WHERE loanId = :loanId")
+    suspend fun notesOf(loanId: Long): List<LoanNoteRow>
+
+    @Insert
+    suspend fun insertLoanNote(row: LoanNoteRow): Long
+
+    @Query("DELETE FROM loan_note WHERE id = :id")
+    suspend fun removeLoanNote(id: Long)
 
     @Query("SELECT * FROM entry WHERE loanId = :loanId AND countAs = 'loan' AND hiddenAt IS NULL AND deletedAt IS NULL ORDER BY occurredAt, id")
     suspend fun loanEntries(loanId: Long): List<EntryRow>

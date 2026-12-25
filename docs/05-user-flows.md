@@ -159,9 +159,14 @@ Branches:
 
 ### C5. Can I afford it?
 
-1. Home → **Can I afford it?** → type an amount (R51).
-2. One sentence answers: "You'd still have about Tk 1,200 on payday" or "You'd run short by about Tk 800 around the 22nd".
+1. Home → **Can I afford it?** → type a price (R51). When it isn't an easy yes: **When?** → pick what to put by a month, or type your own; what you have for it already; the sum.
+2. One answer: yes with what a day still has, yes but tight, or not now with the month it would be.
 3. Close. Nothing is saved.
+
+### C6. Your reports
+
+1. Home → **My money** → **Reports**, with a lock → PIN or fingerprint → every report (R72): a month's bar or row opens it, and this month's is an estimate.
+2. Out of sight: Settings → **Reports** → Hide Reports. Then on Home, hold the small print under the green → PIN or fingerprint. Settings → Reports → **Open reports** always works.
 
 ## D. Bills and plans
 
@@ -213,13 +218,16 @@ Branches:
 
 ### E4. Lending and borrowing
 
-1. A send-money entry → "What was this?" → **I lent it** → pick or name the person, once for a number (R37). The due date comes with M3.
+1. A send-money entry → "What was this?" → **I lent it**. It's saved at once, and "Who did you lend it to?" can stay empty (R37). A number with a name fills it in. The due date comes with M3.
 2. People shows "Rafi owes you Tk 2,000". Spent doesn't change (R38).
-3. When money later arrives from the same number, its page says "Rafi owes you Tk 2,000" under **They paid me back**, which takes it off the balance. Partial amounts are fine.
+3. When money comes back to an account: its page → **They paid me back**. "Which loan is it for?" can stay on "Not written down before", or a loan you pick goes down by it. Partial amounts are fine.
 4. Borrowing works the same way from a received entry, with **I borrowed it**, and back with **I paid back a loan**. The payday answer subtracts what's due before payday.
 5. A reminder comes on the due date (R39).
 6. A payment you made for someone: its page → **For someone else** → who. It leaves Spent, and they owe you. Cash they give back: Add → Got → their name, with **Paying you back** on.
 7. My money lists who owes you and whom you owe.
+8. People → **Settled** beside a loan closes it with one tap. The bar offers **Add to cash** and Undo.
+9. A loan's page → **Got some back** → the amount, and whether it goes to Cash. **Lent more** adds to the same loan.
+10. A loan that no SMS shows: People → **Add a loan** → the amount, and a name if you like.
 
 ### E5. Family support
 
@@ -345,7 +353,7 @@ From one entry or one bill (21 Dec):
 
 ### H6. Language
 
-1. Settings → Language → বাংলা, English or the phone's language (R47). It changes at once, with no restart.
+1. Settings → Language → the phone's language, which comes first, বাংলা or English (R47). It changes at once, with no restart.
 
 ### H7. Spending in another currency (R63)
 

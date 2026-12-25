@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
@@ -83,7 +84,9 @@ import io.github.wahidalways.takakothay.data.ownMatches
 import io.github.wahidalways.takakothay.data.pick
 import io.github.wahidalways.takakothay.data.putBack
 import io.github.wahidalways.takakothay.data.setDeleted
+import io.github.wahidalways.takakothay.data.nameLoan
 import io.github.wahidalways.takakothay.data.setHidden
+import io.github.wahidalways.takakothay.data.setPaidBack
 import io.github.wahidalways.takakothay.data.setIncome
 import io.github.wahidalways.takakothay.data.setLoan
 import io.github.wahidalways.takakothay.data.setRefund
@@ -105,7 +108,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, LENT, BORROWED, REFUND, SALARY }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, WHO, REFUND, SALARY }
 
 /**
  * design/mockups/04-entry-detail.html. Later steps add the rest of what's drawn: Event tag, Note and Receipt photo
@@ -143,8 +146,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     var again by rememberSaveable { mutableStateOf(false) }
     val asking = personal && (e.waits || again)
     // While a question is open, a new SMS can make this half of a pair
-    LaunchedEffect(spent, personal) { if (!spent && !personal && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN && ask != Ask.SALARY && ask != Ask.REFUND) ask = null }
-    val owed = remember(lines) { lines.owed() }
+    LaunchedEffect(spent, personal) { if (!spent && !personal && ask != Ask.NAME && ask != Ask.EDIT && ask != Ask.OWN && ask != Ask.WHO && ask != Ask.SALARY && ask != Ask.REFUND) ask = null }
+    val owed = data.owed
     val closing by justChanged(ask)
     fun pick(category: Long) {
         ask = null
@@ -170,9 +173,12 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         var before = Answered(emptyList())
         nav.undoable(done, { before = save() }) { db.putBack(before) }
     }
-    // A number with a name is that person, and anyone else needs one
-    fun loan(side: LoanSide) {
-        if (receiver?.personId != null) answer(loanSaved) { db.setLoan(e.id, side, null) } else ask = if (side == LoanSide.LENT) Ask.LENT else Ask.BORROWED
+    // Saved at once: who it was can be said after, or never (owner, 25 Dec)
+    fun loan(side: LoanSide) = answer(loanSaved) { db.setLoan(e.id, side) }
+    val debt = data.debts.firstOrNull { it.id == e.loanId }
+    fun name(who: String) {
+        ask = null
+        if (debt != null && who != debt.who) scope.launch { if (debt.who == null) db.nameLoan(debt.id, who) else db.setLoan(e.id, debt.side, who) }
     }
 
     val alone = stringResource(R.string.move_done)
@@ -206,7 +212,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 }
             }
             if (spent && !asking) add { TapRow(R.string.category, e.categoryId?.let(texts::category), e.categoryId?.let(texts::colour)) { ask = Ask.CATEGORY } }
-            if (number) add { TapRow(R.string.name_number, e.who.takeIf { receiver?.personId != null }) { ask = Ask.NAME } }
+            // Naming the loan names its number too
+            if (number && (asking || debt == null || debt.who != null)) add { TapRow(R.string.name_number, e.who.takeIf { receiver?.personId != null }) { ask = Ask.NAME } }
             if (!asking && personal) add { TapRow(R.string.what_was_this, texts.answer(e)) { guard { again = true } } }
             if (!asking && personal && e.countAs == CountAs.IN) add {
                 SwitchRow(stringResource(R.string.is_salary), null, e.isSalary) { on -> if (on) answer(salarySaved) { db.setSalary(e.id) } else guard { answer(salaryOff) { db.notSalary(e.id) } } }
@@ -215,7 +222,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add { TapRow(R.string.counts_for, texts.month(salaryFor, today)) { ask = Ask.SALARY } }
             if (shown && e.type in BOUGHT && !e.paired && (spent || e.countAs == CountAs.LOAN)) add {
                 val theirs = e.countAs == CountAs.LOAN
-                SwitchRow(stringResource(R.string.for_someone), if (theirs) stringResource(R.string.for_someone_on, e.who.orEmpty()) else stringResource(R.string.for_someone_small), theirs) { on -> if (on) ask = Ask.LENT else answer(mineAgain) { db.notLoan(e.id) } }
+                SwitchRow(stringResource(R.string.for_someone), if (theirs) debt?.who?.let { stringResource(R.string.for_someone_on, it) } ?: stringResource(R.string.for_someone_owed) else stringResource(R.string.for_someone_small), theirs) { on -> if (on) loan(LoanSide.LENT) else answer(mineAgain) { db.notLoan(e.id) } }
             }
             if (!asking && !personal && e.countAs != CountAs.LOAN && canSwitch(e)) add {
                 OwnSwitch(e.countAs == CountAs.TRANSFER, alone = !e.paired && e.type.defaultCountAs() != CountAs.TRANSFER) { on -> if (on) own() else scope.launch { db.setTransfer(e.id, false) } }
@@ -226,18 +233,18 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             AnimatedContent(asking, transitionSpec = { fade() }) { question ->
                 Column(Modifier.settled(this), Arrangement.spacedBy(4.dp)) {
                     if (question) {
-                        fun debt(side: LoanSide) = owed.firstOrNull { it.side == side && it.who == e.who }
+                        fun owes(side: LoanSide) = owed.firstOrNull { it.side == side && it.who != null && it.who == e.who }
                         WhatWasThis(if (e.direction == Direction.OUT) listOfNotNull(
                             Reply(R.string.spending, stringResource(R.string.pick_category), opens = true) { ask = Ask.CATEGORY },
                             data.offered.firstOrNull { it.builtInKey == "family" }?.let { Reply(R.string.cat_family, stringResource(R.string.family_small)) { pick(it.id) } },
                             data.offered.firstOrNull { it.builtInKey == "saved" }?.let { Reply(R.string.cat_saved, stringResource(R.string.saved_small)) { pick(it.id) } },
                             Reply(R.string.i_lent, stringResource(R.string.i_lent_small)) { loan(LoanSide.LENT) },
-                            Reply(R.string.i_repaid, debt(LoanSide.BORROWED)?.let { stringResource(R.string.you_owe_them, it.who, it.money.text(lang)) } ?: stringResource(R.string.i_repaid_small)) { loan(LoanSide.BORROWED) },
+                            Reply(R.string.i_repaid, owes(LoanSide.BORROWED)?.let { stringResource(R.string.you_owe_them, it.who.orEmpty(), it.money.text(lang)) } ?: stringResource(R.string.i_repaid_small)) { loan(LoanSide.BORROWED) },
                             Reply(R.string.to_own, stringResource(R.string.to_own_small)) { own() }.takeIf { canSwitch(e) },
                         ) else listOfNotNull(
                             Reply(R.string.income, stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { guard { answer(incomeSaved) { db.setIncome(e.id) } } },
                             Reply(R.string.my_salary, stringResource(R.string.my_salary_small)) { answer(salarySaved) { db.setSalary(e.id) } },
-                            Reply(R.string.they_repaid_me, debt(LoanSide.LENT)?.let { stringResource(R.string.they_owe_you, it.who, it.money.text(lang)) } ?: stringResource(R.string.they_repaid_small)) { guard { loan(LoanSide.LENT) } },
+                            Reply(R.string.they_repaid_me, owes(LoanSide.LENT)?.let { stringResource(R.string.they_owe_you, it.who.orEmpty(), it.money.text(lang)) } ?: stringResource(R.string.they_repaid_small)) { guard { loan(LoanSide.LENT) } },
                             Reply(R.string.refund, stringResource(R.string.refund_small), opens = true) { guard { ask = Ask.REFUND } },
                             Reply(R.string.i_borrowed, stringResource(R.string.i_borrowed_small)) { guard { loan(LoanSide.BORROWED) } },
                             Reply(R.string.from_own, stringResource(R.string.to_own_small)) { guard { own() } }.takeIf { canSwitch(e) },
@@ -257,6 +264,11 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                     }))
                 }
             }
+        }
+
+        if (shown && !asking && e.countAs == CountAs.LOAN) {
+            if (debt != null && e.direction == debt.side.given) Column(Modifier.clip(RoundedCornerShape(16.dp))) { LoanWho(db, debt, ::name) { ask = Ask.WHO } }
+            else Column(Modifier.clip(RoundedCornerShape(16.dp))) { LoanWhich(owed.filter { it.side.back == e.direction } + listOfNotNull(debt?.takeIf { !it.open }), e.loanId, texts, today) { scope.launch { db.setPaidBack(e.id, it) } } }
         }
 
         val sms = sides.mapNotNull { it.sms }
@@ -310,11 +322,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             ask = null
             scope.launch { db.nameNumber(receiver.id, name) }
         }
-        Ask.LENT, Ask.BORROWED -> WhoSheet(db, if (e.type in BOUGHT) "" else receiver?.takeIf { it.kind != "number" }?.name ?: main.entry.name, onClose = { if (ask == Ask.LENT || ask == Ask.BORROWED) ask = null }) { name ->
-            val side = if (ask == Ask.LENT) LoanSide.LENT else LoanSide.BORROWED
-            ask = null
-            answer(loanSaved) { db.setLoan(e.id, side, name) }
-        }
+        Ask.WHO -> WhoSheet(db, if (e.type in BOUGHT) "" else receiver?.takeIf { it.kind != "number" }?.name ?: main.entry.name, onClose = { if (ask == Ask.WHO) ask = null }, ::name)
         Ask.REFUND -> RefundSheet(e, remember(lines, e) { lines.boughtFor(e) }, data, texts, today, onClose = { if (ask == Ask.REFUND) ask = null }) { ask = null; answer(refundSaved) { db.setRefund(e.id, it) } }
         Ask.SALARY -> Sheet({ if (ask == Ask.SALARY) ask = null }) { close ->
             SheetTitle(stringResource(R.string.salary_which))
@@ -339,7 +347,7 @@ private val PERSONAL = setOf(EntryKind.SEND_MONEY, EntryKind.TRANSFER, EntryKind
 
 /** Whose loan it is (R37): someone you've named before, or a new name. */
 @Composable
-private fun WhoSheet(db: AppDb, name: String, onClose: () -> Unit, onPick: (String) -> Unit) = Sheet(onClose) { answer ->
+internal fun WhoSheet(db: AppDb, name: String, onClose: () -> Unit, onPick: (String) -> Unit) = Sheet(onClose) { answer ->
     val people = produceState<List<PersonRow>?>(null) { value = db.dao().people() }.value ?: return@Sheet
     SheetTitle(stringResource(R.string.loan_who))
     if (people.isNotEmpty()) FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
@@ -442,12 +450,12 @@ private fun TapRow(onTap: () -> Unit, label: @Composable ColumnScope.() -> Unit,
 /** "Between my own accounts" (R24). [alone] says no other half is known, whose SMS may have come hours apart. */
 @Composable
 private fun OwnSwitch(on: Boolean, alone: Boolean, onChange: (Boolean) -> Unit) =
-    SwitchRow(stringResource(R.string.between_own), if (on) stringResource(if (alone) R.string.between_own_alone else R.string.between_own_small) else null, on, onChange)
+    SwitchRow(stringResource(R.string.between_own), if (on) stringResource(if (alone) R.string.between_own_alone else R.string.between_own_small) else null, on, onChange = onChange)
 
 /** The whole row is the switch. */
 @Composable
-internal fun SwitchRow(text: String, small: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+internal fun SwitchRow(text: String, small: String?, on: Boolean, side: Dp = 16.dp, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = side, vertical = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
