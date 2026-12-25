@@ -520,15 +520,17 @@ data class Answered(val rows: List<EntryRow>, val receiver: ReceiverRow? = null)
 /**
  * "I lent it", "They paid me back" and their opposites (R37), saved with one tap: with [person], a name you gave, or
  * else with whoever its number belongs to. Given with neither, it's a loan with no name yet; paid back with nothing
- * owed there, it's for a loan you never wrote down. A number with no name yet gets [person]'s.
+ * owed there, it's for a loan you never wrote down. A number with no name yet gets [person]'s. [on] is the loan itself,
+ * when you say which.
  */
-suspend fun AppDb.setLoan(id: Long, side: LoanSide, person: String? = null): Answered = withTransaction {
+suspend fun AppDb.setLoan(id: Long, side: LoanSide, person: String? = null, on: Long? = null): Answered = withTransaction {
     val dao = dao()
     val e = dao.entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null } ?: return@withTransaction Answered(emptyList())
     val receiver = e.receiverId?.let { dao.receiver(it) }
     val named = person?.let { dao.personNamed(it) }
     if (named != null && receiver != null && receiver.kind == "number" && receiver.personId == null) dao.updateReceiver(receiver.copy(personId = named))
     val loan = when {
+        on != null -> on
         named != null -> dao.loanWith(named, side)
         e.direction != side.given -> dao.openLoan(receiver, side)
         else -> receiver?.personId?.let { dao.loanWith(it, side) } ?: dao.insertLoan(LoanRow(side = side))

@@ -22,7 +22,9 @@ import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.addsTo
 import io.github.wahidalways.takakothay.ui.boughtFor
+import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.debts
+import io.github.wahidalways.takakothay.ui.maybeBack
 import io.github.wahidalways.takakothay.ui.toCore
 import io.github.wahidalways.takakothay.ui.sums
 import kotlinx.coroutines.flow.first
@@ -1119,6 +1121,42 @@ class EntryWriterTest {
         db.settleLoan(rafi, sat19 + 5 * day)
         db.setLoan(moved(300, sat19 + 6 * day), LoanSide.LENT, "Rafi")
         assertEquals("a new loan starts from nothing", listOf(300L, 0L), debts().first().let { listOf(it.given / 100, it.back / 100) })
+    }
+
+    @Test fun `R37 a payment you pick joins the loan, and is never counted twice`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val wallet = dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
+        val number = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
+        suspend fun moved(taka: Long, at: Long, way: Direction = Direction.IN, type: EntryKind = EntryKind.RECEIVED, from: Long? = null, account: Long = 1, salary: Boolean = false) = dao.insertEntry(EntryRow(
+            accountId = account, direction = way, type = type, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = from, isSalary = salary,
+        ))
+        db.addToLoan(null, LoanSide.LENT, "Rafi", MadeEntry(CountAs.SPENT, 4_000_000, "", null, null, sat19), sat19, cash = false)
+        suspend fun rafi() = debts().single { it.who == "Rafi" }
+        suspend fun maybe() = EntriesData(dao.entryLines().first(), dao.accounts().first(), emptyList(), emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR).maybeBack(rafi(), LocalDate.of(2026, 12, 25)).map { it.id }
+
+        val old = moved(8_000, sat19 - 61 * day)
+        val his = moved(8_000, sat19 + day, from = number)
+        val newer = moved(1_500, sat19 + 2 * day)
+        moved(50_000, sat19 + day, salary = true)
+        moved(300, sat19 + day, account = wallet)
+        moved(700, sat19 + day, Direction.OUT, EntryKind.SEND_MONEY)
+        moved(900, sat19 + day, type = EntryKind.ADD_MONEY)
+        assertEquals("no salary, cash, money out, add money or anything old", listOf(newer, his), maybe())
+        assertFalse(old in maybe())
+
+        val before = db.setLoan(his, LoanSide.LENT, "Rafi", rafi().id)
+        assertEquals("what's left is less, and it can't be picked again", 32_000L to listOf(newer), rafi().money.minor / 100 to maybe())
+        assertEquals("the number is Rafi's now", rafi().who, dao.receiver(number)!!.personId?.let { id -> dao.people().single { it.id == id }.name })
+        db.putBack(before)
+        assertEquals("undone", 40_000L to null, rafi().money.minor / 100 to dao.receiver(number)!!.personId)
+        assertEquals(listOf(newer, his), maybe())
+        db.nameNumber(number, "Rafi")
+        assertEquals("his own come first", listOf(his, newer), maybe())
+
+        // A loan with no name stays that one, whoever the number is
+        db.addToLoan(null, LoanSide.LENT, null, MadeEntry(CountAs.SPENT, 200_000, "", null, null, sat19), sat19, cash = false)
+        db.setLoan(newer, LoanSide.LENT, null, debts().single { it.who == null }.id)
+        assertEquals(listOf("Rafi" to 40_000L, null to 500L), debts().map { it.who to it.money.minor / 100 })
     }
 
     @Test fun `R73 a split leaves only your share as spending, and the rest is owed to you`() = runBlocking {

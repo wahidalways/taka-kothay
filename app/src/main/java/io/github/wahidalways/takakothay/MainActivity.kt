@@ -249,7 +249,7 @@ class MainActivity : AppCompatActivity() {
                 fun bar(dark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bar(dark || onBand), bar(dark))
             }
-            LaunchedEffect(full) { window.hideBars(full) }
+            LaunchedEffect(full) { window.hideBars(full, onBackPressedDispatcher::onBackPressed) }
             Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {

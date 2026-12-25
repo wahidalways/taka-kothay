@@ -208,7 +208,7 @@ Check: Food budget Tk 6,000, spend Tk 4,800 → the 80% notification arrives.
 
 ## 7. People: lending, borrowing and family [M3]
 
-**R37 Lend and borrow.** Record money given to or taken from a person, with amount, date and an optional due date. A send-money or received SMS can be marked as a loan or a repayment. Partial repayments are allowed. Each person shows a running balance ("Rafi owes you Tk 2,000"). *(Owner, 25 Dec, design/mockups/loan-note:)* the name is optional; one tap settles a loan, and a second puts the money in Cash; a part payback asks only the amount, and whether it goes to Cash; and money that came back for a loan you never wrote down is still **They paid me back**, not income.
+**R37 Lend and borrow.** Record money given to or taken from a person, with amount, date and an optional due date. A send-money or received SMS can be marked as a loan or a repayment. Partial repayments are allowed. Each person shows a running balance ("Rafi owes you Tk 2,000"). *(Owner, 25 Dec, design/mockups/loan-note:)* the name is optional; one tap settles a loan, and a second puts the money in Cash; a part payback asks only the amount, and where the money is now: in hand, already spent, or in a bank or wallet. For the last one you pick which payment it was, from those of the last 60 days or since the loan, and it joins the loan instead of being written twice *(design/mockups/person-note)*; and money that came back for a loan you never wrote down is still **They paid me back**, not income.
 
 **R38 Loans aren't spending.** Loans and repayments are left out of Spent and In. A payment you made for someone else is one too: its page has the switch **For someone else**, which asks who *(owner, 25 Dec)*. It's the whole payment or none of it *(my call)*. The payday answer subtracts what you must repay before payday.
 Check: send Tk 2,000 to a friend and mark it as a loan → Spent doesn't change; the friend shows "owes you Tk 2,000".
@@ -347,7 +347,7 @@ Check: under 1% battery a day in Android's battery screen over a normal week.
 
 **Q10 Zero cost.** Building, testing, releasing and maintaining cost nothing: free tools on the owner's PC, GitHub (repo, Actions builds, Releases, Pages) and F-Droid. Google Play is optional later, with a one-time $25 fee. Google's developer verification, if it reaches Bangladesh in 2027, will be paid once ($25) so that anyone can install the app normally (owner decision, 2026-12-20; see risk 2). Nothing in the app may depend on a paid service.
 
-**Q11 Look.** Light and dark mode follow the phone, or stay as you choose. Dark is a dark grey; Pure black and Full screen are switches of their own, both off at first *(user decision, 25 Dec)*. Full screen keeps words and buttons clear of the camera. Everything else about the look is decided in the design step.
+**Q11 Look.** Light and dark mode follow the phone, or stay as you choose. Dark is a dark grey; Pure black and Full screen are switches of their own, both off at first *(user decision, 25 Dec)*. Full screen keeps words and buttons clear of the camera. There the app does the swipe back from a side itself, the keyboard first, then the sheet, then the page, as Android would show its bars for 2 seconds each time *(owner, 25 Dec)*. Everything else about the look is decided in the design step.
 
 ## 13. Build stages *(my call)*
 
