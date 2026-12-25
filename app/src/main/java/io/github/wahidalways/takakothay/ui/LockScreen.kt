@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
@@ -158,6 +159,7 @@ private fun PinFace(
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(Band.back).waves()) {
     Deep()
     val high = maxHeight
+    val small = high < 700.dp
     Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = high).belowCamera().navigationBarsPadding(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
         if (mark) Spacer(Modifier) else Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, content = head)
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -165,19 +167,19 @@ private fun PinFace(
                 // What the words and the pad leave free, up to the drawing's own size
                 Taka(Modifier.height((high - 440.dp - 142.dp * LocalDensity.current.fontScale).coerceIn(48.dp, 92.dp)))
                 Text(stringResource(R.string.name_shown), Modifier.padding(top = 12.dp), Band.ink, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(R.string.motto), Modifier.padding(bottom = 24.dp), Band.coin, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.motto), Modifier.padding(bottom = if (small) 12.dp else 24.dp), Band.coin, textAlign = TextAlign.Center)
             }
             Column(Modifier.semantics(mergeDescendants = true) { if (!quiet) liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
                 val size = if (mark) 18.sp else 24.sp
                 Text(title, Modifier.semantics { heading() }, if (warn) Band.short else Band.ink, textAlign = TextAlign.Center, fontSize = size, lineHeight = size * 1.35f, fontWeight = FontWeight.Medium)
                 // Its line stays when it's empty, or the coins would jump
-                Text(says.orEmpty(), Modifier.padding(top = 4.dp), Band.ink2, textAlign = TextAlign.Center)
+                Text(says ?: " ", Modifier.padding(top = 4.dp), Band.ink2, textAlign = TextAlign.Center)
             }
             Dots(typed.length, Modifier.padding(top = 12.dp, bottom = 20.dp))
         }
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PinPad(typed, live, onFinger, onType)
-            Box(Modifier.heightIn(min = 72.dp).padding(horizontal = 24.dp, vertical = 8.dp), Alignment.Center) { foot() }
+            PinPad(typed, live, if (small) 50.dp else 58.dp, onFinger, onType)
+            Box(Modifier.heightIn(min = if (small) 64.dp else 72.dp).padding(horizontal = 24.dp, vertical = 8.dp), Alignment.Center) { foot() }
         }
     }
 }
@@ -262,14 +264,14 @@ private fun Dots(n: Int, modifier: Modifier = Modifier) {
 
 /** The digits on the green, with the fingerprint's own key beside the 0. */
 @Composable
-private fun PinPad(typed: String, live: Boolean, onFinger: (() -> Unit)?, onChange: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp)) {
+private fun PinPad(typed: String, live: Boolean, keyHigh: Dp, onFinger: (() -> Unit)?, onChange: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp)) {
     listOf("123", "456", "789", " 0<").forEach { keys ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
             keys.forEach { key ->
                 if (key == ' ' && onFinger == null) return@forEach Spacer(Modifier.weight(1f))
                 val onTap = { if (key == ' ') onFinger?.invoke() ?: Unit else if (!live) Unit else if (key == '<') onChange(typed.dropLast(1)) else if (typed.length < DIGITS) onChange(typed + key) }
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (key == ' ') Band.ink else if (key == '<') Color.Transparent else Band.ink.copy(alpha = 0.1f)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 58.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (key == ' ') Band.ink else if (key == '<') Color.Transparent else Band.ink.copy(alpha = 0.1f)).clickable(role = Role.Button, onClick = onTap).heightIn(min = keyHigh),
                     Alignment.Center,
                 ) {
                     when (key) {
