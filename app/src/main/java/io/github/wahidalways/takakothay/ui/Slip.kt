@@ -26,26 +26,18 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.data.Secret
 import kotlin.random.Random
@@ -53,10 +45,10 @@ import kotlin.random.Random
 /** What an entry's slip says. [what] happened stands small over [title], who it was with. [note] is the one line some kinds add under the figure, and [rows] its label and value pairs. A [salary] can be hidden. */
 data class SlipText(val what: String?, val title: String, val money: Money, val plus: Boolean, val note: String?, val at: String, val rows: List<Pair<String, String>>, val salary: Boolean = false)
 
-/** `.slip` (design/mockups/receipt-note-6, owner 25 Dec): the receipt, the one real object on an entry's page, and the same one you send. Hidden entries show it faded. [thread] is on what you send: a note's security thread, with the app's name on it. */
+/** `.slip` (design/mockups/receipt-note-6, owner 25 Dec): the receipt, the one real object on an entry's page, and the same one you send. Hidden entries show it faded. What you send is [plain]: grain only blurs a picture that a chat app squeezes. */
 @Composable
-fun Slip(s: SlipText, faded: Boolean = false, thread: Boolean = false) = Column(
-    Modifier.padding(horizontal = 8.dp).fillMaxWidth().shadow(4.dp, Torn).clip(Torn).then(paper()).border(1.dp, colours.rule, Torn).then(if (thread) thread() else Modifier).alpha(if (faded) .55f else 1f).padding(start = if (thread) 38.dp else 20.dp, end = 20.dp, top = 20.dp, bottom = 29.dp),
+fun Slip(s: SlipText, faded: Boolean = false, plain: Boolean = false) = Column(
+    Modifier.padding(horizontal = 8.dp).fillMaxWidth().shadow(4.dp, Torn).clip(Torn).then(paper(plain)).border(1.dp, colours.rule, Torn).alpha(if (faded) .55f else 1f).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 29.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     if (s.what != null) Text(s.what, Modifier.padding(bottom = 2.dp), colours.accText, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
@@ -93,7 +85,7 @@ private fun SlipRow(label: String, value: String) = Layout(
 
 /** Paper: hardly any grain, and a little shade where it's torn. */
 @Composable
-private fun paper(): Modifier {
+internal fun paper(plain: Boolean = false): Modifier {
     val (paper, foot) = colours.paper to colours.paperFoot
     val grain = colours.ink.copy(alpha = .03f)
     return Modifier.drawWithCache {
@@ -102,35 +94,7 @@ private fun paper(): Modifier {
         val dots = List((size.width * size.height / (6.dp.toPx() * 6.dp.toPx())).toInt()) { Offset(some.nextFloat() * size.width, some.nextFloat() * size.height) }
         onDrawBehind {
             drawRect(shade)
-            drawPoints(dots, PointMode.Points, grain, .8.dp.toPx(), StrokeCap.Round)
-        }
-    }
-}
-
-/** The app's name and its round mark down the side, over and over, whole ones only. In dp, so large text leaves it as thin. */
-@Composable
-private fun thread(): Modifier {
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodySmall.copy(fontSize = with(LocalDensity.current) { 7.5.dp.toSp() }, lineHeight = TextUnit.Unspecified, fontWeight = FontWeight.Medium, color = Band.ink)
-    val name = stringResource(R.string.name_bangla)
-    val back = Band.back
-    return Modifier.drawWithCache {
-        val text = measurer.measure(name, style, softWrap = false)
-        val (left, wide) = 12.dp.toPx() to 12.dp.toPx()
-        val mark = 2.8.dp.toPx()
-        val many = (size.height / (text.size.width + 16.dp.toPx())).toInt().coerceAtLeast(1)
-        val each = size.height / many
-        onDrawBehind {
-            drawRect(back, Offset(left, 0f), Size(wide, size.height))
-            val x = left + wide / 2
-            repeat(many) {
-                val middle = Offset(x, each * (it + .5f))
-                rotate(90f, middle) { drawText(text, topLeft = middle - Offset(text.size.width / 2f, text.size.height / 2f)) }
-                if (it > 0) {
-                    drawCircle(style.color, mark, Offset(x, each * it), style = Stroke(.7.dp.toPx()))
-                    drawCircle(style.color, mark * .36f, Offset(x, each * it))
-                }
-            }
+            if (!plain) drawPoints(dots, PointMode.Points, grain, .8.dp.toPx(), StrokeCap.Round)
         }
     }
 }

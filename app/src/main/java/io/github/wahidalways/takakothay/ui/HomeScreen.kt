@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
@@ -184,9 +185,9 @@ fun HomeScreen(
 
 /** What you spent, for a past month or while there's no plan. [today] is empty for a past one, [end] until the next payday comes, and [onPlan] once you have a plan. */
 @Composable
-internal fun SpentSoFar(spent: Money, today: LocalDate?, start: LocalDate, end: LocalDate?, onPlan: (() -> Unit)?) = Column(Modifier.padding(horizontal = 24.dp)) {
+internal fun SpentSoFar(spent: Money, today: LocalDate?, start: LocalDate, end: LocalDate?, onPlan: (() -> Unit)?, size: TextUnit = 68.sp) = Column(Modifier.padding(horizontal = 24.dp)) {
     Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), Modifier.padding(top = 4.dp), Band.ink2)
-    MoneyFigure(spent, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+    MoneyFigure(spent, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = size, exact = false)
     if (today != null) Text(dayOf(today, start, end), Modifier.padding(top = 4.dp), Band.ink2)
     if (onPlan != null) Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onPlan).heightIn(min = 48.dp).padding(end = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Text(stringResource(R.string.plan_month), color = Band.bright, fontWeight = FontWeight.Medium)

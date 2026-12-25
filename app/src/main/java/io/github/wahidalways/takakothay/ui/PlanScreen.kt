@@ -91,13 +91,21 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: 
             Text(stringResource(R.string.plan_ask_body), color = Band.ink, fontSize = 20.sp, lineHeight = 30.sp)
             Way(R.drawable.ic_plan, R.string.plan_make, Modifier.fillMaxWidth(), split)
         } else if (pocket == null) {
-            SpentSoFar(totals.spent, today, data.months.start(month), data.months.end(month), null)
+            SpentSoFar(totals.spent, today, data.months.start(month), data.months.end(month), null, SmallFigure)
             Spacer(Modifier.height(16.dp))
         } else Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
             val over = pocket.free.minor < 0
             Text(stringResource(if (over) R.string.over_by else R.string.pocket_over), Modifier.padding(top = 4.dp), Band.ink2)
-            MoneyFigure(Money(abs(pocket.free.minor)), Modifier.padding(top = 8.dp), colour = if (over) Band.short else Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
-            VeilText(null, Modifier.padding(top = 4.dp), Band.ink) {
+            // Beside the figure while there's room, as on Home (Q8)
+            val beside = pocket.days > 0 && !over && !largeText
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                MoneyFigure(Money(abs(pocket.free.minor)), Modifier.weight(1f), colour = if (over) Band.short else Band.ink, unit = Band.ink2, size = SmallFigure, exact = false)
+                if (beside) Column(horizontalAlignment = Alignment.End) {
+                    VeilText(null, color = Band.ink, style = MaterialTheme.typography.labelLarge) { it.of(pocket.perDay.text(lang)) }
+                    Text(days(R.plurals.a_day_more, pocket.days), color = Band.ink2, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (!beside) VeilText(null, Modifier.padding(top = 4.dp), Band.ink) {
                 if (pocket.days == 0L) stringResource(if (pocket.late) R.string.salary_late else R.string.payday_today, pocket.until.shortText(lang))
                 else if (over) days(R.plurals.days_to_end, pocket.days) else days(R.plurals.a_day_for, pocket.days, it.of(pocket.perDay.text(lang)))
             }

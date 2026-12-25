@@ -332,9 +332,9 @@ private fun Figure(counted: List<EntryLine>, filter: Filter, days: List<Long>?, 
     }
     Column(Modifier.padding(horizontal = 24.dp)) {
         Text(name ?: stringResource(if (today == null) R.string.spent else R.string.spent_so_far), Modifier.padding(top = 4.dp), Band.ink2)
-        MoneyFigure(money, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, exact = false, secret = Secret.SALARY.takeIf { filter.waiting == Direction.IN || filter.kinds == setOf(CountAs.IN) })
+        MoneyFigure(money, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = SmallFigure, exact = false, secret = Secret.SALARY.takeIf { filter.waiting == Direction.IN || filter.kinds == setOf(CountAs.IN) })
     }
-    if (days != null && name == null) DayBars(days, start, today, quiet = today != null) else Spacer(Modifier.height(16.dp))
+    if (days != null && name == null) DayBars(days, start, today, quiet = today != null, high = 28.dp) else Spacer(Modifier.height(16.dp))
 }
 
 /** How many things need a look, and the way to them. */

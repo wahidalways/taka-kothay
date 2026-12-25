@@ -432,7 +432,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val id = stringResource(R.string.trx_id)
             ShareSheet(
                 if (trx == null) slip else slip.copy(rows = slip.rows + (id to trx)), "TakaKothay-${e.day}-${e.id}", nav,
-                if (sms.isEmpty()) null else ({ Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(texts.sender(it.senderId), texts.at(it.sentAt, today), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } } }),
+                if (sms.isEmpty()) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }),
             ) { ask = null }
         }
         Ask.DELETE -> {

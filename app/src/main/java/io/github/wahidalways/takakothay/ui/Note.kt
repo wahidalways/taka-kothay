@@ -138,22 +138,25 @@ internal fun NoteLink(text: String, @DrawableRes after: Int? = null, under: Bool
     if (after != null) Glyph(after, null, Modifier.size(16.dp), Band.ink)
 }
 
-/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. With [quiet] only today is bright. */
+/** The figure on every tab but Home, whose own is the big one: here the list under it matters more (owner, 25 Dec). */
+internal val SmallFigure = 36.sp
+
+/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. With [quiet] only today is bright, and [high] is how high the biggest is. */
 @Composable
-internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, quiet: Boolean = false) {
+internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, quiet: Boolean = false, high: Dp = 52.dp) {
     val measure = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium
     val now = stringResource(R.string.today)
     val lang = lang
     val at = today?.let { ChronoUnit.DAYS.between(start, it).toInt() }
     val tall = with(LocalDensity.current) { style.lineHeight.toDp() }
-    Canvas(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).height(58.dp + tall).clearAndSetSemantics {}) {
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).height(high + 6.dp + tall).clearAndSetSemantics {}) {
         val step = size.width / minor.size
-        val foot = 52.dp.toPx()
+        val foot = high.toPx()
         val most = minor.max().coerceAtLeast(1)
         minor.forEachIndexed { i, m ->
-            val high = if (m > 0) (foot * m / most).coerceAtLeast(3.dp.toPx()) else 2.dp.toPx()
-            drawRect(Band.ink.copy(alpha = if (m > 0) (if (quiet && i != at) 0.6f else 1f) else if (at == null || i <= at) 0.45f else 0.2f), Offset(i * step + step * 0.12f, foot - high), Size(step * 0.76f, high))
+            val up = if (m > 0) (foot * m / most).coerceAtLeast(3.dp.toPx()) else 2.dp.toPx()
+            drawRect(Band.ink.copy(alpha = if (m > 0) (if (quiet && i != at) 0.6f else 1f) else if (at == null || i <= at) 0.45f else 0.2f), Offset(i * step + step * 0.12f, foot - up), Size(step * 0.76f, up))
         }
         // Today first, and then each day that still has room for its name
         val taken = mutableListOf<ClosedFloatingPointRange<Float>>()
@@ -237,7 +240,7 @@ internal fun Modifier.engraved(line: Color = Color.White.copy(alpha = 0.27f)): M
  * text leaves it tiny.
  */
 @Composable
-private fun SmallPrint() {
+internal fun SmallPrint() {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.bodySmall.copy(fontSize = with(LocalDensity.current) { 5.dp.toSp() }, lineHeight = TextUnit.Unspecified, fontWeight = FontWeight.Medium, color = Band.ink.copy(alpha = 0.85f))
     val name = stringResource(R.string.name_bangla)

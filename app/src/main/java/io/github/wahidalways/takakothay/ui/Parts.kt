@@ -357,6 +357,12 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = C
         Text(from, Modifier.padding(end = 8.dp), colours.ink2, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
         Text(at, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
+    SmsText(body, salary, MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp))
+}
+
+/** An SMS as it came, with dots for what you hide. */
+@Composable
+internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
     val secrets = LocalSecrets.current
     // Only one that has something to hide takes a tap
     val hidden = remember(body, salary, secrets) {
@@ -366,5 +372,5 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = C
     }
     val veil = veil(*(if (hidden == body) emptyArray() else secrets.toTypedArray()))
     val text = if (veil.on) hidden else body
-    Text(text, veil.over(text), color = colours.ink2, style = MaterialTheme.typography.labelMedium, lineHeight = 20.sp)
+    Text(text, veil.over(text), color = colours.ink2, style = style)
 }

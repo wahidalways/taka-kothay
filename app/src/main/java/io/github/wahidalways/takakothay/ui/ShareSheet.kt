@@ -14,6 +14,7 @@ import android.provider.MediaStore.MediaColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,15 +39,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.sms.withoutBalance
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -54,9 +67,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The picture's width in pixels, the same from every phone: a chat app shrinks it, and there must be enough left to stay sharp. */
+private const val WIDE = 1600
+
+/** Every dp of the picture is this many pixels, so it's 320 dp wide. */
+private const val SHARP = 5f
+
 /**
- * An entry's receipt to send or keep (R49, design/mockups/receipt-note-6): what you see is what goes out, so amounts you
- * hide go as dots. Always on light paper. [name] is the file's, and [sms] draws the SMS it came from, if it has one.
+ * An entry's receipt to send or keep (R49, design/mockups/receipt-share-note, A): what you see is what goes out, so amounts
+ * you hide go as dots. Always as by day. [name] is the file's, and [sms] draws the SMS it came from, if it has one.
  */
 @Composable
 internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composable () -> Unit)?, onClose: () -> Unit) = Sheet(onClose) { answer ->
@@ -88,13 +107,10 @@ internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composabl
     SheetTitle(stringResource(R.string.share_title), Modifier.padding(bottom = 12.dp))
     Look(false, LocalAccent.current) {
         CompositionLocalProvider(LocalContentColor provides colours.ink) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }
-                    .background(colours.axis).padding(horizontal = 4.dp, vertical = 16.dp),
-                Arrangement.spacedBy(12.dp),
-            ) {
-                Slip(slip, thread = true)
-                if (withSms && sms != null) Box(Modifier.padding(horizontal = 8.dp)) { sms() }
+            Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                Box(Modifier.clip(RoundedCornerShape(12.dp)).shrunk(380.dp).drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }) {
+                    CompositionLocalProvider(LocalDensity provides Density(SHARP)) { Picture(slip, sms.takeIf { withSms }) }
+                }
             }
         }
     }
@@ -126,6 +142,44 @@ internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composabl
     }
     if (largeText) Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { Buttons(Modifier.fillMaxWidth()) }
     else Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) { Buttons(Modifier.weight(1f)) }
+}
+
+/** The receipt on your note's colour, with the app's name small under it. The SMS is a second paper, so the payment stays first. */
+@Composable
+private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?) = Column(Modifier.fillMaxWidth().heightIn(min = 400.dp).background(Band.back).waves(), Arrangement.SpaceBetween) {
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 24.dp), Arrangement.spacedBy(16.dp)) {
+        Slip(slip, plain = true)
+        sms?.invoke()
+    }
+    Column {
+        Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Canvas(Modifier.size(14.dp)) {
+                drawCircle(Band.ink, 5.5.dp.toPx(), style = Stroke(1.3.dp.toPx()))
+                drawCircle(Band.ink, 2.dp.toPx())
+            }
+            Text(stringResource(R.string.name_bangla), color = Band.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        }
+        SmallPrint()
+    }
+}
+
+/** The SMS [from] a bank or wallet on paper like the receipt's. What the account held is always dots here: that's yours, not whoever gets this (R49). */
+@Composable
+internal fun SmsPaper(from: String, body: String, salary: Money?) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(Modifier.padding(horizontal = 8.dp).fillMaxWidth().shadow(4.dp, shape).clip(shape).then(paper(plain = true)).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.share_sms_from, from), color = colours.accText, style = MaterialTheme.typography.bodyMedium)
+        SmsText(body.withoutBalance(), salary, MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp))
+    }
+}
+
+/** Laid out [WIDE] pixels wide and shown small enough to see all of it, at most [high]. */
+private fun Modifier.shrunk(high: Dp) = layout { inside, room ->
+    val whole = inside.measure(Constraints.fixedWidth(WIDE))
+    val scale = minOf(room.maxWidth / whole.width.toFloat(), high.toPx() / whole.height)
+    layout((whole.width * scale).roundToInt(), (whole.height * scale).roundToInt()) {
+        whole.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
+    }
 }
 
 /** As a picture, or a [pdf] of one page just its size. */

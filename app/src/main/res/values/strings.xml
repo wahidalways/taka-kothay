@@ -1071,6 +1071,7 @@
     <string name="share">Share</string>
     <string name="share_title">Send the receipt</string>
     <string name="share_sms">Add the original SMS</string>
+    <string name="share_sms_from">SMS from %1$s</string>
     <string name="share_picture">Picture</string>
     <string name="share_pdf">PDF</string>
     <string name="share_save">Save</string>

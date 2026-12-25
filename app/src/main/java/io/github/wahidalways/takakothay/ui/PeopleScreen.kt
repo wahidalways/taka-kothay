@@ -113,14 +113,14 @@ private fun ColumnScope.Totals(sides: List<Pair<Int, List<Debt>>>) {
         sides.forEach { (title, debts) ->
             Column {
                 Text(stringResource(title), color = Band.ink2)
-                MoneyFigure(sum(debts), colour = Band.ink, unit = Band.ink2, size = 36.sp, exact = false)
+                MoneyFigure(sum(debts), colour = Band.ink, unit = Band.ink2, size = 30.sp, exact = false)
             }
         }
     } else Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
         val one = sides.firstOrNull()
         if (one != null) {
             Text(stringResource(one.first), Modifier.padding(top = 4.dp), Band.ink2)
-            MoneyFigure(sum(one.second), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+            MoneyFigure(sum(one.second), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = SmallFigure, exact = false)
         } else {
             Text(stringResource(R.string.people_none), Modifier.padding(top = 8.dp), Band.ink, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.people_none_body), Modifier.padding(top = 8.dp), Band.ink2)
@@ -185,7 +185,7 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
         NotePage(d.name(), null, nav, { if (d.who == null) NoteLink(stringResource(R.string.give_name), under = true) { naming = true } }, top = {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(if (!d.open) R.string.settled else if (lent) R.string.owed_to_you else R.string.you_owe), Modifier.padding(top = 4.dp), Band.ink2)
-                MoneyFigure(d.money, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+                MoneyFigure(d.money, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = SmallFigure, exact = false)
             }
         }) {
             if (d.open) item("left") {

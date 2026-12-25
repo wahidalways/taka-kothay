@@ -54,7 +54,7 @@ data class Colours(
     /** More than came in, in words: amber, as it isn't an error. */
     val short: Color,
     val axis: Color, val barHi: Color,
-    /** The three biggest on Home's bar. */
+    /** The three biggest on Home's bar: the note's own, its pair, and a pale one of its own. */
     val first: Color, val second: Color, val third: Color,
     /** Accounts are grey steps, because colour means category. */
     val accounts: List<Color>,
@@ -70,21 +70,23 @@ private fun categories(food: Long, groceries: Long, family: Long, bills: Long, t
     mapOf("food" to food, "groceries" to groceries, "family" to family, "bills" to bills, "transport" to transport, "shopping" to shopping, "other" to other)
         .mapValues { Color(it.value) }
 
-/** A note's colours: its [top] and [accent] by day, and both at night. */
-private class Note(top: Long, accent: Long, topDark: Long, accentDark: Long) {
+/** A note's colours: its [top] and [accent] by day, both at night, and the [pair] that goes with them, by day and at night (owner, 25 Dec). */
+private class Note(top: Long, accent: Long, topDark: Long, accentDark: Long, pair: Long, pairDark: Long) {
     val top = Color(top)
     val accent = Color(accent)
     val topDark = Color(topDark)
     val accentDark = Color(accentDark)
+    val pair = Color(pair)
+    val pairDark = Color(pairDark)
 }
 
 private val notes = mapOf(
-    Accent.GREEN to Note(0xFF17403A, 0xFF17594D, 0xFF12302B, 0xFF83CDB8),
-    Accent.BLUE to Note(0xFF1B3D62, 0xFF1F5288, 0xFF152C46, 0xFF93BFEC),
-    Accent.PURPLE to Note(0xFF46304F, 0xFF6A4678, 0xFF33243A, 0xFFCBAAD9),
-    Accent.PINK to Note(0xFF7D2F49, 0xFF97395A, 0xFF55222F, 0xFFEFA3B8),
-    Accent.BROWN to Note(0xFF5E3425, 0xFF874A33, 0xFF40261C, 0xFFE2AB92),
-    Accent.BLACK to Note(0xFF24282B, 0xFF33393D, 0xFF1D2022, 0xFFC3CBD0),
+    Accent.GREEN to Note(0xFF17403A, 0xFF17594D, 0xFF12302B, 0xFF83CDB8, 0xFFD08A2E, 0xFFD99A45),
+    Accent.BLUE to Note(0xFF1B3D62, 0xFF1F5288, 0xFF152C46, 0xFF93BFEC, 0xFFDB7B5C, 0xFFE08F74),
+    Accent.PURPLE to Note(0xFF46304F, 0xFF6A4678, 0xFF33243A, 0xFFCBAAD9, 0xFF93A04A, 0xFFA9B663),
+    Accent.PINK to Note(0xFF7D2F49, 0xFF97395A, 0xFF55222F, 0xFFEFA3B8, 0xFF3E8E8A, 0xFF5AA9A4),
+    Accent.BROWN to Note(0xFF5E3425, 0xFF874A33, 0xFF40261C, 0xFFE2AB92, 0xFF4C86A8, 0xFF6BA3C4),
+    Accent.BLACK to Note(0xFF24282B, 0xFF33393D, 0xFF1D2022, 0xFFC3CBD0, 0xFFB08D3E, 0xFFC7A457),
 )
 
 /** What its note looks like in the list you choose from. */
@@ -100,7 +102,7 @@ private fun light(note: Note) = Colours(
     ink = Color(0xFF18211E), ink2 = Color(0xFF4A5652), ink3 = Color(0xFF5C6864), rule = Color(0x20244A3C), rule2 = Color(0x3D244A3C),
     acc = note.accent, onAcc = Color.White, accText = note.accent, accCtr = Color.White.mix(note.accent, 0.18f), onAccCtr = note.top,
     scrim = Color(0x52000000), band = note.top, bandBright = note.accentDark.mix(Color.White, 0.15f), bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = Band.ink, onBandCtr = note.top, short = Color(0xFF8A5A00),
-    axis = Color(0xFFC5CDCA), barHi = Color(0xFF3C4744), first = note.accent, second = Color(0xFFD08A2E), third = Color(0xFF8AA39B), accounts = listOf(Color(0xFF2C3532), Color(0xFF5C6864), Color(0xFF929D99), Color(0xFFC8D0CD)),
+    axis = Color(0xFFC5CDCA), barHi = Color(0xFF3C4744), first = note.accent, second = note.pair, third = Color(0xFFCDD5D2).mix(note.accent, 0.45f), accounts = listOf(Color(0xFF2C3532), Color(0xFF5C6864), Color(0xFF929D99), Color(0xFFC8D0CD)),
     inv = Color(0xFF18211E), onInv = Band.ink, accInv = note.accentDark,
     categories = categories(0xFF4F7CC4, 0xFFE07B39, 0xFF2A9D8F, 0xFFD6A12A, 0xFFB85C8A, 0xFF6F8F3A, 0xFFB4B4BA),
 )
@@ -110,7 +112,7 @@ private fun dark(note: Note) = Colours(
     ink = Color(0xFFE9EFEC), ink2 = Color(0xFFB4BFBB), ink3 = Color(0xFF94A19C), rule = Color(0x16E9EFEC), rule2 = Color(0x2CE9EFEC),
     acc = note.accentDark, onAcc = note.topDark, accText = note.accentDark, accCtr = note.topDark.mix(note.accentDark, 0.22f), onAccCtr = Band.ink,
     scrim = Color(0x99000000), band = note.topDark, bandBright = note.accentDark, bandLine = NightInk.mix(note.accentDark, 0.8f), bandCtr = note.topDark.mix(note.accentDark, 0.22f), onBandCtr = Band.ink, short = Color(0xFFE9BE7C),
-    axis = Color(0xFF3C4744), barHi = Color(0xFFCDD5D2), first = NightInk.mix(note.accentDark, 0.72f), second = Color(0xFFD99A45), third = Color(0xFF5F756E), accounts = listOf(Color(0xFFDCE3E0), Color(0xFFA0ABA7), Color(0xFF6B7672), Color(0xFF434D4A)),
+    axis = Color(0xFF3C4744), barHi = Color(0xFFCDD5D2), first = NightInk.mix(note.accentDark, 0.72f), second = note.pairDark, third = Color(0xFF3C4744).mix(note.accentDark, 0.35f), accounts = listOf(Color(0xFFDCE3E0), Color(0xFFA0ABA7), Color(0xFF6B7672), Color(0xFF434D4A)),
     inv = Color(0xFFE9EFEC), onInv = Color(0xFF18211E), accInv = note.accent,
     categories = categories(0xFF6B93D6, 0xFFD07A3C, 0xFF3BB0A1, 0xFFBF9630, 0xFFC86F9F, 0xFF8AA955, 0xFF5C5C64),
 )
@@ -192,7 +194,7 @@ fun Look(dark: Boolean, accent: Accent = Accent.GREEN, content: @Composable () -
     // Material's own parts (buttons, the sheet, radios) read the same colours
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         background = c.page, onBackground = c.ink, surface = c.page, onSurface = c.ink, onSurfaceVariant = c.ink2,
-        surfaceContainerLow = c.top, surfaceContainerHigh = c.top, primary = c.acc, onPrimary = c.onAcc, secondaryContainer = c.raised,
+        surfaceContainerLow = c.top, surfaceContainerHigh = c.top, primary = c.acc, onPrimary = c.onAcc, secondaryContainer = c.raised, onSecondaryContainer = c.ink,
         outline = c.ink3, outlineVariant = c.rule2, scrim = c.scrim,
     )
     CompositionLocalProvider(LocalColours provides c, LocalAccent provides accent) { MaterialTheme(scheme, typography = Type, content = content) }

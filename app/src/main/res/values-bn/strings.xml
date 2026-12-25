@@ -1051,6 +1051,7 @@
     <string name="share">শেয়ার</string>
     <string name="share_title">রসিদটা পাঠান</string>
     <string name="share_sms">আসল এসএমএস দিন</string>
+    <string name="share_sms_from">%1$s-এর এসএমএস</string>
     <string name="share_picture">ছবি</string>
     <string name="share_pdf">PDF</string>
     <string name="share_save">সেভ করুন</string>
