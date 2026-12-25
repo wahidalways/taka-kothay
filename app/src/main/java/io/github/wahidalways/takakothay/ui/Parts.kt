@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -27,10 +26,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -58,6 +55,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -141,7 +139,7 @@ fun Glyph(@DrawableRes icon: Int, label: String?, modifier: Modifier = Modifier,
 @Composable
 fun TopBar(title: String, onBack: (() -> Unit)? = null, @DrawableRes backIcon: Int = R.drawable.ic_back, backLabel: String = stringResource(R.string.back), actions: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).heightIn(min = 64.dp).padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp),
+        Modifier.fillMaxWidth().belowCamera().heightIn(min = 64.dp).padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) IconButton(onBack) { Glyph(backIcon, backLabel, Modifier.size(20.dp)) }
@@ -330,12 +328,17 @@ fun Chip(
 @Composable
 fun Dot(colour: Color) = Box(Modifier.size(8.dp).background(colour, CircleShape))
 
-/** `.well`: a field's body. */
+/** `.well`: a field's body. Its line shows where to tap, and turns your colour while you type in it. */
 @Composable
-fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colour).heightIn(min = 48.dp).padding(horizontal = 14.dp),
-    Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content,
-)
+fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content: @Composable RowScope.() -> Unit) {
+    var typing by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier.fillMaxWidth().onFocusChanged { typing = it.hasFocus }.clip(shape).background(colour)
+            .border(if (typing) 2.dp else 1.dp, if (typing) colours.accText else colours.ink3, shape).heightIn(min = 48.dp).padding(horizontal = 14.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content,
+    )
+}
 
 /** Text you type, inside a [Well], with [hint] while it's empty. */
 @Composable

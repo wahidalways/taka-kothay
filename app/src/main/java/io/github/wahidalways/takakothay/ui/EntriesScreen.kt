@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -616,7 +615,7 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
         if (!opened) focus.requestFocus()
         opened = true
     }
-    Well(Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp).border(2.dp, colours.accText, RoundedCornerShape(12.dp)), colours.top) {
+    Well(Modifier.belowCamera().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp), colours.top) {
         Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
         Typing(query, stringResource(R.string.search), onChange, Modifier.focusRequester(focus), search = true)
         IconButton(onClose) { Glyph(R.drawable.ic_close, stringResource(R.string.search_close), Modifier.size(20.dp), colours.ink3) }
@@ -708,6 +707,7 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
     fun <T> Set<T>.flip(x: T) = if (x in this) this - x else this + x
 
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colours.top, scrimColor = colours.scrim) {
+        StayFull()
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.filter), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -749,7 +749,7 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
                 }
             },
             dismissButton = { QuietButton(stringResource(R.string.cancel)) { dates = false } },
-        ) { DateRangePicker(state, Modifier.weight(1f).padding(top = 16.dp)) }
+        ) { StayFull(); DateRangePicker(state, Modifier.weight(1f).padding(top = 16.dp)) }
     }
 }
 

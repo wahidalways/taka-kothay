@@ -148,6 +148,7 @@ private fun MainPage(data: EntriesData, texts: EntryTexts, db: AppDb, store: Set
     var language by rememberSaveable { mutableStateOf(false) }
     val deleted = db.deleted(data, texts)?.size
     val accent = store.accent.collectAsState(null).value
+    val theme = store.theme.collectAsState(null).value
     val prove = LocalProve.current
     val hiding = LocalSecrets.current.isNotEmpty()
     val last = store.lastBackup.collectAsState(null).value
@@ -178,7 +179,7 @@ private fun MainPage(data: EntriesData, texts: EntryTexts, db: AppDb, store: Set
             { Line(stringResource(R.string.backup), onTap = open(SettingsPage.BACKUP), icon = R.drawable.ic_folder) { Value(backedUp(last, texts)) } },
         ))
         card("app", R.string.the_app, rows = listOf(
-            { Line(stringResource(R.string.theme), onTap = open(SettingsPage.LOOK), icon = R.drawable.ic_sun) { accent?.let { Value(stringResource(it.short())) } } },
+            { Line(stringResource(R.string.theme), onTap = open(SettingsPage.LOOK), icon = R.drawable.ic_sun) { if (accent != null && theme != null) Value(stringResource(accent.short()) + ", " + stringResource(theme.short())) } },
             // In both languages, so someone in the wrong one still finds it
             { Line(stringResource(R.string.language) + ", " + stringResource(R.string.language_other), onTap = { language = true }, icon = R.drawable.ic_language) { Value(stringResource(if (lang == Lang.BN) R.string.language_bangla else R.string.language_english)) } },
             { Line(stringResource(R.string.sms_and_notices), onTap = open(SettingsPage.SMS), icon = R.drawable.ic_message) { Value(stringResource(reads.title)) } },
@@ -205,6 +206,13 @@ private fun Accent.short(): Int = when (this) {
     Accent.BLACK -> R.string.accent_black
 }
 
+@StringRes
+private fun Theme.short(): Int = when (this) {
+    Theme.SYSTEM -> if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery
+    Theme.LIGHT -> R.string.theme_light
+    Theme.DARK -> R.string.theme_dark
+}
+
 @Composable
 internal fun version(): String = LocalContext.current.let { remember { it.packageManager.getPackageInfo(it.packageName, 0).versionName.orEmpty() } }
 
@@ -215,6 +223,8 @@ internal fun version(): String = LocalContext.current.let { remember { it.packag
 private fun LookPage(store: Settings, scope: CoroutineScope, nav: Nav) {
     val theme = store.theme.collectAsState(null).value
     val accent = store.accent.collectAsState(null).value
+    val black = store.pureBlack.collectAsState(null).value ?: return
+    val full = store.fullScreen.collectAsState(null).value ?: return
     Page(stringResource(R.string.theme), nav) {
         item("note") {
             NoteCard {
@@ -228,15 +238,17 @@ private fun LookPage(store: Settings, scope: CoroutineScope, nav: Nav) {
             Head(stringResource(R.string.light_or_dark))
             Box(Modifier.padding(horizontal = 24.dp)) {
                 Segments(
-                    listOf(
-                        // First, as it's right for most (owner, 25 Dec)
-                        Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
-                        Theme.LIGHT to stringResource(R.string.theme_light), Theme.DARK to stringResource(R.string.theme_dark),
-                    ),
+                    // System first, as it's right for most (owner, 25 Dec)
+                    listOf(Theme.SYSTEM, Theme.LIGHT, Theme.DARK).map { it to stringResource(it.short()) },
                     theme, full = true, solid = true,
                 ) { scope.launch { if (it != null) store.setTheme(it) } }
             }
+            Spacer(Modifier.height(8.dp))
         }
+        rows("more", listOf(
+            { SwitchRow(stringResource(R.string.pure_black), stringResource(R.string.pure_black_small), black) { scope.launch { store.setPureBlack(it) } } },
+            { SwitchRow(stringResource(R.string.whole_screen), stringResource(R.string.whole_screen_small), full) { scope.launch { store.setFullScreen(it) } } },
+        ))
     }
 }
 

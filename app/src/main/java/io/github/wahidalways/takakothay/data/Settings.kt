@@ -49,6 +49,16 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setAccent(accent: Accent) = store.edit { it[ACCENT] = accent.name.lowercase() }
 
+    /** Black in place of dark's grey (Q11). */
+    val pureBlack: Flow<Boolean> = store.data.map { it[PURE_BLACK] ?: false }.distinctUntilChanged()
+
+    suspend fun setPureBlack(on: Boolean) = store.edit { it[PURE_BLACK] = on }
+
+    /** Whether the phone's clock and bottom bar are hidden (Q11). */
+    val fullScreen: Flow<Boolean> = store.data.map { it[FULL_SCREEN] ?: false }.distinctUntilChanged()
+
+    suspend fun setFullScreen(on: Boolean) = store.edit { it[FULL_SCREEN] = on }
+
     private suspend fun prefs() = store.data.first()
 
     /** When the newest SMS read by the first import or the catch-up arrived (R4); only the catch-up moves it on. */
@@ -323,6 +333,8 @@ class Settings(private val store: DataStore<Preferences>) {
         val REPORT_TOLD_FOR = stringPreferencesKey("reportToldFor")
         val THEME = stringPreferencesKey("theme")
         val ACCENT = stringPreferencesKey("accent")
+        val PURE_BLACK = booleanPreferencesKey("pureBlack")
+        val FULL_SCREEN = booleanPreferencesKey("fullScreen")
         val CAUGHT_UP_TO = longPreferencesKey("smsCaughtUpTo")
         val CAME_LATE = longPreferencesKey("cameLate")
         val FIRST_IMPORT_DONE = booleanPreferencesKey("firstImportDone")
@@ -345,7 +357,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val NEWEST_VERSION = stringPreferencesKey("newestVersion")
         val UPDATES_ASKED_ON = stringPreferencesKey("updatesAskedOn")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
         val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS)

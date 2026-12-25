@@ -182,7 +182,7 @@ internal fun DayDialog(day: LocalDate, today: LocalDate, onClose: () -> Unit, fr
         onDismissRequest = onClose,
         confirmButton = { QuietButton(stringResource(R.string.done)) { onClose(); state.selectedDateMillis?.let { onPick(it.utcDate()) } } },
         dismissButton = { QuietButton(stringResource(R.string.cancel), onClick = onClose) },
-    ) { DatePicker(state, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) }
+    ) { StayFull(); DatePicker(state, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) }
 }
 
 /** 2,000 or 1,234.50, without the currency. */

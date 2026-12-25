@@ -338,7 +338,7 @@ Check: under 1% battery a day in Android's battery screen over a normal week.
 
 **Q10 Zero cost.** Building, testing, releasing and maintaining cost nothing: free tools on the owner's PC, GitHub (repo, Actions builds, Releases, Pages) and F-Droid. Google Play is optional later, with a one-time $25 fee. Google's developer verification, if it reaches Bangladesh in 2027, will be paid once ($25) so that anyone can install the app normally (owner decision, 2026-12-20; see risk 2). Nothing in the app may depend on a paid service.
 
-**Q11 Look.** Light and dark mode follow the phone. Everything else about the look is decided in the design step.
+**Q11 Look.** Light and dark mode follow the phone, or stay as you choose. Dark is a dark grey; Pure black and Full screen are switches of their own, both off at first *(user decision, 25 Dec)*. Full screen keeps words and buttons clear of the camera. Everything else about the look is decided in the design step.
 
 ## 13. Build stages *(my call)*
 
