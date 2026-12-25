@@ -141,9 +141,9 @@ internal fun NoteLink(text: String, @DrawableRes after: Int? = null, under: Bool
 /** The figure on every tab but Home, whose own is the big one: here the list under it matters more (owner, 25 Dec). */
 internal val SmallFigure = 36.sp
 
-/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. With [quiet] only today is bright, and [high] is how high the biggest is. */
+/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. With [quiet] only today is bright, and [high] is how high the biggest is. On a page's own colour [ink] draws it, and the [marked] days are in [mark]. */
 @Composable
-internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, quiet: Boolean = false, high: Dp = 52.dp) {
+internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, quiet: Boolean = false, high: Dp = 52.dp, ink: Color = Band.ink, dim: Color = Band.ink2, marked: Set<Int> = emptySet(), mark: Color = ink) {
     val measure = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium
     val now = stringResource(R.string.today)
@@ -156,7 +156,7 @@ internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, qui
         val most = minor.max().coerceAtLeast(1)
         minor.forEachIndexed { i, m ->
             val up = if (m > 0) (foot * m / most).coerceAtLeast(3.dp.toPx()) else 2.dp.toPx()
-            drawRect(Band.ink.copy(alpha = if (m > 0) (if (quiet && i != at) 0.6f else 1f) else if (at == null || i <= at) 0.45f else 0.2f), Offset(i * step + step * 0.12f, foot - up), Size(step * 0.76f, up))
+            drawRect((if (i in marked) mark else ink).copy(alpha = if (m > 0) (if (quiet && i != at) 0.6f else 1f) else if (at == null || i <= at) 0.45f else 0.2f), Offset(i * step + step * 0.12f, foot - up), Size(step * 0.76f, up))
         }
         // Today first, and then each day that still has room for its name
         val taken = mutableListOf<ClosedFloatingPointRange<Float>>()
@@ -167,7 +167,7 @@ internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, qui
             val room = x - 8.dp.toPx()..x + text.size.width + 8.dp.toPx()
             if (taken.any { it.start < room.endInclusive && room.start < it.endInclusive }) return@forEach
             taken += room
-            drawText(text, if (i == at) Band.ink else Band.ink2, Offset(x, foot + 6.dp.toPx()))
+            drawText(text, if (i == at) ink else dim, Offset(x, foot + 6.dp.toPx()))
         }
     }
 }

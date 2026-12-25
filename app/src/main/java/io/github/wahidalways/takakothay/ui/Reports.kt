@@ -12,14 +12,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,10 +48,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Direction
+import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.Reports
@@ -74,16 +88,21 @@ data class ReportPlace(val month: String) : Private
 @Serializable
 data class YearPlace(val year: Int) : Private
 
+/** The plan for the month that just began, from the report before it. */
+@Serializable
+data object NextPlanPlace : Private
+
 /** [onUnlock] while you haven't proved it's you: then nothing but the way to. */
 @Composable
-fun ReportScreen(data: EntriesData, place: Private, senders: Map<String, Sender>, nav: Nav, onUnlock: (() -> Unit)?) {
+fun ReportScreen(data: EntriesData, place: Private, senders: Map<String, Sender>, nav: Nav, onPlan: (MonthPlan?) -> Unit, onNoted: (String) -> Unit, onUnlock: (() -> Unit)?) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     if (onUnlock != null) return Locked(nav, onUnlock)
     CompositionLocalProvider(LocalSecrets provides emptySet()) {
         when (place) {
             ReportsPlace -> Shelf(data, texts, today, nav)
-            is ReportPlace -> YearMonth.parse(place.month).let { if (it == data.months.of(today)) Heading(data, texts, today, nav) else Went(data, it, texts, today, nav) }
+            is ReportPlace -> YearMonth.parse(place.month).let { if (it == data.months.of(today)) Heading(data, texts, today, nav) else Went(data, it, texts, today, nav, onNoted) }
+            NextPlanPlace -> NextPlans(data, texts, today, nav, onPlan)
             is YearPlace -> Year(data, place.year, texts, today, nav)
         }
     }
@@ -233,82 +252,269 @@ private fun Heading(data: EntriesData, texts: EntryTexts, today: LocalDate, nav:
     }
 }
 
-/** How a month that's over went: what it left, beside your plan, and where the money went beside the month before. */
+/** How a month that's over went (design/mockups/report-better-note): where all of it went beside the plan it had, what stood out, its days, and for the one that just ended, the plan for the next. */
 @Composable
-private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: LocalDate, nav: Nav) {
-    val money = remember(data, month) { data.monthMoney(month, today) }
-    val last = data.months.before(month).takeIf { it in data.over(today) }
+private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: LocalDate, nav: Nav, onNoted: (String) -> Unit) {
+    val now = data.months.of(today)
+    val newest = data.months.before(now) == month
+    // Seen, so Home doesn't ask any more
+    LaunchedEffect(month) { if (newest && reportNote(month) !in data.noted) onNoted(reportNote(month)) }
+    val went = remember(data, month) { data.wentTo(month, today) }
+    val last = remember(data, month) { data.beside(month) }
     val was = remember(data, last) { last?.let { data.leftIn(it, today) } }
-    val categories = remember(data.categories) { data.categories.toCore() }
-    val totals = remember(data, month) { data.lines.totals(month, data.months, categories) }
-    val before = remember(data, last) { last?.let { data.lines.totals(it, data.months, categories) } }
-    val by = money.left - (was ?: 0)
-    val lastName = last?.let { texts.month(it, today) }.orEmpty()
+    val core = remember(data.categories) { data.categories.toCore() }
+    val totals = remember(data, month) { data.lines.totals(month, data.months, core) }
+    val before = remember(data, last) { last?.let { data.lines.totals(it, data.months, core).byCategory } }
+    val lines = remember(data, month) { data.lines.counted(month, data.months) }
+    val moved = remember(data, month) { data.moved(month) }
+    val buy = remember(data, month) { data.biggestBuy(month) }
+    val dayToDay = remember(data, month) { data.dayToDay(month) }
+    val each = remember(data, month) { data.daysOf(month, dayToDay) }
+    val left = went.money.left
+    val by = left - (was ?: 0)
+    // The month next to it needs no year
+    val lastName = last?.month?.text(lang, long = true).orEmpty()
+    val category = { id: Long -> data.categories.firstOrNull { it.id == id } }
+    val toCategory = { id: Long? -> nav.open(CategoryPlace(id, month.toString())) }
     ReportPage(
         stringResource(R.string.report_went, if (data.way == MonthWay.PAYDAY) texts.cycle(month, data.months, today) else texts.month(month, today)),
-        stringResource(if (money.left < 0) R.string.report_over else R.string.report_kept), money.left,
+        stringResource(if (left < 0) R.string.report_over else R.string.report_kept), left,
         if (was == null || by == 0L) null else stringResource(if (by > 0) R.string.report_more_than else R.string.report_less_than, lastName, Money(abs(by)).text(lang)), nav,
     ) {
-        item("sum") {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                Sum(stringResource(R.string.earned), Money(money.income))
-                Sum(stringResource(R.string.spent), Money(-money.spent))
-                if (money.sent > 0) Sum(stringResource(R.string.sent_not_sorted), Money(-money.sent))
-                HorizontalDivider(color = colours.ink)
-                Sum(stringResource(R.string.left_with_saved), Money(money.left), strong = true)
-            }
-        }
-        val plan = data.plan
-        if (plan != null && !plan.save) item("plan") {
+        item("all") { AllOfIt(went, texts, { nav.open(WentPlace(month.toString())) }, toCategory) { nav.entries(EntriesView(filter = Filter(When.MONTH, month = month, waiting = Direction.OUT))) } }
+        if (moved.isNotEmpty() || buy != null) item("stood") {
             Column {
                 Gap()
-                // Only today's plan is kept, so that's the one it can say
-                PartHead(stringResource(R.string.report_by_plan))
-                val parts = data.parts(month, today)
-                Against(stringResource(R.string.report_pocket), money.spent - parts.sumOf { it.used }, plan.minor - parts.sumOf { it.planned }, true)
-                parts.forEach { Against(texts.category(it.category), it.used, it.planned, false) }
-            }
-        }
-        val all = totals.byCategory.entries.filter { it.value.minor > 0 }.sortedByDescending { it.value.minor }
-        if (all.isNotEmpty()) item("went") {
-            Column {
-                Gap()
-                PartHead(stringResource(R.string.where_went))
-                all.take(5).forEachIndexed { i, (id, sum) ->
-                    val row = data.categories.firstOrNull { it.id == id }
+                PartHead(stringResource(R.string.report_stood))
+                moved.forEachIndexed { i, m ->
+                    val took = Money(m.minor).text(lang)
                     PlainRow(
-                        row?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), before?.byCategory?.get(id)?.takeIf { it.minor > 0 }?.let { stringResource(R.string.report_in_last, lastName, it.text(lang)) }, sum.minor, i == 0,
-                        lead = { Lead(if (row == null) R.drawable.ic_tag else iconOf(row.builtInKey)) },
-                    ) { nav.open(CategoryPlace(id, month.toString())) }
+                        stringResource(if (m.by > 0) R.string.report_up else R.string.report_down, texts.category(m.category), Money(abs(m.by)).text(lang)),
+                        if (m.mostly != null) stringResource(R.string.report_mostly, took, m.mostly.text(lang, long = true)) else stringResource(if (m.was <= 0) R.string.report_none_then else R.string.report_this_time, if (m.was <= 0) lastName else took),
+                        null, i == 0, lead = { Lead(if (m.by > 0) R.drawable.ic_went_up else R.drawable.ic_went_down) },
+                    ) { toCategory(m.category) }
                 }
-                if (all.size > 5) QuietButton(stringResource(R.string.see_all), Modifier.padding(horizontal = 12.dp)) { nav.open(WentPlace(month.toString())) }
+                if (buy != null) PlainRow(stringResource(R.string.report_biggest, texts.title(buy)), buy.day.shortText(lang), buy.spentMinor, moved.isEmpty(), lead = { Lead(R.drawable.ic_bag) }) { nav.open(EntryPlace(buy.id)) }
             }
+        }
+        // A day or two are no picture
+        if (each.count { it > 0 } >= 3) item("days") { Days(each, data.months.start(month)) }
+        val all = totals.byCategory.entries.filter { (id, sum) -> sum.minor > 0 && id != core.fees && went.parts.none { it.category == id } }.sortedByDescending { it.value.minor }
+        val (untagged, tagged) = all.partition { it.key == null }
+        if (all.isNotEmpty()) item("pocket") {
+            Column {
+                Gap()
+                PartHead(stringResource(R.string.report_pocket), if (before == null) null else stringResource(R.string.report_beside, lastName))
+                tagged.take(5).forEachIndexed { i, (id, sum) ->
+                    val then = before?.get(id)?.minor ?: 0
+                    PlainRow(
+                        texts.category(id!!), when {
+                            before == null -> null
+                            then <= 0 -> stringResource(R.string.report_none_then, lastName)
+                            then == sum.minor -> stringResource(R.string.same)
+                            else -> stringResource(if (sum.minor > then) R.string.by_more else R.string.by_less, Money(abs(sum.minor - then)).text(lang))
+                        }, sum.minor, i == 0, lead = { Lead(iconOf(category(id)?.builtInKey)) },
+                    ) { toCategory(id) }
+                }
+                untagged.forEach { (_, sum) ->
+                    val n = lines.count { it.addsTo(null, core) != 0L }
+                    PlainRow(stringResource(R.string.not_tagged_yet), days(R.plurals.report_sort, n.toLong()), sum.minor, tagged.isEmpty(), smallColour = colours.accText, lead = { Lead(R.drawable.ic_tag) }) { toCategory(null) }
+                }
+                if (tagged.size > 5) QuietButton(stringResource(R.string.see_all), Modifier.padding(horizontal = 12.dp)) { nav.open(WentPlace(month.toString())) }
+            }
+        }
+        val unwritten = totals.notItemised.minor
+        val fees = totals.byCategory[core.fees]?.minor ?: 0
+        if (unwritten > 0 || fees > 0) item("miss") {
+            Column {
+                Gap()
+                PartHead(stringResource(R.string.report_miss))
+                if (unwritten > 0) PlainRow(stringResource(R.string.report_unwritten), stringResource(R.string.report_unwritten_small), unwritten, true, lead = { Lead(R.drawable.ic_wallet) }) { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }
+                if (fees > 0) PlainRow(stringResource(R.string.report_fees), days(R.plurals.times, lines.count { it.addsTo(core.fees, core) > 0 }.toLong()), fees, unwritten <= 0, lead = { Lead(R.drawable.ic_cat_fees) }) { toCategory(core.fees) }
+            }
+        }
+        // Once is only a buy, which may be the biggest one above
+        val places = dayToDay.filter { it.who != null && it.countAs == CountAs.SPENT && !it.waits && !it.saved }.ranked(texts::title) { it.spentMinor }.filter { it.count > 1 }.take(3)
+        if (places.isNotEmpty()) item("places") {
+            Column {
+                Gap()
+                PartHead(stringResource(R.string.report_places))
+                places.forEachIndexed { i, r -> PlainRow(r.name, days(R.plurals.times, r.count.toLong()), r.money.minor, i == 0) { nav.open(SearchPlace(r.name, System.nanoTime())) } }
+            }
+        }
+        if (newest) item("next") { Next(data, went, texts.month(now, today), planNote(now) in data.noted, nav) { onNoted(planNote(now)) } }
+    }
+}
+
+/** All that came in as one bar, and each share under it by the same colour, beside what was planned for it. */
+@Composable
+private fun AllOfIt(went: WentTo, texts: EntryTexts, onPocket: () -> Unit, onPart: (Long) -> Unit, onSent: () -> Unit) = Column {
+    val money = went.money
+    val shades = listOf(colours.first, colours.second, colours.third)
+    val asPlanned = stringResource(R.string.report_as_planned)
+    // What it took beside its plan, and whether that's worth amber
+    val beside = @Composable { used: Long, planned: Long? ->
+        when {
+            planned == null || planned == 0L && used == 0L -> null to false
+            used == planned -> asPlanned to false
+            used > planned -> stringResource(R.string.report_plan_over, Money(planned).text(lang), Money(used - planned).text(lang)) to true
+            else -> stringResource(R.string.report_plan, Money(planned).text(lang)) to false
+        }
+    }
+    val shares = buildList {
+        val keep = went.toKeep
+        if (money.left > 0 || keep != null) add(Slice(stringResource(R.string.report_kept_row), money.left, if (keep == null) null else if (keep == money.left) asPlanned else stringResource(R.string.report_plan, Money(keep).text(lang)), shades[0]))
+        beside(went.pocket, went.planned).let { (small, over) -> add(Slice(stringResource(R.string.report_pocket), went.pocket, small, shades[1], over, onPocket)) }
+        went.parts.forEachIndexed { i, p ->
+            val (small, over) = beside(p.used, p.planned.takeIf { it > 0 })
+            add(Slice(texts.category(p.category), p.used, small, if (i == 0) shades[2] else colours.axis, over) { onPart(p.category) })
+        }
+        if (money.sent > 0) add(Slice(stringResource(R.string.sent_not_sorted), money.sent, null, colours.rule2, onTap = onSent))
+    }
+    PartHead(stringResource(R.string.report_all_went), if (money.income > 0) stringResource(R.string.report_earned, Money(money.income).text(lang)) else null)
+    // The rows say it, so TalkBack skips this
+    Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp).fillMaxWidth().height(16.dp).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp)) {
+        shares.filter { it.minor > 0 }.forEach { Box(Modifier.weight(it.minor.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(it.colour).engraved()) }
+    }
+    shares.forEachIndexed { i, s ->
+        PlainRow(s.name, s.small, s.minor, i == 0, smallColour = if (s.over) colours.short else colours.ink3, lead = { Box(Modifier.align(Alignment.Top).padding(top = 6.dp, end = 12.dp).size(10.dp).background(s.colour)) }, onTap = s.onTap)
+    }
+    if (went.plan != null && !went.known) Text(stringResource(R.string.report_by_plan), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+}
+
+private class Slice(val name: String, val minor: Long, val small: String?, val colour: Color, val over: Boolean = false, val onTap: (() -> Unit)? = null)
+
+/** [each] day of a month from its [start]: a weekday that took the most is amber and says so, or else the biggest day is. */
+@Composable
+private fun Days(each: List<Long>, start: LocalDate) = Column {
+    val big = each.bigDay(start)
+    val top = each.indices.maxBy(each::get)
+    val none = each.count { it <= 0 }
+    fun on(i: Int) = start.plusDays(i.toLong())
+    Gap()
+    PartHead(if (big == null) stringResource(R.string.report_days) else stringResource(R.string.report_day_most, big.on.text(lang, long = true)))
+    Column(Modifier.padding(horizontal = 24.dp), Arrangement.spacedBy(2.dp)) {
+        if (big != null) Text(
+            stringResource(R.string.report_day_sums, big.times.toLong().lakh(lang), big.on.text(lang, long = true), Money(big.minor).text(lang), big.others.toLong().lakh(lang), Money(big.rest).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(stringResource(R.string.report_day_top, on(top).shortText(lang), Money(each[top]).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    }
+    DayBars(each, start, null, high = 96.dp, ink = colours.first, dim = colours.ink3, marked = if (big == null) setOf(top) else each.indices.filter { on(it).dayOfWeek == big.on }.toSet(), mark = colours.second)
+    Text(listOfNotNull(if (none > 0) days(R.plurals.report_quiet, none.toLong()) else null, stringResource(R.string.report_days_without)).joinToString(" "), Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** What now: plan the month called [name], or keep the plan. Once that's [done], the plan it has. */
+@Composable
+private fun Next(data: EntriesData, went: WentTo, name: String, done: Boolean, nav: Nav, onKeep: () -> Unit) = Column {
+    val plan = data.plan
+    // Split at once when there's nothing to choose from: no plan, or one from an older version
+    val open = { nav.open(if (plan == null || plan.save) SplitPlace else NextPlanPlace) }
+    Gap()
+    PartHead(stringResource(R.string.report_next, name))
+    Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            when {
+                plan == null -> stringResource(R.string.report_next_none)
+                done && !plan.save -> stringResource(R.string.report_next_set, Money(plan.minor - plan.parts.values.sum()).text(lang))
+                done -> stringResource(R.string.report_next_kept)
+                went.known && went.over > 0 -> stringResource(R.string.report_next_over, Money(went.over).text(lang))
+                else -> stringResource(R.string.report_next_ask)
+            }, Modifier.fillMaxWidth().padding(bottom = 12.dp), colours.ink2,
+        )
+        if (plan == null) MainButton(stringResource(R.string.plan_make), Modifier.fillMaxWidth(), open)
+        else if (!done) {
+            MainButton(stringResource(R.string.report_plan_month, name), Modifier.fillMaxWidth(), open)
+            QuietButton(stringResource(R.string.report_plan_keep), Modifier.padding(top = 4.dp), onKeep)
         }
     }
 }
 
-/** What went to one part of the plan beside what's planned for it: the bar's amber end is what was over. */
+/** Two plans to pick from for this month, with what each would keep, or your own. */
 @Composable
-private fun Against(name: String, used: Long, planned: Long, first: Boolean) {
-    if (planned <= 0) return
+private fun NextPlans(data: EntriesData, texts: EntryTexts, today: LocalDate, nav: Nav, onPlan: (MonthPlan?) -> Unit) {
+    val now = data.months.of(today)
+    val last = data.months.before(now)
+    // As it was when the page opened, or saving would change them on the way out
+    val plans = remember { data.nextPlans(today) }
+    val money = remember(data, today) { data.monthMoney(now, today) }
+    val went = remember(data, today) { data.wentTo(last, today) }
+    var picked by rememberSaveable { mutableIntStateOf(if (went.over > 0) 0 else plans.lastIndex) }
+    val chosen = plans.getOrNull(picked) ?: return
+    val byIncome = money.income > 0 && !money.limitOnly(data.plan)
+    fun keeps(p: MonthPlan) = money.aside(p)
+    val by = keeps(chosen.plan) - went.money.left
+    val name = texts.month(now, today)
+    ReportPage(
+        stringResource(R.string.report_plan_month, name), stringResource(if (byIncome) R.string.next_keep else R.string.next_pocket), if (byIncome) keeps(chosen.plan) else chosen.pocket,
+        if (!byIncome || by == 0L || last !in data.over(today)) null else stringResource(if (by > 0) R.string.report_more_than else R.string.report_less_than, last.month.text(lang, long = true), Money(abs(by)).text(lang)), nav,
+    ) {
+        item("pick") {
+            Column {
+                PartHead(stringResource(R.string.next_pocket))
+                Column(Modifier.selectableGroup()) {
+                    plans.forEachIndexed { i, p ->
+                        // What Home would say from now on
+                        val aDay = data.copy(plan = p.plan).monthAnswer(today)?.takeIf { it.days > 0 }?.perDay
+                        Pick(
+                            stringResource(if (p.of > 0) R.string.next_usual else R.string.next_same),
+                            listOfNotNull(
+                                if (p.of > 0) days(R.plurals.next_average, p.of.toLong()) else null,
+                                if (byIncome && i != picked) stringResource(R.string.next_would_keep, Money(keeps(p.plan)).text(lang)) else null,
+                                aDay?.let { stringResource(R.string.next_a_day, it.text(lang)) },
+                            ), p.pocket, i == picked, i == 0,
+                        ) { picked = i }
+                    }
+                }
+                HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+                // Back from there is the report, not this page
+                AddRow(R.string.next_own) { nav.gone(NextPlanPlace); nav.open(SplitPlace) }
+            }
+        }
+        if (byIncome) item("from") {
+            Column {
+                Gap()
+                PartHead(stringResource(R.string.next_from))
+                Column(Modifier.padding(horizontal = 24.dp)) {
+                    Sum(stringResource(if (money.earned > 0) R.string.came_month else R.string.salary_expected), Money(money.income))
+                    chosen.plan.parts.forEach { (id, minor) -> Sum(texts.category(id), Money(-minor)) }
+                    Sum(stringResource(R.string.report_pocket), Money(-chosen.pocket))
+                }
+            }
+        }
+        item("use") { MainButton(stringResource(R.string.use_plan), R.drawable.ic_check, Modifier.padding(horizontal = 24.dp, vertical = 16.dp).fillMaxWidth()) { onPlan(chosen.plan); nav.gone(NextPlanPlace) } }
+    }
+}
+
+@Composable
+private fun Pick(name: String, small: List<String>, minor: Long, on: Boolean, first: Boolean, onPick: () -> Unit) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 24.dp, vertical = 10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(name, Modifier.weight(1f))
-            MoneyText(Money(used), style = MaterialTheme.typography.labelLarge)
+    Row(Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onPick).padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
+        RadioButton(on, null, colors = RadioButtonDefaults.colors(selectedColor = colours.accText, unselectedColor = colours.ink3))
+        Column(Modifier.weight(1f)) {
+            Text(name)
+            small.forEach { Text(it, color = colours.ink3, style = MaterialTheme.typography.bodyMedium) }
+            // Under it in large text (Q8)
+            if (largeText) MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge)
         }
-        val most = maxOf(used, planned).toFloat()
-        Row(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(8.dp).background(colours.rule2)) {
-            val within = minOf(used, planned) / most
-            if (within > 0) Box(Modifier.weight(within).fillMaxHeight().background(colours.first).engraved())
-            if (used > planned) Box(Modifier.weight(1 - within).fillMaxHeight().background(colours.second).engraved())
-            else if (within < 1) Spacer(Modifier.weight(1 - within))
-        }
-        val plan = Money(planned).text(lang)
-        Text(
-            if (used > planned) stringResource(R.string.report_plan_over, plan, Money(used - planned).text(lang)) else stringResource(R.string.report_plan, plan),
-            color = colours.ink3, style = MaterialTheme.typography.bodyMedium,
-        )
+        if (!largeText) MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** On Home once a month is over (R72): no amount, as anyone may see it. [asks] is that the PIN comes first. */
+@Composable
+fun MonthOver(data: EntriesData, senders: Map<String, Sender>, asks: Boolean, onNoted: (String) -> Unit, onOpen: (YearMonth) -> Unit) {
+    val today = Instant.now().dhakaDate()
+    val month = data.justOver(today)?.takeIf { reportNote(it) !in data.noted } ?: return
+    val texts = rememberTexts(data, senders)
+    // Until the report is seen: a PIN you didn't finish doesn't use it up
+    var closed by rememberSaveable { mutableStateOf(false) }
+    if (closed) return
+    val later = { closed = true; onNoted(reportNote(month)) }
+    Sheet(later) { answer ->
+        SheetTitle(stringResource(R.string.report_home, month.month.text(lang, long = true)))
+        Text(stringResource(R.string.report_home_body, texts.month(data.months.of(today), today)), Modifier.padding(top = 4.dp, bottom = 20.dp), colours.ink2)
+        MainButton(stringResource(if (asks) R.string.report_home_pin else R.string.report_home_see), Modifier.fillMaxWidth()) { answer { closed = true; onOpen(month) } }
+        QuietButton(stringResource(R.string.later), Modifier.padding(top = 4.dp).align(Alignment.CenterHorizontally)) { answer(later) }
     }
 }
 

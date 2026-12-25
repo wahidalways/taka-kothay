@@ -225,6 +225,7 @@ fun Frame(
         entry<ReportsPlace> { report(it, nav) }
         entry<ReportPlace> { report(it, nav) }
         entry<YearPlace> { report(it, nav) }
+        entry<NextPlanPlace> { report(it, nav) }
         entry<PlanPlace> { plan(nav) }
         entry<SplitPlace> { split(nav) }
         entry<BillPlace> { bill(it, nav) }

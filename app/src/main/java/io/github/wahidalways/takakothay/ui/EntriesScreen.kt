@@ -148,6 +148,8 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val noted: Set<String> = emptySet(),
     /** Every loan, settled ones too. */
     val debts: List<Debt> = emptyList(),
+    /** The plan from each month on, since the app keeps them. Null is that you took it away. */
+    val plans: Map<YearMonth, MonthPlan?> = emptyMap(),
 ) {
     /** The loans with money still owed. */
     val owed: List<Debt> get() = debts.filter { it.open }

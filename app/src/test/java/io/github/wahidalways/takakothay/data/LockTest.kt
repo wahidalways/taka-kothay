@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.data
 
 import io.github.wahidalways.takakothay.core.MonthPlan
+import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -80,12 +81,20 @@ class LockTest {
 
         // The month's plan comes back with a backup, its parts too (R29)
         val plan = MonthPlan(save = false, 20_000_00, mapOf(2L to 10_000_00L))
-        s.setMonthPlan(plan)
+        val november = YearMonth.of(2026, 11)
+        s.setMonthPlan(plan, november)
+        // The one said last in a month is that month's, and the ones before it stay for their reports (R72)
+        val more = plan.copy(minor = 22_000_00)
+        s.setMonthPlan(MonthPlan(save = false, 1), november.plusMonths(1))
+        s.setMonthPlan(more, november.plusMonths(1))
+        assertEquals(mapOf(november to plan, november.plusMonths(1) to more), s.plans.first())
         val kept = s.forBackup("en", 1)
-        s.setMonthPlan(null)
+        s.setMonthPlan(null, november.plusMonths(2))
+        assertEquals("taken away, and known to be", null to true, s.plans.first().let { it[november.plusMonths(2)] to (november.plusMonths(2) in it) })
         assertNull(s.monthPlan.first())
         s.fromBackup(kept)
-        assertEquals(plan, s.monthPlan.first())
+        assertEquals(more, s.monthPlan.first())
+        assertEquals(setOf(november, november.plusMonths(1)), s.plans.first().keys)
 
         // Balances start hidden (R65)
         s.fromBackup("{}")

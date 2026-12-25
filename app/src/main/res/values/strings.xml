@@ -490,7 +490,6 @@
     <string name="not_in_all">Not in the total</string>
     <string name="in_thousands">In thousands</string>
     <string name="spent_and_sent">Spent and sent</string>
-    <string name="left_with_saved">Left, with savings</string>
     <plurals name="lasts_days">
         <item quantity="one">About %1$s day at what you spend a month</item>
         <item quantity="other">About %1$s days at what you spend a month</item>
@@ -1023,7 +1022,6 @@
     <string name="report_pocket">Pocket money</string>
     <string name="report_plan">Plan %1$s</string>
     <string name="report_plan_over">Plan %1$s, %2$s over</string>
-    <string name="report_in_last">%2$s in %1$s</string>
     <string name="report_a_month">About %1$s spent a month</string>
     <string name="report_by_month">Month by month</string>
     <string name="report_most">The most of all</string>
@@ -1043,6 +1041,52 @@
     <string name="reports_how_body">On Home, press and hold the tiny line under the green, then prove it\'s you. Try it here on the one above.</string>
     <string name="reports_lost">If you forget, you\'ll always find them on this page.</string>
     <string name="reports_no_pin">There\'s no PIN yet, so anyone with your phone can open them. Set one in Lock.</string>
+    <string name="report_home">%1$s is over</string>
+    <string name="report_home_body">See how it went, and plan %1$s.</string>
+    <string name="report_home_pin">Open with PIN</string>
+    <string name="report_home_see">See how it went</string>
+    <string name="later">Later</string>
+    <string name="report_all_went">Where it all went</string>
+    <string name="report_earned">Earned %1$s</string>
+    <string name="report_kept_row">Kept</string>
+    <string name="report_as_planned">Just as planned</string>
+    <string name="report_stood">What stood out</string>
+    <string name="report_up">%1$s went up %2$s</string>
+    <string name="report_down">%1$s went down %2$s</string>
+    <string name="report_this_time">%1$s this time</string>
+    <string name="report_mostly">%1$s, mostly on %2$ss</string>
+    <string name="report_biggest">Biggest buy: %1$s</string>
+    <string name="report_days">Day by day</string>
+    <string name="report_day_most">%1$ss took the most</string>
+    <string name="report_day_sums">%1$s %2$ss: %3$s. The other %4$s days: %5$s.</string>
+    <string name="report_day_top">The most on %1$s: %2$s.</string>
+    <string name="report_days_without">Bills, family and cash you didn\'t write down aren\'t in here.</string>
+    <string name="report_beside">beside %1$s</string>
+    <string name="report_none_then">None in %1$s</string>
+    <string name="report_miss">Easy to miss</string>
+    <string name="report_unwritten">Cash you didn\'t write down</string>
+    <string name="report_unwritten_small">From your cash count</string>
+    <string name="report_fees">Bank and wallet charges</string>
+    <string name="report_places">Where you paid most</string>
+    <string name="report_next">Now %1$s</string>
+    <string name="report_next_over">You went over by %1$s. Keep the same plan, or make it fit you better?</string>
+    <string name="report_next_ask">Keep the plan you have, or change it?</string>
+    <string name="report_next_none">With a plan, the next report can say how it went.</string>
+    <string name="report_next_set">Your plan is set. Pocket money: %1$s.</string>
+    <string name="report_next_kept">Your plan is set.</string>
+    <string name="report_plan_month">Plan %1$s</string>
+    <string name="report_plan_keep">Keep the same plan</string>
+    <string name="next_keep">You\'d keep</string>
+    <string name="next_would_keep">You\'d keep %1$s</string>
+    <string name="next_pocket">Pocket money for the month</string>
+    <string name="next_usual">What you usually spend</string>
+    <string name="next_same">The plan you have now</string>
+    <string name="next_a_day">About %1$s a day from now, after bills</string>
+    <string name="next_own">Pick my own</string>
+    <string name="next_from">Counted from</string>
+    <plurals name="report_sort"><item quantity="one">Sort %1$s payment</item><item quantity="other">Sort %1$s payments</item></plurals>
+    <plurals name="report_quiet"><item quantity="one">%1$s day with nothing spent.</item><item quantity="other">%1$s days with nothing spent.</item></plurals>
+    <plurals name="next_average"><item quantity="one">From your last full month</item><item quantity="other">Average of the last %1$s months</item></plurals>
     <plurals name="report_ahead"><item quantity="one">The %1$s day left, about</item><item quantity="other">The %1$s days left, about</item></plurals>
 
     <!-- One entry's page and splitting it (R73) -->
