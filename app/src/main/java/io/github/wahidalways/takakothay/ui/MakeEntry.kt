@@ -105,7 +105,7 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
         }
         if (sms != null) Panel {
             Text(stringResource(R.string.from_sms), Modifier.padding(bottom = 8.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
-            SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
+            SmsBubble(sms, texts)
         }
         Panel {
             // Which way a gap's money went is known

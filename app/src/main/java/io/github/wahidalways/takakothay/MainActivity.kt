@@ -94,6 +94,9 @@ import io.github.wahidalways.takakothay.ui.FoundSms
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.data.Lock
+import io.github.wahidalways.takakothay.ui.AwayAccounts
+import io.github.wahidalways.takakothay.ui.LocalAway
 import io.github.wahidalways.takakothay.ui.LocalFull
 import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
@@ -163,6 +166,9 @@ class MainActivity : AppCompatActivity() {
     /** What waits for "Show anyway" while there's no PIN (R65). */
     private var warning by mutableStateOf<(() -> Unit)?>(null)
 
+    /** What waits for the phone's own lock, for the accounts you hide while the app has no PIN. */
+    private var phoneAsked: (() -> Unit)? = null
+
     private fun proved() = proving.let { proving = null; it?.invoke() }
 
     /** The app's own lock is open. When a report's notice asked for it, that was its PIN too. */
@@ -198,7 +204,13 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) toOpen = placeIn(intent)
         // Made each time, so an answer still reaches the app when the screen turned while Android asked
         fingerprint = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { if (proving == null) opened() else proved() }
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                val shown = phoneAsked
+                phoneAsked = null
+                if (shown != null) shown() else if (proving == null) opened() else proved()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { phoneAsked = null }
         })
         // Android's opening picture stays until there's something to show, not an empty page (Q3)
         val root = findViewById<View>(android.R.id.content)
@@ -223,6 +235,10 @@ class MainActivity : AppCompatActivity() {
             // Waited for, or a hidden figure would show for a moment
             val hides = c.settings.hides.collectAsState(null).value ?: return@setContent
             val shownAnyway = c.settings.shownAnyway.collectAsState(null).value ?: return@setContent
+            val hiddenAccounts = c.settings.hiddenAccounts.collectAsState(null).value ?: return@setContent
+            val away = remember(hiddenAccounts, c.lock.accounts, lock.pin, shownAnyway) {
+                AwayAccounts(hiddenAccounts, c.lock.accounts, { showAccounts(c.lock, lock.pin != null, shownAnyway, it) }) { c.lock.accounts = it }
+            }
             val locked = lock.pin != null && !c.lock.isOpen(lock.afterSeconds)
             LaunchedEffect(lock.pin != null) { cover(lock.pin != null) }
             val kept = rememberSaveableStateHolder()
@@ -242,7 +258,7 @@ class MainActivity : AppCompatActivity() {
                             LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
-                            LocalSecrets provides hides, LocalHasPin provides (lock.pin != null),
+                            LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin != null) proving = act else if (shownAnyway) act() else warning = act },
                             LocalUnwarned provides (lock.pin == null && !shownAnyway),
@@ -421,11 +437,21 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButtonText(getString(R.string.pin_use)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).setConfirmationRequired(false).build(),
     )
 
+    /** Shows the accounts you hide until you leave the app: after its PIN, or the phone's own lock while it has none. A phone with no lock warns first, as for your balances (R65). */
+    private fun showAccounts(lock: Lock, pin: Boolean, shownAnyway: Boolean, then: () -> Unit) {
+        val show = { lock.accounts = true; then() }
+        if (pin) proving = show
+        else if (BiometricManager.from(this).canAuthenticate(PHONE_LOCK) == BiometricManager.BIOMETRIC_SUCCESS) {
+            phoneAsked = show
+            fingerprint.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.account_ask)).setAllowedAuthenticators(PHONE_LOCK).build())
+        } else if (shownAnyway) show() else warning = show
+    }
+
     override fun onStop() {
         super.onStop()
         box?.lock?.left()
         // Not when the screen only turned
-        if (!isChangingConfigurations) box?.lock?.reports = false
+        if (!isChangingConfigurations) box?.lock?.let { it.reports = false; it.accounts = false }
     }
 
     override fun onStart() {
@@ -494,6 +520,8 @@ class MainActivity : AppCompatActivity() {
         const val OPEN_REPORT = "openReport"
         const val OPEN_BILL = "openBill"
         private const val STEP = "step"
+        /** A fingerprint or face, or the phone's own PIN, pattern or password. */
+        private const val PHONE_LOCK = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         private const val FROM_BANNER = "fromBanner"
         private val AFTER_IMPORT = setOf(Step.FOUND, Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.BACKUP, Step.MAIN)
     }

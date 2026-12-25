@@ -53,7 +53,7 @@ internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (
         {
             val day = e.day.dayMonth(lang)
             Line(e.salaryMonth?.takeIf { data.way != MonthWay.CALENDAR }?.let { stringResource(R.string.salary_day_for, day, texts.month(it, e.day)) } ?: day, onTap = { nav.open(EntryPlace(e.id)) }, icon = R.drawable.ic_plan) {
-                MoneyText(Money(e.amountMinor, e.currency), secret = Secret.SALARY)
+                MoneyText(Money(e.amountMinor, e.currency), secret = Secret.ACCOUNT.takeIf { texts.away(e) } ?: Secret.SALARY)
             }
         }
     })

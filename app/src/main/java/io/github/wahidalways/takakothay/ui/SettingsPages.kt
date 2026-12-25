@@ -91,7 +91,9 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
     var asking by rememberSaveable { mutableStateOf(false) }
     val off = store.banksOff.collectAsState(null).value
     val (lines, cash) = produceState<Pair<List<AccountLine>, CashHeld>?>(null, data) { value = db.accountLines() to db.cashHeld() }.value ?: return Page(title, nav) {}
-    val (own, others) = lines.partition { it.account.isOwn }
+    val away = LocalAway.current
+    val hidden = lines.count { it.account.id in away.all }
+    val (own, others) = lines.filter { it.account.id !in away.ids }.partition { it.account.isOwn }
     fun row(line: AccountLine): @Composable () -> Unit = {
         Line(
             texts.account(line.account.id), onTap = { nav.open(SettingsPlace(SettingsPage.ACCOUNT, line.account.id.toString())) },
@@ -105,6 +107,7 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
                     Line(stringResource(R.string.cash_wallet), onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { MoneyText(Money(cash.minor), secret = Secret.BALANCE) }
                 })
                 card("others", R.string.accounts_others, R.string.accounts_none, rows = others.map(::row))
+                if (hidden > 0) card("hidden", rows = listOf { AwayLine(hidden) })
             }
             card("banks", R.string.banks_head, rows = listOf(
                 { Line(stringResource(R.string.banks_reads), onTap = { nav.open(SettingsPlace(SettingsPage.BANKS)) }, icon = R.drawable.ic_shop) { if (off != null) Value(stringResource(R.string.n_on, senders.keys.count { it !in off }.toLong().lakh(lang))) } },
@@ -115,13 +118,21 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
     if (asking) GitHubDialog(R.string.bank_add, NEW_BANK, R.string.bank_missing_detail) { asking = false }
 }
 
+/** The accounts you hide, as one row of a list. */
 @Composable
-internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav) {
+private fun AwayLine(n: Int) = awayRow(n).let { (name, act) -> Line(name, onTap = act, icon = R.drawable.ic_hide) }
+
+@Composable
+internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: AppDb, store: Settings, scope: CoroutineScope, nav: Nav) {
     val title = texts.account(id)
+    val away = LocalAway.current
+    // Back in the app, it's hidden again
+    if (id in away.ids) return Page(title, nav) { card("hidden", rows = listOf { AwayLine(1) }) }
     val line = produceState<AccountLine?>(null, data) { value = db.accountLines().firstOrNull { it.account.id == id } }.value ?: return Page(title, nav) {}
     var asking by rememberSaveable { mutableStateOf<Long?>(null) }
     val cards = data.checks.cards.filter { it.accountId == id }
     val gaps = data.checks.gaps.filter { it.accountId == id }
+    val gone = stringResource(R.string.account_hidden_done)
     Page(title, nav) {
         val balance = line.balance
         if (balance != null) part("balance") {
@@ -142,6 +153,15 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
             {
                 SwitchRow(stringResource(R.string.yours), null, own, icon = R.drawable.ic_wallet, info = stringResource(R.string.yours_detail)) { on ->
                     scope.launch { db.setOwn(db.dao().ownAccountIds().toSet().let { if (on) it + id else it - id }) }
+                }
+            },
+            {
+                SwitchRow(stringResource(R.string.hide_account), null, id in away.all, icon = R.drawable.ic_hide, info = stringResource(R.string.hide_account_detail)) { on ->
+                    if (!on) scope.launch { store.hideAccount(id, false) } else {
+                        nav.undoable(gone, { store.hideAccount(id, true) }) { store.hideAccount(id, false) }
+                        away.show(false)
+                        nav.back()
+                    }
                 }
             },
             // Entries leaves out the ones that aren't yours
@@ -335,7 +355,7 @@ internal fun AppDb.deleted(data: EntriesData, texts: EntryTexts): List<Deleted>?
         val ofEntries = entries.map { e ->
             Deleted(
                 "entry ${e.id}", icon(e.categoryId) ?: if (e.direction == Direction.IN) R.drawable.ic_in else R.drawable.ic_out, texts.title(e), e.deletedAt ?: 0, null, Money(e.amountMinor, e.currency), e.countAs == CountAs.IN,
-                Secret.SALARY.takeIf { e.maybeSalary }, { db.setDeleted(e.id, null) }, { db.setDeleted(e.id, e.deletedAt) }, { dao.removeEntry(e.id) },
+                texts.secret(e), { db.setDeleted(e.id, null) }, { db.setDeleted(e.id, e.deletedAt) }, { dao.removeEntry(e.id) },
             )
         }
         val ofCategories = data.categories.filter { it.deletedAt != null }.map { c ->
@@ -522,7 +542,7 @@ internal fun IgnoredGroupPage(kind: IgnoredKind, texts: EntryTexts, db: AppDb, s
         part("title") { Head(stringResource(R.string.last_30_days), if (kind == IgnoredKind.CODE) stringResource(R.string.ignored_codes_note) else null) }
         itemsIndexed(all, key = { _, sms -> sms.id }) { _, sms ->
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 20.dp)) {
-                SmsBubble(if (kind == IgnoredKind.FAKE) sms.sender else texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body)
+                if (kind == IgnoredKind.FAKE) SmsBubble(sms.sender, texts.at(sms.sentAt), sms.body) else SmsBubble(sms, texts)
                 // To Needs a look, where Make an entry takes over. A fake is nobody's money
                 if (kind != IgnoredKind.FAKE) SecondButton(stringResource(R.string.money_sms), Modifier.padding(top = 12.dp)) {
                     scope.launch { db.dao().moveSms(sms.id, "unread", "", System.currentTimeMillis()) }

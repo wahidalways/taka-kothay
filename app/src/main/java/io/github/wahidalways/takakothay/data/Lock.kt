@@ -23,6 +23,9 @@ class Lock(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     /** Whether you've proved it's you to see your reports (R72). Leaving them, or the app, ends it. */
     var reports by mutableStateOf(false)
 
+    /** Whether the accounts you hide show now. Leaving the app ends it. */
+    var accounts by mutableStateOf(false)
+
     fun open() { opened = true; leftAt = null }
 
     /** The last screen left; the time away counts from here. */

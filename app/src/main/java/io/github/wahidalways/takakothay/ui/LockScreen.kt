@@ -234,7 +234,7 @@ fun LockSetupStep(store: Settings, onOpen: () -> Unit, onDone: () -> Unit) = New
 
 /** Settings > Lock and hiding: what shows as dots, and who can open the app. Settings asked who you are first, so it isn't asked again here. */
 @Composable
-internal fun LockPage(store: Settings, scope: CoroutineScope, nav: Nav) {
+internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, scope: CoroutineScope, nav: Nav) {
     val setup = store.lock.collectAsState(null).value ?: return
     val reports = store.reports.collectAsState(null).value
     val finger = hasFingerprint()
@@ -247,6 +247,8 @@ internal fun LockPage(store: Settings, scope: CoroutineScope, nav: Nav) {
     var balancesToo by rememberSaveable { mutableStateOf(false) }
     var after by rememberSaveable { mutableStateOf(false) }
     var renew by rememberSaveable { mutableStateOf(false) }
+    val away = LocalAway.current
+    var accounts by rememberSaveable { mutableStateOf(false) }
     fun hide(secret: Secret, hidden: Boolean) {
         val set = { scope.launch { store.setHides(secret, hidden) }; Unit }
         if (hidden || on) set() else reveal(set)
@@ -261,8 +263,10 @@ internal fun LockPage(store: Settings, scope: CoroutineScope, nav: Nav) {
             { SwitchRow(stringResource(R.string.salary), null, secrets.hide(Secret.SALARY)) { hide(Secret.SALARY, it); if (it) { if (secrets.hide(Secret.BALANCE)) offer() else balancesToo = true } } },
             { SwitchRow(stringResource(R.string.total_and_balances), null, secrets.hide(Secret.BALANCE)) { hide(Secret.BALANCE, it); if (it) offer() } },
             { SwitchRow(stringResource(R.string.everything), null, Secret.ALL in secrets) { hide(Secret.ALL, it); if (it) offer() } },
+            // With the PIN you've just given it, or while nothing's hidden, there's nobody to ask
+            { Line(stringResource(R.string.hide_accounts), onTap = { if (on || away.all.isEmpty()) { away.show(true); accounts = true } else away.reveal { accounts = true } }) { data.accounts.count { it.id in away.all }.let { if (it > 0) Count(it) } } },
         ))
-        if (!on && secrets.isNotEmpty()) item("warning") { PageNote(R.string.hide_needs_pin, colours.short) }
+        if (!on && (secrets - Secret.ACCOUNT).isNotEmpty()) item("warning") { PageNote(R.string.hide_needs_pin, colours.short) }
         card("lock", R.string.lock_head, R.string.lock_page_note, rows = listOfNotNull(
             { SwitchRow(stringResource(R.string.pin_lock), null, on) { if (it) newPin() else scope.launch { store.setPin(null) } } },
             if (on && finger) ({ SwitchRow(stringResource(R.string.fingerprint), null, setup.fingerprint) { scope.launch { store.setFingerprint(it) } } }) else null,
@@ -271,6 +275,12 @@ internal fun LockPage(store: Settings, scope: CoroutineScope, nav: Nav) {
             if (on) ({ Line(stringResource(R.string.recovery_code), onTap = { if (setup.hasCode) renew = true else makeCode() }) { if (!setup.hasCode) Value(stringResource(R.string.recovery_none)) } }) else null,
             { Line(stringResource(R.string.reports), onTap = { nav.open(SettingsPlace(SettingsPage.REPORTS)) }) { if (reports != null) Value(stringResource(if (reports.away) R.string.out_of_sight else if (reports.pin && on) R.string.asks_pin else R.string.shown)) } },
         ))
+    }
+    // Leaving the app hides their names again, and this with them
+    if (accounts && away.seen) Sheet({ accounts = false; away.show(false) }) {
+        SheetTitle(stringResource(R.string.hide_accounts))
+        Text(stringResource(R.string.hide_account_detail), Modifier.padding(top = 4.dp, bottom = 8.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        data.accounts.filter { it.kind != "cash" }.forEach { a -> SwitchRow(texts.account(a.id), null, a.id in away.all, 0.dp) { scope.launch { store.hideAccount(a.id, it) } } }
     }
     if (after) ChoiceSheet(stringResource(R.string.lock_after), TIMES.map { (seconds, name) -> seconds to stringResource(name) }, setup.afterSeconds, { after = false }) { scope.launch { store.setLockAfter(it) } }
     if (balancesToo) Question(stringResource(R.string.balances_too), { balancesToo = false; offer() }, stringResource(R.string.balances_too_body), R.string.hide_too, R.string.not_now) {

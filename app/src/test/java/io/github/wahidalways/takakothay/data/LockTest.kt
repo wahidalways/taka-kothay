@@ -111,5 +111,16 @@ class LockTest {
         assertEquals("a restore doesn't show them", setOf(Secret.BALANCE), s.hides.first())
         s.setHides(Secret.BALANCE, false)
         assertEquals("switched off, they stay off", emptySet<Secret>(), s.hides.first())
+
+        // One account hidden (R75)
+        s.hideAccount(2, true)
+        val two = s.forBackup("en", 1)
+        s.hideAccount(2, false)
+        s.hideAccount(5, true)
+        s.fromBackup(two)
+        assertEquals("the backup's, and what's hidden here stays hidden", setOf(2L, 5L), s.hiddenAccounts.first())
+        s.fromBackup("{}")
+        assertEquals("a backup from before it changes nothing", setOf(2L, 5L), s.hiddenAccounts.first())
+        assertEquals("it isn't one of the switches", emptySet<Secret>(), s.hides.first())
     }
 }

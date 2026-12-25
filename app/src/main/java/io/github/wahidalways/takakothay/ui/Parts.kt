@@ -92,6 +92,7 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.sms.withoutAmount
 import io.github.wahidalways.takakothay.sms.withoutBalance
 
@@ -372,6 +373,15 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = C
     SmsText(body, salary, MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp))
 }
 
+/** An SMS the app keeps. While its account is [away] only when it came, and a tap shows the rest. */
+@Composable
+internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awaySender(sms.senderId), salary: Money? = null) {
+    val reveal = LocalAway.current.reveal
+    val at = texts.at(sms.sentAt)
+    if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary)
+    else Box(Modifier.clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap)) }
+}
+
 /** An SMS as it came, with dots for what you hide. */
 @Composable
 internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
@@ -382,7 +392,7 @@ internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
         val without = if (Secret.BALANCE in secrets) body.withoutBalance() else body
         if (salary != null && Secret.SALARY in secrets) without.withoutAmount(salary.minor) else without
     }
-    val veil = veil(*(if (hidden == body) emptyArray() else secrets.toTypedArray()))
+    val veil = veil(*(if (hidden == body) emptyArray() else (secrets - Secret.ACCOUNT).toTypedArray()))
     val text = if (veil.on) hidden else body
     Text(text, veil.over(text), color = colours.ink2, style = style)
 }

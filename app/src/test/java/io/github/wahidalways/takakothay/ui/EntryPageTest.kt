@@ -13,10 +13,12 @@ import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryRow
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.sms.Sender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,6 +117,21 @@ class EntryPageTest {
         assertEquals(listOf(Share("Rafi", 60_000), Share(null, 60_000)), shares(180_000, listOf("Rafi", "\n1"), null))
         assertEquals("your own amounts, in either digits", listOf(Share("Rafi", 50_000), Share("Sadia", 70_000)), shares(180_000, listOf("Rafi", "Sadia", "Tanvir"), mapOf("Rafi" to "500", "Sadia" to "৭০০")))
         assertEquals(12_000L, typedTaka("120.50"))
+    }
+
+    @Test fun `a hidden account's entries tell neither it nor an amount, and the others stay as they are`() {
+        val hidden = EntryTexts(RuntimeEnvironment.getApplication().resources, Lang.EN, accounts, senders, categories, away = setOf(2))
+        assertEquals(listOf("Hidden account", "Hidden account", "bKash"), listOf(hidden.account(2), hidden.accountShort(2), hidden.account(1)))
+        val out = row(EntryKind.TRANSFER, 2000, "2026-12-19T11:19", account = 2, fee = 1_000)
+        val into = row(EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20", id = 2)
+        val pair = line(out, countAs = CountAs.TRANSFER, other = into)
+        for (said in listOf(hidden.brief(pair), hidden.detail(pair, today), hidden.title(pair), hidden.slip(pair, listOf(out, into), today).run { rows.toString() + note })) {
+            assertFalse(said, "DBBL" in said || "3752" in said || "Tk 10" in said)
+        }
+        assertEquals("either side", listOf(Secret.ACCOUNT, Secret.ACCOUNT, null), listOf(pair, line(into, countAs = CountAs.TRANSFER, other = out), line(row(EntryKind.PAYMENT, 640, "2026-12-20T13:30"))).map(hidden::secret))
+        assertEquals(Secret.ACCOUNT, hidden.slip(pair, listOf(out, into), today).secret)
+        assertEquals(listOf(true, false), listOf("dbbl", "bkash").map(hidden::awaySender))
+        assertNull("shown again", texts.secret(pair))
     }
 
     @Test fun `the pad's first key replaces an amount, and an SMS's poisha stay until a key`() {

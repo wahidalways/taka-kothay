@@ -431,7 +431,7 @@ private fun Ledger(to: ToCount, lines: List<EntryLine>, wallet: Long, texts: Ent
     to.before?.takeIf { it.countedMinor != 0L || it.expectedMinor != 0L }?.let {
         LedgerRow(stringResource(R.string.last_count), Instant.ofEpochMilli(it.countedAt).dhakaDate().shortText(lang), it.countedMinor, secret = Secret.BALANCE)
     }
-    moved.forEach { LedgerRow("${texts.title(it)}, ${texts.accountShort(it.accountId)}", it.day.shortText(lang), into(it), signed = true) }
+    moved.forEach { LedgerRow("${texts.title(it)}, ${texts.accountShort(it.accountId)}", it.day.shortText(lang), into(it), signed = true, secret = texts.secret(it)) }
     if (got.isNotEmpty()) LedgerRow(stringResource(R.string.kind_cash_got), names(got), got.sumOf { it.amountMinor }, signed = true, secret = Secret.SALARY.takeIf { got.any { it.maybeSalary } })
     if (spent.isNotEmpty()) LedgerRow(stringResource(R.string.cash_spends), names(spent), -spent.sumOf { it.amountMinor }, signed = true)
     LedgerRow(stringResource(R.string.should_be), null, to.expectedMinor, total = true, secret = Secret.BALANCE)

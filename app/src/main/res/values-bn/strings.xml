@@ -1267,4 +1267,18 @@
         <item quantity="one">%1$sটি একেবারে মুছবেন?</item>
         <item quantity="other">%1$sটি একেবারে মুছবেন?</item>
     </plurals>
+
+    <!-- Accounts you hide (R75) -->
+    <string name="account_away">লুকানো অ্যাকাউন্ট</string>
+    <string name="hide_account">এই অ্যাকাউন্ট লুকান</string>
+    <string name="hide_accounts">অ্যাকাউন্ট লুকান</string>
+    <string name="hide_account_detail">অন্যরা এর নাম বা টাকা দেখবে না। এর খরচ হিসাবে ঠিকই ধরা থাকবে।</string>
+    <string name="account_hidden_done">অ্যাকাউন্ট লুকানো হলো</string>
+    <string name="account_ask">লুকানো অ্যাকাউন্ট দেখুন</string>
+    <string name="hide_again">আবার লুকান</string>
+    <string name="new_hide">যেকোনো অ্যাকাউন্ট নাম আর টাকাসহ লুকান</string>
+    <plurals name="n_accounts_away">
+        <item quantity="one">%sটা লুকানো অ্যাকাউন্ট</item>
+        <item quantity="other">%sটা লুকানো অ্যাকাউন্ট</item>
+    </plurals>
 </resources>

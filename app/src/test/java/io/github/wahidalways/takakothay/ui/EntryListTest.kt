@@ -69,6 +69,7 @@ class EntryListTest {
         assertTrue(shop.matches("eid", "Shwapno"))
         assertTrue(shop.matches("বাজার", "Shwapno"))
         for (typed in listOf("1320", "1,320", "Tk 1,320", "৳১,৩২০", "1320.00")) assertTrue(typed, shop.matches(typed, "Shwapno"))
+        assertFalse("a guess tells no hidden amount", shop.matches("1320", "Shwapno", amount = false))
         for (typed in listOf("132", "320", "1320.50", " ")) assertFalse(typed, shop.matches(typed, "Shwapno"))
         assertTrue(number.matches("ammu", "Ammu"))
         for (typed in listOf("01711", "482", "+8801711-222482", "০১৭১১", "500")) assertTrue(typed, number.matches(typed, "Ammu"))

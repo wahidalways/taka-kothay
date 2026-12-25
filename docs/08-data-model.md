@@ -503,6 +503,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `reportToldFor` | the newest month whose report you were told about; not in a backup | 2026-11 | R72 |
 | `balancesStartHidden` | on once setup is done; while `hideBalances` is unset, balances are hidden | unset for whoever used the app before 25 Dec | R65 |
 | `hideAll` | on or off; not in a backup | off | R70 |
+| `hiddenAccounts` | The accounts you hide, by id | empty | R75 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |
 | `monthPlan` | "spend" and the most to use each month in paisa, then each part kept for a category as id=paisa; the rest is pocket money. An older one says "save" and how much; empty until you say | spend 2000000 2=1000000 | R29 |

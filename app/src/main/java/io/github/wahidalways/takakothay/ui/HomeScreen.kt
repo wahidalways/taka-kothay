@@ -283,7 +283,7 @@ internal fun iconOf(builtInKey: String?): Int = when (builtInKey) {
 @Composable
 internal fun IsSalary(on: List<EntryLine>, texts: EntryTexts, onNo: () -> Unit, onYes: () -> Unit) = Panel {
     Text(stringResource(R.string.salary_ask), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    VeilText(Secret.SALARY, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { salaryLines(on, texts, it) }
+    VeilText(if (on.any(texts::away)) Secret.ACCOUNT else Secret.SALARY, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { salaryLines(on, texts, it) }
     FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
         TonalButton(stringResource(R.string.yes), onClick = onYes)
         SecondButton(stringResource(R.string.no), onClick = onNo)
@@ -421,14 +421,14 @@ private fun change(veil: Veil, minor: Long, before: Long, open: Boolean): String
 
 /** A name and its sum, and that as a bar against the [most]. */
 @Composable
-private fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: Long, colour: Color, first: Boolean, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
+private fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: Long, colour: Color, first: Boolean, small: (@Composable (Veil) -> String)?, secret: Secret? = null, onTap: () -> Unit) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         if (icon != null) Glyph(icon, null, Modifier.size(24.dp), colours.accText)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, Modifier.weight(1f).padding(end = 8.dp), style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
-                MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge.copy(lineHeightStyle = Tight))
+                MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge.copy(lineHeightStyle = Tight), secret = secret)
                 Glyph(R.drawable.ic_right, null, Modifier.padding(start = 4.dp).size(16.dp), colours.ink3)
             }
             Spacer(Modifier.padding(top = 6.dp).fillMaxWidth((minor.toFloat() / most).coerceIn(0.01f, 1f)).height(5.dp).background(colour).engraved())
@@ -519,6 +519,8 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
     val lines = remember(data, place, month, categories) { data.lines.counted(month, months).filter { it.addsTo(place.category, categories) != 0L } }
     val ranks = remember(lines, texts) { lines.ranked(texts::title) { it.addsTo(place.category, categories) } }
     val last = remember(data, month, today) { data.lines.before(month, months, today.takeIf { open }).sumOf { it.addsTo(place.category, categories) } }
+    // A shop's sum can be one payment, and a hidden account's would show
+    val away = remember(lines, texts) { lines.filter(texts::away).map(texts::title).toSet() }
     val row = data.categories.firstOrNull { it.id == place.category }
     val start = months.start(month)
     // Payday to payday, the month has no last day until the next one comes
@@ -537,14 +539,14 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
             if (ranks.isNotEmpty()) item("where") { PartHead(stringResource(R.string.who_where)) }
             val shown = if (all || ranks.size <= 6) ranks else ranks.take(5)
             itemsIndexed(shown, key = { _, r -> "r${r.name}" }) { i, r ->
-                ShareRow(null, r.name, r.money.minor, ranks.first().money.minor, colours.first, first = i == 0, small = { times(r.count) }) { nav.open(SearchPlace(r.name, System.nanoTime())) }
+                ShareRow(null, r.name, r.money.minor, ranks.first().money.minor, colours.first, first = i == 0, small = { times(r.count) }, secret = Secret.ACCOUNT.takeIf { r.name in away }) { nav.open(SearchPlace(r.name, System.nanoTime())) }
             }
             if (shown.size < ranks.size) item("more") { MoreRow(stringResource(R.string.more, (ranks.size - shown.size).toLong().lakh(lang)), 24.dp) { all = true } }
             item("head") { Column { Gap(); PartHead(entries(lines.size)) } }
         }
         itemsIndexed(lines, key = { _, e -> e.id }) { i, e ->
             val day = if (e.day == today) stringResource(R.string.today) else e.day.shortText(lang)
-            PlainRow(texts.title(e), day + ", " + texts.accountShort(e.accountId), e.addsTo(place.category, categories), i == 0) { nav.open(EntryPlace(e.id)) }
+            PlainRow(texts.title(e), day + ", " + texts.accountShort(e.accountId), e.addsTo(place.category, categories), i == 0, texts.secret(e)) { nav.open(EntryPlace(e.id)) }
         }
     }
 }
