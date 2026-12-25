@@ -40,6 +40,7 @@ import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.LoanLine
 import io.github.wahidalways.takakothay.data.LoanNoteRow
+import io.github.wahidalways.takakothay.data.WITH_PEOPLE
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -105,6 +106,17 @@ data class LoanMove(val at: Long, val direction: Direction, val minor: Long, val
 data class Debt(val id: Long, val who: String?, val side: LoanSide, val given: Long, val money: Money, val moves: List<LoanMove>) {
     val back: Long get() = given - money.minor
     val open: Boolean get() = money.minor > 0
+}
+
+/** The payments through a bank or wallet that may be a part of [d] coming back: [d]'s own person's first, then the newest. */
+fun EntriesData.maybeBack(d: Debt, today: LocalDate): List<EntryLine> {
+    val since = minOf(today.minusDays(60), d.moves.last().day)
+    val cash = accounts.filter { it.kind == "cash" }.map { it.id }.toSet()
+    return lines.filter { e ->
+        e.hiddenAt == null && e.day >= since && e.direction == d.side.back && e.currency == Money.BDT && e.accountId !in cash && e.type in WITH_PEOPLE && !e.paired && !e.isSalary && !e.saysSalary && e.splitMinor == 0L &&
+            // One that's back already, for a loan you never wrote down, can still be this one's
+            (e.countAs == CountAs.LOAN && e.loanId == null || e.countAs == if (e.direction == Direction.IN) CountAs.IN else CountAs.SPENT)
+    }.sortedWith(compareByDescending<EntryLine> { d.who != null && it.who.equals(d.who, ignoreCase = true) }.thenByDescending { it.occurredAt })
 }
 
 /** Every loan with money in it, the most owed first and the settled ones last, the newest of those first. */

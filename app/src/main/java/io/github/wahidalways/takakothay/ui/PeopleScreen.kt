@@ -101,7 +101,7 @@ fun PeopleScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sco
         item("room") { Spacer(Modifier.height(72.dp)) }
     }
     AddButton(nav, Modifier.align(Alignment.BottomEnd), R.string.loan_add, R.string.loan_add) { adding = true }
-    if (adding) LoanSheet(data, db, scope, null, more = true) { adding = false }
+    if (adding) LoanSheet(data, texts, db, scope, nav, null, more = true) { adding = false }
 }
 
 /** Both sides' sums beside each other, or the one there is as the page's big figure. */
@@ -216,7 +216,7 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
         }
         AddButton(nav, Modifier.align(Alignment.BottomEnd).navigationBarsPadding(), if (lent) R.string.lend_more else R.string.borrow_more, if (lent) R.string.lend_more else R.string.borrow_more) { typing = true }
     }
-    typing?.let { LoanSheet(data, db, scope, d, more = it) { typing = null } }
+    typing?.let { LoanSheet(data, texts, db, scope, nav, d, more = it) { typing = null } }
     if (naming) WhoSheet(db, "", { naming = false }) { name ->
         naming = false
         // It may go into a loan that person has already
