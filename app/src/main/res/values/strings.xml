@@ -457,13 +457,11 @@
     <string name="plan_month">Plan my month</string>
     <string name="pocket_left">Left to spend</string>
     <string name="pocket">Pocket money</string>
-    <string name="pocket_small">Daily spending and bills, bank or cash</string>
     <string name="savings">Savings</string>
     <string name="savings_small">Kept, not spent</string>
     <string name="part_family">Counts when you send it</string>
     <string name="part_small">Counts when you spend it</string>
     <string name="kept_for">Still kept for this</string>
-    <string name="of_planned">%1$s of %2$s</string>
     <string name="came_month">Came in this month</string>
     <string name="add_part">Add a part</string>
     <string name="all_placed">All %1$s has a place</string>
@@ -474,8 +472,6 @@
     <string name="plan_no_income">No salary has come yet. Say how much you want to use each month, and the rest is saved.</string>
     <string name="plan_remove">Remove the plan</string>
     <string name="plan_ask_body">Split what comes in into savings, family and pocket money</string>
-    <string name="plan_saves">Save %1$s a month</string>
-    <string name="plan_spends">Spend up to %1$s a month</string>
     <string name="my_money">My money</string>
     <string name="in_all">All together, you have</string>
     <string name="left_each_month">Left at the end of each month</string>
@@ -895,7 +891,6 @@
     <string name="was_due">Was due %1$s</string>
     <string name="n_of_paid">%1$s of %2$s paid</string>
     <string name="about_amount">About %1$s</string>
-    <string name="bills_none">No bills yet</string>
     <string name="bills_none_body">Add rent, internet, electricity, an installment or a DPS. The app keeps the money aside, and marks a bill paid when its SMS comes.</string>
     <string name="coming_bills">Coming up</string>
     <string name="ended_bills">Finished</string>
@@ -919,7 +914,7 @@
     <string name="not_bill">Not a bill</string>
     <string name="not_bill_done">%1$s won\'t be asked about again</string>
     <string name="all_paid">All paid</string>
-    <string name="bill_payments">Payments</string>
+    <string name="bill_payments">Earlier months</string>
     <string name="see_payment">See the payment</string>
     <string name="bill_not_paid">It isn\'t paid</string>
     <string name="bill_not_skipped">Don\'t skip it</string>
@@ -1104,4 +1099,34 @@
     <string name="afford_not_here_small">Buy it once more money comes, and you won\'t run short.</string>
     <string name="spent_abroad">Spent in %1$s</string>
     <string name="abroad_note">What you spend in %1$s isn\'t in the month\'s total yet.</string>
+    <string name="plan_of">%1$s plan</string>
+    <string name="plan_make">Make a plan</string>
+    <string name="plan_where">Where it stands</string>
+    <string name="plan_each">To spend each month</string>
+    <string name="plan_share">Share it out</string>
+    <string name="pocket_over">Pocket money left</string>
+    <string name="pocket_spent">Spent, of %1$s</string>
+    <string name="pocket_gone">Gone or kept, of %1$s</string>
+    <string name="pocket_a_day">About %1$s a day</string>
+    <string name="part_all_sent">All of it is sent</string>
+    <string name="part_all_used">All of it is used</string>
+    <string name="part_over">%2$s more than %1$s</string>
+    <string name="part_kept">Of %1$s, %2$s is kept</string>
+    <string name="part_before">%1$s last month</string>
+    <string name="part_less">Less for %1$s</string>
+    <string name="part_more">More for %1$s</string>
+    <string name="part_type">Type the amount</string>
+    <string name="savings_goal">To put by this month: %1$s</string>
+    <string name="due_this_month">%1$s due this month</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="bill_in_savings">Part of savings</string>
+    <string name="bill_is_paid">It\'s paid</string>
+    <string name="bill_paid_early">Paid it early</string>
+    <string name="bill_by_sms">When an SMS tells of a payment to %1$s, the app marks it paid.</string>
+    <string name="this_bill">This bill</string>
+    <string name="bill_remind">Remind me 2 days before</string>
+    <string name="change_bill_small">Its name, amount and day</string>
+    <string name="day_and">%1$s, %2$s</string>
+    <plurals name="in_days"><item quantity="one">In %1$s day</item><item quantity="other">In %1$s days</item></plurals>
+    <plurals name="saved_lately"><item quantity="one">%2$s in the last month</item><item quantity="other">%2$s a month in the last %1$s months</item></plurals>
 </resources>

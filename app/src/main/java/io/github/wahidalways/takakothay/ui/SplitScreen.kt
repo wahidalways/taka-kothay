@@ -1,5 +1,16 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextDecoration
+import io.github.wahidalways.takakothay.core.about
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -107,58 +116,80 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
 
-    // Savings darkest, then each part, and pocket money lightest
-    val shades = split.parts.keys.withIndex().associate { (i, id) -> id to colours.acc.copy(alpha = (0.6f - 0.12f * i).coerceAtLeast(0.3f)) }
-    val light = colours.acc.copy(alpha = 0.2f)
+    val amount = { what: String -> if (what == SAVINGS) split.savings.coerceAtLeast(0) else what.toLongOrNull()?.let { split.parts[it] ?: 0 } ?: split.pocket }
+    val set = { from: Split, what: String, minor: Long -> change(what.toLongOrNull()?.let { from.part(it, minor) } ?: if (what == SAVINGS) from.save(minor) else from.copy(pocket = minor)) }
+    val lately = remember(data, today) { data.savedLately(today) }
+    val before = remember(data, month) { data.lines.totals(month.minusMonths(1), data.months, data.categories.toCore()).byCategory }
 
     Column(Modifier.fillMaxSize().background(colours.nav)) {
-        TopBar(stringResource(R.string.plan_month), nav.back)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp)) {
-            if (income > 0) {
-                Text(stringResource(if (money.earned > 0) R.string.came_month else R.string.salary_expected), color = colours.ink2)
-                MoneyFigure(Money(income), Modifier.padding(top = 8.dp), size = 64.sp, exact = false)
-                Row(Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth().height(8.dp), Arrangement.spacedBy(3.dp)) {
-                    (listOf(split.savings to colours.acc) + split.parts.map { (id, minor) -> minor to shades.getValue(id) } + (split.pocket to light))
-                        .filter { it.first > 0 }.forEach { (minor, colour) -> Box(Modifier.weight(minor.toFloat()).height(8.dp).background(colour, CircleShape)) }
+        var bar by remember { mutableIntStateOf(0) }
+        NoteBar(stringResource(R.string.plan_month), null, nav, false, { bar = it }) {}
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            NoteTop(bar) {
+                Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+                    Text(stringResource(if (income == 0L) R.string.plan_each else if (money.earned > 0) R.string.came_month else R.string.salary_expected), Modifier.padding(top = 4.dp), Band.ink2)
+                    MoneyFigure(Money(if (income > 0) income else split.plan().minor), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+                    // Savings white, then each part, and pocket money amber
+                    val shares = (listOf(Triple(stringResource(R.string.savings), split.savings, Band.ink)) +
+                        split.parts.entries.mapIndexed { i, (id, minor) -> Triple(texts.category(id), minor, Band.ink.copy(alpha = (0.6f - 0.15f * i).coerceAtLeast(0.25f))) } +
+                        Triple(stringResource(R.string.pocket), split.pocket, Band.short)).filter { it.second > 0 }
+                    if (shares.isNotEmpty()) Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(16.dp).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp)) {
+                        shares.forEach { (_, minor, colour) -> Box(Modifier.weight(minor.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(colour).engraved()) }
+                    }
+                    FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics {}, Arrangement.SpaceBetween) {
+                        shares.forEach { (name, _, colour) ->
+                            Row(Modifier.padding(end = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                                Box(Modifier.size(8.dp).background(colour))
+                                Text(name, color = Band.ink2, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                    if (income == 0L) Text(stringResource(R.string.plan_no_income), Modifier.padding(top = 4.dp), Band.ink)
                 }
-                PartRow(colours.acc, stringResource(R.string.savings), depositNote(data, month, texts) ?: stringResource(R.string.savings_small), split.savings.coerceAtLeast(0)) { editing = SAVINGS }
-            } else Text(stringResource(R.string.plan_no_income), Modifier.padding(bottom = 8.dp), colours.ink2)
-            split.parts.forEach { (id, minor) ->
+            }
+            PartHead(stringResource(R.string.plan_share))
+            if (income > 0) PartRow(
+                stringResource(R.string.savings),
+                lately?.takeIf { it.first >= 100_00 }?.let { (sum, n) -> days(R.plurals.saved_lately, n.toLong(), Money(sum).text(lang)) } ?: depositNote(data, month, texts) ?: stringResource(R.string.savings_small),
+                amount(SAVINGS), true, { editing = SAVINGS },
+            ) { set(split, SAVINGS, it) }
+            split.parts.entries.forEachIndexed { i, (id, minor) ->
                 val family = data.categories.any { it.id == id && it.builtInKey == "family" }
-                PartRow(shades.getValue(id), texts.category(id), stringResource(if (family) R.string.part_family else R.string.part_small), minor) { editing = "$id" }
+                val last = before[id]?.minor ?: 0
+                PartRow(
+                    texts.category(id), if (last > 0) stringResource(R.string.part_before, Money(last).text(lang)) else stringResource(if (family) R.string.part_family else R.string.part_small),
+                    minor, income == 0L && i == 0, { editing = "$id" },
+                ) { set(split, "$id", it) }
             }
-            PartRow(light, stringResource(R.string.pocket), stringResource(R.string.pocket_small), split.pocket) { editing = POCKET }
-            Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { adding = true }.heightIn(min = 48.dp).padding(end = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Glyph(R.drawable.ic_plus, null, Modifier.size(18.dp), colours.accText)
-                Text(stringResource(R.string.add_part), color = colours.accText, fontWeight = FontWeight.Medium)
-            }
+            PartRow(stringResource(R.string.pocket), stringResource(R.string.pocket_a_day, Money(split.pocket / month.lengthOfMonth()).about().text(lang)), split.pocket, income == 0L && split.parts.isEmpty(), { editing = POCKET }) { set(split, POCKET, it) }
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+            AddRow(R.string.add_part) { adding = true }
+            if (data.plan != null) Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) { QuietButton(stringResource(R.string.plan_remove)) { onPlan(null); nav.gone(SplitPlace) } }
         }
-        Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             val over = income > 0 && split.savings < 0
             if (income > 0) Text(
                 if (over) stringResource(R.string.plan_over, Money(-split.savings).text(lang)) else stringResource(R.string.all_placed, Money(income).text(lang)),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, if (over) colours.short else colours.ink2, textAlign = TextAlign.Center,
             )
-            MainButton(stringResource(R.string.use_plan), Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            MainButton(stringResource(R.string.use_plan), R.drawable.ic_check, Modifier.fillMaxWidth()) {
                 val plan = split.plan()
                 // Nothing said is no plan
                 onPlan(plan.takeIf { it.minor > 0 || income > 0 })
                 nav.gone(SplitPlace)
             }
             Text(stringResource(if (data.plan == null) R.string.plan_guess else R.string.plan_carries), color = colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-            if (data.plan != null) QuietButton(stringResource(R.string.plan_remove)) { onPlan(null); nav.gone(SplitPlace) }
         }
     }
 
     editing?.let { what ->
-        val id = what.toLongOrNull()
         // From what it was when the pad opened: each digit on its own would push the others about
         val was by rememberSaveable(what) { mutableStateOf(kept) }
         val base = MonthPlan.of(was)?.let { Split(income, it.minor, it.parts) } ?: split
-        var typed by rememberSaveable(what) { mutableStateOf(when { what == SAVINGS -> base.savings.coerceAtLeast(0); id != null -> base.parts[id] ?: 0; else -> base.pocket }) }
+        var typed by rememberSaveable(what) { mutableStateOf(amount(what)) }
         PadSheet(typed, { key ->
             typed = key ?: 0
-            change(when { what == SAVINGS -> base.save(typed); id != null -> base.part(id, typed); else -> base.copy(pocket = typed) })
+            set(base, what, typed)
         }) { editing = null }
     }
     if (adding) CategorySheet(data, texts, db, null, onClose = { adding = false }, title = stringResource(R.string.add_part)) { id ->
@@ -172,18 +203,38 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav:
 private const val SAVINGS = "savings"
 private const val POCKET = "pocket"
 
+/** A step of [PartRow]'s − and +. */
+private const val STEP = 500_00L
+
+/** The step after [minor], or before it, on whole steps: 1,200 goes to 1,500 or 1,000. */
+internal fun stepped(minor: Long, up: Boolean): Long = if (up) (minor / STEP + 1) * STEP else ((minor + STEP - 1) / STEP - 1).coerceAtLeast(0) * STEP
+
+/** One part with − and +, and its amount between them opens the pad. */
 @Composable
-private fun PartRow(colour: Color, name: String, small: String, minor: Long, onTap: () -> Unit) = Row(
-    Modifier.clip(RoundedCornerShape(12.dp)).fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 64.dp).padding(vertical = 8.dp),
-    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-) {
-    Box(Modifier.size(10.dp).background(colour, CircleShape))
-    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-        Text(name)
-        Text(small, color = colours.ink3, style = MaterialTheme.typography.labelMedium)
+private fun PartRow(name: String, small: String, minor: Long, first: Boolean, onType: () -> Unit, onStep: (Long) -> Unit) = Column(Modifier.padding(horizontal = 24.dp)) {
+    if (!first) HorizontalDivider(color = colours.rule)
+    val words = @Composable { m: Modifier ->
+        Column(m, Arrangement.spacedBy(2.dp)) {
+            Text(name)
+            Text(small, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        }
     }
-    Text(
-        Money(minor).text(lang), Modifier.background(colours.raised, RoundedCornerShape(12.dp)).widthIn(min = 96.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-        textAlign = TextAlign.End, fontWeight = FontWeight.Medium,
-    )
+    val steps = @Composable {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Step(R.drawable.ic_minus, stringResource(R.string.part_less, name), minor > 0) { onStep(stepped(minor, up = false)) }
+            // Underlined, as it can be typed too
+            Text(
+                Money(minor).text(lang), Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.part_type), role = Role.Button, onClick = onType).widthIn(min = 80.dp).heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 6.dp),
+                fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(textDecoration = TextDecoration.Underline),
+            )
+            Step(R.drawable.ic_plus, stringResource(R.string.part_more, name), true) { onStep(stepped(minor, up = true)) }
+        }
+    }
+    if (largeText) Column(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(8.dp)) { words(Modifier); steps() }
+    else Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { words(Modifier.weight(1f)); steps() }
 }
+
+@Composable
+private fun Step(@DrawableRes icon: Int, says: String, on: Boolean, onTap: () -> Unit) = Box(
+    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = on, role = Role.Button, onClick = onTap).padding(3.dp).border(1.dp, colours.axis, RoundedCornerShape(10.dp)), Alignment.Center,
+) { Glyph(icon, says, Modifier.size(20.dp), if (on) colours.accText else colours.axis) }

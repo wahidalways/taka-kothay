@@ -227,6 +227,8 @@ data class BillRow(
     @ColumnInfo(defaultValue = "0") val saving: Boolean = false,
     /** The part of the plan it comes out of, 0 for your pocket money, or empty until you say (R31). */
     val categoryId: Long? = null,
+    /** Whether a reminder comes before it's due (R34). */
+    @ColumnInfo(defaultValue = "1") val remind: Boolean = true,
 )
 
 /** The answer for one due date. With none it's still to pay. */

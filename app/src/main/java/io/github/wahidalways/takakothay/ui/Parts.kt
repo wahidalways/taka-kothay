@@ -162,6 +162,14 @@ fun GroupCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingVal
 fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp)) { Text(text, textAlign = TextAlign.Center) }
 
+/** The one thing a page is for, with a picture of it. */
+@Composable
+fun MainButton(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Button(onClick, modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp)) {
+        Glyph(icon, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)
+        Text(text, textAlign = TextAlign.Center)
+    }
+
 /** `.btn.tonal`: an answer that weighs as much as the one on the next card. */
 @Composable
 fun TonalButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =

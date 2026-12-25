@@ -181,6 +181,11 @@ private fun EntriesData.lastFull(today: LocalDate): List<YearMonth> {
 /** What a month usually leaves you to put by, over your last full ones: deposits are gone already. 0 with none to go by. */
 fun EntriesData.usuallyLeft(today: LocalDate): Long = lastFull(today).map { m -> monthMoney(m, today).let { it.left - it.expected - it.saved } }.ifEmpty { listOf(0L) }.average().toLong().coerceAtLeast(0)
 
+/** What your last full months put by, deposits and all, and how many they are. Null with none to go by. */
+fun EntriesData.savedLately(today: LocalDate): Pair<Long, Int>? = lastFull(today).takeIf { it.isNotEmpty() }?.let { all ->
+    all.map { m -> monthMoney(m, today).let { it.left - it.expected } }.average().toLong() to all.size
+}
+
 /** The day after this month's last one. Payday to payday, the month is open until the salary comes. */
 private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).let { m ->
     months.end(m)?.plusDays(1) ?: nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today) ?: YearMonth.from(today).plusMonths(1).atDay(1)

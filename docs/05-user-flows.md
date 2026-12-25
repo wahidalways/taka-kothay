@@ -155,8 +155,8 @@ Branches:
 
 1. Home → the figure → the plan, or **Plan my month** when there's no plan, or Plan → the month's plan. While the salary is hidden, it asks for the PIN or fingerprint first (R42).
 2. What came in shows on top, split into **Savings**, **Family support** and **Pocket money** (R29). Without a plan it's a first guess.
-3. Tap an amount to change it, and the others move so every taka has a place. **Add a part** takes any category; Saved or invested opens Savings instead.
-4. **Use this plan.** It carries on each month until you change it. **Remove the plan** goes back to Spent so far.
+3. **−** and **+** move an amount by Tk 500, or tap it to type one, and the others move so every taka has a place *(owner, 25 Dec: `design/mockups/plan-note`)*. **Add a part** takes any category; Saved or invested opens Savings instead.
+4. **Use this plan.** It carries on each month until you change it. The Plan tab then shows what's left of the pocket money, a bar for each part, and the bills by their day. **Remove the plan** goes back to Spent so far.
 
 ### C5. Can I afford it?
 
@@ -186,7 +186,7 @@ Branches:
 
 ### D3. A bill comes due
 
-1. A reminder N days before: "DESCO, about Tk 1,200, due on the 5th." (R34)
+1. A reminder 2 days before: "DESCO, about Tk 1,200, due on the 5th." (R34) The bill's page has a switch to turn it off.
 2. A matching payment SMS marks it paid by itself (R33). An installment moves on to "8 of 12 paid" (R52).
 3. If the due date passes unpaid, an overdue card on Home offers **Mark paid** or **Skip this time**.
 

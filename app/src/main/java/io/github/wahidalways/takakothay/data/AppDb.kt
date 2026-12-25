@@ -28,7 +28,7 @@ import io.github.wahidalways.takakothay.core.waits
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 12
+internal const val VERSION = 13
 
 @Database(
     entities = [
@@ -37,7 +37,7 @@ internal const val VERSION = 12
         BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12)],
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13)],
     // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId
 )
 @TypeConverters(Words::class)
@@ -570,6 +570,9 @@ interface MoneyDao {
 
     @Query("UPDATE bill SET categoryId = :part WHERE id = :id")
     suspend fun setBillPart(id: Long, part: Long)
+
+    @Query("UPDATE bill SET remind = :on WHERE id = :id")
+    suspend fun setBillRemind(id: Long, on: Boolean)
 
     @Upsert
     suspend fun saveBillPayment(row: BillPaymentRow)

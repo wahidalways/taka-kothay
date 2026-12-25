@@ -439,13 +439,11 @@
     <string name="plan_month">মাসের প্ল্যান</string>
     <string name="pocket_left">আর খরচ করা যাবে</string>
     <string name="pocket">হাতখরচ</string>
-    <string name="pocket_small">রোজকার খরচ আর বিল, ব্যাংক বা ক্যাশ</string>
     <string name="savings">জমা</string>
     <string name="savings_small">আলাদা থাকবে, খরচ হবে না</string>
     <string name="part_family">পাঠালে হিসাবে আসবে</string>
     <string name="part_small">খরচ করলে হিসাবে আসবে</string>
     <string name="kept_for">এটার জন্য এখনো রাখা আছে</string>
-    <string name="of_planned">%2$s-এর মধ্যে %1$s</string>
     <string name="came_month">এ মাসে এসেছে</string>
     <string name="add_part">আরেকটা ভাগ যোগ করুন</string>
     <string name="all_placed">পুরো %1$s ভাগ করা হয়েছে</string>
@@ -456,8 +454,6 @@
     <string name="plan_no_income">এখনো বেতন আসেনি। মাসে কত খরচ করতে চান বলুন, বাকিটা জমবে।</string>
     <string name="plan_remove">প্ল্যান মুছে দিন</string>
     <string name="plan_ask_body">যা আসে তা জমা, পরিবার আর হাতখরচে ভাগ করুন</string>
-    <string name="plan_saves">মাসে %1$s জমাবেন</string>
-    <string name="plan_spends">মাসে %1$s পর্যন্ত খরচ করবেন</string>
     <string name="my_money">আমার টাকা</string>
     <string name="in_all">সব মিলিয়ে আছে</string>
     <string name="left_each_month">মাস শেষে যা থেকেছে</string>
@@ -875,9 +871,8 @@
     <string name="was_due">দেওয়ার কথা ছিল %1$s</string>
     <string name="n_of_paid">%2$sটির মধ্যে %1$sটি দেওয়া হয়েছে</string>
     <string name="about_amount">প্রায় %1$s</string>
-    <string name="bills_none">এখনো কোনো বিল নেই</string>
     <string name="bills_none_body">বাসা ভাড়া, ইন্টারনেট, বিদ্যুৎ, কিস্তি বা ডিপিএস যোগ করুন। অ্যাপ টাকাটা আলাদা রাখবে, আর এসএমএস এলে বিলটি নিজেই দেওয়া হয়েছে ধরে নেবে।</string>
-    <string name="coming_bills">সামনে আছে</string>
+    <string name="coming_bills">সামনে যা আসছে</string>
     <string name="ended_bills">শেষ হয়েছে</string>
     <string name="add_bill">বিল যোগ করুন</string>
     <string name="change_bill">বিলটি বদলান</string>
@@ -899,7 +894,7 @@
     <string name="not_bill">বিল নয়</string>
     <string name="not_bill_done">%1$s নিয়ে আর জিজ্ঞেস করা হবে না</string>
     <string name="all_paid">সব দেওয়া হয়েছে</string>
-    <string name="bill_payments">পেমেন্ট</string>
+    <string name="bill_payments">আগের মাসগুলো</string>
     <string name="see_payment">পেমেন্টটি দেখুন</string>
     <string name="bill_not_paid">দেওয়া হয়নি</string>
     <string name="bill_not_skipped">বাদ দেবেন না</string>
@@ -1084,4 +1079,34 @@
     <string name="afford_not_here_small">আরও টাকা আসার পরে কিনলে টান পড়বে না।</string>
     <string name="spent_abroad">%1$s-এ খরচ</string>
     <string name="abroad_note">%1$s-এর খরচ এখনো মাসের মোট খরচে ধরা হয় না।</string>
+    <string name="plan_of">%1$s মাসের প্ল্যান</string>
+    <string name="plan_make">প্ল্যান করুন</string>
+    <string name="plan_where">কোথায় কত</string>
+    <string name="plan_each">মাসে খরচ করবেন</string>
+    <string name="plan_share">ভাগ করুন</string>
+    <string name="pocket_over">হাতখরচ বাকি</string>
+    <string name="pocket_spent">%1$s-এর মধ্যে খরচ হয়েছে</string>
+    <string name="pocket_gone">%1$s-এর মধ্যে গেছে বা রাখা আছে</string>
+    <string name="pocket_a_day">দিনে প্রায় %1$s</string>
+    <string name="part_all_sent">পুরোটা পাঠানো হয়েছে</string>
+    <string name="part_all_used">পুরোটা খরচ হয়েছে</string>
+    <string name="part_over">%1$s-এর চেয়ে %2$s বেশি</string>
+    <string name="part_kept">%1$s-এর মধ্যে, রাখা আছে %2$s</string>
+    <string name="part_before">গত মাসে %1$s</string>
+    <string name="part_less">%1$s কমান</string>
+    <string name="part_more">%1$s বাড়ান</string>
+    <string name="part_type">টাকার অঙ্ক লিখুন</string>
+    <string name="savings_goal">এ মাসে রাখবেন %1$s</string>
+    <string name="due_this_month">এ মাসে বাকি %1$s</string>
+    <string name="tomorrow">কাল</string>
+    <string name="bill_in_savings">জমায় ধরা</string>
+    <string name="bill_is_paid">দেওয়া হয়ে গেছে</string>
+    <string name="bill_paid_early">আগেই দিয়ে দিয়েছি</string>
+    <string name="bill_by_sms">%1$s-এর এসএমএস এলে অ্যাপ নিজেই দেওয়া হয়েছে ধরে নেবে।</string>
+    <string name="this_bill">এই বিল</string>
+    <string name="bill_remind">২ দিন আগে মনে করিয়ে দিন</string>
+    <string name="change_bill_small">নাম, কত আর কবে</string>
+    <string name="day_and">%1$s, %2$s</string>
+    <plurals name="in_days"><item quantity="one">%1$s দিন পর</item><item quantity="other">%1$s দিন পর</item></plurals>
+    <plurals name="saved_lately"><item quantity="one">গত %1$s মাসে গড়ে %2$s</item><item quantity="other">গত %1$s মাসে গড়ে %2$s</item></plurals>
 </resources>

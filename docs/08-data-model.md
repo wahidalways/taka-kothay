@@ -328,6 +328,7 @@ Serves R16, R37–R40, R73.
 | `everyMonths` | 1 for monthly; 2, 3 or 6; 12 for yearly (R31) | 1 |
 | `total`, `paidBefore` | An installment or DPS: how many in all, and how many were paid before it was added (R52). Empty and 0 for a bill that goes on. There is no separate kind *(my call)* | empty (Phone EMI: 12, 7) |
 | `saving` | 1 for a DPS or another deposit: what pays it is Saved or invested, not Spent, and it fills the amount to save (R29). Its switch starts on when the name says so *(my call)* | 0 |
+| `remind` | 1 to be reminded 2 days before (R34), since version 13 | 1 |
 | `categoryId` | The part of the plan it comes out of; 0 for pocket money, empty until you say (R31) | empty |
 | `receiverId` | Who it's paid to, for matching SMS (R33). Filled from a suggestion (flow D1), by the first payment matched, or by the one you pick | Link3 |
 | `deletedAt` | When it went to Recently deleted (R66) | empty |

@@ -24,7 +24,7 @@ fun AppDb.bills(): Flow<List<Bill>> = combine(dao().bills(), dao().billPayments(
         Bill(
             b.id, b.name, Money(b.amountMinor, b.currency), b.isAbout, LocalDate.parse(b.firstDueOn), b.everyMonths, b.total, b.paidBefore, b.receiverId,
             by[b.id].orEmpty().associate { LocalDate.parse(it.dueOn) to BillAnswer(it.status, Money(it.amountMinor, b.currency), it.entryId) },
-            b.saving, b.categoryId,
+            b.saving, b.categoryId, b.remind,
         )
     }
 }

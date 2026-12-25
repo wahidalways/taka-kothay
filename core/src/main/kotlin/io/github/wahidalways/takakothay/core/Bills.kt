@@ -20,6 +20,7 @@ data class Bill(
     val saving: Boolean = false,
     /** The part of the plan it comes out of, [POCKET] for none of them, or empty until you say. */
     val categoryId: Long? = null,
+    val remind: Boolean = true,
 ) {
     val paid: Int get() = paidBefore + answers.values.count { it.status == BillStatus.PAID }
 
@@ -70,7 +71,7 @@ fun List<Bill>.dues(to: LocalDate): List<Due> = flatMap { b -> b.open(to).map { 
 fun List<Bill>.reminders(today: LocalDate, last: LocalDate?): List<Due> {
     val to = today.plusDays(REMIND_BEFORE)
     val from = maxOf(today, minOf(last?.plusDays(REMIND_BEFORE + 1) ?: today, to))
-    return dues(to).filter { it.on >= from }
+    return filter { it.remind }.dues(to).filter { it.on >= from }
 }
 
 private const val REMIND_BEFORE = 2L

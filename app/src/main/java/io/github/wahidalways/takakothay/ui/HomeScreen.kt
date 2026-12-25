@@ -192,7 +192,7 @@ fun HomeScreen(
 
 /** What you spent, for a past month or while there's no plan. [today] is empty for a past one, [end] until the next payday comes, and [onPlan] once you have a plan. */
 @Composable
-private fun SpentSoFar(spent: Money, today: LocalDate?, start: LocalDate, end: LocalDate?, onPlan: (() -> Unit)?) = Column(Modifier.padding(horizontal = 24.dp)) {
+internal fun SpentSoFar(spent: Money, today: LocalDate?, start: LocalDate, end: LocalDate?, onPlan: (() -> Unit)?) = Column(Modifier.padding(horizontal = 24.dp)) {
     Text(stringResource(if (today == null) R.string.spent else R.string.spent_so_far), Modifier.padding(top = 4.dp), Band.ink2)
     MoneyFigure(spent, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
     if (today != null) Text(dayOf(today, start, end), Modifier.padding(top = 4.dp), Band.ink2)
@@ -217,7 +217,7 @@ private fun Ways(onAfford: (() -> Unit)?, onMoney: () -> Unit) {
 }
 
 @Composable
-private fun Way(@DrawableRes icon: Int, @StringRes name: Int, modifier: Modifier, onTap: () -> Unit) {
+internal fun Way(@DrawableRes icon: Int, @StringRes name: Int, modifier: Modifier, onTap: () -> Unit) {
     val ink = colours.onBandCtr
     Row(
         modifier.clip(RoundedCornerShape(10.dp)).background(colours.bandCtr).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -463,10 +463,13 @@ internal fun PlainRow(
 
 /** What a part of the page is, with a word about it [after]. */
 @Composable
-internal fun PartHead(text: String, after: String? = null) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-    Text(text, Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+internal fun PartHead(text: String, after: String? = null) = FlowRow(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+    Text(text, Modifier.padding(end = 12.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     if (after != null) Text(after, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
 }
+
+/** Short facts on one line: "In 5 days, the amount changes". */
+internal fun List<String>.inOneLine(): String = mapIndexed { i, s -> if (i == 0) s else s.replaceFirstChar(Char::lowercase) }.joinToString(", ")
 
 /** The line between two parts of a page. */
 @Composable
@@ -476,7 +479,7 @@ internal fun Gap() = Spacer(Modifier.fillMaxWidth().height(7.dp).background(colo
 
 /** `.link` */
 @Composable
-private fun LinkText(text: String, colour: Color, onTap: () -> Unit) = Row(
+internal fun LinkText(text: String, colour: Color, onTap: () -> Unit) = Row(
     Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(start = 12.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically,
 ) {
     Text(text, color = colour, fontSize = 15.sp, fontWeight = FontWeight.Medium)

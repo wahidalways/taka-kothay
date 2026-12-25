@@ -349,6 +349,20 @@ class HomeFiguresTest {
         assertEquals("more spent than earned", -10_000_00L, some.leftIn(YearMonth.of(2026, 11), today))
     }
 
+    @Test fun `savings lately are the average of the full months`() {
+        val d = figures(listOf(
+            line("2026-12-10", 47000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true), line("2026-11-20", 10000, "Shwapno"), line("2026-11-10", 40000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true),
+            line("2026-10-20", 20000, "Shwapno"), line("2026-10-10", 40000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true), line("2026-09-15", 100, "Shwapno"),
+        ), null)
+        assertEquals(25_000_00L to 2, d.savedLately(today))
+        assertNull("nothing to go by", figures(emptyList(), null).savedLately(today))
+    }
+
+    @Test fun `a step lands on the next 500`() {
+        assertEquals(listOf(500_00L, 1_500_00L, 1_500_00L), listOf(0L, 1_000_00L, 1_200_00L).map { stepped(it, true) })
+        assertEquals(listOf(0L, 0L, 500_00L, 1_000_00L), listOf(0L, 5_00L, 1_000_00L, 1_200_00L).map { stepped(it, false) })
+    }
+
     @Test fun `splitting gives every taka a place`() {
         val guess = Split.of(null, 45_000_00, family to 10_000_00)
         assertEquals(listOf(9_000_00L, 26_000_00L, 10_000_00L), listOf(guess.savings, guess.pocket, guess.parts[family]))
