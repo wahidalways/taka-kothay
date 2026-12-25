@@ -2,7 +2,7 @@ package io.github.wahidalways.takakothay.core
 
 import java.time.Instant
 
-/** A category (08 `category`). The 12 starter ones carry a [builtInKey], so the rules find Fees, Family support, Other and Saved or invested. */
+/** A category (08 `category`). The starter ones carry a [builtInKey], so the rules find Fees, Family support, Other and Saved or invested. */
 data class Category(val id: Long, val builtInKey: String? = null, val name: String? = null, val deletedAt: Instant? = null) {
     /** One that came with the app is only turned off, never deleted (R13). */
     val canDelete: Boolean get() = builtInKey == null
@@ -12,7 +12,26 @@ data class Category(val id: Long, val builtInKey: String? = null, val name: Stri
 
     companion object {
         /** R13's starter set, in order. */
-        val STARTER = listOf("food", "groceries", "transport", "bills", "recharge", "shopping", "health", "education", "family", "fees", "other", "saved")
+        val STARTER = listOf("food", "groceries", "transport", "bills", "recharge", "shopping", "health", "education", "family", "fees", "other", "saved") +
+            listOf("snacks", "fuel", "rent", "house", "help", "clothes", "care", "sports", "gadgets", "subscriptions", "fun", "trips", "children", "gifts", "giving")
+
+        /**
+         * The starter ones that came later and are a closer look at an earlier one (owner, 26 Dec): with only Bills in the plan,
+         * rent comes out of that part, and nothing is kept twice.
+         */
+        val WITHIN = mapOf(
+            "snacks" to "food", "fuel" to "transport", "rent" to "bills", "help" to "bills", "subscriptions" to "bills",
+            "house" to "shopping", "clothes" to "shopping", "care" to "shopping", "gadgets" to "shopping",
+        )
+
+        /** What an older phone gets, each with the names someone may have made it by already: theirs stays, and no second one comes beside it. */
+        val LATER = mapOf(
+            "snacks" to listOf("tea, snacks", "snacks", "tea", "চা-নাস্তা", "নাস্তা", "চা"), "fuel" to listOf("fuel, car", "fuel", "car", "তেল, গাড়ি", "তেল"), "rent" to listOf("rent", "house rent", "বাসা ভাড়া", "ভাড়া", "বাড়ি ভাড়া"),
+            "house" to listOf("home things", "ঘরের জিনিস"), "help" to listOf("house help", "maid", "কাজের লোক", "বুয়া"), "clothes" to listOf("clothes", "পোশাক", "জামাকাপড়"),
+            "care" to listOf("personal care", "সাজ ও যত্ন"), "sports" to listOf("sports, gym", "gym", "sports", "খেলা, জিম", "জিম"), "gadgets" to listOf("gadgets", "গ্যাজেট"),
+            "subscriptions" to listOf("subscriptions", "সাবস্ক্রিপশন"), "fun" to listOf("fun", "entertainment", "বিনোদন"), "trips" to listOf("trips", "travel", "tour", "ঘোরাঘুরি", "ভ্রমণ"),
+            "children" to listOf("children", "kids", "বাচ্চা"), "gifts" to listOf("gifts", "gift", "উপহার"), "giving" to listOf("giving", "charity", "zakat", "দান, যাকাত", "দান", "যাকাত"),
+        )
         private val STAY_ON = setOf("fees", "other")
     }
 }

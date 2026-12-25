@@ -62,6 +62,7 @@ class AppContainer(context: Context) {
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
     val entries = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), plan?.on(YearMonth.now(DHAKA)), no.second, no.third, said = plan) } } }
+        .let { combine(it, settings.ownWay, settings.savedMoney) { data, own, saved -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> data(way, bills, no, plan).copy(own = own, savedMoney = saved) } } }
         .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
         .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans) { data, loans, notes, plans -> data.copy(debts = debts(loans, data.lines, notes), plans = plans) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)

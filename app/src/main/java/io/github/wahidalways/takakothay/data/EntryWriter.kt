@@ -345,6 +345,7 @@ private fun EntryRow.with(made: MadeEntry, cash: Boolean): EntryRow {
         countAs = made.countAs, amountMinor = made.amountMinor, occurredAt = made.occurredAt, name = made.name.trim(),
         // Kept while it isn't spending, as marking a transfer does
         categoryId = if (made.countAs == CountAs.SPENT) made.categoryId else categoryId,
+        fromSaved = fromSaved && made.countAs == CountAs.SPENT,
     )
 }
 
@@ -794,17 +795,27 @@ suspend fun AppDb.startCashWallet(at: Long): Long = withTransaction {
     dao.cashAccount().also { if (dao.cashStartedAt() == null) dao.saveCashCount(CashCountRow(countedAt = at, countedMinor = 0, expectedMinor = 0, currency = Money.BDT)) }
 }
 
+/**
+ * Your SMS tell from now on what you typed yourself since [since] (owner, 26 Dec). What they say of the days you typed is hidden, or
+ * each spend would count twice, and the wallet starts over: it held your bank's money too, which its own SMS tell now.
+ */
+suspend fun AppDb.takeOverFromTyping(since: Long, now: Long) = withTransaction {
+    dao().hideTyped(since, now)
+    dao().hideTypedIn(since, now)
+    dao().forgetCounts()
+}
+
 /** Where cash entries go. It holds nothing, and says nothing, until it's started. */
 private suspend fun MoneyDao.cashAccount(): Long = cashWalletId() ?: insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
 
 /**
  * + Cash (R23), saved at [now]. [onYou] is what's on you after paying, when it was more than the wallet had (flow B3):
  * a count at the same moment, in one transaction, so there's never a spend without its count. [loan] is the
- * one it's part of. Returns its entry.
+ * one it's part of, and [fromSaved] that what you put by paid it, not your wallet. Returns its entry.
  */
-suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null, loan: Long? = null): Long = withTransaction {
+suspend fun AppDb.addCash(made: MadeEntry, now: Long, onYou: Long? = null, loan: Long? = null, fromSaved: Boolean = false): Long = withTransaction {
     val dao = dao()
-    val row = EntryRow(accountId = dao.cashAccount(), direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 0, currency = Money.BDT, occurredAt = 0, source = "hand").with(made, cash = true)
+    val row = EntryRow(accountId = dao.cashAccount(), direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 0, currency = Money.BDT, occurredAt = 0, source = "hand", fromSaved = fromSaved).with(made, cash = true)
     val id = dao.insertEntry(row)
     dao.fitCount(row)
     if (onYou != null) countCash(onYou, now)
@@ -829,7 +840,7 @@ suspend fun AppDb.cashHeld(): CashHeld = withTransaction {
 /** What [rows] put into the Cash wallet, less what they took: cash out of an account that isn't yours isn't on you. */
 private suspend fun MoneyDao.cashIn(rows: List<EntryRow>): Long {
     val own = ownAccountIds().toSet()
-    return cashBalance(rows.filter { it.accountId in own }.map { it.toCore() }, cashWalletId() ?: return 0).minor
+    return cashBalance(rows.filter { it.accountId in own && !it.fromSaved }.map { it.toCore() }, cashWalletId() ?: return 0).minor
 }
 
 /** What a count made now goes by: the count [before] it, what should be on you, and the count it corrects, if any. */

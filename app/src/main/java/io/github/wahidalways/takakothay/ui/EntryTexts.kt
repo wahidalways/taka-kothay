@@ -41,6 +41,8 @@ class EntryTexts(
     private val way: MonthWay = MonthWay.CALENDAR,
     /** The accounts that are hidden now. */
     private val away: Set<Long> = emptySet(),
+    /** You type it all, so a spend may be from any of your money, not only cash. */
+    private val own: Boolean = false,
 ) {
     val accountAway: String get() = res.getString(R.string.account_away)
 
@@ -119,7 +121,14 @@ class EntryTexts(
     ).joinToString(", ")
 
     /** What happened. Money a wallet moves isn't a bank transfer. */
-    private fun kind(e: EntryLine): String = res.getString(if (e.type == EntryKind.TRANSFER && accountById[e.accountId]?.kind == "bank") R.string.kind_transfer else kind(e.type))
+    private fun kind(e: EntryLine): String = res.getString(
+        when {
+            e.type == EntryKind.TRANSFER && accountById[e.accountId]?.kind == "bank" -> R.string.kind_transfer
+            own && e.type == EntryKind.CASH_SPEND -> R.string.spending
+            own && e.type == EntryKind.CASH_GOT -> R.string.got
+            else -> kind(e.type)
+        },
+    )
 
     /** The same as a sentence, for the slip. */
     private fun happened(e: EntryLine): String = when (e.type) {
@@ -161,6 +170,7 @@ class EntryTexts(
 
     /** bKash, or DBBL to bKash when the money stayed with you. */
     private fun accounts(e: EntryLine): String {
+        if (e.fromSaved) return res.getString(R.string.from_savings)
         val own = accountShort(e.accountId)
         val other = e.otherAccountId?.let { if (accountById[it]?.kind == "cash") res.getString(R.string.cash_wallet) else accountShort(it) } ?: return own
         return if (e.direction == Direction.OUT) res.getString(R.string.account_to, own, other) else res.getString(R.string.account_to, other, own)
@@ -229,6 +239,7 @@ class EntryTexts(
             "food" to R.string.cat_food, "groceries" to R.string.cat_groceries, "transport" to R.string.cat_transport, "bills" to R.string.cat_bills,
             "recharge" to R.string.cat_recharge, "shopping" to R.string.cat_shopping, "health" to R.string.cat_health, "education" to R.string.cat_education,
             "family" to R.string.cat_family, "fees" to R.string.cat_fees, "other" to R.string.cat_other, "saved" to R.string.cat_saved,
+            "snacks" to R.string.cat_snacks, "fuel" to R.string.cat_fuel, "rent" to R.string.cat_rent, "house" to R.string.cat_house, "help" to R.string.cat_help, "clothes" to R.string.cat_clothes, "care" to R.string.cat_care, "sports" to R.string.cat_sports, "gadgets" to R.string.cat_gadgets, "subscriptions" to R.string.cat_subscriptions, "fun" to R.string.cat_fun, "trips" to R.string.cat_trips, "children" to R.string.cat_children, "gifts" to R.string.cat_gifts, "giving" to R.string.cat_giving,
         )
 
         @StringRes
@@ -254,15 +265,15 @@ class EntryTexts(
 }
 
 @Composable
-fun rememberTexts(accounts: List<AccountRow>, senders: Map<String, Sender>, categories: List<CategoryRow> = emptyList(), way: MonthWay = MonthWay.CALENDAR): EntryTexts {
+fun rememberTexts(accounts: List<AccountRow>, senders: Map<String, Sender>, categories: List<CategoryRow> = emptyList(), way: MonthWay = MonthWay.CALENDAR, own: Boolean = false): EntryTexts {
     val res = LocalResources.current
     val lang = lang
     val away = LocalAway.current.ids
-    return remember(res, lang, accounts, senders, categories, way, away) { EntryTexts(res, lang, accounts, senders, categories, way, away) }
+    return remember(res, lang, accounts, senders, categories, way, away, own) { EntryTexts(res, lang, accounts, senders, categories, way, away, own) }
 }
 
 @Composable
-fun rememberTexts(data: EntriesData, senders: Map<String, Sender>): EntryTexts = rememberTexts(data.accounts, senders, data.categories, data.months.way)
+fun rememberTexts(data: EntriesData, senders: Map<String, Sender>): EntryTexts = rememberTexts(data.accounts, senders, data.categories, data.months.way, data.own)
 
 /** What a shop or a company got. Money to a person asks what it was by itself. */
 internal val BOUGHT = setOf(EntryKind.PAYMENT, EntryKind.BILL_PAY, EntryKind.MOBILE_RECHARGE, EntryKind.CARD_PURCHASE)

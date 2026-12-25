@@ -1,27 +1,28 @@
 package io.github.wahidalways.takakothay.reading
 
 import io.github.wahidalways.takakothay.core.DHAKA
-import io.github.wahidalways.takakothay.data.KEEP_IGNORED
-import io.github.wahidalways.takakothay.data.findSalaries
-import io.github.wahidalways.takakothay.data.knowShops
-import io.github.wahidalways.takakothay.data.joinMoves
-import io.github.wahidalways.takakothay.data.payBills
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryWriter
+import io.github.wahidalways.takakothay.data.KEEP_IGNORED
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.data.Written
+import io.github.wahidalways.takakothay.data.findSalaries
+import io.github.wahidalways.takakothay.data.joinMoves
+import io.github.wahidalways.takakothay.data.knowShops
+import io.github.wahidalways.takakothay.data.payBills
+import io.github.wahidalways.takakothay.data.takeOverFromTyping
 import io.github.wahidalways.takakothay.sms.RuleFile
 import io.github.wahidalways.takakothay.sms.Sender
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** The first import (R2), the catch-up on each open (R4) and a new sender's 6 months (R6), one at a time. */
 class SmsSync(
@@ -35,7 +36,7 @@ class SmsSync(
     data class Import(val done: Int = 0, val total: Int = 0, val found: Found? = null, val finished: Boolean = false, val failed: Boolean = false)
 
     /** Money SMS by sender, the busiest first, and by month over the 6 months, so 7 calendar months. */
-    data class Found(val bySender: List<Pair<Sender, Int>>, val byMonth: List<Pair<YearMonth, Int>>, val unread: Int, val from: LocalDate) {
+    data class Found(val bySender: List<Pair<Sender, Int>>, val byMonth: List<Pair<YearMonth, Int>>, val unread: Int, val from: LocalDate, val typed: Int = 0) {
         val money: Int get() = bySender.sumOf { it.second }
     }
 
@@ -66,12 +67,19 @@ class SmsSync(
             val found = found()
             _import.update { it.copy(done = it.done + batch.size, found = found) }
         }
+        takeOver(now)
         db.joinMoves()
         db.findSalaries()
         db.payBills()
         db.knowShops()
         settings.firstImportDone(position(all, now) ?: now, senders.keys)
         _import.update { it.copy(finished = true) }
+    }
+
+    /** The end of typing it all yourself, once your SMS are read. */
+    private suspend fun takeOver(now: Long) = settings.ownSince()?.let {
+        db.takeOverFromTyping(it, now)
+        settings.tookOver()
     }
 
     /** Each open: a new sender's last 6 months, then the inbox from a day before the position. A late fake still warns. */
@@ -90,6 +98,7 @@ class SmsSync(
         val late = sms.chunked(BATCH).flatMap { it.zip(writer.writeAll(it, onFake)) }
             .filter { (it, done) -> (done == Written.ENTRY || done == Written.UNREAD) && it.receivedAt < now - MINUTE }.maxOfOrNull { it.first.receivedAt }
         if (late != null) settings.cameLate(late)
+        takeOver(now)
         db.joinMoves()
         db.findSalaries()
         db.payBills()
@@ -107,7 +116,7 @@ class SmsSync(
         val bySender = counts.groupBy { it.senderId }.mapNotNull { (id, rows) -> senders[id]?.let { it to rows.sumOf { r -> r.n } } }.sortedByDescending { it.second }
         val from = Instant.ofEpochMilli(sixMonthsBefore(System.currentTimeMillis())).dhakaDate()
         val months = db.dao().moneySmsTimes().groupingBy { YearMonth.from(Instant.ofEpochMilli(it).dhakaDate()) }.eachCount()
-        return Found(bySender, (0L..6L).map { YearMonth.from(from).plusMonths(it) }.map { it to (months[it] ?: 0) }, counts.filter { it.status == "unread" }.sumOf { it.n }, from)
+        return Found(bySender, (0L..6L).map { YearMonth.from(from).plusMonths(it) }.map { it to (months[it] ?: 0) }, counts.filter { it.status == "unread" }.sumOf { it.n }, from, db.dao().hiddenFromSms())
     }
 
     private companion object {

@@ -1,19 +1,5 @@
 package io.github.wahidalways.takakothay.ui
 
-import kotlin.math.roundToLong
-import java.time.temporal.ChronoUnit
-import java.time.DayOfWeek
-import io.github.wahidalways.takakothay.core.toBanglaDigits
-import io.github.wahidalways.takakothay.core.Lang
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.draw.alpha
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -27,9 +13,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,8 +32,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -63,12 +54,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -81,21 +74,25 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Bill
+import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.LikelyBill
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthPlan
@@ -107,9 +104,11 @@ import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.likelyBills
+import io.github.wahidalways.takakothay.core.locksAway
 import io.github.wahidalways.takakothay.core.sameName
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
+import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.CardRow
@@ -125,9 +124,12 @@ import io.github.wahidalways.takakothay.data.setHidden
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.uncategorise
 import io.github.wahidalways.takakothay.sms.Sender
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -152,7 +154,36 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val plans: Map<YearMonth, MonthPlan?> = emptyMap(),
     /** The plan for every month, as you said it. */
     val said: MonthPlan? = plan,
+    /** Whether you type everything yourself: then the Cash wallet is all you have to spend, in a bank or in hand. */
+    val own: Boolean = false,
+    /** What you said you had put by, and when. */
+    val savedMoney: Pair<Long, Long>? = null,
 ) {
+    /**
+     * What you put by and can take out today, or null when it isn't known: what you said, and what went in and out of it since
+     * (owner, 26 Dec). Never a DPS or FDR, nor a deposit that's a bill: those are locked away.
+     */
+    val saved: Long? = savedMoney?.takeIf { own }?.let { (minor, at) ->
+        val pot = categories.firstOrNull { it.builtInKey == "saved" }?.id
+        val paid = bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()
+        (minor + lines.filter { it.hiddenAt == null && it.occurredAt > at && it.currency == Money.BDT && it.countAs == CountAs.SPENT && it.direction == Direction.OUT }.sumOf {
+            if (it.fromSaved) -it.amountMinor else if (it.categoryId == pot && it.id !in paid && !locksAway(it.who.orEmpty())) it.amountMinor else 0
+        }).coerceAtLeast(0)
+    }
+
+    private val within: Map<Long, Long> by lazy {
+        val id = categories.filter { it.builtInKey != null }.associate { it.builtInKey to it.id }
+        Category.WITHIN.mapNotNull { (child, of) -> id[child]?.let { c -> id[of]?.let { c to it } } }.toMap()
+    }
+
+    /** Which of the plan's [parts] a category comes out of: its own, or the one it's a closer look at, so only Bills in the plan covers rent too. Itself when it's in none. */
+    fun homeOf(category: Long?, parts: Set<Long> = plan?.parts?.keys.orEmpty()): Long? = if (category in parts) category else within[category]?.takeIf { it in parts } ?: category
+
+    /** The categories a day's own spending leaves out: family, bills of any kind, and what comes out of the plan's [parts]. */
+    fun apart(parts: Set<Long>): Set<Long> = categories.filter { c ->
+        c.builtInKey == "bills" || c.builtInKey == "family" || Category.WITHIN[c.builtInKey] == "bills" || homeOf(c.id, parts) in parts
+    }.map { it.id }.toSet()
+
     /** The loans with money still owed. */
     val owed: List<Debt> get() = debts.filter { it.open }
 

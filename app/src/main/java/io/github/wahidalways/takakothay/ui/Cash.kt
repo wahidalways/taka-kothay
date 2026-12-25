@@ -33,6 +33,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -140,6 +141,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     var over by rememberSaveable { mutableStateOf(false) }
     var late by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf(false) }
+    var which by rememberSaveable { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(false) }
     // Null while you never counted: then nothing here speaks of a wallet. Not once it's saved: the figures would change under the sheet as it slides away
     val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld().takeIf { it.started } }.value
@@ -151,7 +153,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         return (day?.let { from.on(it) } ?: from).toEpochMilli()
     }
     val said = data.savedText(got, minor, category, day ?: today, today)
-    fun save(onYou: Long? = null, on: Long? = null) {
+    val plain = stringResource(R.string.saved_done)
+    fun save(onYou: Long? = null, on: Long? = null, fromSaved: Boolean = false) {
         if (saved) return
         saved = true
         val now = Instant.now()
@@ -159,12 +162,14 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         val loan = debt?.id.takeIf { back }
         var id = 0L
         if (old != null) scope.launch { db.edit(old.id, made) }
-        else if (nav == null) scope.launch { db.addCash(made, now.toEpochMilli(), onYou, loan) }
-        else nav.undoable(said, { id = db.addCash(made, now.toEpochMilli(), onYou, loan) }) { db.setDeleted(id, System.currentTimeMillis()) }
+        else if (nav == null) scope.launch { db.addCash(made, now.toEpochMilli(), onYou, loan, fromSaved) }
+        else nav.undoable(if (fromSaved) plain else said, { id = db.addCash(made, now.toEpochMilli(), onYou, loan, fromSaved) }) { db.setDeleted(id, System.currentTimeMillis()) }
     }
 
-    fun trySave(asked: Boolean = false) {
+    fun trySave(asked: Boolean = false, told: Boolean = false) {
         missing = minor == 0L
+        // More than the month has, and your savings could pay it all
+        if (!missing && !told && !asked && old == null && !got && data.savingsCould(minor, category, day ?: today, today)) { which = true; return }
         // Gone before the last count, it's in what that count found missing, and would be spent twice
         if (!missing && !asked && old == null && !got && day == null && cash != null && data.mayBeLate(cash, minor, category, today)) { late = true; return }
         // Not for a day before the last count, which doesn't move the wallet, nor each time once it's below zero
@@ -173,7 +178,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     }
 
     val amount = remember { FocusRequester() }
-    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates || late, foot = {
+    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates || late || which, foot = {
         if (missing) Missing()
         // The keyboard and the pad take turns, and Save is there with both
         if (WindowInsets.isImeVisible) MainButton(
@@ -182,7 +187,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         ) { trySave() }
         else NumberPad({ minor = typeOn(minor, it, first); first = false; missing = false }, { minor = typeOn(minor, null); first = false }, ready = minor > 0) { trySave() }
     }, head = { answer ->
-        CashTop(minor, got, cash, day.takeIf { it != today }, amount, { got = it }, { dates = true }, onCount?.let { { answer(it) } }) { answer(onClose) }
+        CashTop(minor, got, cash, data.own, day.takeIf { it != today }, amount, { got = it }, { dates = true }, onCount?.let { { answer(it) } }) { answer(onClose) }
     }) {
         if (got) {
             Text(stringResource(R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
@@ -200,7 +205,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     }
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }
-    if (over && cash != null) OverSheet(cash.minor, minor, leave = saved, onClose = { over = false }) { save(it) }
+    if (over && cash != null) OverSheet(cash.minor, minor, data.own, leave = saved, onClose = { over = false }) { save(it) }
+    if (which) WhichMoney({ which = false }) { which = false; if (it) save(fromSaved = true) else trySave(told = true) }
     if (late && cash != null) LateAsk(cash, { late = false }, { late = false; trySave(asked = true) }) { late = false; save(on = cash.countedAt) }
 }
 
@@ -208,7 +214,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
 @Composable
 private fun EntriesData.savedText(got: Boolean, minor: Long, category: Long?, day: LocalDate, today: LocalDate): String {
     val secrets = LocalSecrets.current
-    val after = remember(this, got, minor, category, day) { if (got || plan == null || plan.parts.containsKey(category) || category in categories.toCore().savings || months.of(day) != months.of(today)) null else monthAnswer(today)?.after(Money(minor)) }
+    val after = remember(this, got, minor, category, day) { if (got || plan == null || homeOf(category) in plan.parts || category in categories.toCore().savings || months.of(day) != months.of(today)) null else monthAnswer(today)?.after(Money(minor)) }
     val hidden = Secret.ALL in secrets || Secret.SALARY in secrets && monthMoney(months.of(today), today).tellsIncome(plan)
     return when {
         after == null || hidden || after.days == 0L -> stringResource(R.string.saved_done)
@@ -220,7 +226,7 @@ private fun EntriesData.savedText(got: Boolean, minor: Long, category: Long?, da
 /** The note's face: spent or got, the amount as its big figure, and under it your cash and the day, empty for today. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, day: LocalDate?, amount: FocusRequester, onGot: (Boolean) -> Unit, onDay: () -> Unit, onCount: (() -> Unit)?, onClose: () -> Unit) = NoteTop(0) {
+private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, own: Boolean, day: LocalDate?, amount: FocusRequester, onGot: (Boolean) -> Unit, onDay: () -> Unit, onCount: (() -> Unit)?, onClose: () -> Unit) = NoteTop(0) {
     val typing = WindowInsets.isImeVisible
     // One cursor at a time: the amount has it while the pad is up. Android 8 gives a new sheet's to the text by itself
     LaunchedEffect(typing) { if (!typing) amount.requestFocus() }
@@ -242,10 +248,10 @@ private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, day: LocalDate?,
     FlowRow(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 6.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (cash == null) {}
-            else if (got) Text(stringResource(R.string.into_wallet), color = Band.ink2, fontSize = 15.sp)
+            else if (got) Text(stringResource(if (own) R.string.own_into_wallet else R.string.into_wallet), color = Band.ink2, fontSize = 15.sp)
             else {
-                VeilText(Secret.BALANCE, Modifier.weight(1f, fill = false), Band.ink2, LocalTextStyle.current.copy(fontSize = 15.sp)) { stringResource(R.string.from_wallet, it.of(Money(cash.minor).exact(lang))) }
-                if (onCount != null) NoteLink(stringResource(R.string.count_it), under = true, onClick = onCount)
+                VeilText(Secret.BALANCE, Modifier.weight(1f, fill = false), Band.ink2, LocalTextStyle.current.copy(fontSize = 15.sp)) { stringResource(if (own) R.string.own_from_wallet else R.string.from_wallet, it.of(Money(cash.minor).exact(lang))) }
+                if (onCount != null) NoteLink(stringResource(if (own) R.string.change else R.string.count_it), under = true, onClick = onCount)
             }
         }
         NoteLink(day?.shortText(lang) ?: stringResource(R.string.today), R.drawable.ic_down, onClick = onDay)
@@ -275,29 +281,7 @@ internal fun Side(text: String, on: Boolean, onTap: () -> Unit) = Box(
 @Composable
 private fun Kinds(all: List<CategoryRow>, chosen: Long?, texts: EntryTexts, onChoose: (Long?) -> Unit, onMore: () -> Unit) {
     val shown = remember(all, chosen) { all.take(7).let { top -> if (chosen == null || top.any { it.id == chosen }) top else top.dropLast(1) + all.filter { it.id == chosen } } }
-    val across = if (largeText) 2 else 4
-    Column(Modifier.offset((-4).dp).padding(top = 12.dp), Arrangement.spacedBy(4.dp)) {
-        (shown + null).chunked(across).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(4.dp)) {
-                row.forEach { c ->
-                    val on = c != null && c.id == chosen
-                    val tap = if (c == null) Modifier.clickable(role = Role.Button, onClick = onMore) else Modifier.toggleable(on, role = Role.Checkbox) { onChoose(if (on) null else c.id) }
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (on) colours.acc else Color.Transparent).then(tap).heightIn(min = 62.dp).padding(horizontal = 2.dp, vertical = 6.dp),
-                        Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-                    ) {
-                        Glyph(if (c == null) R.drawable.ic_down else iconOf(c.builtInKey), null, Modifier.size(24.dp), if (on) colours.onAcc else colours.accText)
-                        Text(
-                            if (c == null) stringResource(R.string.more_kinds) else if (c.builtInKey == "recharge") stringResource(R.string.recharge_short) else texts.category(c),
-                            color = if (on) colours.onAcc else colours.ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 18.sp, lineHeightStyle = Tight), fontWeight = if (on) FontWeight.Medium else null,
-                        )
-                    }
-                }
-                repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
+    Box(Modifier.padding(top = 12.dp)) { KindTiles(shown + null, chosen, texts, { onChoose(if (it == chosen) null else it) }, onMore) }
 }
 
 /** Someone who gave you cash before. */
@@ -314,6 +298,31 @@ internal fun Giver(name: String, on: Boolean, onTap: () -> Unit) = Box(Modifier.
 internal fun EntriesData.mayBeLate(cash: CashHeld, minor: Long, category: Long?, today: LocalDate): Boolean =
     cash.unwritten > 0 && months.of(Instant.ofEpochMilli(cash.countedAt).dhakaDate()) == months.of(today) && (minor > cash.minor || cashParts(today, minor).any { it.first == category })
 
+/** Whether a buy is more than this month still has for it, its part of the plan too, or than you have to spend, and your savings hold it all (owner, 26 Dec). */
+internal fun EntriesData.savingsCould(minor: Long, category: Long?, day: LocalDate, today: LocalDate): Boolean {
+    if (saved == null || minor > saved || months.of(day) != months.of(today) || category in categories.toCore().savings) return false
+    val part = homeOf(category)
+    val plan = monthAnswer(today)?.let { a -> a.free.minor.coerceAtLeast(0) + (parts(months.of(today), today).firstOrNull { it.category == part }?.kept ?: 0) }
+    val has = listOfNotNull(plan, checks.cashMinor.coerceAtLeast(0).takeIf { checks.countedAt > 0 }).minOrNull() ?: return false
+    return minor > has
+}
+
+/** Your savings, or the month's own money: which one a big buy comes out of. */
+@Composable
+private fun WhichMoney(onClose: () -> Unit, onSave: (savings: Boolean) -> Unit) {
+    var savings by rememberSaveable { mutableStateOf(true) }
+    Sheet(onClose) { answer ->
+        SheetTitle(stringResource(R.string.which_money))
+        Text(stringResource(R.string.which_money_body), Modifier.padding(top = 4.dp, bottom = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.selectableGroup()) {
+            Answer(stringResource(R.string.which_saved), stringResource(R.string.which_saved_small), savings) { savings = true }
+            HorizontalDivider(color = colours.rule)
+            Answer(stringResource(R.string.which_spend), stringResource(R.string.which_spend_small), !savings) { savings = false }
+        }
+        MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer { onSave(savings) } }
+    }
+}
+
 /** "Was it before you counted?" Yes takes it out of what the count found missing. */
 @Composable
 internal fun LateAsk(cash: CashHeld, onClose: () -> Unit, onNo: () -> Unit, onYes: () -> Unit) = Question(
@@ -323,7 +332,7 @@ internal fun LateAsk(cash: CashHeld, onClose: () -> Unit, onNo: () -> Unit, onYe
 
 /** "More than your cash" (flow B3). A sheet where a dialog is drawn: the pad must be on it, as one under a dialog takes no taps. */
 @Composable
-internal fun OverSheet(has: Long, minor: Long, leave: Boolean, onClose: () -> Unit, onSave: (onYou: Long?) -> Unit) {
+internal fun OverSheet(has: Long, minor: Long, own: Boolean, leave: Boolean, onClose: () -> Unit, onSave: (onYou: Long?) -> Unit) {
     var onYou by rememberSaveable { mutableStateOf<Long?>(null) }
     var missing by rememberSaveable { mutableStateOf(false) }
     Sheet(onClose, held = onYou != null, leave = leave, foot = {
@@ -334,14 +343,14 @@ internal fun OverSheet(has: Long, minor: Long, leave: Boolean, onClose: () -> Un
         }
         NumberPad({ onYou = typeOn(onYou ?: 0L, it); missing = false }, { onYou = typeOn(onYou ?: 0L, null).takeIf { it > 0 } })
     }) {
-        Text(stringResource(R.string.over_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        VeilText(Secret.BALANCE, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { stringResource(R.string.over_body, it.of(Money(has).exact(lang)), Money(minor).exact(lang)) }
-        Field(R.string.over_now) {
+        Text(stringResource(if (own) R.string.own_over_title else R.string.over_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        VeilText(Secret.BALANCE, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { stringResource(if (own) R.string.own_over_body else R.string.over_body, it.of(Money(has).exact(lang)), Money(minor).exact(lang)) }
+        Field(if (own) R.string.own_over_now else R.string.over_now) {
             AmountWell(onYou, Modifier.border(2.dp, colours.accText, RoundedCornerShape(12.dp)).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite })
         }
         onYou?.let { now ->
             VeilText(Secret.BALANCE, Modifier.padding(top = 12.dp), colours.ink2, MaterialTheme.typography.bodyMedium) {
-                stringResource(R.string.over_effect, it.of(Money(now).exact(lang)), it.of(Money(now - (has - minor)).exact(lang)))
+                stringResource(if (own) R.string.own_over_effect else R.string.over_effect, it.of(Money(now).exact(lang)), it.of(Money(now - (has - minor)).exact(lang)))
             }
         }
     }
@@ -354,7 +363,7 @@ internal fun Missing() =
 /** What came and went since the last count, what should be on you, and what is (R22). */
 @Composable
 fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
-    TopBar(stringResource(R.string.count_title), nav.back)
+    TopBar(stringResource(if (data.own) R.string.own_count_title else R.string.count_title), nav.back)
     var saved by remember { mutableStateOf(false) }
     // Read together, so the lines always add up; not once it's saved, while the page fades
     val (to, lines) = produceState<Pair<ToCount, List<EntryLine>>?>(null, data) { if (!saved) value = db.toCount(System.currentTimeMillis()) to data.lines }.value ?: return@Column
@@ -375,12 +384,12 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
     Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
         VeilText(Secret.BALANCE.takeIf { to.corrects != null }, Modifier.padding(horizontal = 8.dp), colours.ink2, LocalTextStyle.current.copy(lineHeight = 24.sp)) { veil ->
             // Or what should be on you wouldn't be what the add sheet just said
-            to.corrects?.let { stringResource(R.string.count_again, veil.of(Money(it.countedMinor).exact(lang))) } ?: stringResource(R.string.count_intro)
+            to.corrects?.let { stringResource(R.string.count_again, veil.of(Money(it.countedMinor).exact(lang))) } ?: stringResource(if (data.own) R.string.own_count_intro else R.string.count_intro)
         }
         Panel { Ledger(to, lines, data.accounts.firstOrNull { it.kind == "cash" }?.id ?: -1, texts) }
         Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
             GroupCard(padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                Field(R.string.count_now) { AmountWell(counted, Modifier.clickable(role = Role.Button) { pad = true }) }
+                Field(if (data.own) R.string.own_count_now else R.string.count_now) { AmountWell(counted, Modifier.clickable(role = Role.Button) { pad = true }) }
             }
             val parts = remember(data, gone) { data.cashParts(today, gone) }
             if (parts.isNotEmpty()) GroupCard {

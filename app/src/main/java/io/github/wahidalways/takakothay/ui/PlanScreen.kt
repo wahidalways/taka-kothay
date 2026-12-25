@@ -120,7 +120,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         // What waits for an answer comes first
         if (daily.isNotEmpty() || late.isNotEmpty() || likely.isNotEmpty()) item("asks") {
             Column(Modifier.background(colours.page).padding(12.dp), Arrangement.spacedBy(12.dp)) {
-                daily.forEach { (c, day) -> AskDaily(c, day, today, db, nav) }
+                daily.forEach { (c, day) -> AskDaily(c, day, today, data, db, nav) }
                 late.forEach { LateBill(it, data, texts, db, nav) }
                 likely.forEach { MaybeBill(it, db, nav) }
             }
@@ -135,7 +135,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                     // What went past a part comes out of it, and bills still due are off it already
                     val whole = money.toUse(plan) - parts.sumOf { it.planned }
                     val used = whole - pocket.free.minor
-                    val spent = totals.spent.minor - parts.sumOf { minOf(it.used, it.planned) }
+                    val spent = money.spent - parts.sumOf { minOf(it.used, it.planned) }
                     val gone = if (pocket.days == 0L) null else data.began(month).let { (ChronoUnit.DAYS.between(it, today) + 1f) / ChronoUnit.DAYS.between(it, pocket.until) }
                     PlanRow(stringResource(R.string.pocket), used, if (whole > 0) used.toFloat() / whole else null, true, gone, over = used > whole, small = {
                         val of = it.of(Money(whole.coerceAtLeast(0)).text(lang))
@@ -153,7 +153,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                             p.used == p.planned -> stringResource(if (family) R.string.part_all_sent else R.string.part_all_used)
                             else -> stringResource(R.string.part_kept, sum(p.planned), sum(p.planned - p.used))
                         }
-                    }) { nav.open(CategoryPlace(p.category, month.toString())) }
+                    }) { nav.open(CategoryPlace(p.category, month.toString(), part = true)) }
                 }
                 // Begun partway into this month, its parts wait for the next
                 val waiting = data.said?.parts.orEmpty().filterKeys { id -> plan.parts.isEmpty() && data.said != plan && data.categories.any { it.id == id && it.deletedAt == null } }
@@ -195,7 +195,14 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                 PartHead(stringResource(R.string.daily_costs))
                 if (data.daily.costs.isEmpty()) Text(stringResource(R.string.daily_note), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
                 data.daily.costs.forEachIndexed { i, c ->
-                    PlainRow(c.name, listOf(daysText(c.days), stringResource(if (c.asks) R.string.daily_asks else R.string.daily_auto)).inOneLine(), c.amount.minor, i == 0) { form { nav.open(DailyPlace(c.id)) } }
+                    val veil = veil()
+                    val ahead = remember(data, today) { data.dailyLeft(today, data.daily.copy(costs = listOf(c))) }
+                    val sums = c.each.groupBy { it.categoryId }.takeIf { it.size > 1 }?.map { (id, on) -> (id?.let(texts::category) ?: stringResource(R.string.not_tagged_yet)) + " " + veil.of(Money(on.sumOf { it.amount.minor }).text(lang)) }?.joinToString(", ")
+                    val small = listOfNotNull(
+                        listOf(daysText(c.days), stringResource(if (c.asks) R.string.daily_asks else R.string.daily_auto)).inOneLine(), sums,
+                        if (ahead.isEmpty()) null else days(R.plurals.daily_ahead, ahead.size.toLong(), veil.of(Money(ahead.values.sum()).text(lang))),
+                    ).joinToString("\n")
+                    PlainRow(c.name, small, c.amount.minor, i == 0, lead = { Glyph(iconOf(data.categories.firstOrNull { it.id == c.each.first().categoryId }?.builtInKey), null, Modifier.padding(end = 14.dp).size(22.dp), colours.accText) }) { form { nav.open(DailyPlace(c.id)) } }
                 }
                 AddRow(R.string.daily_add) { nav.open(DailyPlace()) }
             }

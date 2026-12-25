@@ -1,5 +1,7 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,20 +13,22 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -53,6 +57,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -62,7 +67,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.data.AppDb
@@ -120,7 +128,7 @@ internal fun Sheet(
     }
 }
 
-/** The one category picker, for one entry, several, or with [title] a receiver's rule, which [onDelete] deletes. The last tile makes a new category and picks it (R13). */
+/** The one category picker, for one entry, several, or with [title] a receiver's rule, which [onDelete] deletes. The last row makes a new category and picks it (R13). */
 @Composable
 fun CategorySheet(
     data: EntriesData, texts: EntryTexts, db: AppDb, chosen: Long?, onClose: () -> Unit, title: String? = null, small: String? = null, onDelete: (() -> Unit)? = null, onPick: (Long) -> Unit,
@@ -137,33 +145,77 @@ fun CategorySheet(
         NameForm("", { data.taken(it, texts) }) { name -> scope.launch { made = db.dao().insertCategory(CategoryRow(name = name, colour = "other")) } }
         return@Sheet
     }
-    FlowRow(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
-        SheetTitle(title ?: stringResource(R.string.category), Modifier.padding(end = 8.dp))
-        Text(small ?: stringResource(R.string.most_used), Modifier.padding(bottom = 4.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
+    // Your eight first, and every one a tap away (design/mockups/daily-parts-note)
+    var all by rememberSaveable { mutableStateOf(false) }
+    val pick = { id: Long -> answer { onPick(id) } }
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
+        SheetTitle(if (all) stringResource(R.string.all_categories) else title ?: stringResource(R.string.category), Modifier.padding(end = 8.dp))
+        if (!all) Text(small ?: stringResource(R.string.most_used), Modifier.padding(bottom = 4.dp), colours.ink3, style = MaterialTheme.typography.labelMedium)
     }
-    // Two a row, until large text no longer fits half the width (Q8)
-    val across = if (LocalDensity.current.fontScale > 1.4f) 1 else 2
-    Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
-        (tiles + null).chunked(across).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+    if (all) {
+        BackHandler { all = false }
+        val key = tiles.associateBy { it.builtInKey }
+        (GROUPS.map { (name, keys) -> name to keys.mapNotNull(key::get) } + (R.string.group_yours to tiles.filter { it.builtInKey == null })).filter { it.second.isNotEmpty() }.forEach { (name, on) ->
+            Text(stringResource(name), Modifier.padding(top = 8.dp, bottom = 2.dp).semantics { heading() }, colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            KindTiles(on, chosen, texts, pick)
+        }
+    } else {
+        val top = tiles.take(8).let { t -> if (chosen == null || t.any { it.id == chosen }) t else t.dropLast(1) + tiles.filter { it.id == chosen } }
+        KindTiles(top, chosen, texts, pick)
+        if (tiles.size > 8) {
+            HorizontalDivider(Modifier.padding(top = 8.dp), color = colours.rule)
+            SheetRow(R.drawable.ic_cat_subscriptions, R.string.all_categories, colours.ink) { all = true }
+        }
+    }
+    HorizontalDivider(Modifier.padding(top = if (all) 8.dp else 0.dp), color = colours.rule)
+    SheetRow(R.drawable.ic_plus, R.string.make_category, colours.accText) { naming = true }
+    if (onDelete != null) QuietButton(stringResource(R.string.delete_rule), Modifier.fillMaxWidth().padding(top = 4.dp)) { answer(onDelete) }
+}
+
+/** The starter ones, by where in life they are. */
+private val GROUPS = listOf(
+    R.string.group_daily to listOf("food", "snacks", "groceries", "transport", "fuel", "recharge"),
+    R.string.group_home to listOf("rent", "bills", "house", "help"),
+    R.string.group_myself to listOf("shopping", "clothes", "care", "health", "sports", "education", "gadgets", "subscriptions", "fun", "trips"),
+    R.string.group_people to listOf("family", "children", "gifts", "giving"),
+    R.string.group_rest to listOf("saved", "fees", "other"),
+)
+
+@Composable
+private fun SheetRow(@DrawableRes icon: Int, @StringRes text: Int, colour: Color, onTap: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+) {
+    Glyph(icon, null, Modifier.size(20.dp), colours.accText)
+    Text(stringResource(text), Modifier.weight(1f), colour, fontWeight = FontWeight.Medium)
+    if (icon != R.drawable.ic_plus) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+}
+
+/** Categories by their pictures, four a row, or two in large text (Q8). A null one is More. */
+@Composable
+internal fun KindTiles(all: List<CategoryRow?>, chosen: Long?, texts: EntryTexts, onPick: (Long) -> Unit, onMore: () -> Unit = {}) {
+    val across = if (largeText) 2 else 4
+    Column(Modifier.offset((-4).dp), Arrangement.spacedBy(4.dp)) {
+        all.chunked(across).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(4.dp)) {
                 row.forEach { c ->
-                    val tile = Modifier.weight(1f).fillMaxHeight()
-                    if (c == null) NewTile(tile) { naming = true } else Tile(c, texts, c.id == chosen, tile) { answer { onPick(c.id) } }
+                    val on = c != null && c.id == chosen
+                    val tap = if (c == null) Modifier.clickable(role = Role.Button, onClick = onMore) else Modifier.toggleable(on, role = Role.Checkbox) { onPick(c.id) }
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (on) colours.acc else Color.Transparent).then(tap).heightIn(min = 62.dp).padding(horizontal = 2.dp, vertical = 6.dp),
+                        Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+                    ) {
+                        Glyph(if (c == null) R.drawable.ic_down else iconOf(c.builtInKey), null, Modifier.size(24.dp), if (on) colours.onAcc else colours.accText)
+                        Text(
+                            if (c == null) stringResource(R.string.more_kinds) else if (c.builtInKey == "recharge" && c.name.isEmpty()) stringResource(R.string.recharge_short) else texts.category(c),
+                            color = if (on) colours.onAcc else colours.ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 18.sp, lineHeightStyle = Tight), fontWeight = if (on) FontWeight.Medium else null,
+                        )
+                    }
                 }
-                if (row.size < across) Spacer(Modifier.weight(1f))
+                repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-    if (onDelete != null) QuietButton(stringResource(R.string.delete_rule), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer(onDelete) }
-}
-
-@Composable
-private fun NewTile(modifier: Modifier, onTap: () -> Unit) = Row(
-    modifier.clip(RoundedCornerShape(12.dp)).background(colours.raised).border(1.dp, colours.rule2, RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(start = 10.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-) {
-    Glyph(R.drawable.ic_plus, null, Modifier.size(16.dp))
-    Text(stringResource(R.string.new_category), Modifier.weight(1f), colours.ink2, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** What's wrong with [name] for a category, or null: two with one name can't be told apart. [id] is the one being renamed. */
@@ -189,20 +241,6 @@ internal fun NameForm(name: String, wrong: (String) -> Int? = { null }, typing: 
             saved = true
             onSave(typed.trim())
         }
-    }
-}
-
-@Composable
-private fun Tile(c: CategoryRow, texts: EntryTexts, on: Boolean, modifier: Modifier, onPick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
-    Row(
-        modifier.clip(shape).then(if (on) Modifier.background(colours.accCtr) else Modifier.border(1.dp, colours.rule2, shape))
-            .selectable(on, role = Role.RadioButton, onClick = onPick).heightIn(min = 48.dp).padding(start = 14.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-    ) {
-        Dot(colours.category(c.colour))
-        Text(texts.category(c), Modifier.weight(1f), if (on) colours.onAccCtr else colours.ink, style = MaterialTheme.typography.bodyMedium, fontWeight = if (on) FontWeight.Medium else null)
-        if (on) Glyph(R.drawable.ic_check, null, Modifier.size(18.dp), colours.onAccCtr)
     }
 }
 

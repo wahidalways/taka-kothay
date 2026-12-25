@@ -119,6 +119,7 @@ import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
 import io.github.wahidalways.takakothay.ui.Nav
 import io.github.wahidalways.takakothay.ui.NoPinWarning
+import io.github.wahidalways.takakothay.ui.Now
 import io.github.wahidalways.takakothay.ui.Opened
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
@@ -137,7 +138,6 @@ import io.github.wahidalways.takakothay.ui.SplitScreen
 import io.github.wahidalways.takakothay.ui.Start
 import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
-import io.github.wahidalways.takakothay.ui.TellSheet
 import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
@@ -162,7 +162,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 // AppCompat, for the app's own language on Android 8–12 (07 section 5). It decides which step of first open shows (flow A1), then the app frame.
 class MainActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, START, ASK, BLOCKED, MINE, ASIDE, READING, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
+    private enum class Step { WELCOME, START, ASK, BLOCKED, MINE, ASIDE, NOW, READING, ACCOUNTS, MONTH, CASH, LOCK, MAIN }
 
     private var box by mutableStateOf<AppContainer?>(null)
     private var step by mutableStateOf<Step?>(null)
@@ -174,6 +174,8 @@ class MainActivity : AppCompatActivity() {
     /** The plan as setup has it so far. */
     private var draft by mutableStateOf(MonthPlan(false, 0))
     private var fromBanner by mutableStateOf(false)
+    /** What you have to spend and put by, as setup has it so far. */
+    private var have by mutableStateOf(0L to 0L)
     /** How many pages with a green top are up: two while one slides over the other. */
     private var greens by mutableIntStateOf(0)
     /** The same for pages that are green down to the phone's bottom bar. */
@@ -233,8 +235,6 @@ class MainActivity : AppCompatActivity() {
     private var tells by mutableStateOf(true)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { on ->
         tells = on
-        // Android asks twice at most. After that only its own page can turn them on
-        if (!on && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) box?.alerts?.openSwitches(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -243,6 +243,7 @@ class MainActivity : AppCompatActivity() {
         // A new language or a turned phone makes a new screen; it carries on at the same step
         step = savedInstanceState?.getString(STEP)?.let { was -> Step.entries.firstOrNull { it.name == was } }
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
+        savedInstanceState?.getLongArray(HAVE)?.let { have = it[0] to it[1] }
         savedInstanceState?.getString(DRAFT)?.let(MonthPlan::of)?.let { draft = it }
         // Not when the screen turns: the notification asked once
         if (savedInstanceState == null) toOpen = placeIn(intent)
@@ -328,10 +329,11 @@ class MainActivity : AppCompatActivity() {
                                 onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
                             ) { step = Step.START }
                             Step.START -> Start(onBack = { step = Step.WELCOME }, onSms = { fromBanner = false; step = Step.ASK }) { step = Step.MINE }
-                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { finishOwn(c, null) }) { step = Step.ASIDE }
+                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
                             Step.ASIDE -> c.entries.collectAsState().value?.let { data ->
-                                Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { finishOwn(c, draft) }
+                                Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { step = Step.NOW }
                             } ?: SetupWait()
+                            Step.NOW -> Now(have.first, have.second, { spend, saved -> have = spend to saved }, onBack = { step = if (draft.minor > 0) Step.ASIDE else Step.MINE }, onSkip = { finishOwn(c, 0L to 0L) }) { finishOwn(c, have) }
                             // From Home, Not now is an answer, so the next open goes to Home too
                             Step.ASK -> Ask(first = !fromBanner, onBack = { step = if (fromBanner) Step.MAIN else Step.START }, onLater = { if (fromBanner) go { c.settings.setSmsAsked(); Step.MAIN } else step = Step.START }) {
                                 canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)
@@ -364,7 +366,7 @@ class MainActivity : AppCompatActivity() {
                                     if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
                                     c.settings.setSetupDone()
                                     // SMS turned on later: the lock was asked about already
-                                    if (lock.pin == null) Step.LOCK else Step.MAIN
+                                    if (lock.pin == null && !fromBanner) Step.LOCK else Step.MAIN
                                 }
                             }
                             Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
@@ -406,6 +408,7 @@ class MainActivity : AppCompatActivity() {
         outState.putString(STEP, step?.name)
         outState.putBoolean(FROM_BANNER, fromBanner)
         outState.putString(DRAFT, draft.code())
+        outState.putLongArray(HAVE, longArrayOf(have.first, have.second))
     }
 
     /** Saves what a step asked, then shows the next one. */
@@ -415,13 +418,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun today() = Instant.now().dhakaDate()
 
-    /** Setup's end when you type everything yourself. [plan] is null when you skipped it. */
-    private fun finishOwn(c: AppContainer, plan: MonthPlan?) = go {
+    /** Setup's end when you type everything yourself, with what you [have] to spend and put by. A plan of 0 is one you skipped. */
+    private fun finishOwn(c: AppContainer, have: Pair<Long, Long>) = go {
         val day = today()
-        if (plan != null) c.settings.setMonthPlan(plan.copy(parts = plan.parts.filterValues { it > 0 }, since = day), YearMonth.from(day))
+        val plan = draft
+        saveHave(c, have.first, have.second)
+        if (plan.minor > 0) c.settings.setMonthPlan(plan.copy(parts = plan.parts.filterValues { it > 0 }, since = day), YearMonth.from(day))
         c.settings.setSetupDone(own = true)
         readsSms = false
         Step.LOCK
+    }
+
+    /** 0 is nothing typed: a wallet begun at nothing would be below it with your first entry. */
+    private suspend fun saveHave(c: AppContainer, spend: Long, saved: Long) {
+        val now = System.currentTimeMillis()
+        if (spend > 0) c.db.countCash(spend, now)
+        if (saved > 0) c.settings.setSavedMoney(saved, now)
     }
 
     @Composable
@@ -440,8 +452,10 @@ class MainActivity : AppCompatActivity() {
 
     @Composable
     private fun Main(c: AppContainer) {
-        val ask = { fromBanner = true; step = Step.ASK }
         val own = c.settings.ownWay.collectAsState(null).value ?: return
+        // Your SMS would show what a PIN hides, so with one it asks for that first (owner, 26 Dec)
+        val prove = LocalProve.current
+        val ask = { if (own) prove { fromBanner = true; step = Step.ASK } else { fromBanner = true; step = Step.ASK } }
         // Typing it yourself is a choice, not something to fix
         val banner: (@Composable () -> Unit)? = if (readsSms || own) null else ({ SmsOff(ask) })
         val entries = c.entries.collectAsState().value
@@ -491,13 +505,13 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
             report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
             plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav) },
             split = { nav -> Green(); SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
             billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
-            daily = { place, nav -> DailyForm(data, place, c.senders, c.db, c.scope, nav) },
+            daily = { place, nav -> Green(); DailyForm(data, place, c.senders, c.db, c.scope, nav) },
             daysOff = { nav -> Green(); DaysOffPage(data, c.db, c.scope, nav) },
             people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
             loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
@@ -509,11 +523,13 @@ class MainActivity : AppCompatActivity() {
             } },
             asked = toOpen, onAsked = { toOpen = null }, onReportsLeft = { c.lock.reports = false },
         )
-        // Once, on the first Home, when the setup page has faded
+        // Once, on the first Home, when the setup page has faded. Android's own box says enough. Before Android 13 they're on already
         val tellAsked = c.settings.tellAsked.collectAsState(true).value
-        if (!tellAsked && !tells && page == Step.MAIN) TellSheet(own) { on, evening ->
-            c.scope.launch { c.settings.setTellAsked(); if (on) c.settings.setEvening(evening) }
-            if (on) { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else c.alerts.openSwitches(this) }
+        val ready = !tellAsked && !tells && page == Step.MAIN
+        LaunchedEffect(ready) {
+            if (!ready) return@LaunchedEffect
+            if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            c.settings.setTellAsked()
         }
     }
 
@@ -619,8 +635,9 @@ class MainActivity : AppCompatActivity() {
         private const val PHONE_LOCK = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         private const val FROM_BANNER = "fromBanner"
         private const val DRAFT = "draft"
+        const val HAVE = "have"
         /** Coming back to the app stays on these. */
-        private val CHOOSING = setOf(Step.WELCOME, Step.START, Step.MINE, Step.ASIDE)
+        private val CHOOSING = setOf(Step.WELCOME, Step.START, Step.MINE, Step.ASIDE, Step.NOW)
         private val AFTER_IMPORT = setOf(Step.ACCOUNTS, Step.MONTH, Step.CASH, Step.LOCK, Step.MAIN)
     }
 

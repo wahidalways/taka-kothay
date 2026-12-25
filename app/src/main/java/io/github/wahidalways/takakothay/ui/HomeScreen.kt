@@ -58,12 +58,14 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.data.AppDb
@@ -73,6 +75,7 @@ import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
@@ -85,7 +88,7 @@ import kotlinx.serialization.Serializable
 
 /** A category in one cycle, "2026-12" (R19). An empty [category] is what isn't tagged yet. */
 @Serializable
-data class CategoryPlace(val category: Long?, val month: String) : NavKey
+data class CategoryPlace(val category: Long?, val month: String, val part: Boolean = false) : NavKey
 
 /** One calm page, like a banknote: the month's answer with two things to do, where it went, and the latest. What waits for you is a dot on its tab, never a card here (owner, 25 Dec). */
 @Composable
@@ -103,19 +106,21 @@ fun HomeScreen(
     var cycles by rememberSaveable { mutableStateOf(false) }
     val lines = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it) == month } }
     // By its day, so a salary that counts for next month is still the latest today
-    val latest = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it.day) == month }.take(3) }
+    val latest = remember(data, month) { data.lines.filter { it.hiddenAt == null && months.of(it.day) == month && !(data.own && it.type.fromCount) }.take(3) }
     val totals = remember(lines, data.categories) { lines.totals(month, months, data.categories.toCore()) }
     // Only this month can still last or not
     val answer = remember(data, today, past) { if (past == null) data.monthAnswer(today) else null }
     val money = remember(data, today) { data.monthMoney(now, today) }
     val parts = remember(data, today) { data.parts(now, today) }
     val notHere = remember(data, today) { data.shortNow(today) }
+    val asked = remember(data) { data.daily.waiting(LocalDateTime.now(DHAKA)) }.firstOrNull()
     // What went past a part comes out of your own spending
     val forPocket = money.toUse(data.plan) - parts.sumOf { it.planned }
-    val pocketSpent = totals.spent.minor - parts.sumOf { minOf(it.used, it.planned) }
+    val pocketSpent = money.spent - parts.sumOf { minOf(it.used, it.planned) }
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
     val secrets = LocalSecrets.current
+    val hides = Secret.BALANCE in secrets || LocalUnwarned.current
     val tells = money.tellsIncome(data.plan)
     // Your own spending once you have a plan, and else what you spent. What would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { data.plan == null || Secret.SALARY in secrets && tells }
@@ -124,7 +129,7 @@ fun HomeScreen(
     val affordGuard = guard(if (tells) Secret.SALARY else Secret.ALL)
     val plan = { planGuard { nav.open(SplitPlace) } }
     // Nothing at all yet: one thing to do, in place of an empty list
-    val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null } }
+    val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null && !it.type.fromCount } }
     val adding = rememberSaveable { mutableStateOf(false) }
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
@@ -162,6 +167,7 @@ fun HomeScreen(
                 return@LazyColumn
             }
             if (banner != null) item("sms") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { banner() } }
+            if (open && asked != null) item("daily") { Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) { AskDaily(asked.first, asked.second, today, data, db, nav) } }
             if (yours != null && open) item("yours") { MakeYours(yours, data, plan, nav) }
             if (totals.spent.minor > 0) item("went") {
                 Went(totals, texts, { nav.open(WentPlace(month.toString())) }, { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }) { nav.open(CategoryPlace(it, month.toString())) }
@@ -187,7 +193,7 @@ fun HomeScreen(
     // You've proved it's you, so its answer shows
     if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) {
         val told = tells || Secret.SALARY !in secrets
-        AffordSheet(answer, forPocket, if (told) money.spare(data.plan) else 0, now, if (told) remember(data, today) { money.spare(data.plan).takeIf { it > 0 } ?: data.usuallyLeft(today) } else 0, notHere) { affording = false }
+        AffordSheet(answer, forPocket, if (told) money.spare(data.plan) else 0, now, if (told) remember(data, today) { money.spare(data.plan).takeIf { it > 0 } ?: data.usuallyLeft(today) } else 0, notHere, data.saved, hides) { affording = false }
     }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
 }
@@ -285,6 +291,21 @@ internal fun iconOf(builtInKey: String?): Int = when (builtInKey) {
     "family" -> R.drawable.ic_people
     "fees" -> R.drawable.ic_cat_fees
     "saved" -> R.drawable.ic_wallet
+    "snacks" -> R.drawable.ic_cat_snacks
+    "fuel" -> R.drawable.ic_cat_fuel
+    "rent" -> R.drawable.ic_cat_rent
+    "house" -> R.drawable.ic_cat_house
+    "help" -> R.drawable.ic_cat_help
+    "clothes" -> R.drawable.ic_cat_clothes
+    "care" -> R.drawable.ic_cat_care
+    "sports" -> R.drawable.ic_cat_sports
+    "gadgets" -> R.drawable.ic_cat_gadgets
+    "subscriptions" -> R.drawable.ic_cat_subscriptions
+    "fun" -> R.drawable.ic_cat_fun
+    "trips" -> R.drawable.ic_cat_trips
+    "children" -> R.drawable.ic_cat_children
+    "gifts" -> R.drawable.ic_cat_gifts
+    "giving" -> R.drawable.ic_cat_giving
     else -> R.drawable.ic_tag
 }
 
@@ -591,9 +612,12 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
     var month by rememberSaveable { mutableStateOf(YearMonth.parse(place.month)) }
     val open = month == months.of(today)
     val categories = remember(data.categories) { data.categories.toCore() }
-    val lines = remember(data, place, month, categories) { data.lines.counted(month, months).filter { it.addsTo(place.category, categories) != 0L } }
-    val ranks = remember(lines, texts) { lines.ranked(texts::title) { it.addsTo(place.category, categories) } }
-    val last = remember(data, month, today) { data.lines.before(month, months, today.takeIf { open }).sumOf { it.addsTo(place.category, categories) } }
+    // As the plan has it: with what's a closer look at it, and without what your savings paid
+    val of = remember(data, place) { if (place.part) data.categories.map { it.id }.filter { data.homeOf(it) == place.category } else listOf(place.category) }
+    fun adds(e: EntryLine) = if (place.part && e.fromSaved) 0 else of.sumOf { e.addsTo(it, categories) }
+    val lines = remember(data, place, month, categories) { data.lines.counted(month, months).filter { adds(it) != 0L } }
+    val ranks = remember(lines, texts) { lines.ranked(texts::title) { adds(it) } }
+    val last = remember(data, month, today) { data.lines.before(month, months, today.takeIf { open }).sumOf { adds(it) } }
     // A shop's sum can be one payment, and a hidden account's would show
     val away = remember(lines, texts) { lines.filter(texts::away).map(texts::title).toSet() }
     val row = data.categories.firstOrNull { it.id == place.category }
@@ -601,12 +625,12 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
     // Payday to payday, the month has no last day until the next one comes
     val end = months.end(month) ?: maxOf(today, start.plusDays(29))
     val days = remember(lines, start, end) {
-        val by = lines.groupBy { it.day }.mapValues { (_, on) -> on.sumOf { it.addsTo(place.category, categories) } }
+        val by = lines.groupBy { it.day }.mapValues { (_, on) -> on.sumOf { adds(it) } }
         (0..ChronoUnit.DAYS.between(start, end)).map { (by[start.plusDays(it)] ?: 0L).coerceAtLeast(0) }
     }
     var all by rememberSaveable { mutableStateOf(false) }
     NotePage(row?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), if (row == null) R.drawable.ic_tag else iconOf(row.builtInKey), nav, { MonthLink(data, month, texts, today) { month = it } }, top = {
-        SpentTop(lines.sumOf { it.addsTo(place.category, categories) }, last, open)
+        SpentTop(lines.sumOf { adds(it) }, last, open)
         DayBars(days, start, today.takeIf { open })
     }) {
         if (lines.isEmpty()) item("none") { Text(stringResource(R.string.none_spent), Modifier.padding(24.dp), colours.ink2) }
@@ -621,7 +645,7 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
         }
         itemsIndexed(lines, key = { _, e -> e.id }) { i, e ->
             val day = if (e.day == today) stringResource(R.string.today) else e.day.shortText(lang)
-            PlainRow(texts.title(e), day + ", " + texts.accountShort(e.accountId), e.addsTo(place.category, categories), i == 0, texts.secret(e)) { nav.open(EntryPlace(e.id)) }
+            PlainRow(texts.title(e), day + ", " + texts.accountShort(e.accountId), adds(e), i == 0, texts.secret(e)) { nav.open(EntryPlace(e.id)) }
         }
     }
 }

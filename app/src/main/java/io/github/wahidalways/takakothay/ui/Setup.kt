@@ -105,7 +105,7 @@ import java.time.YearMonth
 
 // First open, flow A1 (design/mockups/first-open-note, owner 25 Dec): Welcome, which way, your SMS, Reading, your accounts,
 // your salary (MonthPage.kt), your cash and your lock (LockScreen.kt), then Home. Typing it yourself goes from which way
-// to your own spending, what you set aside and your lock (own-way-note, owner 26 Dec).
+// to your own spending, what you set aside, what you have now (Now.kt) and your lock (own-way-note, owner 26 Dec).
 
 /** Which way, your accounts, your salary, your cash, your lock. Your SMS and Reading are between the first two. */
 private const val STEPS = 5
@@ -274,7 +274,7 @@ fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit, onStart: () -> 
 
 /** A setup page's question on the green, with [content] under it. */
 @Composable
-private fun Asked(@StringRes title: Int, @StringRes small: Int?, content: @Composable ColumnScope.() -> Unit = {}) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) {
+internal fun Asked(@StringRes title: Int, @StringRes small: Int?, content: @Composable ColumnScope.() -> Unit = {}) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) {
     Text(stringResource(title), Modifier.semantics { heading() }, Band.ink, style = MaterialTheme.typography.headlineLarge)
     if (small != null) Text(stringResource(small), Modifier.padding(top = 4.dp), Band.ink2)
     content()
@@ -348,7 +348,7 @@ fun Aside(plan: MonthPlan, data: EntriesData, senders: Map<String, Sender>, db: 
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     SetupPage(
-        3.5f, null, null, onBack, onSkip = { onPlan(plan.copy(minor = mine, parts = emptyMap())); onDone() }, art = { Asked(R.string.aside_title, R.string.aside_sub) },
+        3f, null, null, onBack, onSkip = { onPlan(plan.copy(minor = mine, parts = emptyMap())); onDone() }, art = { Asked(R.string.aside_title, R.string.aside_sub) },
         foot = {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.aside_sum), color = colours.ink2)
@@ -533,6 +533,7 @@ fun Accounts(lines: List<AccountLine>, found: SmsSync.Found, senders: Map<String
                 Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
             }
         }
+        if (found.typed > 0) Text(stringResource(R.string.accounts_typed, found.typed.toLong().lakh(lang)), Modifier.padding(top = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
         if (found.unread > 0) Text(stringResource(R.string.found_unread, found.unread.toLong().lakh(lang)), Modifier.padding(top = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     }
 }

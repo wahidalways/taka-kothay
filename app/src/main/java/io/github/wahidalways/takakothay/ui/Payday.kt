@@ -165,10 +165,11 @@ private fun MoneyLine(a: PaydayAnswer) {
 /**
  * Type a price and get one answer (R51, design/mockups/afford-simple-note). [pocket] is Home's own. [spare] is how much of
  * what you planned to save a price could still take: nothing while your salary is hidden, or trying amounts would tell it (R42).
- * When it isn't an easy yes, a second page says when it would be, from [month] on, with [usual] what a month leaves you (owner, 25 Dec).
+ * When it isn't an easy yes, a second page says when it would be, from [month] on, with [usual] what a month leaves you (owner, 25 Dec). What you put by, [saved], pays when the
+ * month can't and it covers the whole price, so the month stays as it was; [hides] keeps its figure away (owner, 26 Dec).
  */
 @Composable
-fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, usual: Long, notHere: Boolean, onClose: () -> Unit) {
+fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, usual: Long, notHere: Boolean, saved: Long?, hides: Boolean, onClose: () -> Unit) {
     var minor by rememberSaveable { mutableStateOf(0L) }
     // What you have for it already, and what you typed to put by a month
     var had by rememberSaveable { mutableStateOf(0L) }
@@ -182,8 +183,11 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, us
     val after = a.after(Money(price))
     val gone = (-after.free.minor).coerceAtLeast(0)
     val yes = gone == 0L && after.shortOn == null
+    val fromSaved = price > 0 && saved != null && price <= saved && (gone > 0 || yes && notHere)
+    // Without touching them when they'd do already
+    val more = if (saved == null || hides || fromSaved) 0 else saved
     // At your pace, and never less than nothing
-    val start = (a.left.about().minor * (if (a.left.minor < 0) -1 else 1) + spare).coerceAtLeast(0)
+    val start = (a.left.about().minor * (if (a.left.minor < 0) -1 else 1) + spare).coerceAtLeast(0) + more
     val ways = paces(price, start, usual)
     val up = SaveUp(price, start, if (typing == Typing.EACH) own else picked ?: ways.firstOrNull() ?: 0)
     fun type(key: String?) {
@@ -197,9 +201,9 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, us
     fun open(what: Typing) { typing = what; fresh = true }
     val back = { if (typing == Typing.EACH) picked = own.takeIf { it > 0 }; if (typing == null) open(Typing.PRICE) else typing = null }
     Sheet(onClose, foot = if (typing == null) null else ({
-        val asks = typing == Typing.PRICE && !yes
+        val asks = typing == Typing.PRICE && (!yes || fromSaved)
         NumberPad(::type, { type(null) }, ready = typing != Typing.PRICE || minor > 0, save = stringResource(if (asks) R.string.afford_when else R.string.done), saveIcon = if (asks) R.drawable.ic_plan else R.drawable.ic_check) {
-            if (typing != Typing.PRICE || minor > 0 && !yes) back() else if (minor > 0) onClose()
+            if (typing != Typing.PRICE || minor > 0 && asks) back() else if (minor > 0) onClose()
         }
     }), head = { answer ->
         val first = typing == Typing.PRICE
@@ -242,12 +246,14 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, us
                 val (title, small, colour) = when {
                     minor == 0L -> Triple(stringResource(R.string.afford_price), stringResource(R.string.afford_type), colours.ink)
                     price == 0L -> Triple(stringResource(R.string.afford_yes), stringResource(R.string.afford_have), good)
+                    fromSaved && typing == Typing.PRICE -> Triple(stringResource(R.string.afford_saved), if (hides) stringResource(R.string.afford_saved_plan) else stringResource(R.string.afford_saved_left, Money(saved!! - price).text(lang)), colours.short)
                     // The plan has room, and your accounts don't have the money yet
                     yes && notHere -> Triple(stringResource(R.string.afford_not_here), stringResource(R.string.afford_not_here_small), colours.short)
                     yes -> Triple(stringResource(R.string.afford_yes), if (a.days > 0) stringResource(R.string.afford_yes_day, aDay) else stringResource(R.string.afford_yes_end, after.left.about().text(lang)), good)
                     typing != Typing.PRICE -> if (ready == null) Triple(stringResource(if (up.each == 0L) R.string.afford_each_first else R.string.afford_far), stringResource(R.string.afford_year, Money(roundUp(price - start, 12)).text(lang)), colours.ink)
                     else Triple(stringResource(R.string.afford_buy, monthEnd(month, ready)), (up.at(ready) - price).let { if (it == 0L) stringResource(R.string.afford_exact) else stringResource(R.string.afford_after, Money(it).text(lang)) }, good)
                     gone == 0L -> Triple(stringResource(R.string.afford_tight), listOfNotNull(stringResource(R.string.afford_tight_day, aDay), if (ready != null && ready > 0) stringResource(R.string.afford_easier, monthEnd(month, ready)) else null).joinToString(" "), colours.short)
+                    saved != null && !hides && price > saved && gone > spare -> Triple(stringResource(R.string.afford_not_yet), stringResource(R.string.afford_saved_short, Money(price - saved).text(lang)), colours.short)
                     // Only its own share: what you were over by before isn't this price's doing
                     gone <= spare || ready == null -> Triple(stringResource(R.string.afford_no), stringResource(if (gone <= spare) R.string.afford_no_saved else R.string.afford_no_short, Money(minOf(gone, price)).text(lang)), colours.short)
                     else -> Triple(stringResource(R.string.afford_not_now, monthEnd(month, ready)), stringResource(R.string.afford_not_now_each, Money(up.each).text(lang)), colours.short)
@@ -268,7 +274,8 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, us
             Opens(stringResource(R.string.afford_sum), null, R.drawable.ic_down, sum) { sum = !sum }
             if (!sum) return@Column
             if (had > 0) Sum(stringResource(R.string.afford_had), Money(had))
-            Sum(stringResource(R.string.afford_over), Money(up.start), stringResource(if (spare > 0) R.string.afford_over_saved else R.string.afford_over_small))
+            if (more > 0) Sum(stringResource(R.string.now_saved), Money(more))
+            Sum(stringResource(R.string.afford_over), Money(up.start - more), stringResource(if (spare > 0) R.string.afford_over_saved else R.string.afford_over_small))
             if (ready > 0) Sum(days(R.plurals.afford_months, ready.toLong(), Money(up.each).text(lang)), Money(up.each * ready))
             Sum(stringResource(R.string.afford_the_price), Money(-up.price - had))
             HorizontalDivider(color = colours.ink)

@@ -7,13 +7,15 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.github.wahidalways.takakothay.container
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.EVENING
+import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dailyDay
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.answerDaily
 import io.github.wahidalways.takakothay.data.daily
+import io.github.wahidalways.takakothay.data.unpaid
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -37,11 +39,15 @@ class Evening : BroadcastReceiver() {
                     if (c.settings.evening.first() && c.db.dao().entriesBetween(now.toLocalDate().atStartOfDay(DHAKA).toInstant().toEpochMilli(), Long.MAX_VALUE).none { it.deletedAt == null }) c.alerts.anythingToday()
                     c.db.addDaily()
                     val noAmount = Secret.ALL in c.settings.hides.first()
-                    c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) -> c.alerts.askDaily(cost, day, noAmount) }
+                    c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) ->
+                        // What an SMS told already isn't asked for again. Were that all of it, the app still asks
+                        val left = c.db.unpaid(cost, day)
+                        if (left.isNotEmpty()) c.alerts.askDaily(cost.copy(amount = Money(left.sumOf { it.amount.minor })), day, noAmount)
+                    }
                 } else {
                     val day = LocalDate.parse(intent.getStringExtra(DAY))
                     c.db.daily().first().costs.firstOrNull { it.id == intent.getLongExtra(COST, 0) }?.let {
-                        c.db.answerDaily(it, day, it.amount.minor.takeIf { intent.action == YES })
+                        c.db.answerDaily(it, day, if (intent.action == YES) c.db.unpaid(it, day) else emptyList())
                         c.alerts.answeredDaily(it)
                     }
                 }

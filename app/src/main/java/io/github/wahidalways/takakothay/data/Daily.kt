@@ -1,30 +1,40 @@
 package io.github.wahidalways.takakothay.data
 
 import androidx.room.withTransaction
+import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Daily
 import io.github.wahidalways.takakothay.core.DailyCost
+import io.github.wahidalways.takakothay.core.DailyPart
 import io.github.wahidalways.takakothay.core.DayRange
 import io.github.wahidalways.takakothay.core.DaysOff
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EVENING
+import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dailyDay
+import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.fromCount
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 /** The daily costs you haven't stopped (R64), and the days off. */
-fun AppDb.daily(): Flow<Daily> = combine(dao().dailyCosts(), dao().dailyDays(), dao().daysOff(), dao().holidayChoices()) { costs, days, off, changed ->
+fun AppDb.daily(): Flow<Daily> = combine(dao().dailyCosts(), dao().dailyParts(), dao().dailyDays(), dao().daysOff(), dao().holidayChoices()) { costs, parts, days, off, changed ->
     val by = days.groupBy { it.costId }
+    val of = parts.groupBy { it.costId }
     Daily(
         costs.map { c ->
             DailyCost(
                 c.id, c.name, Money(c.amountMinor, c.currency), c.categoryId, c.weekdays.split(",").map(DayOfWeek::valueOf).toSet(), c.asks, LocalDate.parse(c.startsOn),
-                by[c.id].orEmpty().associate { LocalDate.parse(it.day) to it.entryId },
+                by[c.id].orEmpty().associate { LocalDate.parse(it.day) to it.entries },
+                of[c.id].orEmpty().map { DailyPart(it.name, Money(it.amountMinor, c.currency), it.categoryId) },
             )
         },
         DaysOff(off.map { DayRange(it.id, LocalDate.parse(it.fromOn), LocalDate.parse(it.toOn)) }, changed.associate { it.holidayKey to it.counted }),
@@ -34,19 +44,47 @@ fun AppDb.daily(): Flow<Daily> = combine(dao().dailyCosts(), dao().dailyDays(), 
 /** Adds each day whose evening has come, also the ones a phone that was off missed. Again changes nothing. */
 suspend fun AppDb.addDaily(now: LocalDateTime = LocalDateTime.now(DHAKA)) = withTransaction {
     val daily = daily().first()
-    daily.costs.filter { !it.asks }.forEach { c -> c.open(c.startsOn, dailyDay(now), daily.off).forEach { answerDaily(c, it, c.amount.minor) } }
+    val open = daily.costs.filter { !it.asks }.associateWith { it.open(it.startsOn, dailyDay(now), daily.off) }.filterValues { it.isNotEmpty() }
+    if (open.isEmpty()) return@withTransaction
+    val (lines, categories) = dao().entryLines().first() to dao().categories().first()
+    open.forEach { (c, days) -> days.forEach { answerDaily(c, it, c.unpaid(it, lines, categories)) } }
 }
 
-/** One day's answer: [minor] was spent, or null for not today. A day that has one keeps it. */
-suspend fun AppDb.answerDaily(cost: DailyCost, day: LocalDate, minor: Long?) = withTransaction {
+suspend fun AppDb.unpaid(cost: DailyCost, day: LocalDate) = cost.unpaid(day, dao().entryLines().first(), dao().categories().first())
+
+/** Without the parts an SMS already told of that day (owner, 26 Dec): lunch paid by bKash isn't cash too. Each payment is for one part. */
+fun DailyCost.unpaid(day: LocalDate, lines: List<EntryLine>, categories: List<CategoryRow>): List<DailyPart> {
+    val told = lines.filter { Instant.ofEpochMilli(it.occurredAt).dhakaDate() == day && it.hiddenAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && it.type != EntryKind.CASH_SPEND && !it.type.fromCount && !it.paired && !it.saved && it.currency == Money.BDT }.toMutableList()
+    val key = categories.associate { it.id to it.builtInKey }
+    // Tea is a closer look at food, so either names the other
+    fun kind(id: Long?): Any? = key[id]?.let { Category.WITHIN[it] ?: it } ?: id
+    return each.filterNot { p ->
+        val paid = told.firstOrNull { e ->
+            if (e.categoryId == null || p.categoryId == null) e.amountMinor == p.amount.minor
+            else kind(e.categoryId) == kind(p.categoryId) && abs(e.amountMinor - p.amount.minor) * 4 <= p.amount.minor
+        }
+        paid?.let(told::remove) ?: false
+    }
+}
+
+/** One day's answer: what of it [did] happen, each its own entry, or none for not today. A day that has one keeps it. */
+suspend fun AppDb.answerDaily(cost: DailyCost, day: LocalDate, did: List<DailyPart>) = withTransaction {
     if (dao().dailyDay(cost.id, day.toString()) != null) return@withTransaction
     val at = day.atTime(EVENING, 0).atZone(DHAKA).toInstant().toEpochMilli()
-    val entry = minor?.let { addCash(MadeEntry(CountAs.SPENT, it, cost.name, cost.categoryId, null, at), System.currentTimeMillis()) }
-    dao().saveDailyDay(DailyDayRow(cost.id, day.toString(), entry))
+    val entries = did.map { p ->
+        addCash(MadeEntry(CountAs.SPENT, p.amount.minor, p.name, p.categoryId, null, at), System.currentTimeMillis()).also { id ->
+            // Which day of yours it's from
+            if (cost.parts.isNotEmpty()) dao().entry(id)?.let { dao().updateEntries(listOf(it.copy(note = cost.name))) }
+        }
+    }
+    dao().saveDailyDay(DailyDayRow(cost.id, day.toString(), entries.firstOrNull(), entries.drop(1).joinToString(",")))
 }
+
+/** The same with one amount for all of it: [minor] was spent, or null for not today. */
+suspend fun AppDb.answerDaily(cost: DailyCost, day: LocalDate, minor: Long?) = answerDaily(cost, day, if (minor == null) emptyList() else listOf(DailyPart(cost.name, Money(minor), cost.categoryId)))
 
 /** Undo: the question is back, and what the answer added is gone. */
 suspend fun AppDb.unanswerDaily(cost: DailyCost, day: LocalDate) = withTransaction {
-    dao().dailyDay(cost.id, day.toString())?.entryId?.let { setDeleted(it, System.currentTimeMillis()) }
+    dao().dailyDay(cost.id, day.toString())?.entries?.forEach { setDeleted(it, System.currentTimeMillis()) }
     dao().removeDailyDay(cost.id, day.toString())
 }

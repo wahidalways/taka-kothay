@@ -15,13 +15,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,33 +54,53 @@ import kotlinx.serialization.Serializable
 data object MoneyPlace : NavKey
 
 /** One place your money is: [at] is when its figure is from. */
-private class Kept(val name: String, val minor: Long?, val small: String?, val old: Boolean, val open: NavKey)
+private class Kept(val name: String, val minor: Long?, val small: String?, val old: Boolean, val open: () -> Unit)
 
-/** How much you have, where it is, and who owes whom (R69, design/mockups/money-note). [onReports] opens what each month left, unless they're out of sight (R72). */
+/** How much you have, where it is, and who owes whom (R69, design/mockups/money-note). [onReports] opens what each month left, unless they're out of sight (R72). When you type everything it's what you said you have, and [onHave] or [onSaved] says it. */
 @Composable
-fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onReports: (() -> Unit)?, onHide: (Boolean) -> Unit) {
+fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onReports: (() -> Unit)?, onHave: (spend: Long, saved: Long) -> Unit, onSaved: (Long) -> Unit, onHide: (Boolean) -> Unit) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     // One you hide leaves no trace here, not even in the total: only Settings has it (R75)
     val away = LocalAway.current.ids
-    val (hidden, held) = data.held().partition { it.account.id in away }
+    val (hidden, held) = (if (data.own) emptyList() else data.held()).partition { it.account.id in away }
     val cash = data.checks.cashMinor.coerceAtLeast(0)
-    val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash
+    val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash + (data.saved ?: 0)
     val owed = data.owed
     val lasts = remember(data, today) { data.lasts(total, today) }
     val secrets = LocalSecrets.current
     val dots = Secret.BALANCE in secrets || LocalUnwarned.current
+    val spend = data.checks.countedAt > 0
+    val empty = data.own && !spend && data.saved == null
+    var typing by rememberSaveable { mutableStateOf(false) }
+    // Null is not open, and then it's what's typed
+    var pad by rememberSaveable { mutableStateOf<Long?>(null) }
+    val padGuard = guard(Secret.BALANCE)
+    if (typing) NowSheet({ typing = false }, onHave)
+    pad?.let { PadSheet(it.takeIf { m -> m > 0 }, { m -> pad = m ?: 0 }, onSaved) { pad = null } }
+    if (empty) return NotePage(stringResource(R.string.my_money), null, nav, {}, top = {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(R.string.now_title), Modifier.semantics { heading() }, Band.ink, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
+            Way(R.drawable.ic_edit, R.string.now_type, Modifier.fillMaxWidth()) { typing = true }
+        }
+    }) {
+        item("why") { Text(stringResource(R.string.now_why), Modifier.padding(24.dp), colours.ink2) }
+        if (onReports != null) item("reports") { ReportsRow(onReports) }
+    }
     AccountsAway { show ->
-        val places = if (show != null) emptyList() else held.sortedByDescending { it.balance?.now?.minor ?: -1 }.map { h ->
+        val places = if (data.own) listOf(
+            Kept(stringResource(R.string.now_spend), cash.takeIf { spend }, stringResource(if (spend) R.string.now_spend_goes else R.string.now_none), false) { nav.open(CountPlace) },
+            Kept(stringResource(R.string.now_saved), data.saved, stringResource(if (data.saved != null) R.string.now_saved_goes else R.string.now_none), false) { padGuard { pad = data.saved ?: 0 } },
+        ) else if (show != null) emptyList() else held.sortedByDescending { it.balance?.now?.minor ?: -1 }.map { h ->
             val stale = h.stale(today)
             Kept(
                 texts.account(h.account.id), h.balance?.now?.minor,
                 if (h.balance == null) stringResource(R.string.no_balance_yet) else if (stale != null) days(R.plurals.days_old, stale) else stringResource(R.string.as_of, on(h.balance.at, today, texts, time = true)),
-                stale != null, SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString()),
-            )
+                stale != null,
+            ) { nav.open(SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString())) }
         } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) {
             val at = data.checks.countedAt.takeIf { it > 0 }
-            Kept(stringResource(R.string.cash_wallet), cash.takeIf { at != null }, if (at == null) stringResource(R.string.cash_uncounted) else at.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false, CountPlace)
+            Kept(stringResource(R.string.cash_wallet), cash.takeIf { at != null }, if (at == null) stringResource(R.string.cash_uncounted) else at.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false) { nav.open(CountPlace) }
         } else null)
         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
         NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
@@ -90,7 +115,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
                 Column {
                     PartHead(stringResource(R.string.where_it_is))
                     if (show != null) PlainRow(stringResource(R.string.accounts_away), stringResource(R.string.hidden_tap), null, true, onTap = show)
-                    else Places(places, nav)
+                    else Places(places)
                 }
             }
             // Out of what's left to spend, so it has to be seen here (R38)
@@ -109,12 +134,15 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
             if (onReports != null) item("reports") {
                 Column {
                     Gap()
-                    PlainRow(stringResource(R.string.reports), stringResource(R.string.reports_yours), null, true, lead = { Glyph(R.drawable.ic_lock, null, Modifier.padding(end = 10.dp).size(22.dp), colours.accText) }, onTap = onReports)
+                    ReportsRow(onReports)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun ReportsRow(onTap: () -> Unit) = PlainRow(stringResource(R.string.reports), stringResource(R.string.reports_yours), null, true, lead = { Glyph(R.drawable.ic_lock, null, Modifier.padding(end = 10.dp).size(22.dp), colours.accText) }, onTap = onTap)
 
 /** "About 2 months at what you spend", or in days when it's less than one. */
 @Composable
@@ -131,7 +159,7 @@ private fun on(at: Instant, today: LocalDate, texts: EntryTexts, time: Boolean):
 
 /** One bar of where it all is, and each place under it by the same colour. */
 @Composable
-private fun Places(places: List<Kept>, nav: Nav) {
+private fun Places(places: List<Kept>) {
     val shades = listOf(colours.first, colours.second, colours.third)
     // The rows say it, so TalkBack skips this. One place alone needs no bar
     if (places.count { (it.minor ?: 0) > 0 } > 1) Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp).fillMaxWidth().height(16.dp), Arrangement.spacedBy(2.dp)) {
@@ -140,7 +168,7 @@ private fun Places(places: List<Kept>, nav: Nav) {
     places.forEachIndexed { i, p ->
         PlainRow(p.name, p.small, p.minor, i == 0, Secret.BALANCE, if (p.old) colours.short else colours.ink3, lead = {
             Box(Modifier.align(Alignment.Top).padding(top = 6.dp, end = 12.dp).size(10.dp).background(shades.getOrElse(i) { colours.axis }))
-        }) { nav.open(p.open) }
+        }) { p.open() }
     }
 }
 

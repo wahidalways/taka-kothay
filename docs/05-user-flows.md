@@ -45,9 +45,9 @@ No SMS is read, and nobody asks about your salary.
 
 1. **My spending each month?** Typed on the pad, with what that is a day. Partway into a month, it also says what's for the days left: Tk 8,000 on 26 Dec is Tk 1,550. **Skip** leaves the plan out.
 2. **Setting money aside?** Family support, and any category you add. They begin next month when this one has already started. **Use this plan**, or **Skip**.
-3. **Choose a PIN**, as in A1, then **Home**. The sheet about notifications has an **Evening reminder** too, off at first: at 9 pm, only on a day with nothing written. **Make it yours** has the plan, your bills and a backup.
-4. There's no cash wallet until you count your cash, so no page shows it below zero (R22).
-5. "Automatic, from SMS instead", on the empty Home and in Settings, goes on with A1 from the SMS page. The plan is then for the whole month, as its SMS tell all of it.
+3. **What do you have now?** To spend, and saved (R22). A guess is fine. **Skip** leaves it for My money to ask.
+4. **Choose a PIN**, as in A1, then **Home**, where Android's own box asks about notifications, once. The **Evening reminder** is in Settings, off at first: at 9 pm, only on a day with nothing written. **Make it yours** has the plan, your bills and a backup.
+5. "Automatic, from SMS instead", on the empty Home and in Settings, goes on with A1 from the SMS page, after your PIN when you have one. No new PIN is asked for. The plan is then for the whole month, as its SMS tell all of it.
 
 ### A2. SMS access refused
 

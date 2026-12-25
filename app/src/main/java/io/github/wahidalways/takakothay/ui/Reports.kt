@@ -265,6 +265,8 @@ private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: 
     val was = remember(data, last) { last?.let { data.leftIn(it, today) } }
     val core = remember(data.categories) { data.categories.toCore() }
     val totals = remember(data, month) { data.lines.totals(month, data.months, core) }
+    // Your savings paid their own, which has its own row
+    val monthly = remember(data, month) { data.lines.ofMonth().totals(month, data.months, core) }
     val before = remember(data, last) { last?.let { data.lines.totals(it, data.months, core).byCategory } }
     val lines = remember(data, month) { data.lines.counted(month, data.months) }
     val moved = remember(data, month) { data.moved(month) }
@@ -282,7 +284,7 @@ private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: 
         stringResource(if (left < 0) R.string.report_over else R.string.report_kept), left,
         if (was == null || by == 0L) null else stringResource(if (by > 0) R.string.report_more_than else R.string.report_less_than, lastName, Money(abs(by)).text(lang)), nav,
     ) {
-        item("all") { AllOfIt(went, texts, { nav.open(WentPlace(month.toString())) }, toCategory) { nav.entries(EntriesView(filter = Filter(When.MONTH, month = month, waiting = Direction.OUT))) } }
+        item("all") { AllOfIt(went, texts, { nav.open(WentPlace(month.toString())) }, { nav.open(CategoryPlace(it, month.toString(), part = true)) }) { nav.entries(EntriesView(filter = Filter(When.MONTH, month = month, waiting = Direction.OUT))) } }
         if (moved.isNotEmpty() || buy != null) item("stood") {
             Column {
                 Gap()
@@ -300,7 +302,8 @@ private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: 
         }
         // A day or two are no picture
         if (each.count { it > 0 } >= 3) item("days") { Days(each, data.months.start(month)) }
-        val all = totals.byCategory.entries.filter { (id, sum) -> sum.minor > 0 && id != core.fees && went.parts.none { it.category == id } }.sortedByDescending { it.value.minor }
+        val keys = went.parts.map { it.category }.toSet()
+        val all = monthly.byCategory.entries.filter { (id, sum) -> sum.minor > 0 && id != core.fees && data.homeOf(id, keys) !in keys }.sortedByDescending { it.value.minor }
         val (untagged, tagged) = all.partition { it.key == null }
         if (all.isNotEmpty()) item("pocket") {
             Column {
@@ -322,6 +325,13 @@ private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: 
                     PlainRow(stringResource(R.string.not_tagged_yet), days(R.plurals.report_sort, n.toLong()), sum.minor, tagged.isEmpty(), smallColour = colours.accText, lead = { Lead(R.drawable.ic_tag) }) { toCategory(null) }
                 }
                 if (tagged.size > 5) QuietButton(stringResource(R.string.see_all), Modifier.padding(horizontal = 12.dp)) { nav.open(WentPlace(month.toString())) }
+            }
+        }
+        val saved = lines.filter { it.fromSaved }
+        if (saved.isNotEmpty()) item("saved") {
+            Column {
+                Gap()
+                PlainRow(stringResource(R.string.from_savings), stringResource(R.string.from_savings_small), saved.sumOf { it.spentMinor }, true, Secret.BALANCE, lead = { Lead(R.drawable.ic_wallet) }, onTap = null)
             }
         }
         val unwritten = totals.notItemised.minor

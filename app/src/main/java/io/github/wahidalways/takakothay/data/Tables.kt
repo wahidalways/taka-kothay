@@ -120,6 +120,8 @@ data class EntryRow(
     @ColumnInfo(defaultValue = "0") val apart: Boolean = false,
     /** You called what came in income, so it counts and isn't asked about. */
     @ColumnInfo(defaultValue = "0") val known: Boolean = false,
+    /** Paid out of what you put by, so it's in no month's plan and never was in what you have to spend. */
+    @ColumnInfo(defaultValue = "0") val fromSaved: Boolean = false,
 )
 
 @Entity(tableName = "receiver", indices = [Index(value = ["key"], unique = true), Index("personId")])
@@ -231,6 +233,8 @@ data class BillRow(
     val categoryId: Long? = null,
     /** Whether a reminder comes before it's due (R34). */
     @ColumnInfo(defaultValue = "1") val remind: Boolean = true,
+    /** What its payments are for, like rent, or empty for Bills. */
+    val kindId: Long? = null,
 )
 
 /** The answer for one due date. With none it's still to pay. */
@@ -261,9 +265,15 @@ data class DailyCostRow(
     val stoppedAt: Long? = null,
 )
 
-/** A day that's answered: added as [entryId], or with none not that day. */
+/** One thing of a day that takes several. A cost without any is its own amount. */
+@Entity(tableName = "daily_part", indices = [Index("costId")])
+data class DailyPartRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val costId: Long, val name: String, val amountMinor: Long, val categoryId: Long? = null)
+
+/** A day that's answered: added as [entryId], or with none not that day. Of a day in parts the other entries are in [more], "12,13". */
 @Entity(tableName = "daily_cost_day", primaryKeys = ["costId", "day"])
-data class DailyDayRow(val costId: Long, val day: String, val entryId: Long? = null)
+data class DailyDayRow(val costId: Long, val day: String, val entryId: Long? = null, @ColumnInfo(defaultValue = "") val more: String = "") {
+    val entries: List<Long> get() = listOfNotNull(entryId) + more.split(',').mapNotNull(String::toLongOrNull)
+}
 
 /** Your own days off, one or a range, for every daily cost. */
 @Entity(tableName = "day_off")

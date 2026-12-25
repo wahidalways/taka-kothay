@@ -182,16 +182,30 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun endOwnWay() = store.edit { it -= OWN_WAY }
 
+    /** When you began typing everything yourself, until your SMS take over. */
+    suspend fun ownSince(): Long? = store.data.first()[OWN_SINCE]
+
+    /** What you put by and can take out any time, and when you said so. Only while you type everything yourself: else it's in your accounts. */
+    val savedMoney: Flow<Pair<Long, Long>?> = store.data.map { p -> p[SAVED_MONEY]?.split(' ')?.mapNotNull(String::toLongOrNull)?.takeIf { it.size == 2 }?.let { it[0] to it[1] } }.distinctUntilChanged()
+
+    suspend fun setSavedMoney(minor: Long, at: Long) = store.edit { it[SAVED_MONEY] = "$minor $at" }
+
+    /** Your SMS have told the whole month: a plan begun partway into it is for all of it, and what you said you have is in your accounts. */
+    suspend fun tookOver() = store.edit {
+        fun whole(plan: String) = MonthPlan.of(plan)?.copy(since = null)?.code() ?: plan
+        it[MONTH_PLAN]?.let { p -> it[MONTH_PLAN] = whole(p) }
+        it[PLANS]?.let { all -> it[PLANS] = all.map { p -> p.substringBefore(' ') + " " + whole(p.substringAfter(' ')) }.toSet() }
+        it -= OWN_SINCE
+        it -= SAVED_MONEY
+    }
+
     /** The end of setup. Typing it all yourself is an answer to the SMS question too. */
     suspend fun setSetupDone(own: Boolean = false) = store.edit {
         it[SETUP_DONE] = true
         it[OWN_WAY] = own
-        if (own) it[SMS_ASKED] = true
-        else {
-            // With its SMS read the whole month is known, so a plan begun partway into it is for all of it
-            fun whole(plan: String) = MonthPlan.of(plan)?.copy(since = null)?.code() ?: plan
-            it[MONTH_PLAN]?.let { p -> it[MONTH_PLAN] = whole(p) }
-            it[PLANS]?.let { all -> it[PLANS] = all.map { p -> p.substringBefore(' ') + " " + whole(p.substringAfter(' ')) }.toSet() }
+        if (own) {
+            it[SMS_ASKED] = true
+            it[OWN_SINCE] = System.currentTimeMillis()
         }
         it[BALANCES_START_HIDDEN] = true
         it[MAKE_YOURS] = true
@@ -387,6 +401,8 @@ class Settings(private val store: DataStore<Preferences>) {
         val SMS_ASKED = booleanPreferencesKey("smsAsked")
         val SETUP_DONE = booleanPreferencesKey("setupDone")
         val OWN_WAY = booleanPreferencesKey("ownWay")
+        val OWN_SINCE = longPreferencesKey("ownSince")
+        val SAVED_MONEY = stringPreferencesKey("savedMoney")
         val TELL_ASKED = booleanPreferencesKey("tellAsked")
         val EVENING_ASKS = booleanPreferencesKey("eveningAsks")
         val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
@@ -408,8 +424,8 @@ class Settings(private val store: DataStore<Preferences>) {
         val UPDATES_ASKED_ON = stringPreferencesKey("updatesAskedOn")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN, OWN_WAY, EVENING_ASKS)
-        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE)
-        val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT)
+        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE, SAVED_MONEY)
+        val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT, OWN_SINCE)
         val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDDEN_ACCOUNTS)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS
     }
