@@ -68,12 +68,8 @@
     <string name="skip">বাদ দিন</string>
     <string name="month_bars">প্রতি মাসে লেনদেনের এসএমএস: %1$s</string>
     <string name="welcome_about">এসএমএস পড়ে নিজেই লিখে রাখে, আর জানায় বেতন পর্যন্ত চলবে কি না।</string>
+    <string name="name_shown">টাকা কোথায়?</string>
     <string name="motto">প্রতিটা টাকার খবর রাখুন।</string>
-    <string name="good_morning">শুভ সকাল</string>
-    <string name="good_noon">শুভ দুপুর</string>
-    <string name="good_afternoon">শুভ বিকেল</string>
-    <string name="good_evening">শুভ সন্ধ্যা</string>
-    <string name="good_back">আবার স্বাগতম</string>
     <string name="begin">শুরু করুন</string>
     <string name="sms_stay">আপনার এসএমএস এই ফোনেই থাকে</string>
     <string name="sample_food">খাবার</string>

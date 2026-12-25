@@ -212,14 +212,13 @@ internal fun SetupPage(
 
 private val stem = PathParser().parsePathString("M59,41C88,41 102,54 102,85V182A47,47 0,1 0,149 135").toPath()
 
-/** The app icon's ৳, curled round a coin that is [down] once it's 1. Until then a [hole] shows where it goes. */
+/** The app icon's ৳, curled round a coin that is [down] once it's 1. */
 @Composable
-internal fun Taka(modifier: Modifier, hole: Boolean = false, down: () -> Float) = Canvas(modifier.aspectRatio(200 / 226f).clearAndSetSemantics {}) {
+internal fun Taka(modifier: Modifier, down: () -> Float = { 1f }) = Canvas(modifier.aspectRatio(200 / 226f).clearAndSetSemantics {}) {
     val k = size.width / 200
     withTransform({ scale(k, k, Offset.Zero); translate(-24f, -22f) }) {
         drawPath(stem, Band.ink, style = Stroke(29f))
         drawLine(Band.ink, Offset(57f, 94f), Offset(207f, 94f), 26f)
-        if (hole) drawCircle(Band.ink, 17f, Offset(149f, 182f), 0.6f * (1 - down()).coerceIn(0f, 1f), Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5.7f))))
         drawCircle(Band.coin, 18.5f, Offset(149f, 182f - (1 - down()) * 170), down().coerceIn(0f, 1f))
     }
 }
@@ -251,8 +250,8 @@ fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit, onStart: () -> 
         // Smaller on a short screen, so the button still shows
         Taka(Modifier.align(Alignment.End).padding(vertical = 16.dp).height((high * 0.42f).coerceIn(120.dp, 340.dp))) { coin.value }
         Column {
-            Text(stringResource(R.string.name_bangla), Modifier.semantics { heading() }, Band.ink, fontSize = 42.sp, lineHeight = 56.sp, fontWeight = FontWeight.Medium)
-            if (lang != Lang.BN) Text(stringResource(R.string.name_english), color = Band.ink, fontSize = 18.sp, lineHeight = 24.sp)
+            Text(stringResource(R.string.name_shown), Modifier.semantics { heading() }, Band.ink, fontSize = 42.sp, lineHeight = 56.sp, fontWeight = FontWeight.Medium)
+            if (lang != Lang.BN) Text(stringResource(R.string.name_means), color = Band.ink, fontSize = 18.sp, lineHeight = 24.sp)
             Text(stringResource(R.string.motto), Modifier.padding(top = 4.dp), Band.coin, fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.welcome_about), Modifier.padding(top = 8.dp, bottom = 24.dp), Band.ink2)
             Button(onStart, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(colours.bandCtr, colours.onBandCtr)) { Text(stringResource(R.string.begin), textAlign = TextAlign.Center) }

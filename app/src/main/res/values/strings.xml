@@ -71,7 +71,8 @@
 
     <!-- Setup (02-first-open: welcome, found, accounts, cash) -->
     <string name="name_bangla" translatable="false">টাকা কোথায়?</string>
-    <string name="name_english" translatable="false">Taka Kothay</string>
+    <string name="name_shown">Taka Kothay?</string>
+    <string name="name_means" translatable="false">Where did the money go?</string>
     <string name="today">Today</string>
     <string name="today_small">today</string>
     <string name="setup_step">%1$s of %2$s</string>
@@ -80,11 +81,6 @@
     <string name="month_bars">Money SMS each month: %1$s</string>
     <string name="welcome_about">It reads your SMS and writes it down by itself, and tells you if it will last to payday.</string>
     <string name="motto">Know where every taka went.</string>
-    <string name="good_morning">Good morning</string>
-    <string name="good_noon">Good afternoon</string>
-    <string name="good_afternoon">Good afternoon</string>
-    <string name="good_evening">Good evening</string>
-    <string name="good_back">Welcome back</string>
     <string name="begin">Start</string>
     <string name="sms_stay">Your SMS stay on this phone</string>
     <string name="sample_sms" translatable="false">Payment of Tk 320.00 to Foodpanda is successful.</string>

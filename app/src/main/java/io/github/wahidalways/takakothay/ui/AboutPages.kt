@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.updates.Updates
 import kotlinx.coroutines.CoroutineScope
@@ -119,8 +120,8 @@ private fun AppNote() {
     NoteCard {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { heading() }, Arrangement.spacedBy(12.dp), Alignment.Bottom) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.name_bangla), color = Band.ink, style = MaterialTheme.typography.headlineLarge)
-                Text(stringResource(R.string.name_english), color = Band.ink2)
+                Text(stringResource(R.string.name_shown), color = Band.ink, style = MaterialTheme.typography.headlineLarge)
+                if (lang != Lang.BN) Text(stringResource(R.string.name_means), color = Band.ink2)
                 Text(stringResource(R.string.motto), color = Band.coin, fontWeight = FontWeight.Medium)
             }
             Text(said, color = Band.ink, style = MaterialTheme.typography.labelLarge)

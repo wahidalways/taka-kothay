@@ -160,7 +160,7 @@ private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?) = Column(Mod
                     drawCircle(Band.coin, size.width * 1.85f / 24, Offset(size.width * 13.53f / 24, size.height * 16.51f / 24))
                 }, colours.acc)
             }
-            Text(stringResource(R.string.name_bangla), color = Band.ink, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.name_shown), color = Band.ink, fontSize = 20.sp, fontWeight = FontWeight.Medium)
         }
         SmallPrint()
     }

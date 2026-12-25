@@ -21,6 +21,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -45,7 +46,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -57,7 +60,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.withResumed
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.dhakaDate
@@ -95,7 +97,6 @@ import io.github.wahidalways.takakothay.ui.EntryScreen
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
-import io.github.wahidalways.takakothay.ui.Lift
 import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.LocalAway
 import io.github.wahidalways.takakothay.ui.LocalCoin
@@ -116,6 +117,7 @@ import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
 import io.github.wahidalways.takakothay.ui.Nav
 import io.github.wahidalways.takakothay.ui.NoPinWarning
+import io.github.wahidalways.takakothay.ui.Opened
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.PlanScreen
@@ -136,6 +138,7 @@ import io.github.wahidalways.takakothay.ui.Text
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
 import io.github.wahidalways.takakothay.ui.Yours
+import io.github.wahidalways.takakothay.ui.fadeOut
 import io.github.wahidalways.takakothay.ui.hideBars
 import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
@@ -181,7 +184,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun proved() = proving.let { proving = null; it?.invoke() }
 
-    /** The green of the lock page is going up. */
+    /** The setup page that's up. When it's Home's turn this stays behind until Home is all there. */
+    private var page by mutableStateOf<Step?>(null)
+
+    /** Whether Home has all it needs: its parts come from five places, and would push each other around. */
+    private var home by mutableStateOf(false)
+
+    /** The lock page is fading. */
     private var lifting by mutableStateOf(false)
 
     /** The app's own lock is open. When a report's notice asked for it, that was its PIN too. */
@@ -279,14 +288,23 @@ class MainActivity : AppCompatActivity() {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
                             SideEffect { filled = true; proving = null; lifting = false }
-                            LaunchedEffect(Unit) { if (lock.fingerprint) lifecycle.withResumed { askFingerprint() } }
                             LockScreen(lock, c.settings, ::askFingerprint, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
                             LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin != null) proving = act else if (shownAnyway) act() else warning = act },
                             LocalUnwarned provides (lock.pin == null && !shownAnyway),
-                        ) { when (step) {
+                        ) { Box {
+                        if (step == Step.MAIN) Main(c)
+                        val leaving = page.takeIf { step == Step.MAIN && it != Step.MAIN }
+                        val left = remember { Animatable(1f) }
+                        LaunchedEffect(step) {
+                            left.snapTo(1f)
+                            if (step == Step.MAIN && page != null && page != Step.MAIN) left.fadeOut(::homeReady)
+                            page = step
+                        }
+                        val shown = leaving ?: step.takeIf { it != Step.MAIN }
+                        if (shown != null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (leaving != null) left.value else 1f }) { when (shown) {
                             Step.WELCOME -> Welcome(
                                 restorePicker(c.backups, Nightly.googleCopy(filesDir)),
                                 // The phone's own language stays "the phone's language" in Settings
@@ -327,9 +345,8 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                             Step.LOCK -> LockSetupStep(c.settings, c.lock::open) { step = Step.MAIN }
-                            Step.MAIN -> Main(c)
-                            null -> {}
-                        } } }
+                            Step.MAIN -> {}
+                        } } } } }
                         warning?.let { show -> NoPinWarning({ warning = null }, { toOpen = SettingsPlace(SettingsPage.PIN) }) { c.scope.launch { c.settings.setShownAnyway() }; show() } }
                         // A window of its own, or a sheet would stay on top of it
                         if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
@@ -338,12 +355,11 @@ class MainActivity : AppCompatActivity() {
                             val view = LocalView.current
                             SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false } } }
                             Surface(Modifier.fillMaxSize()) {
-                                LaunchedEffect(Unit) { if (lock.fingerprint) askFingerprint() }
                                 LockScreen(lock, c.settings, ::askFingerprint, onCancel = { proving = null }, onOpen = ::proved)
                             }
                         }
                     }
-                    if (lifting && !locked) Lift(lock, ready = { withTimeoutOrNull(1500) { c.entries.first { it != null } } }) { lifting = false }
+                    if (lifting && !locked) Opened(lock, ::homeReady) { lifting = false }
                 }
             } }
         }
@@ -385,59 +401,70 @@ class MainActivity : AppCompatActivity() {
         onDispose { greens-- }
     }
 
+    private suspend fun homeReady() { withTimeoutOrNull(3000) { snapshotFlow { home }.first { it } } }
+
     @Composable
     private fun Main(c: AppContainer) {
         val ask = { fromBanner = true; step = Step.ASK }
         val banner: (@Composable () -> Unit)? = if (hasSms) null else ({ SmsOff(ask) })
-        val data = c.entries.collectAsState().value
-        val asking = c.settings.tagCard.collectAsState(null).value
-        val yours = c.settings.makeYours.collectAsState(null).value
-        val backedUp = c.settings.lastBackup.collectAsState(null).value
-        val who = c.settings.reports.collectAsState(null).value
+        val entries = c.entries.collectAsState().value
+        val tagCard = c.settings.tagCard.collectAsState(null).value
+        val makeYours = c.settings.makeYours.collectAsState(null).value
+        val lastBackup = c.settings.lastBackup.collectAsState(null).value
+        val reportsSet = c.settings.reports.collectAsState(null).value
+        val data = entries ?: return
+        val asking = tagCard ?: return
+        val yours = makeYours ?: return
+        val backedUp = lastBackup ?: return
+        val who = reportsSet ?: return
+        DisposableEffect(Unit) {
+            home = true
+            onDispose { home = false }
+        }
         // With something hidden they always ask: a report would show it (R42, R65)
-        val reveal = LocalReveal.current.takeIf { who?.pin != false || LocalSecrets.current.isNotEmpty() }
+        val reveal = LocalReveal.current.takeIf { who.pin || LocalSecrets.current.isNotEmpty() }
         val unlock = { then: () -> Unit -> if (reveal == null || c.lock.reports) then() else reveal { c.lock.reports = true; then() } }
         val reports = { nav: Nav -> { unlock { nav.open(ReportsPlace) } } }
         val savePlan = { plan: MonthPlan? ->
-            data?.months?.of(Instant.now().dhakaDate())?.let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
+            data.months.of(Instant.now().dhakaDate()).let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
             Unit
         }
         val noted = { note: String -> c.scope.launch { c.settings.setNoted(note) }; Unit }
-        if (data != null && asking != null) SideEffect { filled = true }
+        SideEffect { filled = true }
         Frame(
-            c.undo, waiting = remember(data) { data?.waiting(Instant.now().dhakaDate()).orEmpty() },
+            c.undo, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
             home = { nav ->
                 Green()
-                if (data != null && asking != null) HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !hasSms }, if (yours == true && backedUp != null) Yours(asking, backedUp > 0, tells, { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else c.alerts.openSwitches(this) }) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who?.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !hasSms }, if (yours) Yours(asking, backedUp > 0, tells, { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else c.alerts.openSwitches(this) }) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
                 // As for the notice: not when you turned that off, or keep reports out of sight (R72)
-                if (data != null && who?.tell == true && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
+                if (who.tell && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
-            went = { place, nav -> Green(); if (data != null) WentScreen(data, place, c.senders, nav) },
-            category = { place, nav -> Green(); if (data != null) CategoryScreen(data, place, c.senders, nav) },
-            entries = { view, onView, nav -> Green(); if (data != null) EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking == true) },
-            look = { place, nav -> Green(); if (data != null) LookScreen(data, place, c.senders, c.db, c.scope, nav, asking == true, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
-            entry = { place, nav -> Green(); if (data != null) EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
-            search = { place, nav -> if (data != null) SearchScreen(data, place, c.senders, nav) },
-            hidden = { place, nav -> if (data != null) HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
+            went = { place, nav -> Green(); WentScreen(data, place, c.senders, nav) },
+            category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav) },
+            entries = { view, onView, nav -> Green(); EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking) },
+            look = { place, nav -> Green(); LookScreen(data, place, c.senders, c.db, c.scope, nav, asking, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
+            entry = { place, nav -> Green(); EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
+            search = { place, nav -> SearchScreen(data, place, c.senders, nav) },
+            hidden = { place, nav -> HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
             make = { place, nav ->
-                if (data != null) MakeEntryScreen(data, place, c.senders, c.db, nav.back) { made ->
+                MakeEntryScreen(data, place, c.senders, c.db, nav.back) { made ->
                     val gap = data.checks.gaps.firstOrNull { it.entryId == place.gap }
                     c.scope.launch { if (place.entryId != null) c.db.edit(place.entryId, made) else if (place.smsId != null) c.writer.make(place.smsId, made) else if (gap != null) c.db.fillGap(gap, made) }
                     nav.back()
                 }
             },
-            count = { nav -> if (data != null) CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> Green(); if (data != null) MyMoneyScreen(data, c.senders, nav, if (who?.away == false) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
-            report = { place, nav -> Green(); if (data != null) ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
-            plan = { nav -> Green(); if (data != null) PlanScreen(data, c.senders, c.db, nav) },
-            split = { nav -> Green(); if (data != null) SplitScreen(data, c.senders, c.db, nav, savePlan) },
-            bill = { place, nav -> Green(); if (data != null) BillScreen(data, place, c.senders, c.db, c.scope, nav) },
-            billForm = { place, nav -> if (data != null) BillForm(data, place, c.senders, c.db, c.scope, nav) },
-            daily = { place, nav -> if (data != null) DailyForm(data, place, c.senders, c.db, c.scope, nav) },
-            daysOff = { nav -> Green(); if (data != null) DaysOffPage(data, c.db, c.scope, nav) },
-            people = { nav -> Green(); if (data != null) PeopleScreen(data, c.senders, c.db, c.scope, nav) },
-            loan = { place, nav -> Green(); if (data != null) LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
-            settings = { place, nav -> Green(); if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, hasSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
+            count = { nav -> CountScreen(data, c.senders, c.db, c.scope, nav) },
+            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
+            plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, nav) },
+            split = { nav -> Green(); SplitScreen(data, c.senders, c.db, nav, savePlan) },
+            bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
+            billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
+            daily = { place, nav -> DailyForm(data, place, c.senders, c.db, c.scope, nav) },
+            daysOff = { nav -> Green(); DaysOffPage(data, c.db, c.scope, nav) },
+            people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
+            loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
+            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, hasSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)

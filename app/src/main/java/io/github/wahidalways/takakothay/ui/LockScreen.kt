@@ -7,8 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -54,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -76,7 +75,6 @@ import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.LockSetup
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
-import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -110,9 +108,9 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
 
     val enter = stringResource(R.string.pin_enter)
     PinFace(
-        if (wrong || waiting) stringResource(R.string.pin_wrong) else if (onCancel == null) greeting() else stringResource(R.string.prove_title),
-        if (waiting) stringResource(R.string.pin_wait, ((until - now + 999) / 1000).lakh(lang)) else if (wrong) stringResource(R.string.pin_retry) else enter,
-        typed, !checking && !waiting, warn = wrong || waiting, onFinger = onFingerprint.takeIf { finger },
+        if (wrong || waiting) stringResource(R.string.pin_wrong) else if (onCancel == null) enter else stringResource(R.string.prove_title),
+        if (waiting) stringResource(R.string.pin_wait, ((until - now + 999) / 1000).lakh(lang)) else if (wrong) stringResource(R.string.pin_retry) else if (onCancel == null) null else enter,
+        typed, !checking && !waiting, warn = wrong || waiting, mark = onCancel == null, onFinger = onFingerprint.takeIf { finger },
         head = { if (onCancel != null) IconButton(onCancel) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) } },
         foot = { NoteLink(stringResource(R.string.pin_forgot)) { if (setup.hasCode) recovering = true else forgot = true } },
         // The seconds counting down aren't read out one by one
@@ -132,51 +130,50 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
     if (forgot) Notice(R.string.pin_forgot_title, stringResource(R.string.pin_forgot_body)) { forgot = false }
 }
 
+/** The lock page once it's open. It stays until the app under it is all there, then fades. */
 @Composable
-private fun greeting() = stringResource(
-    when (LocalTime.now().hour) { in 5..11 -> R.string.good_morning; in 12..15 -> R.string.good_noon; in 16..17 -> R.string.good_afternoon; in 18..20 -> R.string.good_evening; else -> R.string.good_back },
-)
+internal fun Opened(setup: LockSetup, ready: suspend () -> Unit, onDone: () -> Unit) {
+    val left = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { left.fadeOut(ready); onDone() }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = left.value }.clearAndSetSemantics {}) {
+        PinFace(stringResource(R.string.pin_enter), null, "0".repeat(DIGITS), false, mark = true, onFinger = {}.takeIf { setup.fingerprint && hasFingerprint() }, foot = { NoteLink(stringResource(R.string.pin_forgot)) {} }) {}
+    }
+}
 
-/** The lock page once it's open: its coin drops into the ৳, then the green goes up and the app is under it. It waits for the app to be [ready], so an old phone has only this to draw. */
-@Composable
-internal fun Lift(setup: LockSetup, ready: suspend () -> Unit, onDone: () -> Unit) {
-    val coin = remember { Animatable(0f) }
-    val up = remember { Animatable(1f) }
-    LaunchedEffect(Unit) {
-        ready()
-        repeat(2) { withFrameNanos {} }
-        coin.animateTo(1f, tween(260, easing = FastOutLinearInEasing))
-        up.animateTo(0f, tween(340, easing = FastOutSlowInEasing))
-        onDone()
-    }
-    Box(Modifier.fillMaxSize().drawWithContent { clipRect(bottom = size.height * up.value) { this@drawWithContent.drawContent() } }.clearAndSetSemantics {}) {
-        PinFace(greeting(), stringResource(R.string.pin_enter), "0".repeat(DIGITS), false, onFinger = {}.takeIf { setup.fingerprint && hasFingerprint() }, foot = { NoteLink(stringResource(R.string.pin_forgot)) {} }, coin = { coin.value }) {}
-    }
+/** A page going away over the one that's [ready] under it. That one's first frames are the slow ones, so they come before it moves. */
+internal suspend fun Animatable<Float, *>.fadeOut(ready: suspend () -> Unit) {
+    ready()
+    repeat(2) { withFrameNanos {} }
+    animateTo(0f, tween(180))
 }
 
 /**
  * Every PIN page (design/mockups/start-note, owner 25 Dec): green like Welcome, a coin for each digit, and with [onFinger]
- * a fingerprint key on the pad. The ৳ has no [coin] until the PIN is right, and [head] is what its bar has.
+ * a fingerprint key on the pad. [mark] shows the app's sign, name and motto, and [head] is what its bar has.
  */
 @Composable
 private fun PinFace(
-    title: String, says: String?, typed: String, live: Boolean, warn: Boolean = false, onFinger: (() -> Unit)? = null, head: @Composable RowScope.() -> Unit = {},
-    foot: @Composable () -> Unit = {}, quiet: Boolean = false, coin: () -> Float = { 0f }, onType: (String) -> Unit,
+    title: String, says: String?, typed: String, live: Boolean, warn: Boolean = false, mark: Boolean = false, onFinger: (() -> Unit)? = null, head: @Composable RowScope.() -> Unit = {},
+    foot: @Composable () -> Unit = {}, quiet: Boolean = false, onType: (String) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(Band.back).waves()) {
     Deep()
     val high = maxHeight
     Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = high).belowCamera().navigationBarsPadding(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, content = head)
-        // What the words and the pad leave free, up to the drawing's own size
-        val free = high - 440.dp - 150.dp * LocalDensity.current.fontScale
-        if (free > 80.dp) Taka(Modifier.align(Alignment.End).padding(end = 24.dp).height(minOf(free, 230.dp)), hole = true, coin)
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
-            Column(Modifier.semantics(mergeDescendants = true) { if (!quiet) liveRegion = LiveRegionMode.Polite }) {
-                Text(title, Modifier.semantics { heading() }, if (warn) Band.short else Band.ink, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium)
-                // Its line stays when it's empty, or the coins would jump
-                Text(says.orEmpty(), Modifier.padding(top = 4.dp), Band.ink2)
+        if (mark) Spacer(Modifier) else Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, content = head)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (mark) {
+                // What the words and the pad leave free, up to the drawing's own size
+                Taka(Modifier.height((high - 440.dp - 142.dp * LocalDensity.current.fontScale).coerceIn(48.dp, 92.dp)))
+                Text(stringResource(R.string.name_shown), Modifier.padding(top = 12.dp), Band.ink, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.motto), Modifier.padding(bottom = 24.dp), Band.coin, textAlign = TextAlign.Center)
             }
-            Dots(typed.length, Modifier.padding(top = 20.dp, bottom = 12.dp))
+            Column(Modifier.semantics(mergeDescendants = true) { if (!quiet) liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
+                val size = if (mark) 18.sp else 24.sp
+                Text(title, Modifier.semantics { heading() }, if (warn) Band.short else Band.ink, textAlign = TextAlign.Center, fontSize = size, lineHeight = size * 1.35f, fontWeight = FontWeight.Medium)
+                // Its line stays when it's empty, or the coins would jump
+                Text(says.orEmpty(), Modifier.padding(top = 4.dp), Band.ink2, textAlign = TextAlign.Center)
+            }
+            Dots(typed.length, Modifier.padding(top = 12.dp, bottom = 20.dp))
         }
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             PinPad(typed, live, onFinger, onType)
