@@ -326,6 +326,7 @@ Not requested: contacts (R16), camera (R41), storage (section 7), phone state, l
 - **Lock screen**: notifications show only their kind, never an amount. The fake-SMS warning is the only one that makes a sound.
 - **The lock is a door, not a safe.** The app doesn't encrypt its database; it sits in private storage that other apps can't read. SQLCipher was considered: it adds native libraries to every APK, against Q3's 10 MB.
 - No accounts, analytics, ads or crash reports (Q1). Plain-HTTP traffic is turned off.
+- **Updates**: `updates.Updates` asks GitHub's API for the newest release, when the app opens and at most once a day, unless it's turned off in About. It sends its own plain User-Agent, as Android's names the phone's model. It takes only a version number out of the answer, and Update opens one fixed address in the browser *(user decision, 25 Dec)*.
 
 Sources: [FLAG_SECURE](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE), [Android 14 behaviour changes](https://developer.android.com/about/versions/14/behavior-changes-14), [AndroidX Biometric](https://developer.android.com/jetpack/androidx/releases/biometric).
 

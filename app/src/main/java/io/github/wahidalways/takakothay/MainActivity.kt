@@ -387,10 +387,10 @@ class MainActivity : AppCompatActivity() {
             bill = { place, nav -> Green(); if (data != null) BillScreen(data, place, c.senders, c.db, c.scope, nav) },
             billForm = { place, nav -> if (data != null) BillForm(data, place, c.senders, c.db, c.scope, nav) },
             daily = { place, nav -> if (data != null) DailyForm(data, place, c.senders, c.db, c.scope, nav) },
-            daysOff = { nav -> if (data != null) DaysOffPage(data, c.db, c.scope, nav) },
+            daysOff = { nav -> Green(); if (data != null) DaysOffPage(data, c.db, c.scope, nav) },
             people = { nav -> Green(); if (data != null) PeopleScreen(data, c.senders, c.db, c.scope, nav) },
             loan = { place, nav -> Green(); if (data != null) LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
-            settings = { place, nav -> if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.scope, hasSms, ask, ::openAppInfo, { c.alerts.openSwitches(this) }, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
+            settings = { place, nav -> Green(); if (data != null) SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, hasSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && hasSms) c.sync.catchUp(c.alerts::fake)
@@ -438,6 +438,7 @@ class MainActivity : AppCompatActivity() {
             c.db.addDaily()
             c.db.cleanUp()
             c.nightly.run()
+            if (c.settings.setupDone()) c.updates.daily()
         }
         hasSms = canReadSms()
         val asked = c.settings.smsAsked()

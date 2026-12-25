@@ -310,7 +310,7 @@ Check: USD 500 at ৳122.40 is saved as ৳61,200 of this cycle's spending and s
 
 ## 12. Quality
 
-**Q1 Privacy.** *(Changed 20 Dec, owner decision: the app may go online for exchange rates only.)* No account, no analytics, no ads, no crash reports sent anywhere. The app goes online for one thing: fetching exchange rates (R63), and only once another currency is in use. The request carries nothing about the person or their money. It asks for SMS and notification permissions, plus internet for the rates. The only data that ever leaves the phone is the password-locked backup copy in the person's own Google account, and only if they said yes to it (R62).
+**Q1 Privacy.** *(Changed 20 and 25 Dec, owner decisions: the app may go online for exchange rates and to look for updates, nothing else.)* No account, no analytics, no ads, no crash reports sent anywhere. The app goes online for two things: fetching exchange rates (R63), only once another currency is in use, and asking GitHub for the newest version, at most once a day by itself, with a switch to turn it off. It never downloads or installs an update: that's the person's browser. The requests carry nothing about the person or their money. It asks for SMS and notification permissions, plus internet for those two. The only data that ever leaves the phone is the password-locked backup copy in the person's own Google account, and only if they said yes to it (R62).
 Check: a build test fails if any code other than the rates module opens a network connection, and the rates request holds no data from the phone.
 
 **Q2 Offline.** Everything works with no network. Another currency then uses the last rate fetched, or a typed one (R63).

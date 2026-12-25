@@ -338,7 +338,7 @@ From M1's exit:
 | The lock screen | Notifications show only their kind, never an amount; only the fake-SMS warning makes a sound (07 section 9) | Hand: `mt-26`, the OnePlus | M1 |
 | The PIN kept only as a hash | The settings file's bytes hold no PIN digits | Database | M1 |
 | Nothing personal kept | A personal SMS leaves no row (replay #8); codes blacked out (4.1) | Replay; rule | M1 |
-| What goes online (Q1) | The release-app scan and its allow-list (4.7); the exact rates request (4.3); rates fetched only with another currency in use, at most once a day and only while the app is open (07 section 8); with taka only, 0 B in App info after a week; Help add this opens the browser, and the scan finds no WebView | Build; app JVM; hand | M1, M3 |
+| What goes online (Q1) | The release-app scan and its allow-list (4.7); the exact rates request (4.3); rates fetched only with another currency in use, at most once a day and only while the app is open (07 section 8); updates looked for at most once a day, and not once that's turned off; with taka only, 0 B in App info after a week; Help add this opens the browser, and the scan finds no WebView | Build; app JVM; hand | M1, M3 |
 | Permissions and open doors | 4.7 | Build | M1 on |
 | Public text | Masked samples (section 5); Help add this's preview (R10); no real data in issues (10 section 2.4) | Rule; hand | M1, M4 |
 

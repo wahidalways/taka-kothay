@@ -317,7 +317,7 @@ What it does
 Your SMS stay on your phone
 • No sign-up. No account, no ads, no analytics, no crash reports.
 • It keeps only SMS from the banks and wallets it knows, and fake-looking money SMS for its warning. Every other SMS is read on the phone and never stored.
-• It goes online for one thing: exchange rates, and only after you start using another currency. That request carries nothing about you or your money (api.frankfurter.dev).
+• It goes online for two things: exchange rates, only after you start using another currency (api.frankfurter.dev), and once a day to see if there's a newer version (GitHub), which you can turn off. Those requests carry nothing about you or your money.
 • Backups are locked with your password. If you say yes during setup, a locked copy goes to your Google account through Android's own backup. Google can't read it.
 • The code is open (GPL-3.0), so anyone can check all of this.
 

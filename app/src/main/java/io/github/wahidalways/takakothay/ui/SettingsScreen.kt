@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.ui
 
 import android.os.Build
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
@@ -9,9 +10,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,17 +31,26 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,36 +59,46 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Lang
+import io.github.wahidalways.takakothay.core.Money
+import io.github.wahidalways.takakothay.core.dayMonth
+import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.dhakaTime
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.Accent
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.MoneyDao
 import io.github.wahidalways.takakothay.data.Nightly
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Theme
+import io.github.wahidalways.takakothay.reading.Alerts
 import io.github.wahidalways.takakothay.sms.Sender
+import io.github.wahidalways.takakothay.updates.Updates
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-// design/mockups/09-settings. Later steps add the rows for what they bring: Payday and Main currency (M2, M3), Export (M4). SettingsPages.kt has the pages.
+// design/mockups/settings-light-note. Later steps add the rows for what they bring: Main currency (M3), Export (M4). SettingsPages.kt and AboutPages.kt have the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, RULES, DELETED, BACKUP, LOCK, PIN, REPORTS, IGNORED, IGNORED_GROUP, ABOUT, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, DELETED, BACKUP, LOCK, PIN, REPORTS, LOOK, SMS, IGNORED, IGNORED_GROUP, ABOUT, WHATS_NEW, PRIVACY, LIBRARIES, LICENCE }
 
 /** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
 @Serializable
@@ -83,138 +106,156 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 
 @Composable
 fun SettingsScreen(
-    data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, scope: CoroutineScope,
-    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav, onReports: () -> Unit, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
+    data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, updates: Updates, alerts: Alerts, scope: CoroutineScope,
+    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onReports: () -> Unit, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
     when (place.page) {
-        SettingsPage.MAIN -> MainPage(data, texts, db, store, scope, hasSms, onAskSms, onAppInfo, onNotifications, nav)
-        SettingsPage.ACCOUNTS -> AccountsPage(data, texts, db, nav)
+        SettingsPage.MAIN -> MainPage(data, texts, db, store, updates, hasSms, onAskSms, nav)
+        SettingsPage.ACCOUNTS -> AccountsPage(data, texts, senders, db, store, nav)
         SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, scope, nav)
         SettingsPage.GAPS -> GapsPage(data, place.arg.toLong(), texts, db, nav)
         SettingsPage.MONTH -> MonthPage(data, texts, nav) { scope.launch { store.setMonthWay(it) } }
         SettingsPage.BANKS -> BanksPage(senders, store.banksOff.collectAsState(null).value, nav, onBank)
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
-        SettingsPage.RULES -> RulesPage(data, texts, db, scope, nav)
         SettingsPage.DELETED -> DeletedPage(data, texts, db, nav)
         SettingsPage.BACKUP -> BackupPage(backups, nightly, store, texts, scope, nav)
         SettingsPage.LOCK -> LockPage(store, scope, nav)
         SettingsPage.PIN -> PinPage(store, onOpen, nav)
         SettingsPage.REPORTS -> ReportsPage(store, scope, nav, onReports)
+        SettingsPage.LOOK -> LookPage(store, scope, nav)
+        SettingsPage.SMS -> SmsPage(texts, db, store, alerts, hasSms, onAskSms, onAppInfo, nav)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
-        SettingsPage.ABOUT -> AboutPage(nav)
+        SettingsPage.ABOUT -> AboutPage(store, updates, scope, nav)
+        SettingsPage.WHATS_NEW -> WhatsNewPage(nav)
+        SettingsPage.PRIVACY -> PrivacyPage(nav)
         SettingsPage.LIBRARIES -> LibrariesPage(nav)
         SettingsPage.LICENCE -> LicencePage(Licence.valueOf(place.arg), nav)
     }
 }
 
 /** How SMS reach the app (risk 3): at once, only when it's opened, or not at all. */
-private enum class Reads(@param:StringRes val small: Int, @param:StringRes val pill: Int?) {
-    OK(R.string.background_ok, R.string.ok), LATE(R.string.background_late, R.string.late), OFF(R.string.background_off, null)
-}
+private enum class Reads(@param:StringRes val title: Int) { OK(R.string.reads_ok), LATE(R.string.reads_late), OFF(R.string.reads_off) }
 
 private const val WEEK = 7 * 24 * 60 * 60_000L
 
+private fun reads(hasSms: Boolean, cameLate: Long) = if (!hasSms) Reads.OFF else if (cameLate > System.currentTimeMillis() - WEEK) Reads.LATE else Reads.OK
+
+/** All of it on one screen: the most used first, and on top only what needs you (owner, 25 Dec). */
 @Composable
-private fun MainPage(
-    data: EntriesData, texts: EntryTexts, db: AppDb, store: Settings, scope: CoroutineScope, hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, onNotifications: () -> Unit, nav: Nav,
-) {
+private fun MainPage(data: EntriesData, texts: EntryTexts, db: AppDb, store: Settings, updates: Updates, hasSms: Boolean, onAskSms: () -> Unit, nav: Nav) {
     var language by rememberSaveable { mutableStateOf(false) }
-    var background by rememberSaveable { mutableStateOf(false) }
-    var balancesToo by rememberSaveable { mutableStateOf(false) }
-    val rules = db.read { rules() }?.count { it.listed }
     val deleted = db.deleted(data, texts)?.size
-    val ignored = db.ignored()?.size
-    val theme = store.theme.collectAsState(null).value
     val accent = store.accent.collectAsState(null).value
-    val secrets = LocalSecrets.current
     val prove = LocalProve.current
-    val reveal = LocalReveal.current
-    // Anyone may hide a figure; showing it again takes you
-    fun hide(secret: Secret, on: Boolean) = { scope.launch { store.setHides(secret, on) }; Unit }.let { if (on) it() else reveal(it) }
+    val hiding = LocalSecrets.current.isNotEmpty()
     val last = store.lastBackup.collectAsState(null).value
     val locks = store.lock.collectAsState(null).value
-    val cameLate = store.cameLate.collectAsState(0).value
-    val reads = if (!hasSms) Reads.OFF else if (cameLate > System.currentTimeMillis() - WEEK) Reads.LATE else Reads.OK
+    val reads = reads(hasSms, store.cameLate.collectAsState(null).value ?: return)
+    val ready = updates.ready(store.newest.collectAsState(null).value)
     val version = version()
     fun open(page: SettingsPage): () -> Unit = { nav.open(SettingsPlace(page)) }
+    val openLock = { prove(open(SettingsPage.LOCK)) }
 
-    val offer = pinOffer(nav)
-    // A balance before payday and after it tells the salary
-    if (balancesToo) Question(stringResource(R.string.balances_too), { balancesToo = false; offer() }, stringResource(R.string.balances_too_body), R.string.hide_too, R.string.not_now) {
-        balancesToo = false
-        hide(Secret.BALANCE, true)
-        offer()
-    }
+    // What needs you comes first, so the list waits for it, or it would open scrolled past it
+    if (last == null || locks == null) return Page(stringResource(R.string.settings), nav) {}
     Page(stringResource(R.string.settings), nav) {
-        // First, and in both languages, so someone in the wrong one still finds it
-        card("language", rows = listOf {
-            Line(stringResource(R.string.language), stringResource(R.string.language_other), onTap = { language = true }) {
-                Value(stringResource(if (lang == Lang.BN) R.string.language_bangla else R.string.language_english))
-            }
-        })
+        card("needs", R.string.needs_you, rows = listOfNotNull(
+            if (reads == Reads.OFF) ({ Line(stringResource(R.string.reads_allow), onTap = onAskSms, icon = R.drawable.ic_message, tint = colours.short) }) else null,
+            if (reads == Reads.LATE) ({ Line(stringResource(R.string.background_late), onTap = open(SettingsPage.SMS), icon = R.drawable.ic_message, tint = colours.short) }) else null,
+            if (hiding && locks.pin == null) ({ Line(stringResource(R.string.needs_pin), onTap = openLock, icon = R.drawable.ic_lock, tint = colours.short) }) else null,
+            if (last == 0L) ({ Line(stringResource(R.string.backup_never), onTap = open(SettingsPage.BACKUP), icon = R.drawable.ic_folder, tint = colours.short) }) else null,
+        ))
         card("money", R.string.money, rows = listOf(
-            {
-                val n = data.accounts.count { it.isOwn && it.kind != "cash" }
-                Line(stringResource(R.string.accounts), pluralStringResource(R.plurals.accounts_and_cash, n, n.toLong().lakh(lang)), onTap = open(SettingsPage.ACCOUNTS))
-            },
-            { Line(stringResource(R.string.your_month), stringResource(data.way.title()), onTap = open(SettingsPage.MONTH)) },
-            { Line(stringResource(R.string.categories), onTap = open(SettingsPage.CATEGORIES)) { Count(data.offered.size) } },
-            { Line(stringResource(R.string.rules), stringResource(R.string.rules_detail), onTap = open(SettingsPage.RULES)) { Count(rules) } },
+            { Line(stringResource(R.string.accounts), onTap = open(SettingsPage.ACCOUNTS), icon = R.drawable.ic_wallet) { Count(data.accounts.count { it.isOwn }) } },
+            { Line(stringResource(R.string.your_month), onTap = open(SettingsPage.MONTH), icon = R.drawable.ic_plan) },
+            { Line(stringResource(R.string.categories_shops), onTap = open(SettingsPage.CATEGORIES), icon = R.drawable.ic_tag) },
+            { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED), icon = R.drawable.ic_trash) { Count(deleted) } },
         ))
-        card("safety", R.string.safety, R.string.hide_needs_pin.takeIf { secrets.isNotEmpty() && locks != null && locks.pin == null }, rows = listOf(
-            { Line(stringResource(R.string.lock), stringResource(R.string.lock_detail), onTap = { prove(open(SettingsPage.LOCK)) }) { locks?.let { Value(stringResource(if (it.pin == null) R.string.off else R.string.on)) } } },
-            { SwitchRow(stringResource(R.string.hide_salary), stringResource(R.string.hide_salary_detail), Secret.SALARY in secrets) { on -> hide(Secret.SALARY, on); if (on) { if (secrets.hide(Secret.BALANCE)) offer() else balancesToo = true } } },
-            { SwitchRow(stringResource(R.string.hide_balances), stringResource(R.string.hide_balances_detail), Secret.BALANCE in secrets) { on -> hide(Secret.BALANCE, on); if (on) offer() } },
-            { Line(stringResource(R.string.reports), stringResource(R.string.reports_who), onTap = { prove(open(SettingsPage.REPORTS)) }) },
-            { Line(stringResource(R.string.backup), if (last == null) null else if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, texts.at(last)), onTap = open(SettingsPage.BACKUP)) },
-            { Line(stringResource(R.string.recently_deleted), onTap = open(SettingsPage.DELETED)) { Count(deleted) } },
+        card("safety", R.string.safety, rows = listOf(
+            { Line(stringResource(R.string.lock), onTap = openLock, icon = R.drawable.ic_lock) { Value(stringResource(if (locks.pin == null) R.string.off else R.string.pin_on)) } },
+            { Line(stringResource(R.string.backup), onTap = open(SettingsPage.BACKUP), icon = R.drawable.ic_folder) { Value(backedUp(last, texts)) } },
         ))
-        card("phone", R.string.this_phone, rows = listOf(
-            {
-                Line(stringResource(R.string.background), stringResource(reads.small), onTap = { if (hasSms) background = true else onAskSms() }) {
-                    reads.pill?.let { Pill(stringResource(it), good = reads == Reads.OK) }
-                }
-            },
-            { Line(stringResource(R.string.notifications), stringResource(R.string.notifications_detail), onTap = onNotifications) },
-            {
-                // The switch drops under its name when the words or the font are too big for one line (Q8)
-                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.theme), Modifier.padding(end = 12.dp))
-                    Segments(
-                        listOf(
-                            // First, as it's right for most (owner, 25 Dec)
-                            Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
-                            Theme.LIGHT to stringResource(R.string.theme_light),
-                            Theme.DARK to stringResource(R.string.theme_dark),
-                        ),
-                        theme,
-                    ) { scope.launch { if (it != null) store.setTheme(it) } }
-                }
-            },
-            { Notes(accent) { scope.launch { store.setAccent(it) } } },
-            { Line(stringResource(R.string.ignored_sms), stringResource(R.string.ignored_detail), onTap = open(SettingsPage.IGNORED)) { Count(ignored) } },
+        card("app", R.string.the_app, rows = listOf(
+            { Line(stringResource(R.string.theme), onTap = open(SettingsPage.LOOK), icon = R.drawable.ic_sun) { accent?.let { Value(stringResource(it.short())) } } },
+            // In both languages, so someone in the wrong one still finds it
+            { Line(stringResource(R.string.language) + ", " + stringResource(R.string.language_other), onTap = { language = true }, icon = R.drawable.ic_language) { Value(stringResource(if (lang == Lang.BN) R.string.language_bangla else R.string.language_english)) } },
+            { Line(stringResource(R.string.sms_and_notices), onTap = open(SettingsPage.SMS), icon = R.drawable.ic_message) { Value(stringResource(reads.title)) } },
+            { Line(stringResource(R.string.about), onTap = open(SettingsPage.ABOUT), icon = R.drawable.ic_info) { Value(if (ready != null) stringResource(R.string.is_ready, ready) else version) } },
         ))
-        card("about", rows = listOf { Line(stringResource(R.string.about), stringResource(R.string.about_detail, version), onTap = open(SettingsPage.ABOUT)) })
-        item("promise") { Promise(R.string.promise, R.string.promise_body) }
     }
     if (language) LanguageSheet { language = false }
-    if (background) BackgroundSheet(cameLate.takeIf { reads == Reads.LATE }, onAppInfo) { background = false }
+}
+
+/** "Today", "Yesterday" or its date. */
+@Composable
+private fun backedUp(at: Long, texts: EntryTexts): String {
+    val (day, today) = Instant.ofEpochMilli(at).dhakaDate() to Instant.now().dhakaDate()
+    return if (at == 0L) stringResource(R.string.never) else if (day == today) stringResource(R.string.today) else if (day == today.minusDays(1)) stringResource(R.string.yesterday) else texts.day(day, today)
+}
+
+@StringRes
+private fun Accent.short(): Int = when (this) {
+    Accent.GREEN -> R.string.green
+    Accent.BLUE -> R.string.blue
+    Accent.PURPLE -> R.string.purple
+    Accent.PINK -> R.string.pink
+    Accent.BROWN -> R.string.brown
+    Accent.BLACK -> R.string.accent_black
+}
+
+@Composable
+internal fun version(): String = LocalContext.current.let { remember { it.packageManager.getPackageInfo(it.packageName, 0).versionName.orEmpty() } }
+
+// ---------- Look ----------
+
+/** Your colour on a note first, so you see what you choose. */
+@Composable
+private fun LookPage(store: Settings, scope: CoroutineScope, nav: Nav) {
+    val theme = store.theme.collectAsState(null).value
+    val accent = store.accent.collectAsState(null).value
+    Page(stringResource(R.string.theme), nav) {
+        item("note") {
+            NoteCard {
+                Text(stringResource(R.string.pocket_left), color = Band.ink)
+                // Only a sample, so it shows while your own money is hidden
+                MoneyFigure(Money(630_000), Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = 48.sp, typed = true)
+            }
+        }
+        item("colour") { Notes(accent) { scope.launch { store.setAccent(it) } } }
+        part("theme") {
+            Head(stringResource(R.string.light_or_dark))
+            Box(Modifier.padding(horizontal = 24.dp)) {
+                Segments(
+                    listOf(
+                        // First, as it's right for most (owner, 25 Dec)
+                        Theme.SYSTEM to stringResource(if (Build.VERSION.SDK_INT >= 29) R.string.theme_system else R.string.theme_battery),
+                        Theme.LIGHT to stringResource(R.string.theme_light), Theme.DARK to stringResource(R.string.theme_dark),
+                    ),
+                    theme, full = true, solid = true,
+                ) { scope.launch { if (it != null) store.setTheme(it) } }
+            }
+        }
+    }
+}
+
+/** A small note in your colour, with something on it. */
+@Composable
+internal fun NoteCard(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Band.back).waves()) {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp), content = content)
+    SmallPrint()
 }
 
 /** The app's colour, picked from small notes. */
 @Composable
-private fun Notes(chosen: Accent?, onChoose: (Accent) -> Unit) = Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)) {
+private fun Notes(chosen: Accent?, onChoose: (Accent) -> Unit) = Column(Modifier.padding(bottom = 12.dp)) {
     val names = mapOf(
         Accent.GREEN to R.string.accent_green, Accent.BLUE to R.string.accent_blue, Accent.PURPLE to R.string.accent_purple,
         Accent.PINK to R.string.accent_pink, Accent.BROWN to R.string.accent_brown, Accent.BLACK to R.string.accent_black,
     )
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Text(stringResource(R.string.accent), Modifier.padding(end = 12.dp))
-        if (chosen != null) Text(stringResource(names.getValue(chosen)), color = colours.ink2)
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+    Head(stringResource(R.string.accent), after = chosen?.let { stringResource(names.getValue(it)) })
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
         names.forEach { (accent, name) ->
             val label = stringResource(name)
             Box(Modifier.weight(1f).selectable(accent == chosen, role = Role.RadioButton) { onChoose(accent) }.heightIn(min = 52.dp).semantics { contentDescription = label }, Alignment.Center) {
@@ -227,8 +268,86 @@ private fun Notes(chosen: Accent?, onChoose: (Accent) -> Unit) = Column(Modifier
     }
 }
 
+// ---------- Language ----------
+
+/** Flow H6: Bangla, English or the phone's language, each named in itself. The open screen redraws at once. */
 @Composable
-internal fun version(): String = LocalContext.current.let { remember { it.packageManager.getPackageInfo(it.packageName, 0).versionName.orEmpty() } }
+private fun LanguageSheet(onClose: () -> Unit) = ChoiceSheet(
+    stringResource(R.string.language),
+    listOf(null to stringResource(R.string.theme_system), "bn" to stringResource(R.string.language_bangla), "en" to stringResource(R.string.language_english)),
+    remember { AppCompatDelegate.getApplicationLocales().get(0)?.language }, onClose,
+) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it.orEmpty())) }
+
+/** One of a few, picked at once. */
+@Composable
+internal fun <T> ChoiceSheet(title: String, options: List<Pair<T, String>>, chosen: T, onClose: () -> Unit, onPick: (T) -> Unit) = Sheet(onClose) { answer ->
+    SheetTitle(title, Modifier.padding(bottom = 8.dp))
+    Column(Modifier.selectableGroup()) {
+        options.forEachIndexed { i, (value, name) ->
+            if (i > 0) HorizontalDivider(color = colours.rule)
+            Choice(name, null, value == chosen) { answer { onClose(); if (value != chosen) onPick(value) } }
+        }
+    }
+}
+
+/** One of a few, as a row with a ring. */
+@Composable
+internal fun Choice(text: String, small: String?, on: Boolean, side: Dp = 0.dp, onTap: () -> Unit) = Row(
+    Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onTap).heightIn(min = 52.dp).padding(horizontal = side, vertical = 8.dp),
+    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+) {
+    RadioButton(on, null, colors = RadioButtonDefaults.colors(selectedColor = colours.accText, unselectedColor = colours.ink3))
+    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+        Text(text)
+        if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+// ---------- SMS and notifications ----------
+
+/** Whether SMS are read, which ones were left out, and what the app may tell you about (R46). */
+@Composable
+private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alerts, hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav) {
+    var background by rememberSaveable { mutableStateOf(false) }
+    val cameLate = store.cameLate.collectAsState(0).value
+    val reads = reads(hasSms, cameLate)
+    val newest = db.read { newestSms() }
+    val ignored = db.ignored()?.size
+    val reports = store.reports.collectAsState(null).value
+    val prove = LocalProve.current
+    val context = LocalContext.current
+    // Asked again on coming back from Android's own page
+    var seen by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) { seen++; onPauseOrDispose {} }
+    val on = remember(seen) { Alerts.Kind.entries.filter(alerts::isOn) }
+    Page(stringResource(R.string.sms_and_notices), nav) {
+        card("reading", R.string.reading_sms, rows = listOf(
+            {
+                val good = reads == Reads.OK
+                Line(
+                    stringResource(when (reads) { Reads.OK -> reads.title; Reads.LATE -> R.string.background_late; Reads.OFF -> R.string.reads_allow }), onTap = { if (hasSms) background = true else onAskSms() },
+                    icon = if (good) R.drawable.ic_check else R.drawable.ic_message, tint = if (good) colours.accText else colours.short,
+                ) {
+                    if (good && newest != null) {
+                        val at = Instant.ofEpochMilli(newest.sentAt)
+                        Value((if (at.dhakaDate() == Instant.now().dhakaDate()) at.dhakaTime().text(lang) else at.dhakaDate().dayMonth(lang)) + ", " + texts.sender(newest.senderId))
+                    }
+                }
+            },
+            { Line(stringResource(R.string.ignored_sms), onTap = { nav.open(SettingsPlace(SettingsPage.IGNORED)) }, icon = R.drawable.ic_hide) { Count(ignored) } },
+        ))
+        card("tell", R.string.tell_when, R.string.tell_when_note, rows = Alerts.Kind.entries.map { kind ->
+            {
+                // Reports have a switch of their own too, with who may see them
+                val quiet = kind == Alerts.Kind.REPORT && reports != null && (!reports.tell || reports.away)
+                Line(stringResource(kind.title), onTap = { if (quiet) prove { nav.open(SettingsPlace(SettingsPage.REPORTS)) } else alerts.openSwitch(context, kind) }) {
+                    Value(stringResource(if (kind in on && !quiet) R.string.on else R.string.off))
+                }
+            }
+        })
+    }
+    if (background) BackgroundSheet(cameLate.takeIf { reads == Reads.LATE }, onAppInfo) { background = false }
+}
 
 /** Whether SMS arrive with the app closed, and what to switch on when the phone stops it (risk 3). [late] is one that didn't. */
 @Composable
@@ -246,75 +365,117 @@ private fun BackgroundSheet(late: Long?, onAppInfo: () -> Unit, onClose: () -> U
     }
 }
 
-/** Flow H6: Bangla, English or the phone's language, each named in itself. The open screen redraws at once. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LanguageSheet(onClose: () -> Unit) = ModalBottomSheet(onClose) {
-    val chosen = remember { AppCompatDelegate.getApplicationLocales().get(0)?.language }
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).selectableGroup()) {
-        SheetTitle(stringResource(R.string.language), Modifier.padding(bottom = 8.dp))
-        listOf(null to R.string.language_phone, "bn" to R.string.language_bangla, "en" to R.string.language_english).forEach { (code, name) ->
-            Row(
-                Modifier.fillMaxWidth().selectable(code == chosen, role = Role.RadioButton) {
-                    onClose()
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code.orEmpty()))
-                }.heightIn(min = 48.dp).padding(vertical = 8.dp),
-                Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
-            ) {
-                RadioButton(code == chosen, null, colors = RadioButtonDefaults.colors(selectedColor = colours.accText, unselectedColor = colours.ink3))
-                Column {
-                    Text(stringResource(name))
-                    if (code == null) Text(stringResource(R.string.language_phone_detail), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-    }
-}
-
 // ---------- What every page is made of ----------
 
 /** What a page shows from the database, null until it's read. */
 @Composable
 internal fun <T> AppDb.read(query: MoneyDao.() -> Flow<T>): T? = remember(this) { dao().query() }.collectAsState(null).value
 
+/** A page's list, which knows whether a part came before, for the line between two. */
+internal class Parts(list: LazyListScope) : LazyListScope by list { var started = false }
+
+/** A page with a note's narrow top. [bar] takes the place of its bar while you select, [after] ends it, and [foot] stays under the list. */
 @Composable
-internal fun Page(title: String, nav: Nav, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize().imePadding()) {
-    TopBar(title, nav.back)
-    val bar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bar + 32.dp), content = content)
+internal fun Page(title: String, nav: Nav, after: @Composable () -> Unit = {}, bar: (@Composable () -> Unit)? = null, foot: (@Composable () -> Unit)? = null, content: Parts.() -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav).imePadding()) {
+    if (bar == null) NoteBar(title, null, nav, false, {}, after) else bar()
+    SmallPrint()
+    val under = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = if (foot == null) under + 32.dp else 16.dp)) { Parts(this).content() }
+    if (foot != null) {
+        HorizontalDivider(color = colours.rule)
+        Box(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)) { foot() }
+    }
 }
 
-/** `.subh`, its `.card.lc` and the `.note` under it. Each row is its own list item, so a long card stays quick. */
-internal fun LazyListScope.card(key: String, @StringRes title: Int? = null, @StringRes note: Int? = null, rows: List<@Composable () -> Unit>) {
+/** A part of the page starts with [content], and a line over it unless it's the first. */
+internal fun Parts.part(key: String, content: @Composable () -> Unit) {
+    val line = started
+    started = true
+    item(key) {
+        Column {
+            if (line) {
+                Spacer(Modifier.height(8.dp))
+                Gap()
+            }
+            content()
+        }
+    }
+}
+
+/** A heading, its rows, and what [info] tells behind an "i". [note] is for what must be seen. Each row is its own list item, so a long card stays quick. */
+internal fun Parts.card(key: String, @StringRes title: Int? = null, @StringRes info: Int? = null, @StringRes note: Int? = null, rows: List<@Composable () -> Unit>) {
     if (rows.isEmpty()) return
-    item(key) { Label(title) }
-    itemsIndexed(rows, key = { i, _ -> "$key $i" }) { i, row -> CardRow(i == 0, i == rows.lastIndex, row) }
-    if (note != null) item("$key note") { Note(note) }
+    part(key) { if (title == null) Spacer(Modifier.height(8.dp)) else Head(stringResource(title), info?.let { stringResource(it) }) }
+    rows(key, rows)
+    if (note != null) item("$key note") { PageNote(note) }
 }
 
-/** Without [title], the room between two cards. */
-@Composable
-internal fun Label(@StringRes title: Int?) {
-    if (title == null) Text("", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
-    else Text(stringResource(title), Modifier.padding(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 8.dp).semantics { heading() }, colours.ink3, style = MaterialTheme.typography.labelMedium)
+internal fun Parts.rows(key: String, rows: List<@Composable () -> Unit>) = itemsIndexed(rows, key = { i, _ -> "$key $i" }) { i, row ->
+    Column {
+        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+        Box(Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp))) { row() }
+    }
 }
 
+/** What a part of a page is. [info] is behind its "i". */
 @Composable
-internal fun Note(@StringRes text: Int, modifier: Modifier = Modifier) =
-    Text(stringResource(text), modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+internal fun Head(text: String, info: String? = null, after: String? = null) = FlowRow(
+    Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp).heightIn(min = 40.dp), Arrangement.SpaceBetween, Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically,
+) {
+    WithInfo(text, info, Modifier.semantics { heading() }, LocalTextStyle.current.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium))
+    if (after != null) Text(after, color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** [text] with an "i" after it that says more, so the page stays easy to scan (owner, 25 Dec). */
+@Composable
+internal fun WithInfo(text: String, info: String?, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current) =
+    if (info == null) Text(text, modifier, style = style)
+    else Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text, modifier.weight(1f, fill = false), style = style)
+        Info(info)
+    }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun Info(text: String) {
+    val state = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below), {
+        PlainTooltip(shape = RoundedCornerShape(12.dp), maxWidth = 300.dp, containerColor = colours.inv, contentColor = colours.onInv) {
+            Text(text, Modifier.padding(horizontal = 8.dp, vertical = 8.dp), colours.onInv, style = MaterialTheme.typography.bodyMedium)
+        }
+    }, state) {
+        // Drawn small, but 48 to tap: the row around it is that high (Q8)
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) { scope.launch { if (state.isVisible) state.dismiss() else state.show() } }, Alignment.Center) {
+            Glyph(R.drawable.ic_info, stringResource(R.string.more_about_this), Modifier.size(18.dp), colours.ink3)
+        }
+    }
+}
+
+/** A few words that belong to a card or a sheet. */
+@Composable
+internal fun Note(@StringRes text: Int, modifier: Modifier = Modifier, colour: Color = colours.ink3) =
+    Text(stringResource(text), modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp), colour, style = MaterialTheme.typography.bodyMedium)
+
+/** [Note], where the page's own words start. */
+@Composable
+internal fun PageNote(@StringRes text: Int, colour: Color = colours.ink3) = Note(text, Modifier.padding(horizontal = 20.dp), colour)
 
 /** `.sr`: a row that opens something with [onTap], and what it is now at its [end], which large text puts under it (Q8). */
 @Composable
-internal fun Line(title: String, small: String? = null, dot: Color? = null, onTap: (() -> Unit)? = null, end: @Composable () -> Unit = {}) = Row(
+internal fun Line(
+    title: String, small: String? = null, dot: Color? = null, onTap: (() -> Unit)? = null, @DrawableRes icon: Int? = null, tint: Color = colours.accText, info: String? = null, end: @Composable () -> Unit = {},
+) = Row(
     Modifier.fillMaxWidth().then(if (onTap == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(role = Role.Button, onClick = onTap))
-        .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        .heightIn(min = if (small == null) 48.dp else 56.dp).padding(horizontal = 16.dp, vertical = if (info == null) 8.dp else 4.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     val large = largeText
+    if (icon != null) Glyph(icon, null, Modifier.padding(end = 6.dp).size(22.dp), tint)
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (dot != null) Dot(dot)
-            Text(title)
+            WithInfo(title, info)
         }
         if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
         if (large) end()
@@ -335,20 +496,3 @@ internal fun Value(text: String, dot: Color? = null) = Row(horizontalArrangement
 /** How many there are, once it's known. */
 @Composable
 internal fun Count(n: Int?) { if (n != null) Value(n.toLong().lakh(lang)) }
-
-/** `.pill`, green while all is well. */
-@Composable
-private fun Pill(text: String, good: Boolean) = Row(
-    Modifier.background(if (good) colours.accCtr else colours.raised, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
-) {
-    val tint = if (good) colours.onAccCtr else colours.ink
-    if (good) Glyph(R.drawable.ic_check, null, Modifier.size(14.dp), tint)
-    Text(text, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
-}
-
-/** `.promise` */
-@Composable
-internal fun Promise(@StringRes title: Int, @StringRes body: Int) = Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 28.dp), Arrangement.spacedBy(4.dp)) {
-    Text(stringResource(title), Modifier.semantics { heading() }, fontWeight = FontWeight.Medium)
-    Text(stringResource(body), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
-}

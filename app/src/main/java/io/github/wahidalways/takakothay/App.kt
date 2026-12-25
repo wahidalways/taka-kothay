@@ -24,6 +24,7 @@ import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.UndoBar
 import io.github.wahidalways.takakothay.ui.saving
 import io.github.wahidalways.takakothay.ui.debts
+import io.github.wahidalways.takakothay.updates.Updates
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +63,9 @@ class AppContainer(context: Context) {
         .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
         .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans) { data, loans, notes, plans -> data.copy(debts = debts(loans, data.lines, notes), plans = plans) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
-    val writer = EntryWriter(db, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), files, off = { settings.banksOff.first() })
+    private val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    val updates = Updates(settings, version)
+    val writer = EntryWriter(db, version, files, off = { settings.banksOff.first() })
     val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)
     val alerts by lazy { Alerts(context) }
     val undo = UndoBar(scope)

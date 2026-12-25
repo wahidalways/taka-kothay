@@ -101,7 +101,7 @@ dependencies {
 
 val releaseApk = layout.buildDirectory.file("outputs/apk/release/app-release-unsigned.apk")
 
-// Q1 (07 section 8): only the rates client may go online. dexdump lists every class in the shrunk release
+// Q1 (07 section 8): only the classes on the allow-list may go online. dexdump lists every class in the shrunk release
 // app; the build fails, naming the class, if any other one touches URL connections, sockets, TLS or WebView.
 abstract class NetworkScan : DefaultTask() {
     @get:InputFile abstract val apk: RegularFileProperty
@@ -144,7 +144,7 @@ abstract class NetworkScan : DefaultTask() {
             }
         }
         if (offenders.isNotEmpty()) throw GradleException(
-            "Q1: only the rates client may go online. These classes use the network and aren't in " +
+            "Q1: only the rates client and the update check may go online. These classes use the network and aren't in " +
                 "${allowList.get().asFile.name}:\n  " + offenders.joinToString("\n  "),
         )
     }

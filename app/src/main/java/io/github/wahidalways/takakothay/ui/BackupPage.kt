@@ -10,16 +10,12 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,7 +35,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Lang
@@ -113,34 +108,35 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     }
 
     Page(stringResource(R.string.backup), nav) {
-        if (last != null) item("last") {
-            Panel(Modifier.padding(top = 4.dp)) {
-                Text(
+        if (last != null) part("last") {
+            val names = copies.take(2).map { it.name } + listOfNotNull((copies.size - 2).takeIf { it > 0 }?.let { stringResource(R.string.backup_older, it.toLong().lakh(lang)) })
+            Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                Head(
                     if (saving) stringResource(R.string.backup_saving) else if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, texts.at(last)),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium,
+                    (listOf(stringResource(if (on != true) R.string.backup_what else if (ASKS_FOLDER) R.string.backup_night_chosen else R.string.backup_night)) + names).joinToString("\n"),
                 )
-                Text(stringResource(if (on != true) R.string.backup_what else if (ASKS_FOLDER) R.string.backup_night_chosen else R.string.backup_night), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-                if (copies.isNotEmpty()) Column(Modifier.padding(top = 12.dp).fillMaxWidth().background(colours.raised, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    copies.take(2).forEach { Text(it.name, color = colours.ink2, style = MaterialTheme.typography.bodySmall) }
-                    val older = copies.size - 2
-                    if (older > 0) Text(stringResource(R.string.backup_older, older.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+            }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)) {
+                MainButton(stringResource(R.string.backup_now), Modifier.fillMaxWidth()) {
+                    if (!saving) page.launch { if (backups.key() == null) prove { asking = After.SAVE } else save.launch(Backups.fileName()) }
                 }
-                FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
-                    MainButton(stringResource(R.string.backup_now)) {
-                        if (!saving) page.launch { if (backups.key() == null) prove { asking = After.SAVE } else save.launch(Backups.fileName()) }
-                    }
-                    SecondButton(stringResource(R.string.restore), onClick = restore)
-                }
+                QuietButton(stringResource(R.string.restore_title), Modifier.fillMaxWidth(), restore)
             }
         }
-        if (on != null) card("automatic", R.string.automatic, rows = listOfNotNull(
-            // The Google copy is the night's latest, so it stops with it (my call)
-            { SwitchRow(stringResource(R.string.night), stringResource(R.string.night_detail), on) { if (it) turnOn() else scope.launch { store.setBackupDaily(false); nightly.setGoogleCopy(false) } } },
-            if (on && (google == true || Nightly.canGoogleCopy(context))) ({
-                SwitchRow(stringResource(R.string.google), stringResource(R.string.google_detail), google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } }
-            }) else null,
-        ))
-        if (!locked.isNullOrEmpty()) card("password", R.string.password, R.string.password_warning, listOf { Line(stringResource(R.string.password_change), stringResource(R.string.password_older), onTap = { prove { asking = After.CHANGE } }) })
+        if (on != null) {
+            val canGoogle = on && (google == true || Nightly.canGoogleCopy(context))
+            part("automatic") { Head(stringResource(R.string.automatic), listOfNotNull(stringResource(R.string.night_detail), if (canGoogle) stringResource(R.string.google_detail) else null).joinToString("\n\n")) }
+            rows("automatic", listOfNotNull(
+                // The Google copy is the night's latest, so it stops with it (my call)
+                { SwitchRow(stringResource(R.string.night), null, on) { if (it) turnOn() else scope.launch { store.setBackupDaily(false); nightly.setGoogleCopy(false) } } },
+                if (canGoogle) ({ SwitchRow(stringResource(R.string.google), null, google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } } }) else null,
+            ))
+        }
+        // Losing it loses the backups, so this is never behind an "i"
+        if (!locked.isNullOrEmpty()) {
+            card("password", R.string.password_head, R.string.password_older, rows = listOf { Line(stringResource(R.string.password_change), onTap = { prove { asking = After.CHANGE } }, icon = R.drawable.ic_lock) })
+            item("warning") { PageNote(R.string.password_warning, colours.short) }
+        }
     }
     asking?.let { after ->
         PasswordSheet(stringResource(if (locked.isNullOrEmpty()) R.string.password_choose else R.string.password_change), onClose = { asking = null }) { password ->

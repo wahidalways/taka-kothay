@@ -17,10 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.Secret
 
 // How you count a month (R28) and which money is your salary (R26): a step of setup, and a page in Settings.
 
@@ -43,16 +44,20 @@ internal fun salaryLines(on: List<EntryLine>, texts: EntryTexts, veil: Veil): St
 
 @Composable
 internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (MonthWay) -> Unit) = Page(stringResource(R.string.your_month), nav) {
-    item("ways") { Ways(data.way, onPick) }
+    // The chosen one says how it counts
+    card("ways", R.string.way_head, rows = MonthWay.entries.map { way ->
+        { Choice(stringResource(way.title()), if (way == data.way) stringResource(way.small()) else null, way == data.way, side = 16.dp) { onPick(way) } }
+    })
     val salaries = data.lines.filter { it.isSalary && it.hiddenAt == null }
-    card("salaries", R.string.salary, if (salaries.isEmpty()) null else R.string.salary_note, salaries.take(12).map { e ->
+    card("salaries", R.string.your_salaries, R.string.salary_note, rows = salaries.take(12).map { e ->
         {
-            Line(texts.day(e.day), e.salaryMonth?.takeIf { data.way != MonthWay.CALENDAR }?.let { stringResource(R.string.salary_for, texts.month(it, e.day)) }, onTap = { nav.open(EntryPlace(e.id)) }) {
-                MoneyText(Money(e.amountMinor, e.currency), style = MaterialTheme.typography.bodyMedium, secret = Secret.SALARY)
+            val day = e.day.dayMonth(lang)
+            Line(e.salaryMonth?.takeIf { data.way != MonthWay.CALENDAR }?.let { stringResource(R.string.salary_day_for, day, texts.month(it, e.day)) } ?: day, onTap = { nav.open(EntryPlace(e.id)) }, icon = R.drawable.ic_plan) {
+                MoneyText(Money(e.amountMinor, e.currency), secret = Secret.SALARY)
             }
         }
     })
-    if (salaries.isEmpty()) item("none") { Note(R.string.salary_none) }
+    if (salaries.isEmpty()) part("none") { Head(stringResource(R.string.your_salaries)); PageNote(R.string.salary_none) }
 }
 
 /** Setup's month step: [salary] is what looks like yours, taken as it is unless you switch it off. */

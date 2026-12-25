@@ -64,7 +64,7 @@ iPhone (iPhone apps can't read SMS at all), sign-in, sync or any server, the Pla
 
 ## Anti-goals (a failure even if it works)
 
-- Any data about the person leaves the phone without their yes. The app goes online for exchange rates only (owner decision, 20 Dec), and that request carries nothing about the person. The one data exception: a password-locked backup copy in their own Google account, which they choose at setup and Google can't read.
+- Any data about the person leaves the phone without their yes. The app goes online for exchange rates and to look for updates only (owner decisions, 20 and 25 Dec), and those requests carry nothing about the person. The one data exception: a password-locked backup copy in their own Google account, which they choose at setup and Google can't read.
 - It counts a scammer's fake "you have received" SMS as real money.
 - The same money is counted twice.
 - A money SMS is dropped without a trace.

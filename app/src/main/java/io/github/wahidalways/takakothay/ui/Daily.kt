@@ -176,7 +176,7 @@ fun DaysOffPage(data: EntriesData, db: AppDb, scope: CoroutineScope, nav: Nav) {
     val removed = stringResource(R.string.day_off_removed)
     var adding by rememberSaveable { mutableStateOf(false) }
     Page(stringResource(R.string.days_off), nav) {
-        item("hint") { Note(R.string.days_off_hint) }
+        item("hint") { PageNote(R.string.days_off_hint) }
         card("own", R.string.own_days, rows = off.own.filter { it.to >= today }.map<_, @Composable () -> Unit> { d -> {
             Line(rangeText(d.from, d.to)) {
                 QuietButton(stringResource(R.string.remove_day_off)) {
@@ -191,7 +191,7 @@ fun DaysOffPage(data: EntriesData, db: AppDb, scope: CoroutineScope, nav: Nav) {
             }
         } })
         holidaysMissing(today)?.let { year ->
-            item("missing") { Text(stringResource(R.string.holidays_missing, year.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }), Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium) }
+            item("missing") { Text(stringResource(R.string.holidays_missing, year.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }), Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium) }
         }
     }
     if (adding) DayOffSheet(today, { adding = false }) { from, to -> adding = false; scope.launch { db.dao().saveDayOff(DayOffRow(fromOn = from.toString(), toOn = to.toString())) } }

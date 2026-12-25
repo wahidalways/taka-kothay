@@ -54,7 +54,7 @@ On Linux and macOS, type `./gradlew`. The debug build is called "Taka Kothay (te
 
 ## House rules
 
-- **No network code outside the exchange-rate client.** The app goes online for exchange rates only. A build check fails on any other code that can open a connection.
+- **No network code outside the exchange-rate client and the update check.** The app goes online for those two only. A build check fails on any other code that can open a connection.
 - **No closed-source libraries, and no Google Play Services.** F-Droid doesn't allow them, and the whole app must stay open.
 - **Bangla words come from [docs/06-bangla-glossary.md](docs/06-bangla-glossary.md),** with its writing rules.
 - **Every rule change comes with a sample SMS.**

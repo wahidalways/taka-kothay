@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.reading
 
 import android.annotation.SuppressLint
+import androidx.annotation.StringRes
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -158,8 +159,22 @@ class Alerts(private val appContext: Context) {
 
     private fun daily(cost: DailyCost) = "daily ${cost.id}".hashCode()
 
+    /** Each kind as Settings lists it. */
+    enum class Kind(internal val channel: String, @param:StringRes val title: Int) {
+        BILL(Alerts.BILL, R.string.tell_bill), OVER(Alerts.OVER, R.string.tell_over), REPORT(Alerts.REPORT, R.string.tell_report),
+        DAILY(Alerts.DAILY, R.string.tell_daily), BACKUP(Alerts.BACKUP, R.string.tell_backup), FAKE(Alerts.FAKE, R.string.tell_fake)
+    }
+
+    /** Whether Android lets [kind] through. */
+    fun isOn(kind: Kind): Boolean = manager.areNotificationsEnabled() && manager.getNotificationChannelCompat(kind.channel)?.importance != NotificationManagerCompat.IMPORTANCE_NONE
+
+    /** Android's switch for one [kind], or for all of them while they're all off. */
+    fun openSwitch(from: Context, kind: Kind) =
+        if (!manager.areNotificationsEnabled()) openSwitches(from)
+        else from.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, kind.channel))
+
     /** Android's page for the app's notifications, with a switch for each kind (R46). */
-    fun openSwitches(from: Context) = from.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName))
+    private fun openSwitches(from: Context) = from.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, from.packageName))
 
     private val Context.lang get() = if (resources.configuration.locales[0].language == "bn") Lang.BN else Lang.EN
 
