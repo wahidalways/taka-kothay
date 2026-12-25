@@ -251,7 +251,6 @@ fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit, onStart: () -> 
         Taka(Modifier.align(Alignment.End).padding(vertical = 16.dp).height((high * 0.42f).coerceIn(120.dp, 340.dp))) { coin.value }
         Column {
             Text(stringResource(R.string.name_shown), Modifier.semantics { heading() }, Band.ink, fontSize = 42.sp, lineHeight = 56.sp, fontWeight = FontWeight.Medium)
-            if (lang != Lang.BN) Text(stringResource(R.string.name_means), color = Band.ink, fontSize = 18.sp, lineHeight = 24.sp)
             Text(stringResource(R.string.motto), Modifier.padding(top = 4.dp), Band.coin, fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.welcome_about), Modifier.padding(top = 8.dp, bottom = 24.dp), Band.ink2)
             Button(onStart, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(colours.bandCtr, colours.onBandCtr)) { Text(stringResource(R.string.begin), textAlign = TextAlign.Center) }

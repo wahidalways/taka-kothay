@@ -72,7 +72,6 @@
     <!-- Setup (02-first-open: welcome, found, accounts, cash) -->
     <string name="name_bangla" translatable="false">টাকা কোথায়?</string>
     <string name="name_shown">Taka Kothay?</string>
-    <string name="name_means" translatable="false">Where did the money go?</string>
     <string name="today">Today</string>
     <string name="today_small">today</string>
     <string name="setup_step">%1$s of %2$s</string>
