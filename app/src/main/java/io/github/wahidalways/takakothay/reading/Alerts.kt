@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.DailyCost
+import io.github.wahidalways.takakothay.core.DailyPart
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
@@ -191,20 +192,24 @@ class Alerts(private val appContext: Context) {
         )
     }
 
-    /** "Office transport, Tk 150 today?" (R64). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the app, where the question waits too. */
+    /** "Was there office transport today?" (R64), of what of it is [left]. A part that's only there sometimes can be left out (owner, 26 Dec). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the app, where the question waits too. */
     @SuppressLint("MissingPermission")
-    fun askDaily(cost: DailyCost, day: LocalDate, noAmount: Boolean) {
+    fun askDaily(cost: DailyCost, left: List<DailyPart>, day: LocalDate, noAmount: Boolean) {
         if (!manager.areNotificationsEnabled()) return
         val context = this.context
         fun answer(action: String, code: Int) = PendingIntent.getBroadcast(
-            appContext, (cost.id * 2 + code).toInt(), Intent(appContext, Evening::class.java).setAction(action).putExtra(Evening.COST, cost.id).putExtra(Evening.DAY, day.toString()),
+            appContext, (cost.id * 3 + code).toInt(), Intent(appContext, Evening::class.java).setAction(action).putExtra(Evening.COST, cost.id).putExtra(Evening.DAY, day.toString()),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         fun notice() = NotificationCompat.Builder(context, DAILY).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.daily_ask, cost.name))
+        fun List<DailyPart>.sum() = Money(sumOf { it.amount.minor }).exact(context.lang)
+        val (some, always) = left.partition { it.sometimes }
+        val names = some.joinToString(", ") { it.name }.takeIf { some.isNotEmpty() && always.isNotEmpty() }
+        val text = if (names == null) left.sum() else context.getString(R.string.daily_with, left.sum(), names, some.sum())
         manager.notify(
             daily(cost),
-            notice().setContentText(cost.amount.exact(context.lang).takeIf { !noAmount }).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
-                .addAction(0, context.getString(R.string.daily_yes), answer(Evening.YES, 0)).addAction(0, context.getString(R.string.daily_no), answer(Evening.NO, 1)).build(),
+            notice().setContentText(text.takeIf { !noAmount }).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
+                .addAction(0, context.getString(R.string.daily_yes), answer(Evening.YES, 0)).apply { if (names != null) addAction(0, context.getString(R.string.daily_without, names), answer(Evening.WITHOUT, 2)) }.addAction(0, context.getString(R.string.daily_no), answer(Evening.NO, 1)).build(),
         )
     }
 

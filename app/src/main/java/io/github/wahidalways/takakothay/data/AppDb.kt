@@ -571,10 +571,14 @@ interface MoneyDao {
     @Query("DELETE FROM daily_part WHERE costId = :costId")
     suspend fun removeDailyParts(costId: Long)
 
+    /** Where it stands, or for a new one the end. */
+    @Query("SELECT COALESCE((SELECT place FROM daily_cost WHERE id = :id), (SELECT MAX(place) + 1 FROM daily_cost), 0)")
+    suspend fun placeOfDaily(id: Long): Int
+
     /** With its [parts], in place of the ones it had. */
     @Transaction
     suspend fun saveDailyCost(row: DailyCostRow, parts: List<DailyPartRow>) {
-        val id = saveDailyCost(row).takeIf { it > 0 } ?: row.id
+        val id = saveDailyCost(row.copy(place = placeOfDaily(row.id))).takeIf { it > 0 } ?: row.id
         removeDailyParts(id)
         insertDailyParts(parts.map { it.copy(id = 0, costId = id) })
     }

@@ -35,17 +35,17 @@ fun AppDb.daily(): Flow<Daily> = combine(dao().dailyCosts(), dao().dailyParts(),
             DailyCost(
                 c.id, c.name, Money(c.amountMinor, c.currency), c.categoryId, c.weekdays.split(",").map(DayOfWeek::valueOf).toSet(), c.asks, LocalDate.parse(c.startsOn),
                 by[c.id].orEmpty().associate { LocalDate.parse(it.day) to it.entries },
-                of[c.id].orEmpty().map { DailyPart(it.name, Money(it.amountMinor, c.currency), it.categoryId) },
+                of[c.id].orEmpty().map { DailyPart(it.name, Money(it.amountMinor, c.currency), it.categoryId, it.sometimes) },
             )
         },
         DaysOff(off.map { DayRange(it.id, LocalDate.parse(it.fromOn), LocalDate.parse(it.toOn)) }, changed.associate { it.holidayKey to it.counted }),
     )
 }
 
-/** Adds each day whose evening has come, also the ones a phone that was off missed. Again changes nothing. */
+/** Adds each day whose evening has come and that nothing asks about, also the ones a phone that was off missed. Again changes nothing. */
 suspend fun AppDb.addDaily(now: LocalDateTime = LocalDateTime.now(DHAKA)) = withTransaction {
     val daily = daily().first()
-    val open = daily.costs.filter { !it.asks }.associateWith { it.open(it.startsOn, dailyDay(now), daily.off) }.filterValues { it.isNotEmpty() }
+    val open = daily.costs.associateWith { it.open(it.startsOn, dailyDay(now), daily.off).filterNot(daily::asks) }.filterValues { it.isNotEmpty() }
     if (open.isEmpty()) return@withTransaction
     val (lines, categories) = dao().entryLines().first() to dao().categories().first()
     val made = made(daily).toMutableSet()

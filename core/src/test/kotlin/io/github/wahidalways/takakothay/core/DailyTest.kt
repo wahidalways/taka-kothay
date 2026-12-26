@@ -45,6 +45,15 @@ class DailyTest {
     }
 
     @Test
+    fun `R64 a day with one that asks has them all asked`() {
+        val bus = office.copy(id = 2, days = setOf(DayOfWeek.SUNDAY, DayOfWeek.FRIDAY))
+        val lunch = office.copy(id = 3, days = setOf(DayOfWeek.SUNDAY), asks = true)
+        val daily = Daily(listOf(bus, lunch))
+        assertEquals(listOf(2L to 20, 3L to 20), daily.waiting(LocalDateTime.parse("2026-12-25T21:00")).map { it.first.id to it.second.dayOfMonth }.sortedBy { it.first }, "and Friday's comes by itself")
+        assertEquals(listOf(true, false), listOf("2026-12-20", "2026-12-25").map { daily.asks(day(it)) })
+    }
+
+    @Test
     fun `a day in parts gives each category its own, and DPS money is locked away`() {
         val parts = listOf(DailyPart("Bus", Money(80_00), 1), DailyPart("Lunch", Money(120_00), 2), DailyPart("Rickshaw", Money(30_00), 1))
         val cost = DailyCost(1, "Office", Money(230_00), 1, setOf(DayOfWeek.SUNDAY), true, day("2026-12-20"), parts = parts)

@@ -9,7 +9,6 @@ import android.util.Log
 import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.EVENING
-import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dailyDay
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.addDaily
@@ -43,12 +42,12 @@ class Evening : BroadcastReceiver() {
                     c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) ->
                         // What an SMS told already isn't asked for again. Were that all of it, the app still asks
                         val left = c.db.unpaid(cost, day)
-                        if (left.isNotEmpty()) c.alerts.askDaily(cost.copy(amount = Money(left.sumOf { it.amount.minor })), day, noAmount)
+                        if (left.isNotEmpty()) c.alerts.askDaily(cost, left, day, noAmount)
                     }
                 } else {
                     val day = LocalDate.parse(intent.getStringExtra(DAY))
                     c.db.daily().first().costs.firstOrNull { it.id == intent.getLongExtra(COST, 0) }?.let {
-                        c.db.answerDaily(it, day, if (intent.action == YES) c.db.unpaid(it, day) else emptyList())
+                        c.db.answerDaily(it, day, if (intent.action == NO) emptyList() else c.db.unpaid(it, day).filterNot { p -> p.sometimes && intent.action == WITHOUT })
                         c.alerts.answeredDaily(it)
                     }
                 }
@@ -64,6 +63,9 @@ class Evening : BroadcastReceiver() {
     companion object {
         const val YES = "yes"
         const val NO = "no"
+
+        /** Yes, but without what's only there sometimes. */
+        const val WITHOUT = "without"
         const val COST = "cost"
         const val DAY = "day"
     }

@@ -100,7 +100,6 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     // As on Home: what would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { plan == null || hidden && money.tellsIncome(plan) }
     val split = toSplit(data, nav)
-    val form = guard(Secret.ALL)
 
     NotePage(if (data.way == MonthWay.PAYDAY) stringResource(R.string.plan_month) else stringResource(R.string.plan_of, texts.month(month, today)), null, nav, {}, tab = true, top = {
         if (plan == null) Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
@@ -200,24 +199,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                 ended.forEachIndexed { i, b -> PlainRow(b.name, progress(b), b.amount.minor, i == 0) { nav.open(BillPlace(b.id)) } }
             }
         }
-        item("daily") {
-            Column {
-                Gap()
-                PartHead(stringResource(R.string.daily_costs))
-                if (data.daily.costs.isEmpty()) Text(stringResource(R.string.daily_note), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-                data.daily.costs.forEachIndexed { i, c ->
-                    val veil = veil()
-                    val ahead = remember(data, today) { data.dailyLeft(today, data.daily.copy(costs = listOf(c))) }
-                    val sums = c.each.groupBy { it.categoryId }.takeIf { it.size > 1 }?.map { (id, on) -> (id?.let(texts::category) ?: stringResource(R.string.not_tagged_yet)) + " " + veil.of(Money(on.sumOf { it.amount.minor }).text(lang)) }?.joinToString(", ")
-                    val small = listOfNotNull(
-                        listOf(daysText(c.days), stringResource(if (c.asks) R.string.daily_asks else R.string.daily_auto)).inOneLine(), sums,
-                        if (ahead.isEmpty()) null else days(R.plurals.daily_ahead, ahead.size.toLong(), veil.of(Money(ahead.values.sum()).text(lang))),
-                    ).joinToString("\n")
-                    PlainRow(c.name, small, c.amount.minor, i == 0, lead = { Glyph(iconOf(data.categories.firstOrNull { it.id == c.each.first().categoryId }?.builtInKey), null, Modifier.padding(end = 14.dp).size(22.dp), colours.accText) }) { form { nav.open(DailyPlace(c.id)) } }
-                }
-                AddRow(R.string.daily_add) { nav.open(DailyPlace()) }
-            }
-        }
+        item("daily") { RegularCosts(data, texts, db, today, scope, nav) }
     }
     if (comes) CashSheet(data, texts, db, scope, cameIn = true, nav = nav) { comes = false }
 }

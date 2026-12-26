@@ -1687,6 +1687,20 @@ class EntryWriterTest {
         assertEquals(listOf("Rickshaw back", "Rickshaw there"), dao.entryLines().first().mapNotNull { it.who }.sorted())
     }
 
+    @Test fun `R64 beside one that asks, a daily cost waits too, and your order of them stays`() = runBlocking {
+        fun row(name: String, days: String, asks: Boolean) = DailyCostRow(name = name, amountMinor = 100_00, weekdays = days, startsOn = "2026-12-20", asks = asks)
+        dao.saveDailyCost(row("Bus", "SUNDAY,MONDAY", false), emptyList())
+        dao.saveDailyCost(row("Lunch", "SUNDAY", true), listOf(DailyPartRow(costId = 0, name = "Tea", amountMinor = 100_00, sometimes = true)))
+        db.addDaily(LocalDateTime.parse("2026-12-21T21:00"))
+        assertEquals("only Monday's", listOf("2026-12-21"), dao.entryLines().first().map { it.day.toString() })
+        val (bus, lunch) = db.daily().first().costs
+        assertTrue(lunch.parts.single().sometimes)
+        dao.orderDailyCosts(listOf(lunch.id, bus.id))
+        dao.saveDailyCost(row("Rickshaw", "SUNDAY", false), emptyList())
+        dao.saveDailyCost(row("Lunch out", "SUNDAY", true).copy(id = lunch.id), emptyList())
+        assertEquals(listOf("Lunch out", "Bus", "Rickshaw"), db.daily().first().costs.map { it.name })
+    }
+
     @Test fun `R63 a buy in dollars counts once you say its taka, and Undo takes that back`() = runBlocking {
         val card = dao.insertAccount(AccountRow(kind = "card", senderId = "dbbl", numberTail = "1111", currency = Money.BDT))
         val id = dao.insertEntry(EntryRow(accountId = card, direction = Direction.OUT, type = EntryKind.CARD_PURCHASE, amountMinor = 25_00, currency = "USD", feeMinor = 50, occurredAt = sat19, name = "Netflix", source = "sms"))
