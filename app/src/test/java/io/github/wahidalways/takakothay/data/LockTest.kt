@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import android.os.SystemClock
 import io.github.wahidalways.takakothay.core.MonthPlan
 import java.time.YearMonth
 import kotlinx.coroutines.flow.first
@@ -93,7 +94,9 @@ class LockTest {
         assertFalse("every further one waits again", s.tryPin("1234", now = 60_999))
         assertTrue(s.tryPin("1234", now = 61_000))
         assertEquals(0L, s.pinWait.first())
-        assertFalse("a clock set back doesn't lock you out", s.waiting(until = 10_000_000, now = 0))
+        assertFalse("a restart doesn't lock you out", s.waiting(until = 10_000_000, now = 0))
+        val now = SystemClock.elapsedRealtime()
+        assertTrue("it waits by the time since the phone started, which setting its clock doesn't change", s.waiting(until = now + 20_000))
 
         assertFalse("no code yet", s.tryCode("", now = 100_000))
         val code = s.newCode()

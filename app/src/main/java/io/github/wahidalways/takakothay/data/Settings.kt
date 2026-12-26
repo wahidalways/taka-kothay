@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.data
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -374,7 +375,7 @@ class Settings(private val store: DataStore<Preferences>) {
     /**
      * Whether [pin] opens the app. With no PIN set, anything does. One saved the old, slow way is saved again the quick way.
      */
-    suspend fun tryPin(pin: String, now: Long = System.currentTimeMillis()): Boolean {
+    suspend fun tryPin(pin: String, now: Long = SystemClock.elapsedRealtime()): Boolean {
         val hash = prefs()[PIN] ?: return true
         if (!attempt(pin, hash, now)) return false
         if (Pin.isOld(hash)) {
@@ -385,12 +386,12 @@ class Settings(private val store: DataStore<Preferences>) {
     }
 
     /** Whether [code] is the recovery code. It shares the PIN's tries and waits. */
-    suspend fun tryCode(code: String, now: Long = System.currentTimeMillis()): Boolean = prefs()[RECOVERY]?.let { attempt(RecoveryCode.plain(code), it, now) } ?: false
+    suspend fun tryCode(code: String, now: Long = SystemClock.elapsedRealtime()): Boolean = prefs()[RECOVERY]?.let { attempt(RecoveryCode.plain(code), it, now) } ?: false
 
     /**
      * Whether [typed] is what [hash] was made from. The try is written down before it's checked, so stopping the app doesn't get it for
-     * free. From the 5th wrong one on, each costs 30 seconds (my call).
-     * shortcut: the phone's own clock, so changing the date skips the wait; count from the phone's start if that matters.
+     * free. From the 5th wrong one on, each costs 30 seconds (my call),
+     * by the time since the phone started: setting its clock doesn't skip that, and a restart takes as long.
      */
     private suspend fun attempt(typed: String, hash: String, now: Long): Boolean {
         var free = false
@@ -407,8 +408,8 @@ class Settings(private val store: DataStore<Preferences>) {
         return true
     }
 
-    /** One further off than the wait itself is from a clock that was set back, and would lock you out. */
-    fun waiting(until: Long, now: Long = System.currentTimeMillis()): Boolean = until - now in 1..PIN_WAITS
+    /** One further off than the wait itself is from before the phone was restarted, and would lock you out. */
+    fun waiting(until: Long, now: Long = SystemClock.elapsedRealtime()): Boolean = until - now in 1..PIN_WAITS
 
     private companion object {
         const val FREE_TRIES = 5

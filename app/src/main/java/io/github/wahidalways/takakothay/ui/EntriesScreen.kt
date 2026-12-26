@@ -701,7 +701,8 @@ private fun SearchResults(data: EntriesData, query: String, texts: EntryTexts, t
     val (lines, months) = data.lines to data.months
     // With nothing typed, all of them: this is the way back to one
     val events = data.events.filter { it.name.contains(query.trim(), ignoreCase = true) }
-    val found = remember(data, query, texts) { lines.filter { it.hiddenAt == null && it.matches(query, texts.title(it), amount = !texts.away(it), events = data.eventsOf(it)) } }
+    val secrets = LocalSecrets.current
+    val found = remember(data, query, texts, secrets) { lines.filter { it.hiddenAt == null && it.matches(query, texts.title(it), amount = !texts.hides(it, secrets), events = data.eventsOf(it)) } }
     var opened by rememberSaveable(query) { mutableStateOf<Set<String>>(emptySet()) }
     val now = months.of(today)
     val last = months.before(now)

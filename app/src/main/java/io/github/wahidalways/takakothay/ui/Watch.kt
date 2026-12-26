@@ -528,7 +528,9 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
     var inPlan by rememberSaveable { mutableStateOf(was?.row?.inPlan ?: true) }
     // Its next page is the plan, so it's in there
     val toPlan = place.by != null
-    val room = remember(data, today) { if (toPlan) data.goalRoom(today) else null }
+    // It would tell a hidden salary
+    val salary = LocalSecrets.current.hide(Secret.SALARY)
+    val room = remember(data, today, salary) { if (toPlan && !salary) data.goalRoom(today) else null }
     // What you'd rather keep a month, and then the month comes from it. 0 is the other way round
     var own by rememberSaveable { mutableStateOf(was?.row?.ownMinor ?: place.own) }
     // Which amount the pad is for

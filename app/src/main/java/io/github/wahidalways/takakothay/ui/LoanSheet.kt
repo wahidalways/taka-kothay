@@ -281,10 +281,12 @@ private fun Payments(
     onDays: () -> Unit, onDay: (LocalDate?) -> Unit, onSum: () -> Unit, onPick: (Long) -> Unit, onNone: () -> Unit,
 ) {
     var all by rememberSaveable { mutableStateOf(false) }
+    // A guess would tell a hidden salary
+    val summing = guard(Secret.SALARY)
     val came = d.side.back == Direction.IN
     if (ever.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
         Chip(only?.shortText(lang) ?: stringResource(R.string.date), only != null, before = R.drawable.ic_plan, beforeLabel = stringResource(R.string.date).takeIf { only != null }, after = R.drawable.ic_close.takeIf { only != null }) { if (only == null) onDays() else onDay(null) }
-        Chip(sum?.let { Money(it).text(lang) } ?: stringResource(R.string.sum_find), sum != null, before = R.drawable.ic_search, beforeLabel = stringResource(R.string.sum_find).takeIf { sum != null }, after = R.drawable.ic_close.takeIf { sum != null }, onClick = onSum)
+        Chip(sum?.let { Money(it).text(lang) } ?: stringResource(R.string.sum_find), sum != null, before = R.drawable.ic_search, beforeLabel = stringResource(R.string.sum_find).takeIf { sum != null }, after = R.drawable.ic_close.takeIf { sum != null }, onClick = { summing(onSum) })
     }
     Text(stringResource(if (maybe.isEmpty()) (if (sum != null) R.string.sum_none else R.string.no_payments) else if (came) R.string.which_theirs else R.string.which_yours), Modifier.padding(top = 4.dp), colours.ink3)
     if (only != null && sum == null && maybe.isEmpty()) {

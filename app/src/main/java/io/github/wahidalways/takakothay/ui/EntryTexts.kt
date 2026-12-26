@@ -71,6 +71,9 @@ class EntryTexts(
     fun secret(e: EntryLine): Secret? = if (away(e)) Secret.ACCOUNT else Secret.SALARY.takeIf { e.maybeSalary }
     fun secret(e: EntryRow): Secret? = if (away(e.accountId)) Secret.ACCOUNT else Secret.SALARY.takeIf { e.maybeSalary }
 
+    /** Whether [e]'s amount is hidden now, so nothing may tell it, a search for it either. */
+    fun hides(e: EntryLine, secrets: Set<Secret>): Boolean = secret(e).let { it == Secret.ACCOUNT || secrets.hide(it) }
+
     /** Whether an SMS from it can be a hidden account's. */
     fun awaySender(senderId: String): Boolean = accounts.any { it.senderId == senderId && away(it.id) }
 

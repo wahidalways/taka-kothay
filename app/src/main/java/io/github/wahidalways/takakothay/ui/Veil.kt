@@ -122,6 +122,10 @@ fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
 @Composable
 fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret == Secret.ACCOUNT && secret in LocalSecrets.current) LocalAway.current.reveal else if (secret != null && LocalSecrets.current.hide(secret)) LocalReveal.current else ({ it() })
 
+/** The way to a page that opens with a hidden salary on it, or with answers that would tell it: [LocalSee], as opening the app doesn't say you want it seen. */
+@Composable
+fun salaryGuard(): (() -> Unit) -> Unit = if (Secret.SALARY in LocalSecrets.current) LocalSee.current else guard(Secret.ALL)
+
 /** "Tk ••••" for "Tk 45,000". A minus goes too, as it says you owe. */
 internal fun String.dotted() = replace(FIGURE, DOTS).replace("−", "")
 

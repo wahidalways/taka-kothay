@@ -431,13 +431,15 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
             GroupCard(padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 Field(if (data.own) R.string.own_count_now else R.string.count_now) { AmountWell(counted) { pad = true } }
             }
+            val guard = guard(Secret.BALANCE)
             val parts = remember(data, gone) { data.cashParts(today, gone) }
             if (parts.isNotEmpty()) GroupCard {
-                Text(stringResource(R.string.gone_ask, Money(gone).text(lang)), Modifier.padding(bottom = 4.dp).semantics { heading() }, fontWeight = FontWeight.Medium)
+                // With what you typed it tells what should be there
+                VeilText(Secret.BALANCE, Modifier.padding(bottom = 4.dp).semantics { heading() }, style = LocalTextStyle.current.copy(fontWeight = FontWeight.Medium)) { stringResource(R.string.gone_ask, it.of(Money(gone).text(lang))) }
                 parts.forEach { (id, kept) ->
                     val on = given[id]
                     val room = gone - (given - id).values.sum()
-                    SwitchRow(texts.category(id), stringResource(R.string.kept_in_plan, Money(kept).text(lang)), on != null, side = 0.dp) { if (!it) given -= id else if (room > 0) given += id to minOf(kept, room) }
+                    SwitchRow(texts.category(id), stringResource(R.string.kept_in_plan, Money(kept).text(lang)), on != null, side = 0.dp) { if (!it) given -= id else if (room > 0) guard { given += id to minOf(kept, room) } }
                     if (on != null) AmountWell(on, Modifier.padding(bottom = 8.dp)) { typing = id }
                 }
             }
@@ -470,7 +472,7 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
 @Composable
 private fun Gap(minor: Long) {
     if (minor == 0L) return Text(stringResource(R.string.count_same), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
-    MoneyText(Money(abs(minor)), exact = minor % 100 != 0L, style = Reading.copy(fontSize = 32.sp, lineHeight = 36.sp, lineHeightStyle = Tight))
+    MoneyText(Money(abs(minor)), exact = minor % 100 != 0L, style = Reading.copy(fontSize = 32.sp, lineHeight = 36.sp, lineHeightStyle = Tight), secret = Secret.BALANCE)
     val name = stringResource(if (minor > 0) R.string.cash_not_itemised else R.string.cash_elsewhere)
     val text = stringResource(if (minor > 0) R.string.count_less else R.string.count_more, name)
     val ink = colours.ink

@@ -72,6 +72,7 @@ import io.github.wahidalways.takakothay.data.setTaka
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.twoSpends
 import io.github.wahidalways.takakothay.sms.Sender
+import io.github.wahidalways.takakothay.sms.SmsReader
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.abs
@@ -177,7 +178,7 @@ private fun LookRow(look: Look, first: Boolean, today: LocalDate, texts: EntryTe
         is Look.Abroad -> Triple(stringResource(R.string.abroad_ask, Money(look.entry.amountMinor, look.entry.currency).exact(lang)).let { if (texts.away(look.entry)) it.withoutMoney() else it }, look.entry.day, R.drawable.ic_card)
         is Look.Tag -> Triple(stringResource(R.string.tag_biggest), null, R.drawable.ic_tag)
         is Look.Card -> Triple(stringResource(R.string.card_which, texts.tail(look.card.tail)), null, R.drawable.ic_card)
-        is Look.Moved -> Triple(look.move.let { m -> stringResource(R.string.move_title, m.into.amount.exact(lang), texts.account(m.into.accountId)).let { if ((m.from + m.into).any { e -> texts.away(e.accountId) }) it.withoutMoney() else it } }, look.move.into.occurredAt.dhakaDate(), R.drawable.ic_in)
+        is Look.Moved -> Triple(moveTitle(look.move, texts), look.move.into.occurredAt.dhakaDate(), R.drawable.ic_in)
         is Look.Missing -> Triple(gapTitle(look.gap, texts), look.gap.to.dhakaDate(), R.drawable.ic_bank)
         is Look.Sms, is Look.Sent -> Triple(stringResource(R.string.look_sms), (look as? Look.Sms)?.let { Instant.ofEpochMilli(it.sms.sentAt).dhakaDate() }, R.drawable.ic_message)
     }
@@ -247,7 +248,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         is Look.LessPay -> {
             val veil = veil(Secret.SALARY)
             Ask(stringResource(R.string.less_pay, veil.of(Money(look.last.minor - look.now.minor).text(lang))), stringResource(R.string.less_pay_body)) {
-                TonalButton(stringResource(R.string.less_pay_plan)) { nav.open(SplitPlace()) }
+                TonalButton(stringResource(R.string.less_pay_plan), onClick = toSplit(data, nav))
                 SecondButton(stringResource(R.string.less_pay_ok)) { onNoted(payNote(data.months.of(today))) }
             }
         }
@@ -293,10 +294,11 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         is Look.Sms -> Panel {
             val sms = look.sms
             val dismissed = stringResource(R.string.dismissed)
-            val form = guard(if (texts.awaySender(sms.senderId)) Secret.ACCOUNT else Secret.ALL)
+            val form = guard(if (texts.awaySender(sms.senderId)) Secret.ACCOUNT else Secret.SALARY)
             Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-            SmsBubble(sms, texts)
+            // Nobody has said it isn't a salary
+            SmsBubble(sms, texts, salary = SmsReader.firstAmount(sms.body))
             FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
                 TonalButton(stringResource(R.string.make_entry)) { form { nav.open(MakePlace(sms.id)) } }
                 SecondButton(stringResource(R.string.dismiss)) {

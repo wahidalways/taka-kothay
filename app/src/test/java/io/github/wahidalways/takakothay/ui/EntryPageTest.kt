@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -139,6 +140,15 @@ class EntryPageTest {
         assertEquals(Secret.ACCOUNT, hidden.slip(pair, listOf(out, into), today).secret)
         assertEquals(listOf(true, false), listOf("dbbl", "bkash").map(hidden::awaySender))
         assertNull("shown again", texts.secret(pair))
+    }
+
+    @Test fun `nothing tells an amount you hide, so a search doesn't either`() {
+        val bought = line(row(EntryKind.PAYMENT, 640, "2026-12-20T13:30"))
+        val came = line(row(EntryKind.RECEIVED, 45_000, "2026-12-01T10:00"))
+        assertTrue("it may be a salary until you say", texts.hides(came, setOf(Secret.SALARY)))
+        assertFalse(texts.hides(came, setOf(Secret.BALANCE)))
+        assertFalse(texts.hides(bought, setOf(Secret.SALARY)))
+        assertTrue(texts.hides(bought, setOf(Secret.ALL)))
     }
 
     @Test fun `the pad's first key replaces an amount, and an SMS's poisha stay until a key`() {
