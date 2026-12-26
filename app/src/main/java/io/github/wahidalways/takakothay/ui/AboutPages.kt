@@ -79,7 +79,7 @@ internal fun AboutPage(store: Settings, updates: Updates, scope: CoroutineScope,
         part("name") { AppNote() }
         rows("version", listOf(
             {
-                if (ready != null) Line(stringResource(R.string.version_ready, ready), icon = R.drawable.ic_went_up) {
+                if (ready != null) Line(stringResource(R.string.version_ready, ready.digits()), icon = R.drawable.ic_went_up) {
                     // Your browser downloads it, and Android asks before it goes on the phone
                     MainButton(stringResource(R.string.update)) { context.browse("$GITHUB/releases/latest") }
                 } else Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -103,15 +103,14 @@ internal fun AboutPage(store: Settings, updates: Updates, scope: CoroutineScope,
     asking?.let { GitHubDialog(if (it == GITHUB) R.string.source_code else R.string.help_add, it, R.string.source_detail.takeIf { _ -> it == GITHUB }) { asking = null } }
 }
 
-/** The app's sign, name and motto on a note, and [end] beside them. */
+/** The app's sign, name and motto on a note. */
 @Composable
-private fun AppNote(end: String? = null) = NoteCard {
+private fun AppNote() = NoteCard {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { heading() }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Taka(Modifier.height(50.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.name_shown), color = Band.ink, style = MaterialTheme.typography.headlineLarge)
             Text(stringResource(R.string.motto), color = Band.coin, fontWeight = FontWeight.Medium)
-            if (end != null) Text(end, Modifier.padding(top = 4.dp), Band.ink, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -176,20 +175,6 @@ private fun OtherApp(name: String, @StringRes does: Int, id: String, page: Strin
             )
         }
     }
-}
-
-/** Only what's really in it. Older versions come under these once there are some. */
-@Composable
-internal fun WhatsNewPage(nav: Nav) = Page(stringResource(R.string.whats_new), nav) {
-    fun rows(vararg lines: Pair<Int, Int>): List<@Composable () -> Unit> = lines.map { (icon, text) -> { Line(stringResource(text), icon = icon) } }
-    part("name") { AppNote(stringResource(R.string.version, version())) }
-    card("new", R.string.new_things, rows = rows(
-        R.drawable.ic_entries to R.string.new_report, R.drawable.ic_plan to R.string.new_plan, R.drawable.ic_share to R.string.new_receipt,
-        R.drawable.ic_trash to R.string.new_recover, R.drawable.ic_went_down to R.string.new_updates,
-        R.drawable.ic_wallet to R.string.new_banks, R.drawable.ic_shop to R.string.new_shops,
-        R.drawable.ic_sun to R.string.new_black, R.drawable.ic_hide to R.string.new_hide, R.drawable.ic_mark to R.string.new_icon,
-    ))
-    card("better", R.string.better_things, rows = rows(R.drawable.ic_settings to R.string.better_settings, R.drawable.ic_tag to R.string.better_categories, R.drawable.ic_sun to R.string.better_colours))
 }
 
 /** What the app keeps to itself, and the only times it goes online (Q1). */

@@ -83,6 +83,7 @@ import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
+import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.Accent
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.Backups
@@ -111,7 +112,7 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 @Composable
 fun SettingsScreen(
     data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, updates: Updates, alerts: Alerts, scope: CoroutineScope,
-    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onReports: () -> Unit, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
+    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onLimit: SaveLimit, onReports: () -> Unit, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
     when (place.page) {
@@ -132,7 +133,7 @@ fun SettingsScreen(
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
         SettingsPage.ABOUT -> AboutPage(store, updates, scope, nav)
-        SettingsPage.WHATS_NEW -> WhatsNewPage(nav)
+        SettingsPage.WHATS_NEW -> WhatsNewPage(data, texts, senders.size, db, store, nav, onLimit, onReports)
         SettingsPage.PRIVACY -> PrivacyPage(store, scope, nav)
         SettingsPage.LIBRARIES -> LibrariesPage(nav)
         SettingsPage.LICENCE -> LicencePage(Licence.valueOf(place.arg), nav)
@@ -221,7 +222,11 @@ private fun Theme.short(): Int = when (this) {
 }
 
 @Composable
-internal fun version(): String = LocalContext.current.let { remember { it.packageManager.getPackageInfo(it.packageName, 0).versionName.orEmpty() } }
+internal fun version(): String = LocalContext.current.let { remember { it.packageManager.getPackageInfo(it.packageName, 0).versionName.orEmpty() } }.digits()
+
+/** A version's or a year's digits, as the app's language writes them. */
+@Composable
+internal fun String.digits(): String = if (lang == Lang.BN) toBanglaDigits() else this
 
 // ---------- Look ----------
 

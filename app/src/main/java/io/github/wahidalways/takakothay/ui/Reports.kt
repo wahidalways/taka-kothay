@@ -195,7 +195,7 @@ private fun Shelf(data: EntriesData, texts: EntryTexts, today: LocalDate, nav: N
 private fun Lead(icon: Int) = Glyph(icon, null, Modifier.padding(end = 12.dp).size(22.dp), colours.accText)
 
 @Composable
-private fun year(y: Int): String = if (lang == Lang.BN) "$y".toBanglaDigits() else "$y"
+internal fun year(y: Int): String = if (lang == Lang.BN) "$y".toBanglaDigits() else "$y"
 
 /** What each month left, a bar a month, and an open one for what this month [ends] with. A tap opens its report. */
 @Composable

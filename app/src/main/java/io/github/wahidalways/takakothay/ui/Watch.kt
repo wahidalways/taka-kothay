@@ -112,9 +112,7 @@ data class GoalFormPlace(val id: Long? = null, val target: Long = 0, val by: Str
 internal fun LimitsPart(data: EntriesData, texts: EntryTexts, db: AppDb, today: LocalDate, nav: Nav, onLimit: SaveLimit) = Column {
     val month = data.months.of(today)
     val limits = remember(data, today) { data.limits(month) }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    var setting by rememberSaveable { mutableStateOf<Long?>(null) }
-    val form = guard(Secret.ALL)
+    val add = newLimit(data, texts, db, today, nav, onLimit)
     Gap()
     PartHead(stringResource(R.string.limits))
     if (limits.isEmpty()) Text(stringResource(R.string.limits_none), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
@@ -124,7 +122,15 @@ internal fun LimitsPart(data: EntriesData, texts: EntryTexts, db: AppDb, today: 
             else stringResource(R.string.limit_left, it.of(Money(l.minor).text(lang)), it.of(Money(l.minor - l.used).text(lang)))
         }) { nav.open(CategoryPlace(l.category, month.toString(), limited = true)) }
     }
-    AddRow(R.string.limit_add) { picking = true }
+    AddRow(R.string.limit_add, add)
+}
+
+/** Asks what a new limit is for, and then how much. What it gives back starts that. */
+@Composable
+internal fun newLimit(data: EntriesData, texts: EntryTexts, db: AppDb, today: LocalDate, nav: Nav, onLimit: SaveLimit): () -> Unit {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var setting by rememberSaveable { mutableStateOf<Long?>(null) }
+    val form = guard(Secret.ALL)
     val instead = stringResource(R.string.limit_saving)
     if (picking) CategorySheet(data, texts, db, null, onClose = { picking = false }, title = stringResource(R.string.limit_add)) { id ->
         picking = false
@@ -132,6 +138,7 @@ internal fun LimitsPart(data: EntriesData, texts: EntryTexts, db: AppDb, today: 
         if (id in data.categories.toCore().savings) nav.undoable(instead, {}, null) else form { setting = id }
     }
     setting?.let { id -> LimitSheet(data, id, texts, today, nav, onLimit) { setting = null } }
+    return { picking = true }
 }
 
 /** The most for a category in a month: what it took last month is there to go by. */
