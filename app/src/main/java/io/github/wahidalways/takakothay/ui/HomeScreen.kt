@@ -63,6 +63,7 @@ import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.fromCount
@@ -120,13 +121,12 @@ fun HomeScreen(
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
     val secrets = LocalSecrets.current
-    val hides = Secret.BALANCE in secrets || LocalUnwarned.current
     val tells = money.tellsIncome(data.plan)
     // Your own spending once you have a plan, and else what you spent. What would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { data.plan == null || Secret.SALARY in secrets && tells }
     // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
     val planGuard = guard(Secret.SALARY)
-    val affordGuard = guard(if (tells) Secret.SALARY else Secret.ALL)
+    val affordGuard = affordGuard(tells)
     val plan = { planGuard { nav.open(SplitPlace()) } }
     // Nothing at all yet: one thing to do, in place of an empty list
     val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null && !it.type.fromCount } }
@@ -190,21 +190,37 @@ fun HomeScreen(
     }
 
     if (how && pocket != null) HowSheet(pocket, money, data.plan, parts.map { texts.category(it.category) to it }, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
+    if (affording && answer != null) Affording(data, answer, today, nav) { affording = false }
+    if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
+}
+
+/** Who may ask Can I afford it?: when the month [tells] what came in, its answers would give away a hidden salary. */
+@Composable
+internal fun affordGuard(tells: Boolean): (() -> Unit) -> Unit = guard(if (tells) Secret.SALARY else Secret.ALL)
+
+/** Can I afford it?, over the page that asked: open it through [affordGuard]. [answer] is this month's. */
+@Composable
+internal fun Affording(data: EntriesData, answer: PaydayAnswer, today: LocalDate, nav: Nav, onClose: () -> Unit) {
+    val now = data.months.of(today)
+    val secrets = LocalSecrets.current
+    val hides = Secret.BALANCE in secrets || LocalUnwarned.current
+    val money = remember(data, today) { data.monthMoney(now, today) }
+    val forPocket = money.toUse(data.plan) - remember(data, today) { data.parts(now, today) }.sumOf { it.planned }
+    val planGuard = guard(Secret.SALARY)
     // You've proved it's you, so its answer shows
-    if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) {
-        val told = tells || Secret.SALARY !in secrets
+    CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) {
+        val told = money.tellsIncome(data.plan) || Secret.SALARY !in secrets
         // What your goals have, or this month still gives them, buys nothing else
         val held = remember(data, today) { data.goalsHold(now) }
         val spare = money.spare(data.plan)
         val room = if (told) remember(data, today) { data.goalRoom(today) } else null
         AffordSheet(
             answer, forPocket, if (told) (spare - held).coerceAtLeast(0) else 0, now, data.lateIn(today),
-            room?.takeIf { it > 0 } ?: if (told) remember(data, today) { (data.usuallyLeft(today) - data.goalsEach(now)).coerceAtLeast(0) } else 0, notHere,
+            room?.takeIf { it > 0 } ?: if (told) remember(data, today) { (data.usuallyLeft(today) - data.goalsEach(now)).coerceAtLeast(0) } else 0, remember(data, today) { data.shortNow(today) },
             data.freeSavings?.coerceAtLeast(0), hides, data.goals.any { it.has > 0 },
-            money.aside(data.plan) + minOf(answer.free.minor, 0), room, { affording = false; planGuard { nav.open(SplitPlace(it)) } }, { affording = false; planGuard { nav.open(it) } },
-        ) { affording = false }
+            money.aside(data.plan) + minOf(answer.free.minor, 0), room, { onClose(); planGuard { nav.open(SplitPlace(it)) } }, { onClose(); planGuard { nav.open(it) } }, onClose,
+        )
     }
-    if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
 }
 
 /** What you spent, for a past month or while there's no plan. [today] is empty for a past one, [end] until the next payday comes, and [onPlan] once you have a plan. */

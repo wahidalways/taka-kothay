@@ -547,7 +547,7 @@ class MainActivity : AppCompatActivity() {
             photo = { place, nav -> Green(); PhotoScreen(data, place, c.senders, c.db, nav) },
             people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
             loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
-            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
+            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, limit, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && readsSms) c.sync.catchUp(c.alerts::fake)
