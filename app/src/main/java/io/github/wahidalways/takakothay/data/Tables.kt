@@ -172,11 +172,40 @@ data class GoalRow(
     /** 2027-06, the last month to save in */
     val byMonth: String,
     val createdAt: Long,
+    /** The first month to save in. Empty is at once. */
+    val fromMonth: String? = null,
+    /** A part of the month's savings, and asked about each month. Otherwise you put money in by hand only. */
+    @ColumnInfo(defaultValue = "1") val inPlan: Boolean = true,
+    /** What a month took when you last settled on it, to say when it's more. 0 is not known. */
+    @ColumnInfo(defaultValue = "0") val eachMinor: Long = 0,
 )
 
 /** Savings given to a goal, or taken back below 0. With [entryId] it's as much as that entry, and only while it counts. */
 @Entity(tableName = "goal_put", indices = [Index("goalId"), Index("entryId")])
-data class GoalPutRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val goalId: Long, val amountMinor: Long, val at: Long, val entryId: Long? = null)
+data class GoalPutRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val goalId: Long, val amountMinor: Long, val at: Long, val entryId: Long? = null, /** The month it's kept for. Empty is money from before, or an entry's, which has its own day. */ val month: String? = null)
+
+/** What you said about a goal in one month: its [way], and an amount of its own for that month only. */
+@Entity(tableName = "goal_month", primaryKeys = ["goalId", "month"])
+data class GoalMonthRow(
+    val goalId: Long,
+    val month: String,
+    val way: String,
+    val amountMinor: Long? = null,
+    /** What of it you moved to your own spending instead. */
+    @ColumnInfo(defaultValue = "0") val freedMinor: Long = 0,
+) {
+    companion object {
+        const val KEEP = "keep"
+        /** Held, and asked about again at the month's end. */
+        const val UNSURE = "unsure"
+        const val SKIP = "skip"
+        /** Answered: whatever is in by now is all for this month. */
+        const val DONE = "done"
+    }
+}
+
+/** A goal you took away, with all that was in it. */
+data class GoalGone(val row: GoalRow, val puts: List<GoalPutRow>, val months: List<GoalMonthRow>)
 
 @Entity(tableName = "cycle", indices = [Index(value = ["startOn"], unique = true)])
 data class CycleRow(

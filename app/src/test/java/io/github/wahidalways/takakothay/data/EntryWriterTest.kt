@@ -1204,11 +1204,44 @@ class EntryWriterTest {
         val row = dao.goals().first().single()
         dao.addGoal(row.copy(name = "Eid"), 0, sat19)
         assertEquals("changed, not a second one", listOf("Eid"), dao.goals().first().map { it.name })
-        val before = dao.removeGoal(id)
-        assertEquals(emptyList<Long>(), puts())
-        dao.saveGoal(row)
-        dao.insertPuts(before)
-        assertEquals(listOf(4_000L, 7_000L), puts())
+        dao.saveGoalMonths(listOf(GoalMonthRow(id, "2026-12", GoalMonthRow.SKIP)))
+        val before = dao.removeGoal(row)
+        assertEquals(emptyList<Long>() to 0, puts() to dao.goalMonths().first().size)
+        dao.bringBack(before)
+        assertEquals(listOf(4_000L, 7_000L) to 1, puts() to dao.goalMonths().first().size)
+    }
+
+    @Test fun `R36 a month's answer writes only the savings that aren't there, and Undo takes it all back`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
+        dao.addGoal(GoalRow(name = "Phone", targetMinor = 30_000_00, byMonth = "2027-06", createdAt = sat19), 0, sat19)
+        dao.addGoal(GoalRow(name = "Bike", targetMinor = 156_000_00, byMonth = "2027-12", createdAt = sat19), 0, sat19)
+        val (phone, bike) = dao.goals().first().map { it.id }
+        suspend fun saved() = dao.entryLines().first().filter { it.hiddenAt == null }.map { it.amountMinor / 100 }
+        suspend fun put(id: Long) = dao.goalPuts().first().filter { it.goalId == id }.sumOf { it.amountMinor } / 100
+        val said = listOf(GoalMonthRow(phone, "2026-12", GoalMonthRow.DONE), GoalMonthRow(bike, "2026-12", GoalMonthRow.DONE))
+        val on = mapOf(phone to 3_000_00L, bike to 10_000_00L)
+        val kept = db.keepGoals(on, said, "2026-12", saved = 5_000_00, writes = true, now = sat19)
+        assertEquals("Tk 5,000 was saved already", listOf(8_000L) to listOf(3_000L, 10_000L), saved() to listOf(put(phone), put(bike)))
+        db.unkeepGoals(kept, sat19)
+        assertEquals(emptyList<Long>() to 0, saved() to dao.goalPuts().first().size + dao.goalMonths().first().size)
+        db.keepGoals(on, said, "2026-12", saved = 0, writes = false, now = sat19)
+        assertEquals("where the app can't know your savings it writes none", emptyList<Long>() to listOf(3_000L, 10_000L), saved() to listOf(put(phone), put(bike)))
+    }
+
+    @Test fun `R36 what you bought is paid by your savings, whether an SMS wrote it or not`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
+        dao.addGoal(GoalRow(name = "Phone", targetMinor = 30_000_00, byMonth = "2027-06", createdAt = sat19), 30_000_00, sat19)
+        val row = dao.goals().first().single()
+        suspend fun paid() = dao.entryLines().first().filter { it.hiddenAt == null }.map { it.amountMinor / 100 to it.fromSaved }
+        val (gone, id) = db.buyGoal(row, 28_000_00, null, sat19)
+        assertEquals(listOf(28_000L to true) to 0, paid() to dao.goals().first().size)
+        db.unbuyGoal(gone, id, true, sat19)
+        assertEquals(emptyList<Pair<Long, Boolean>>() to 1, paid() to dao.goals().first().size)
+        val sms = dao.insertEntry(EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.PAYMENT, amountMinor = 29_000_00, currency = Money.BDT, occurredAt = sat19, source = "hand"))
+        val (again, same) = db.buyGoal(row, 29_000_00, sms, sat19)
+        assertEquals("not a second one", listOf(29_000L to true), paid())
+        db.unbuyGoal(again, same, false, sat19)
+        assertEquals(listOf(29_000L to false) to 1, paid() to dao.goalPuts().first().size)
     }
 
     @Test fun `R37 a payment you pick joins the loan, and is never counted twice`() = runBlocking {

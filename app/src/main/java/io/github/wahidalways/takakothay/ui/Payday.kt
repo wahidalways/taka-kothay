@@ -167,9 +167,10 @@ private fun MoneyLine(a: PaydayAnswer) {
  * what you planned to save a price could still take: nothing while your salary is hidden, or trying amounts would tell it (R42).
  * When it isn't an easy yes, a second page says when it would be, from [month] on, with [usual] what a month leaves you (owner, 25 Dec). What you put by, [saved], pays when the
  * month can't and it covers the whole price, so the month stays as it was; [hides] keeps its figure away (owner, 26 Dec).
+ * [goals] is that some of your savings is for them, which is in no figure here, and [onGoal] makes this one too (R36).
  */
 @Composable
-fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, usual: Long, notHere: Boolean, saved: Long?, hides: Boolean, onClose: () -> Unit) {
+fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, usual: Long, notHere: Boolean, saved: Long?, hides: Boolean, goals: Boolean, onGoal: (target: Long, by: YearMonth, has: Long) -> Unit, onClose: () -> Unit) {
     var minor by rememberSaveable { mutableStateOf(0L) }
     // What you have for it already, and what you typed to put by a month
     var had by rememberSaveable { mutableStateOf(0L) }
@@ -237,7 +238,7 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, us
                 WovenBand(used, null, if (a.free.minor < 0) Band.short else Band.ink, Modifier.padding(top = 4.dp, bottom = 6.dp), more)
             }
         }
-    }) {
+    }) { answer ->
         Column(Modifier.padding(horizontal = 4.dp)) {
             val ready = up.ready
             val aDay = after.perDay.text(lang)
@@ -260,11 +261,15 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, us
                 }
                 Text(title, color = colour, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
                 Text(small, Modifier.padding(top = 2.dp, bottom = 8.dp))
+                if (goals && saved != null && minor > 0 && (fromSaved || !yes)) Text(stringResource(R.string.afford_goals), Modifier.padding(bottom = 8.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
             }
             if (typing != null) return@Column
             if (!yes) {
                 Paces(up, ways, usual, month, { picked = it }) { own = picked?.takeIf { it !in ways } ?: 0; open(Typing.EACH) }
-                if (ready != null && ready > 0) MonthEnds(up, had, month)
+                if (ready != null && ready > 0) {
+                    MonthEnds(up, had, month)
+                    MainButton(stringResource(R.string.goal_make), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer { onGoal(minor, month.plusMonths(ready.toLong()), had) } }
+                }
             }
             HorizontalDivider(Modifier.padding(top = 12.dp), color = colours.rule)
             Opens(stringResource(R.string.afford_had_ask), if (had > 0) Money(had).text(lang) else null, R.drawable.ic_right) { open(Typing.HAD) }

@@ -29,17 +29,17 @@ import java.text.Normalizer
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 16
+internal const val VERSION = 17
 
 @Database(
     entities = [
         AccountRow::class, SmsRow::class, EntryRow::class, ReceiverRow::class, ReceiverRuleRow::class,
         CategoryRow::class, CycleRow::class, CashCountRow::class, PersonRow::class, CardRow::class, LoanRow::class, LoanNoteRow::class,
-        BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyPartRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class, GoalRow::class, GoalPutRow::class,
+        BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyPartRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class, GoalRow::class, GoalPutRow::class, GoalMonthRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put; goal.fromMonth and goal_month
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -650,7 +650,7 @@ interface MoneyDao {
 
     /** Newest first. One of an entry goes with that entry: its amount, its time, and whether it still counts as saved. */
     @Query(
-        """SELECT p.id, p.goalId, COALESCE(e.amountMinor, p.amountMinor) AS amountMinor, COALESCE(e.occurredAt, p.at) AS at, p.entryId FROM goal_put p LEFT JOIN entry e ON e.id = p.entryId
+        """SELECT p.id, p.goalId, COALESCE(e.amountMinor, p.amountMinor) AS amountMinor, COALESCE(e.occurredAt, p.at) AS at, p.entryId, p.month FROM goal_put p LEFT JOIN entry e ON e.id = p.entryId
            WHERE p.entryId IS NULL OR (e.countAs = 'spent' AND e.direction = 'out' AND e.hiddenAt IS NULL AND e.deletedAt IS NULL) ORDER BY 4 DESC, p.id DESC""",
     )
     fun goalPuts(): Flow<List<GoalPutRow>>
@@ -683,9 +683,34 @@ interface MoneyDao {
     @Query("DELETE FROM goal_put WHERE goalId = :goalId")
     suspend fun removePuts(goalId: Long)
 
-    /** Its puts, which Undo needs. The money itself stays in your savings. */
+    @Query("SELECT * FROM goal_month")
+    fun goalMonths(): Flow<List<GoalMonthRow>>
+
+    @Query("SELECT * FROM goal_month WHERE goalId = :goalId")
+    suspend fun monthsOf(goalId: Long): List<GoalMonthRow>
+
+    @Upsert
+    suspend fun saveGoalMonths(rows: List<GoalMonthRow>)
+
+    @Query("DELETE FROM goal_month WHERE goalId = :goalId AND month = :month")
+    suspend fun removeGoalMonth(goalId: Long, month: String)
+
+    @Query("DELETE FROM goal_month WHERE goalId = :goalId")
+    suspend fun removeGoalMonths(goalId: Long)
+
+    @Query("UPDATE entry SET fromSaved = :on WHERE id = :id")
+    suspend fun setFromSaved(id: Long, on: Boolean)
+
+    /** Gives what puts it back, for Undo. The money itself stays in your savings. */
     @Transaction
-    suspend fun removeGoal(id: Long): List<GoalPutRow> = putsOf(id).also { removePuts(id); removeGoalRow(id) }
+    suspend fun removeGoal(row: GoalRow): GoalGone = GoalGone(row, putsOf(row.id), monthsOf(row.id)).also { removePuts(row.id); removeGoalMonths(row.id); removeGoalRow(row.id) }
+
+    @Transaction
+    suspend fun bringBack(gone: GoalGone) {
+        saveGoal(gone.row)
+        insertPuts(gone.puts)
+        saveGoalMonths(gone.months)
+    }
 
     /** For [cleanUp]: the puts of entries that are gone for good. */
     @Query("DELETE FROM goal_put WHERE entryId IS NOT NULL AND entryId NOT IN (SELECT id FROM entry)")

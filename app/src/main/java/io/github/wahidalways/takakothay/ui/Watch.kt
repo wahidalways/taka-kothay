@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,14 +21,18 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,22 +54,34 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.CountAs
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.GoalGone
+import io.github.wahidalways.takakothay.data.GoalMonthRow
 import io.github.wahidalways.takakothay.data.GoalPutRow
 import io.github.wahidalways.takakothay.data.GoalRow
+import io.github.wahidalways.takakothay.data.GoalsKept
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.buyGoal
+import io.github.wahidalways.takakothay.data.keepGoals
+import io.github.wahidalways.takakothay.data.unbuyGoal
+import io.github.wahidalways.takakothay.data.unkeepGoals
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -86,19 +103,19 @@ typealias SaveLimit = suspend (category: Long, minor: Long?, tells: Boolean) -> 
 @Serializable
 data class GoalPlace(val id: Long) : NavKey
 
-/** A new goal, or with [id] a change to one. */
+/** A new goal, or with [id] a change to one. From "Can I buy it?" it knows the price, the month and what you have. */
 @Serializable
-data class GoalFormPlace(val id: Long? = null) : NavKey
+data class GoalFormPlace(val id: Long? = null, val target: Long = 0, val by: String? = null, val has: Long = 0) : NavKey
 
 /** The Plan's limits, a bar each. */
 @Composable
-internal fun LimitsPart(data: EntriesData, texts: EntryTexts, db: AppDb, today: LocalDate, line: Boolean, nav: Nav, onLimit: SaveLimit) = Column {
+internal fun LimitsPart(data: EntriesData, texts: EntryTexts, db: AppDb, today: LocalDate, nav: Nav, onLimit: SaveLimit) = Column {
     val month = data.months.of(today)
     val limits = remember(data, today) { data.limits(month) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var setting by rememberSaveable { mutableStateOf<Long?>(null) }
     val form = guard(Secret.ALL)
-    if (line) Gap()
+    Gap()
     PartHead(stringResource(R.string.limits))
     if (limits.isEmpty()) Text(stringResource(R.string.limits_none), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     limits.forEachIndexed { i, l ->
@@ -205,18 +222,24 @@ internal fun LimitTop(l: Limit) {
 
 /** The Plan's goals, a bar each, and what they're a part of. */
 @Composable
-internal fun GoalsPart(data: EntriesData, texts: EntryTexts, today: LocalDate, nav: Nav) = Column {
+internal fun GoalsPart(data: EntriesData, texts: EntryTexts, today: LocalDate, line: Boolean, nav: Nav) = Column {
     val form = guard(Secret.ALL)
-    Gap()
+    val month = data.months.of(today)
+    if (line) Gap()
     val veil = veil(Secret.BALANCE)
     PartHead(stringResource(R.string.goals), data.saved?.takeIf { data.goals.isNotEmpty() }?.let { stringResource(R.string.goals_from, veil.of(Money(it).text(lang))) })
     if (data.goals.isEmpty()) Text(stringResource(R.string.goals_none), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     data.goals.forEachIndexed { i, g ->
-        val pace = g.pace(today)
+        val pace = data.pace(g, month)
         val by = texts.month(g.by, today)
         PlanRow(g.row.name, g.has, g.has.toFloat() / g.row.targetMinor.coerceAtLeast(1), i == 0, small = {
             val whole = it.of(Money(g.row.targetMinor).text(lang))
-            if (g.left == 0L) stringResource(R.string.goal_there, whole) else if (pace == null) stringResource(R.string.goal_late, whole, by) else stringResource(R.string.goal_pace, whole, by, it.of(Money(pace.each).text(lang)))
+            if (g.left == 0L) stringResource(R.string.goal_there, whole) else if (pace == null) stringResource(R.string.goal_late, whole, by) else {
+                val each = it.of(Money(pace.each).text(lang))
+                if (g.from != null && g.from > month) stringResource(R.string.goal_starts, texts.month(g.from, today), each)
+                else if (g.said[month]?.way == GoalMonthRow.SKIP && g.by > month) stringResource(R.string.goal_skipped, each)
+                else stringResource(R.string.goal_pace, whole, by, each)
+            }
         }) { nav.open(GoalPlace(g.row.id)) }
     }
     // Your savings paid for something since: the goals can't all have what they say
@@ -233,7 +256,9 @@ fun GoalScreen(data: EntriesData, place: GoalPlace, db: AppDb, nav: Nav) {
     if (g == null) return
     val texts = rememberTexts(data, emptyMap())
     val today = Instant.now().dhakaDate()
-    val pace = g.pace(today)
+    val month = data.months.of(today)
+    val pace = data.pace(g, month)
+    var buying by rememberSaveable { mutableStateOf(false) }
     var putting by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
     val deleted = stringResource(R.string.goal_deleted)
@@ -241,37 +266,49 @@ fun GoalScreen(data: EntriesData, place: GoalPlace, db: AppDb, nav: Nav) {
     val form = guard(Secret.ALL)
     val free = data.freeSavings
     NotePage(g.row.name, null, nav, {
-        More(listOf(
+        More(listOfNotNull(
+            Triple(R.drawable.ic_bag, R.string.goal_bought) { form { buying = true } }.takeIf { g.has > 0 },
             Triple(R.drawable.ic_edit, R.string.goal_change) { form { nav.open(GoalFormPlace(g.row.id)) } },
             Triple(R.drawable.ic_trash, R.string.delete) {
-                var puts = emptyList<GoalPutRow>()
-                nav.undoable(deleted, { puts = db.dao().removeGoal(g.row.id) }) { db.dao().saveGoal(g.row); db.dao().insertPuts(puts) }
+                var gone: GoalGone? = null
+                nav.undoable(deleted, { gone = db.dao().removeGoal(g.row) }) { gone?.let { db.dao().bringBack(it) } }
             },
         ))
     }, top = {
         FigureTop(stringResource(R.string.goal_has), g.has, stringResource(R.string.left_more, Money(g.left).text(lang)).takeIf { g.left > 0 }, if (g.left > 0) stringResource(R.string.goal_by, texts.month(g.by, today)) else stringResource(R.string.goal_full))
         ShareBar(g.has.toFloat() / g.row.targetMinor.coerceAtLeast(1))
         val buttons = @Composable { each: Modifier ->
-            OnNote(R.string.goal_put, true, each) { putting = true }
+            if (g.left == 0L) OnNote(R.string.goal_bought, true, each) { form { buying = true } } else OnNote(R.string.goal_put, true, each) { putting = true }
             if (g.has > 0) OnNote(R.string.goal_take, false, each) { putting = false }
         }
         val room = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
         if (largeText) Column(room, Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) } else Row(room, Arrangement.spacedBy(10.dp)) { buttons(Modifier.weight(1f)) }
     }) {
-        if (g.left > 0) item("pace") {
+        val more = pace != null && g.row.eachMinor in 1..<pace.each
+        if (more && pace != null) item("more") { TakesMore(g, pace, texts, today, db, nav) }
+        else if (g.left > 0) item("pace") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 Glyph(R.drawable.ic_plan, null, Modifier.size(22.dp), colours.accText)
-                Text(if (pace == null) stringResource(R.string.goal_time_over, texts.month(g.by, today)) else stringResource(R.string.goal_in_time, Money(pace.each).text(lang)))
+                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        if (pace == null) stringResource(R.string.goal_time_over, texts.month(g.by, today)) else if (g.from != null && g.from > month) stringResource(R.string.goal_starts, texts.month(g.from, today), Money(pace.each).text(lang))
+                        else stringResource(R.string.goal_in_time, Money(pace.each).text(lang)),
+                    )
+                    if (pace != null && pace.still in 1..<pace.want) Text(stringResource(R.string.goal_still, Money(pace.still).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
-        if (g.puts.isNotEmpty()) item("puts") {
+        // The months it was for with nothing in them, beside the ones with
+        val missed = g.said.filterValues { it.way == GoalMonthRow.SKIP }.keys.filter { data.put(g, it) == 0L }.sortedDescending()
+        if (g.puts.isNotEmpty() || missed.isNotEmpty()) item("puts") {
             Column {
                 if (g.left > 0) Gap()
                 PartHead(stringResource(R.string.goal_puts))
+                missed.forEachIndexed { i, m -> PlainRow(texts.month(m, today), stringResource(R.string.goal_missed), null, i == 0, lead = { Glyph(R.drawable.ic_plan, null, Modifier.padding(end = 14.dp).size(22.dp), colours.ink3) }, onTap = null) }
                 g.puts.forEachIndexed { i, p ->
                     val out = p.amountMinor < 0
                     val e = p.entryId
-                    PlainRow(texts.day(Instant.ofEpochMilli(p.at).dhakaDate(), today), stringResource(if (out) R.string.goal_took else if (e == null) R.string.goal_from_saved else R.string.goal_with_entry), p.amountMinor, i == 0, lead = {
+                    PlainRow(texts.day(Instant.ofEpochMilli(p.at).dhakaDate(), today), stringResource(if (out) R.string.goal_took else if (e == null && p.month != null) R.string.goal_marked else if (e == null) R.string.goal_from_saved else R.string.goal_with_entry), p.amountMinor, i == 0 && missed.isEmpty(), lead = {
                         Glyph(if (out) R.drawable.ic_out else R.drawable.ic_in, null, Modifier.padding(end = 14.dp).size(22.dp), colours.accText)
                     }) { if (e == null) removing = p.id else nav.open(EntryPlace(e)) }
                 }
@@ -279,15 +316,16 @@ fun GoalScreen(data: EntriesData, place: GoalPlace, db: AppDb, nav: Nav) {
         }
     }
     putting?.let { into ->
-        AmountSheet(g.row.name, if (into) R.string.goal_put else R.string.goal_take, if (into) minOf(pace?.each ?: 0, (free ?: Long.MAX_VALUE).coerceAtLeast(0)) else 0, { putting = null }, { minor ->
+        AmountSheet(g.row.name, if (into) R.string.goal_put else R.string.goal_take, if (into) minOf(pace?.let { it.still.takeIf { s -> s > 0 } ?: it.each } ?: 0, (free ?: Long.MAX_VALUE).coerceAtLeast(0)) else 0, { putting = null }, { minor ->
             if (into && free != null && minor > free) stringResource(R.string.goal_too_much) else if (!into && minor > g.has) stringResource(R.string.goal_not_there) else null
         }, { minor ->
             var id = 0L
-            nav.undoable(if (into) put else took, { id = db.dao().insertPut(GoalPutRow(goalId = g.row.id, amountMinor = if (into) minor else -minor, at = System.currentTimeMillis())) }) { db.dao().removePut(id) }
+            nav.undoable(if (into) put else took, { id = db.dao().insertPut(GoalPutRow(goalId = g.row.id, amountMinor = if (into) minor else -minor, at = System.currentTimeMillis(), month = month.toString())) }) { db.dao().removePut(id) }
         }) {
             if (into) FreeLine(free) else Text(stringResource(R.string.goal_take_note), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
         }
     }
+    if (buying) Bought(g, data, texts, today, db, nav) { buying = false }
     g.puts.firstOrNull { it.id == removing }?.let { p ->
         Question(stringResource(R.string.goal_put_delete), { removing = null }, stringResource(R.string.goal_put_delete_body), R.string.delete, R.string.cancel) {
             removing = null
@@ -308,37 +346,201 @@ private fun OnNote(@StringRes text: Int, filled: Boolean, modifier: Modifier, on
     modifier.clip(RoundedCornerShape(10.dp)).background(if (filled) Band.ink else Band.ink.copy(alpha = 0.2f)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), Alignment.Center,
 ) { Text(stringResource(text), color = if (filled) Band.back else Band.ink, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium) }
 
-/** What for, how much and by when; and for a new one, what of your savings goes in at once. */
+/** Months left out made it dearer: agree to that, or take longer at what it was. */
+@Composable
+private fun TakesMore(g: Goal, pace: Pace, texts: EntryTexts, today: LocalDate, db: AppDb, nav: Nav) = Column(Modifier.background(colours.page).padding(12.dp)) {
+    val was = g.row.eachMinor
+    val later = pace.from.plusMonths((g.left + was - 1) / was - 1)
+    val (kept, moved) = stringResource(R.string.saved_done) to stringResource(R.string.goal_moved)
+    fun set(row: GoalRow, done: String) = nav.undoable(done, { db.dao().saveGoal(row) }) { db.dao().saveGoal(g.row) }
+    val sum = Money(pace.each).text(lang)
+    Ask(stringResource(R.string.goal_more_now, sum), stringResource(R.string.goal_more_was, Money(was).text(lang), texts.month(g.by, today)) + "\n" + stringResource(R.string.goal_later_small, Money(was).text(lang), texts.month(later, today))) {
+        TonalButton(stringResource(R.string.goal_more_ok, sum)) { set(g.row.copy(eachMinor = pace.each), kept) }
+        SecondButton(stringResource(R.string.goal_later)) { set(g.row.copy(byMonth = later.toString()), moved) }
+    }
+}
+
+/** Its price, or the entry an SMS already wrote for it: twice would be wrong. */
+@Composable
+private fun Bought(g: Goal, data: EntriesData, texts: EntryTexts, today: LocalDate, db: AppDb, nav: Nav, onClose: () -> Unit) {
+    val near = remember(data, today) {
+        data.lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && it.currency == Money.BDT && !it.fromSaved && !it.saved && it.day >= today.minusDays(30) && it.amountMinor * 2 >= g.row.targetMinor && it.amountMinor <= g.row.targetMinor * 2 }.take(3)
+    }
+    var writing by rememberSaveable { mutableStateOf(near.isEmpty()) }
+    val done = stringResource(R.string.goal_bought_done)
+    fun buy(minor: Long, entry: Long?) {
+        var was: Pair<GoalGone, Long>? = null
+        nav.undoable(done, { was = db.buyGoal(g.row, minor, entry, System.currentTimeMillis()) }) { was?.let { db.unbuyGoal(it.first, it.second, entry == null, System.currentTimeMillis()) } }
+    }
+    if (writing) AmountSheet(g.row.name, R.string.goal_bought_how, g.row.targetMinor, onClose, { null }, { buy(it, null) }) {
+        Text(stringResource(R.string.goal_bought_small), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    } else Sheet(onClose) { answer ->
+        SheetTitle(stringResource(R.string.goal_bought_which))
+        Text(stringResource(R.string.goal_bought_small), Modifier.padding(top = 4.dp, bottom = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        near.forEach { e ->
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { answer { onClose(); buy(e.amountMinor, e.id) } }.heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(texts.title(e))
+                    Text(texts.day(e.day, today), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(Money(e.amountMinor).text(lang), style = MaterialTheme.typography.labelLarge)
+            }
+            HorizontalDivider(color = colours.rule)
+        }
+        QuietButton(stringResource(R.string.goal_bought_none), Modifier.fillMaxWidth()) { writing = true }
+    }
+}
+
+/** The month's question about your goals (owner, 26 Dec): one card however many they are, each with its own tick and amount. */
+@Composable
+internal fun AskGoals(ask: GoalAsk, data: EntriesData, today: LocalDate, db: AppDb, nav: Nav) {
+    val month = data.months.of(today)
+    val key = month.toString()
+    val ids = ask.goals.map { it.first.row.id }
+    var off by rememberSaveable(key, ids.toString()) { mutableStateOf(ArrayList<Long>()) }
+    var own by rememberSaveable(key, ids.toString()) { mutableStateOf(HashMap<Long, Long>()) }
+    var typing by rememberSaveable { mutableStateOf<Long?>(null) }
+    // What isn't kept, while it's being asked where that goes
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val sum = { g: Goal, still: Long -> own[g.row.id] ?: still }
+    val loose = data.looseSavings(month)
+    val (saved, skipped, later) = Triple(stringResource(R.string.goal_put_done), stringResource(R.string.goal_left_out), stringResource(R.string.goal_ask_later))
+
+    fun answer(kept: Map<Long, Long>, way: String, toSpend: Boolean = false) {
+        val said = ask.goals.map { (g, still) ->
+            val on = g.row.id in kept
+            val before = g.said[month]
+            GoalMonthRow(g.row.id, key, if (on) GoalMonthRow.DONE else way, before?.amountMinor, if (!on && toSpend) still else 0)
+        }
+        var did: GoalsKept? = null
+        nav.undoable(if (kept.isNotEmpty()) saved else if (way == GoalMonthRow.UNSURE) later else skipped, { did = db.keepGoals(kept, said, key, loose, data.saved != null, System.currentTimeMillis()) }) { did?.let { db.unkeepGoals(it, System.currentTimeMillis()) } }
+    }
+    val keeps = { ask.goals.filter { it.first.row.id !in off }.associate { (g, still) -> g.row.id to sum(g, still) }.filterValues { it > 0 } }
+    // Held until now, so it goes somewhere: only with a plan is there a somewhere
+    val asksWhere = ask.end && data.plan != null && data.monthMoney(month, today).income > 0
+    val leave = { kept: Map<Long, Long> -> if (asksWhere && kept.size < ask.goals.size) leaving = true else answer(kept, GoalMonthRow.SKIP) }
+    val total = ask.goals.sumOf { it.second }
+    val small = if (ask.end) stringResource(R.string.goal_ask_held) else if (loose >= total) stringResource(R.string.goal_ask_from, Money(loose).text(lang)) else stringResource(R.string.goal_ask_small)
+
+    val one = ask.goals.singleOrNull()
+    if (one != null) Ask(stringResource(if (ask.end) R.string.goal_ask_end else R.string.goal_ask, one.first.row.name, Money(one.second).text(lang)), small) {
+        TonalButton(stringResource(R.string.goal_kept)) { answer(mapOf(one.first.row.id to one.second), GoalMonthRow.SKIP) }
+        SecondButton(stringResource(R.string.goal_not_now)) { off = ArrayList(ids); leave(emptyMap()) }
+        SecondButton(stringResource(R.string.goal_other)) { typing = one.first.row.id }
+        if (!ask.end) SecondButton(stringResource(R.string.goal_decide)) { answer(emptyMap(), GoalMonthRow.UNSURE) }
+    } else Panel {
+        Text(stringResource(if (ask.end) R.string.goal_ask_many_end else R.string.goal_ask_many), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+        Text(small, Modifier.padding(top = 2.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        ask.goals.forEachIndexed { i, (g, still) ->
+            val on = g.row.id !in off
+            if (i > 0) HorizontalDivider(color = colours.rule)
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).toggleable(on, role = Role.Checkbox) { off = ArrayList(if (it) off - g.row.id else off + g.row.id) }.heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    Tick(on)
+                    Column {
+                        Text(g.row.name, color = if (on) colours.ink else colours.ink3)
+                        Text(if (on) stringResource(R.string.goal_then, Money(g.has + sum(g, still)).text(lang)) else stringResource(R.string.goal_not_now), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (on) Typable(sum(g, still)) { typing = g.row.id }
+            }
+        }
+        FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
+            val kept = keeps()
+            if (kept.isNotEmpty()) TonalButton(stringResource(R.string.goal_kept_sum, Money(kept.values.sum()).text(lang))) { leave(kept) }
+            SecondButton(stringResource(R.string.goal_none_now)) { off = ArrayList(ids); leave(emptyMap()) }
+            if (!ask.end) SecondButton(stringResource(R.string.goal_decide)) { answer(emptyMap(), GoalMonthRow.UNSURE) }
+        }
+    }
+    ask.goals.firstOrNull { it.first.row.id == typing }?.let { (g, still) ->
+        var typed by rememberSaveable(typing) { mutableStateOf<Long?>(sum(g, still)) }
+        // Only Done takes it: closing the pad leaves the question as it was
+        PadSheet(typed, { typed = it }, onDone = {
+            val minor = minOf(it, g.left)
+            if (minor > 0) { if (one != null) answer(mapOf(g.row.id to minor), GoalMonthRow.SKIP) else own = HashMap(own + (g.row.id to minor)) }
+        }) { typing = null }
+    }
+    if (leaving) {
+        val kept = keeps()
+        val gone = ask.goals.filter { it.first.row.id !in kept }.sumOf { it.second }
+        var spend by rememberSaveable { mutableStateOf(true) }
+        Sheet({ leaving = false }) { close ->
+            SheetTitle(stringResource(R.string.goal_where, Money(gone).text(lang)))
+            Column(Modifier.selectableGroup()) {
+                Answer(stringResource(R.string.goal_to_spend), stringResource(R.string.goal_to_spend_small), spend) { spend = true }
+                HorizontalDivider(color = colours.rule)
+                Answer(stringResource(R.string.goal_stay), stringResource(R.string.goal_stay_small), !spend) { spend = false }
+            }
+            MainButton(stringResource(R.string.ok), Modifier.fillMaxWidth().padding(top = 12.dp)) { close { leaving = false; answer(kept, GoalMonthRow.SKIP, spend) } }
+        }
+    }
+}
+
+/** A tick that its row turns on and off. Null is a dash: held, and not decided. */
+@Composable
+internal fun Tick(on: Boolean?) = TriStateCheckbox(
+    if (on == null) ToggleableState.Indeterminate else ToggleableState(on), null,
+    colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc),
+)
+
+/** An amount you can type over, underlined as one. */
+@Composable
+internal fun Typable(minor: Long, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelLarge, onTap: () -> Unit) = Text(
+    Money(minor).text(lang), modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.part_type), role = Role.Button, onClick = onTap).heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 6.dp),
+    textAlign = TextAlign.Center, style = style.copy(textDecoration = TextDecoration.Underline),
+)
+
+/** What for, how much, by when and from when. Someone saving for it already says how much there is, not each month of it. */
 @Composable
 fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize()) {
     val texts = rememberTexts(data, emptyMap())
     val was = remember { data.goals.firstOrNull { it.row.id == place.id } }
     val today = Instant.now().dhakaDate()
-    val now = YearMonth.from(today)
+    val now = data.months.of(today)
     TopBar(stringResource(if (was == null) R.string.goal_new else R.string.goal_change), nav.back)
     var name by rememberSaveable { mutableStateOf(was?.row?.name.orEmpty()) }
-    var target by rememberSaveable { mutableStateOf(was?.row?.targetMinor ?: 0L) }
-    var by by rememberSaveable { mutableStateOf(was?.row?.byMonth ?: now.plusMonths(6).toString()) }
-    var begin by rememberSaveable { mutableStateOf(0L) }
+    var target by rememberSaveable { mutableStateOf(was?.row?.targetMinor ?: place.target) }
+    var by by rememberSaveable { mutableStateOf(was?.row?.byMonth ?: place.by ?: now.plusMonths(6).toString()) }
+    // The month is nearly over, so it's most likely the next one
+    var next by rememberSaveable { mutableStateOf(if (was == null) data.daysLeft(today) <= 7 else was.from != null && was.from > now) }
+    var already by rememberSaveable { mutableStateOf(place.has > 0) }
+    var begin by rememberSaveable { mutableStateOf(place.has) }
+    var thisIn by rememberSaveable { mutableStateOf(true) }
+    var inPlan by rememberSaveable { mutableStateOf(was?.row?.inPlan ?: true) }
     // Which amount the pad is for: true is the goal's
     var pad by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
     var saved by remember { mutableStateOf(false) }
-    LaunchedEffect(name, target, begin) { missing = null }
+    LaunchedEffect(name, target, begin, already) { missing = null }
     val free = data.freeSavings
-    val until = YearMonth.parse(by)
-    val left = target - if (was == null) begin else was.has
-    val pace = if (was == null) pace(left, until, today, begin > 0) else Goal(was.row.copy(targetMinor = target, byMonth = by), was.puts).pace(today)
+    val has = if (already) begin else 0
+    // Begun already, its first month stays
+    val begun = was != null && (was.from == null || was.from <= now)
+    val from = if (begun) was?.from else if (if (already) thisIn else next) now.plusMonths(1) else now
+    val until = maxOf(YearMonth.parse(by), from ?: now)
+    fun row(at: Long) = (was?.row ?: GoalRow(name = "", targetMinor = 0, byMonth = "", createdAt = at)).copy(name = name.trim(), targetMinor = target, byMonth = until.toString(), fromMonth = from?.toString(), inPlan = inPlan)
+    val pace = if (was == null) pace(target - has, until, from ?: now) else data.pace(was.copy(row = row(0)), now)
 
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
         Panel {
             Field(R.string.goal_what) { Well { Typing(name, stringResource(R.string.goal_what_hint), { name = it.take(60) }) } }
             Field(R.string.goal_much) { AmountWell(target.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
-            Field(R.string.goal_when) { Choice(texts.month(until, today), R.string.goal_when, ((0L..24).map(now::plusMonths) + until).distinct().sorted().map { it.toString() to texts.month(it, today) }) { by = it } }
-            if (was == null) Field(R.string.goal_now) {
-                AmountWell(begin.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = false })
-                FreeLine(free)
+            Field(R.string.goal_when) { Choice(texts.month(until, today), R.string.goal_when, ((0L..24).map((from ?: now)::plusMonths) + until).filter { it >= (from ?: now) }.distinct().sorted().map { it.toString() to texts.month(it, today) }) { by = it } }
+            if (!begun) Field(R.string.goal_since) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(stringResource(R.string.goal_this), !already && !next) { already = false; next = false }
+                    Chip(stringResource(R.string.goal_next), !already && next) { already = false; next = true }
+                    if (was == null) Chip(stringResource(R.string.goal_already), already) { already = true }
+                }
             }
+            if (already) {
+                Field(R.string.goal_so_far) {
+                    AmountWell(begin.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = false })
+                    if (free != null) FreeLine(free)
+                }
+                SwitchRow(stringResource(R.string.goal_this_in), null, thisIn, side = 0.dp) { thisIn = it }
+            }
+            SwitchRow(stringResource(R.string.goal_in_plan), stringResource(R.string.goal_in_plan_small), inPlan, side = 0.dp) { inPlan = it }
         }
         if (target > 0 && pace != null) Column(Modifier.padding(horizontal = 16.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.goal_enough, Money(pace.each).text(lang)), color = colours.accText, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
@@ -351,14 +553,14 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
             missing = when {
                 name.isBlank() -> R.string.goal_no_name
                 target == 0L -> R.string.amount_missing
-                begin > target -> R.string.goal_begin_big
-                free != null && begin > free.coerceAtLeast(0) -> R.string.goal_too_much
+                has > target -> R.string.goal_begin_big
+                free != null && has > free.coerceAtLeast(0) -> R.string.goal_too_much
                 else -> null
             }
             if (missing == null && !saved) {
                 saved = true
                 val at = System.currentTimeMillis()
-                scope.launch { db.dao().addGoal((was?.row ?: GoalRow(name = "", targetMinor = 0, byMonth = "", createdAt = at)).copy(name = name.trim(), targetMinor = target, byMonth = by), begin, at) }
+                scope.launch { db.dao().addGoal(row(at).copy(eachMinor = pace?.each ?: 0), has, at) }
                 nav.gone(place)
             }
         }

@@ -161,15 +161,21 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     /** What you save for (R36). */
     val goals: List<Goal> = emptyList(),
 ) {
+    /** Whether an entry is savings you can take out when you like. */
+    internal val pot: (EntryLine) -> Boolean get() {
+        val pot = categories.firstOrNull { it.builtInKey == "saved" }?.id
+        val paid = bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()
+        return { it.categoryId == pot && pot != null && it.id !in paid && !locksAway(it.who.orEmpty()) }
+    }
+
     /**
      * What you put by and can take out today, or null when it isn't known: what you said, and what went in and out of it since
      * (owner, 26 Dec). Never a DPS or FDR, nor a deposit that's a bill: those are locked away.
      */
     val saved: Long? = savedMoney?.takeIf { own }?.let { (minor, at) ->
-        val pot = categories.firstOrNull { it.builtInKey == "saved" }?.id
-        val paid = bills.flatMap { b -> b.answers.values.mapNotNull { it.entryId } }.toSet()
+        val pot = pot
         (minor + lines.filter { it.hiddenAt == null && it.occurredAt > at && it.currency == Money.BDT && it.countAs == CountAs.SPENT && it.direction == Direction.OUT }.sumOf {
-            if (it.fromSaved) -it.amountMinor else if (it.categoryId == pot && it.id !in paid && !locksAway(it.who.orEmpty())) it.amountMinor else 0
+            if (it.fromSaved) -it.amountMinor else if (pot(it)) it.amountMinor else 0
         }).coerceAtLeast(0)
     }
 

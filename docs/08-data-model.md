@@ -69,7 +69,7 @@ Rows marked *(my call)* are proposals; the rest follow the shared contract with 
 | `loan_note` | A loan's money that went through no account or Cash of yours | M2 |
 | `event_tag`, `entry_tag` | An event tag, and which entries carry it | M3 |
 | `exchange_rate` | A fetched rate | M3 |
-| `goal`, `goal_put` | A savings goal, and each amount put in or taken out | M4 |
+| `goal`, `goal_put`, `goal_month` | A savings goal, each amount put in or taken out, and your answer for a month | M4 |
 
 The stages are the build stages in section 13 of the requirements. A table arrives with its stage; adding one later is an ordinary database change, a migration (see "Changing the database safely").
 
@@ -407,7 +407,7 @@ Serves R29, R64, R66.
 
 A limit is two columns of `category`, `limitMinor` and `limitTells`, since version 16 (R35, R46). What it used is added up from the month's entries. The parts already told this month, so that each notice comes once, are in the settings.
 
-### `goal` and `goal_put`
+### `goal`, `goal_put` and `goal_month`
 
 Since version 16.
 
@@ -417,13 +417,21 @@ Since version 16.
 | `goal.name` | What it's for | Eid gifts |
 | `goal.targetMinor` | How much it takes, in the default currency | 1500000 |
 | `goal.byMonth` | The month you need it by | 2027-03 |
+| `goal.fromMonth` | The first month to save in; empty is at once | 2027-01 |
+| `goal.inPlan` | A part of the month's savings, and asked about | 1 |
+| `goal.eachMinor` | What a month took when you last settled on it | 300000 |
 | `goal.createdAt` | | Sat 26 Dec, 1:30 pm |
 | `goal_put.goalId` | | Eid gifts |
 | `goal_put.amountMinor` | What you put in; below 0 when you took it out | 300000 |
 | `goal_put.at` | | Mon 28 Dec, 1:30 pm |
+| `goal_put.month` | The month it was kept for; empty for money from before | 2026-12 |
+| `goal_month.way` | keep, unsure, skip or done, with `amountMinor` for that month only | skip |
+| `goal_month.freedMinor` | What of it went to My spending that month | 300000 |
 | `goal_put.entryId` | The saving it was written with. Its amount and time are the entry's own then, and it counts only while the entry does | empty |
 
-A goal is a part of what you've put by, never money of its own, so nothing is taken off anything. What to keep a month is what's left over the months from this one to `byMonth`, rounded up as the plan rounds, and from next month when something went in this month *(my call)*. It's worked out, never stored.
+A goal is a part of what you've put by, never money of its own, so nothing is taken off anything. What to keep a month is what's left over the months from this one to `byMonth`, rounded up to Tk 100, by the plan's own months; once this month's share is in or answered, from the next one *(my call)*. It's worked out, never stored.
+
+What you keep for a goal without writing a saving counts in the month's savings only as far as it's more than the savings written, so the same money is never there twice. When you type everything yourself, the app writes that saving for you.
 
 Serves R29, R36.
 

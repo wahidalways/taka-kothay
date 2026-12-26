@@ -4,8 +4,8 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.locksAway
-import io.github.wahidalways.takakothay.core.roundUp
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.GoalMonthRow
 import io.github.wahidalways.takakothay.data.GoalPutRow
 import io.github.wahidalways.takakothay.data.GoalRow
 import java.time.DayOfWeek
@@ -35,30 +35,85 @@ fun EntriesData.limits(month: YearMonth): List<Limit> {
     return on.map { c -> Limit(c.id, c.limitMinor ?: 0, withCloser(c.id).sumOf { by[it]?.minor ?: 0 }, c.limitTells) }
 }
 
-/** Something you save for, with what you put in it, the newest first. */
-data class Goal(val row: GoalRow, val puts: List<GoalPutRow>) {
+/** Something you save for, with what you put in it, the newest first, and what you said about each month. */
+data class Goal(val row: GoalRow, val puts: List<GoalPutRow>, val said: Map<YearMonth, GoalMonthRow> = emptyMap()) {
     val has: Long = puts.sumOf { it.amountMinor }.coerceAtLeast(0)
     val left: Long get() = (row.targetMinor - has).coerceAtLeast(0)
     val by: YearMonth = YearMonth.parse(row.byMonth)
-
-    /** What to keep a month to have it in time, from which month and for how many. Null once it's there or its time is over. */
-    fun pace(today: LocalDate): Pace? = pace(left, by, today, puts.any { it.amountMinor > 0 && it.at.toMonth() == YearMonth.from(today) })
+    val from: YearMonth? = row.fromMonth?.let(YearMonth::parse)
 }
 
-data class Pace(val each: Long, val from: YearMonth, val months: Int)
+/**
+ * What to keep a month, [from] which one and for how many. [want] is this month's own share, which you may have changed,
+ * and [still] what of it isn't in yet: 0 once you answered, or before it starts.
+ */
+data class Pace(val each: Long, val from: YearMonth, val months: Int, val want: Long = 0, val still: Long = 0)
 
-/** [already] is that something went in this month, so it goes on with the next one. */
-fun pace(left: Long, by: YearMonth, today: LocalDate, already: Boolean): Pace? {
-    val now = YearMonth.from(today)
-    if (left <= 0 || by < now) return null
-    val from = if (already && by > now) now.plusMonths(1) else now
-    val n = (ChronoUnit.MONTHS.between(from, by) + 1).toInt()
-    return Pace(minOf(roundUp(left, n), left), from, n)
+/** A month's share of [left], up to a whole Tk 100: it's a promise, so never far above what it takes. */
+fun share(left: Long, months: Int): Long = minOf(((left + months - 1) / months + 99_99) / 100_00 * 100_00, left)
+
+private fun YearMonth.upTo(to: YearMonth): Int = (ChronoUnit.MONTHS.between(this, to) + 1).toInt()
+
+/** For a goal that isn't there yet: [left] to keep from [from] on, by the end of [by]. */
+fun pace(left: Long, by: YearMonth, from: YearMonth): Pace? = if (left <= 0 || by < from) null else from.upTo(by).let { Pace(share(left, it), from, it) }
+
+/** What went into it for [month]: marked for it, or saved in it. */
+fun EntriesData.put(g: Goal, month: YearMonth): Long = g.puts.filter { p ->
+    if (p.entryId != null) months.of(Instant.ofEpochMilli(p.at).dhakaDate()) == month else p.month == month.toString()
+}.sumOf { it.amountMinor }.coerceAtLeast(0)
+
+/** What it takes to be in time, in the months the plan goes by. Null once it's there or its time is over. */
+fun EntriesData.pace(g: Goal, month: YearMonth): Pace? {
+    if (g.left <= 0 || g.by < month) return null
+    if (g.from != null && g.from > month) return pace(g.left, g.by, g.from)
+    val put = put(g, month)
+    val said = g.said[month]
+    // As if nothing was in for this month: a small part of it doesn't settle it
+    val whole = pace(g.row.targetMinor - (g.has - put), g.by, month) ?: return null
+    val want = minOf(said?.amountMinor ?: whole.each, g.left + put)
+    val settled = said?.way == GoalMonthRow.SKIP || said?.way == GoalMonthRow.DONE || put > 0 && put >= want
+    if (!settled) return whole.copy(want = want, still = want - put)
+    return (if (g.by > month) pace(g.left, g.by, month.plusMonths(1)) else pace(g.left, g.by, month))?.copy(want = want)
 }
 
-private fun Long.toMonth() = YearMonth.from(Instant.ofEpochMilli(this).dhakaDate())
+/** Its share of [month] before you changed anything about it. */
+fun EntriesData.usualShare(g: Goal, month: YearMonth): Long = pace(g.left + put(g, month), g.by, month)?.each ?: 0
 
-fun goals(rows: List<GoalRow>, puts: List<GoalPutRow>): List<Goal> = puts.groupBy { it.goalId }.let { by -> rows.map { Goal(it, by[it.id].orEmpty()) } }
+/** What this month saved that no goal has: you may give it to one, and nothing more needs keeping. */
+fun EntriesData.looseSavings(month: YearMonth): Long = (savedIn(month) - goals.sumOf { put(it, month) }).coerceAtLeast(0)
+
+private fun EntriesData.savedIn(month: YearMonth): Long = pot.let { pot -> lines.counted(month, months).filter { it.saved && !it.fromSaved && pot(it) }.sumOf { it.spentMinor } }
+
+/** What the goals were given this month above the savings you wrote. Where the app knows all you've put by, there's no such thing. */
+fun EntriesData.keptUnwritten(month: YearMonth): Long = if (saved != null) 0 else (goals.sumOf { put(it, month) } - savedIn(month)).coerceAtLeast(0)
+
+/** What of this month's savings is the goals', in already or still to come, so nothing else can count on it. */
+fun EntriesData.goalsHold(month: YearMonth): Long = keptUnwritten(month) + goals.filter { it.row.inPlan }.sumOf { pace(it, month)?.still ?: 0 }
+
+/** The goals to ask about today, and whether it's the last question of the month. */
+data class GoalAsk(val goals: List<Pair<Goal, Long>>, val end: Boolean)
+
+/**
+ * Once a month, when a salary of it is in or from its first day (owner, 26 Dec). One you weren't sure of waits for the last 3 days,
+ * and then no salary is waited for either: a second job may never pay.
+ */
+fun EntriesData.goalAsks(today: LocalDate): List<GoalAsk> {
+    val month = months.of(today)
+    val due = goals.filter { it.row.inPlan }.mapNotNull { g -> pace(g, month)?.still?.takeIf { it > 0 }?.let { g to it } }
+    val end = daysLeft(today) <= 3
+    val paid = lines.any { it.isSalary && it.hiddenAt == null && months.of(it) == month }
+    if (due.isEmpty() || !paid && !end && monthMoney(month, today).expected > 0) return emptyList()
+    val (unsure, sure) = due.partition { it.first.said[month]?.way == GoalMonthRow.UNSURE }
+    return listOf(GoalAsk(sure, false), GoalAsk(if (end) unsure else emptyList(), true)).filter { it.goals.isNotEmpty() }
+}
+
+/** This month's plan, with what you moved from a goal to your own spending. */
+fun EntriesData.freed(today: LocalDate): EntriesData = months.of(today).let { m -> goals.sumOf { it.said[m]?.freedMinor ?: 0 } }.let { if (it == 0L || plan == null) this else copy(plan = plan.freed(it)) }
+
+fun goals(rows: List<GoalRow>, puts: List<GoalPutRow>, said: List<GoalMonthRow> = emptyList()): List<Goal> {
+    val (by, on) = puts.groupBy { it.goalId } to said.groupBy { it.goalId }
+    return rows.map { r -> Goal(r, by[r.id].orEmpty(), on[r.id].orEmpty().associateBy { YearMonth.parse(it.month) }) }
+}
 
 /** What of your savings is in no goal, below 0 when the goals hold more. Null while the app doesn't know what you've put by. */
 val EntriesData.freeSavings: Long? get() = saved?.let { it - goals.sumOf { g -> g.has } }

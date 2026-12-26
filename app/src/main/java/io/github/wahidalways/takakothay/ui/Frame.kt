@@ -202,7 +202,7 @@ fun Frame(
     val undoText = stringResource(R.string.undo)
     val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
 
-    LaunchedEffect(asked) { if (asked != null) { stack.open(asked); onAsked() } }
+    LaunchedEffect(asked) { if (asked != null) { if (asked == PlanPlace) { stacks.getValue(Tab.PLAN).toTop(); tab = Tab.PLAN } else stack.open(asked); onAsked() } }
 
     val places = entryProvider<NavKey> {
         entry<HomePlace> { home(nav) }

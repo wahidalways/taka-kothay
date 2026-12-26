@@ -62,6 +62,9 @@ data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Lo
         return MonthPlan(false, Money(share).about().minor.takeIf { it > 0 } ?: share)
     }
 
+    /** With [minor] of its savings moved to your own spending, for one month. */
+    fun freed(minor: Long): MonthPlan = if (save) copy(minor = (this.minor - minor).coerceAtLeast(0)) else copy(minor = this.minor + minor)
+
     companion object {
         fun of(code: String): MonthPlan? {
             val words = code.split(' ')

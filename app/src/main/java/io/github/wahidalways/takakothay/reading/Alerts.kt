@@ -59,6 +59,9 @@ class Alerts(private val appContext: Context) {
             NotificationChannelCompat.Builder(LIMIT, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.tell_limit)).build(),
         )
         manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(GOAL, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.tell_goal)).build(),
+        )
+        manager.createNotificationChannel(
             NotificationChannelCompat.Builder(WEEK, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.tell_week)).build(),
         )
         manager.createNotificationChannel(
@@ -164,6 +167,18 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** The month's question about your goals (R36), or its last one at the [end]. No name or amount, as anyone may see the notice. A tap opens the Plan, where it's answered. */
+    @SuppressLint("MissingPermission")
+    fun goals(end: Boolean) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        manager.notify(
+            GOAL.hashCode(),
+            NotificationCompat.Builder(context, GOAL).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(if (end) R.string.goal_notice_end else R.string.goal_notice))
+                .setContentText(context.getString(if (end) R.string.goal_notice_end_body else R.string.goal_notice_body)).setContentIntent(opening(7) { putExtra(MainActivity.OPEN_PLAN, true) }).setAutoCancel(true).build(),
+        )
+    }
+
     /** Last week's spending is ready (R58), without a figure. A tap opens it, behind the PIN as every report. */
     @SuppressLint("MissingPermission")
     fun weekReady(start: LocalDate) {
@@ -209,7 +224,7 @@ class Alerts(private val appContext: Context) {
 
     /** Each kind as Settings lists it. */
     enum class Kind(internal val channel: String, @param:StringRes val title: Int) {
-        BILL(Alerts.BILL, R.string.tell_bill), LIMIT(Alerts.LIMIT, R.string.tell_limit), OVER(Alerts.OVER, R.string.tell_over), REPORT(Alerts.REPORT, R.string.tell_report),
+        BILL(Alerts.BILL, R.string.tell_bill), LIMIT(Alerts.LIMIT, R.string.tell_limit), GOAL(Alerts.GOAL, R.string.tell_goal), OVER(Alerts.OVER, R.string.tell_over), REPORT(Alerts.REPORT, R.string.tell_report),
         DAILY(Alerts.DAILY, R.string.tell_daily), WEEK(Alerts.WEEK, R.string.tell_week), EVENING(Alerts.EVENING, R.string.tell_evening), BACKUP(Alerts.BACKUP, R.string.tell_backup), FAKE(Alerts.FAKE, R.string.tell_fake)
     }
 
@@ -240,6 +255,7 @@ class Alerts(private val appContext: Context) {
         const val EVENING = "evening"
         const val LIMIT = "limit"
         const val WEEK = "week"
+        const val GOAL = "goal"
         const val FIRST_BILL = 100
         const val FIRST_LIMIT = 100_000
         const val BACKUP = "backup"

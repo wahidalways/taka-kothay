@@ -400,7 +400,7 @@ fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, apart: Set<Long>, p
 /** Where something waits for you, which its tab shows with a dot. */
 fun EntriesData.waiting(today: LocalDate): Set<NavKey> = setOfNotNull(
     EntriesPlace.takeIf { looks(today).isNotEmpty() },
-    PlanPlace.takeIf { bills.dues(today.minusDays(1)).isNotEmpty() || daily.waiting(LocalDateTime.now(DHAKA)).isNotEmpty() },
+    PlanPlace.takeIf { bills.dues(today.minusDays(1)).isNotEmpty() || daily.waiting(LocalDateTime.now(DHAKA)).isNotEmpty() || goalAsks(today).isNotEmpty() },
 )
 
 /** One thing to take a look at. [key] stays the same while it waits. */

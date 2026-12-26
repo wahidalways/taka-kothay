@@ -193,7 +193,13 @@ fun HomeScreen(
     // You've proved it's you, so its answer shows
     if (affording && answer != null) CompositionLocalProvider(LocalSecrets provides secrets - Secret.ALL) {
         val told = tells || Secret.SALARY !in secrets
-        AffordSheet(answer, forPocket, if (told) money.spare(data.plan) else 0, now, if (told) remember(data, today) { money.spare(data.plan).takeIf { it > 0 } ?: data.usuallyLeft(today) } else 0, notHere, data.saved, hides) { affording = false }
+        // What your goals have, or this month still gives them, buys nothing else
+        val (held, monthly) = remember(data, today) { data.goalsHold(now) to data.goals.filter { it.row.inPlan }.sumOf { data.pace(it, now)?.each ?: 0 } }
+        val spare = money.spare(data.plan)
+        AffordSheet(
+            answer, forPocket, if (told) (spare - held).coerceAtLeast(0) else 0, now, if (told) remember(data, today) { ((spare.takeIf { it > 0 } ?: data.usuallyLeft(today)) - monthly).coerceAtLeast(0) } else 0, notHere,
+            data.freeSavings?.coerceAtLeast(0), hides, data.goals.any { it.has > 0 }, { target, by, has -> affording = false; nav.open(GoalFormPlace(target = target, by = by.toString(), has = has)) },
+        ) { affording = false }
     }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
 }

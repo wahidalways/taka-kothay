@@ -16,6 +16,7 @@ import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.bills
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.daysLeft
+import io.github.wahidalways.takakothay.ui.goalAsks
 import io.github.wahidalways.takakothay.ui.justOver
 import io.github.wahidalways.takakothay.ui.limits
 import io.github.wahidalways.takakothay.ui.monthMoney
@@ -80,6 +81,8 @@ private suspend fun AppContainer.remind() {
     // One the phone was off for comes with the next morning
     if (settings.weekly.first() && !reports.away && last != null && last < weekOf(today)) weekOf(today).minusDays(7).let { if (data.week(it, today).minor > 0) alerts.weekReady(it) }
     tellLimits(data)
+    // Kept as a limit's are, with 0 where a category's number is
+    data.goalAsks(today).forEach { if (settings.limitTold(data.months.of(today), 0, if (it.end) 2 else 1)) alerts.goals(it.end) }
     // Without a plan you didn't ask whether it lasts
     if (data.plan != null) data.overBy(today, settings.overToldIn())?.let {
         val tells = Secret.ALL in hides || Secret.SALARY in hides && data.monthMoney(data.months.of(today), today).tellsIncome(data.plan)

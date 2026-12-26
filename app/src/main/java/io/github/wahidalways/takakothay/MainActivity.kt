@@ -129,6 +129,7 @@ import io.github.wahidalways.takakothay.ui.Opened
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.PhotoScreen
+import io.github.wahidalways.takakothay.ui.PlanPlace
 import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Private
 import io.github.wahidalways.takakothay.ui.Reading
@@ -408,6 +409,7 @@ class MainActivity : AppCompatActivity() {
     /** The page a notification asks for. */
     private fun placeIn(intent: Intent): NavKey? = when {
         intent.getBooleanExtra(OPEN_BACKUP, false) -> SettingsPlace(SettingsPage.BACKUP)
+        intent.getBooleanExtra(OPEN_PLAN, false) -> PlanPlace
         intent.hasExtra(OPEN_REPORT) -> intent.getStringExtra(OPEN_REPORT)?.let(::ReportPlace)
         intent.hasExtra(OPEN_WEEK) -> intent.getStringExtra(OPEN_WEEK)?.let(::WeekPlace)
         intent.hasExtra(OPEN_LIMIT) -> intent.getStringExtra(OPEN_MONTH)?.let { CategoryPlace(intent.getLongExtra(OPEN_LIMIT, 0), it, limited = true) }
@@ -530,7 +532,7 @@ class MainActivity : AppCompatActivity() {
             money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
             report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.proved }) },
             plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav, limit) },
-            split = { nav -> Green(); SplitScreen(data, c.senders, c.db, nav, savePlan) },
+            split = { nav -> Green(); SplitScreen(data, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
             billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
             daily = { place, nav -> Green(); DailyForm(data, place, c.senders, c.db, c.scope, nav) },
@@ -660,6 +662,7 @@ class MainActivity : AppCompatActivity() {
         const val OPEN_REPORT = "openReport"
         const val OPEN_BILL = "openBill"
         const val OPEN_WEEK = "openWeek"
+        const val OPEN_PLAN = "openPlan"
         const val OPEN_LIMIT = "openLimit"
         const val OPEN_MONTH = "openMonth"
         private const val STEP = "step"
