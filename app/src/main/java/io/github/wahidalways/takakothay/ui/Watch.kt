@@ -543,7 +543,7 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
             Field(R.string.goal_what) { Well { Typing(name, stringResource(R.string.goal_what_hint), { name = it.take(60) }) } }
             Field(R.string.goal_much) { AmountWell(target.takeIf { it > 0 }) { pad = GoalPad.ALL } }
             Field(R.string.goal_when) { Choice(texts.month(until, today), R.string.goal_when, ((0L..24).map((from ?: now)::plusMonths) + until).filter { it >= (from ?: now) }.distinct().sorted().map { it.toString() to texts.month(it, today) }) { by = it; own = 0 } }
-            if (pace != null) Field(R.string.goal_each) { AmountWell(pace.each) { pad = GoalPad.EACH } }
+            if (pace != null || target == 0L) Field(R.string.goal_each) { AmountWell(pace?.each ?: own.takeIf { it > 0 }) { pad = GoalPad.EACH } }
             if (!begun) Field(R.string.goal_since) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip(stringResource(R.string.goal_this), !already && !next) { already = false; next = false }
