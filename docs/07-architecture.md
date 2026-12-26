@@ -36,7 +36,7 @@ How the app is built: its parts, how an SMS becomes an entry, what runs in the b
 5. The database tells open screens when rows change, and they redraw.
 6. Each screen's ViewModel (the Android class that holds a screen's data while it's open) turns rows and settings into what's shown, including dots for hidden figures (R42, R65).
 7. Three daily wakes send reminders, add daily costs and do the midnight work (Q4).
-8. The backup writes one password-locked file, plus a copy for Google if you said yes (R48, R56, R62).
+8. The backup writes one file, locked if you set a password, plus a copy for Google if you said yes (R48, R56, R62).
 9. Only the rates client may open a network connection, and a build test enforces that (Q1).
 
 ## 2. Modules
@@ -257,7 +257,7 @@ Sources: [Schedule alarms](https://developer.android.com/develop/background-work
 - The midnight backup runs without you, so the app keeps the derived key, wrapped by a key in Android Keystore (the phone's protected key store, whose keys can't be copied off the phone). That key must work while the phone is locked, so it's made without a fingerprint or unlocked-phone requirement; with one, the midnight backup would fail. If the key ever stops working, the app asks for the password once and skips the automatic backup until then *(my call)*. The password itself is never stored. A new phone asks for it.
 - Changing the password writes a new backup at once; older files still need the old password *(my call)*. With the nightly copy off, the app asks you to make one. A password has at least 8 letters or numbers, and changing it doesn't ask for the old one, as with the PIN, or a forgotten one would end all backups *(my call)*.
 - The file opens only in Taka Kothay. To read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*.
-- Without a password *(owner, 26 Dec)* the file has the same shape, locked with a word every copy of the app knows and one round instead of 600,000, which is how the app sees that it needn't ask. That keeps a damaged file easy to catch, but hides nothing. The copy for Google is never made this way.
+- Without a password *(owner, 26 Dec)* the file has the same shape, locked with a word every copy of the app knows and one round instead of 600,000, which is how the app sees that it needn't ask. That keeps a damaged file easy to catch, but hides nothing. The copy for Google can be made this way too, as Android locks it with the phone's screen lock *(owner, 26 Dec)*.
 
 **Phone folder (R62)**: once a day to `Documents/Taka Kothay`, keeping the last 7.
 
@@ -272,7 +272,7 @@ Sources: [Schedule alarms](https://developer.android.com/develop/background-work
 
 **Google copy (R62)**, through Android's own Auto Backup:
 
-- The app copies the latest locked file to `files/google-copy/latest`. The backup rules include only that file; the database, settings and photos never go to Google (risk 12).
+- The app copies the latest backup file to `files/google-copy/latest`. The backup rules include only that file; the database, settings and photos never go to Google (risk 12).
 - Only when Android encrypts the backup with the screen lock. On Android 12+ the rules turn cloud backup off without that encryption; on Android 9–11 the file is marked as needing it. Android 8 can't do it, so backup is switched off there: `allowBackup` reads a yes/no resource that is no on Android 8 and yes from Android 9. An empty rules file wouldn't do, because with no include rules Android backs up everything. The setup question is hidden on phones that can't (Android 8, or no screen lock). The app can see the screen lock but not whether the phone's own Google backup is on, so the question says the copy needs it.
 - Moving to a new phone by cable or Wi-Fi follows the same rule: only the locked file *(my call)*. The rules file needs its own device-transfer part for this; without one, Android moves everything.
 - Android uploads about once a day on Wi-Fi while the phone is idle, up to 25 MB, and keeps only the latest. Switching the copy off deletes the file. It's the night's latest copy, so it stops when the nightly backup is switched off *(my call)*.
@@ -415,7 +415,7 @@ Sources: [AGP releases](https://developer.android.com/build/releases/gradle-plug
 | Money | `Long` minor units plus currency code | `Double`: can't hold 0.10 exactly. `BigDecimal` everywhere: slower and wordier; used only for rate maths |
 | Backup lock | PBKDF2-SHA256 (600,000 rounds) and AES-256-GCM from Android's built-in crypto *(my call)* | Argon2id: OWASP's first choice, but needs an extra library. Tink: well tested, but a large library. A password-protected zip: the classic zip lock is weak |
 | Phone-folder backup | MediaStore on Android 10+, folder picker on 8–9 *(my call)* | Storage permission on 8–9: not in Q1's permission list. Folder picker everywhere: an extra system screen in every setup |
-| Google copy | Android Auto Backup carrying only the locked file | Google Drive API: sign-in, Play Services and more network code, against Q1 and F-Droid's rules |
+| Google copy | Android Auto Backup carrying only the backup file | Google Drive API: sign-in, Play Services and more network code, against Q1 and F-Droid's rules |
 | Rates source | Frankfurter v2 *(my call)* | fawazahmed0 exchange-api: open (CC0) but doesn't say where its rates come from. open.er-api.com: closed, needs attribution, NonFreeNet. Bangladesh Bank: web pages only, no API |
 | HTTP | `HttpURLConnection` | OkHttp, Retrofit, Ktor: one GET doesn't need them, and they'd add code for the Q1 scan to allow |
 | Q1 check | Scan of the release app's compiled code *(my call)* | Konsist source rules: can't see library code. Review by hand: easy to forget |

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
@@ -22,16 +24,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,18 +49,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.DHAKA
@@ -77,6 +89,7 @@ import io.github.wahidalways.takakothay.data.DailyCostRow
 import io.github.wahidalways.takakothay.data.DailyPartRow
 import io.github.wahidalways.takakothay.data.DayOffRow
 import io.github.wahidalways.takakothay.data.HolidayChoiceRow
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.answerDaily
 import io.github.wahidalways.takakothay.data.unanswerDaily
 import io.github.wahidalways.takakothay.data.unpaid
@@ -173,7 +186,13 @@ private val PARTS = listOf(
     R.string.part_breakfast to "snacks", R.string.part_lunch to "food", R.string.part_tea to "snacks",
 )
 
-private val PartsSaver = listSaver<List<DailyPart>, Any>({ all -> all.flatMap { listOf(it.name, it.amount.minor, it.categoryId ?: -1L) } }) { all -> all.chunked(3) { (name, minor, id) -> DailyPart(name as String, Money(minor as Long), (id as Long).takeIf { it >= 0 }) } }
+/** What people have on set days, each with where it goes. */
+private val COSTS = listOf(R.string.daily_office to "transport", R.string.daily_uni to "transport", R.string.part_lunch to "food", R.string.daily_tiffin to "snacks", R.string.daily_coaching to "education")
+
+/** The category you use for [key]. Tea is a closer look at food, so without one it's food. */
+private fun EntriesData.idOf(key: String): Long? = offered.let { all -> all.firstOrNull { it.builtInKey == key } ?: all.firstOrNull { it.builtInKey == "food" && key == "snacks" } }?.id
+
+private val PartsSaver = listSaver<List<DailyPart>, Any>({ all -> all.flatMap { listOf(it.name, it.amount.minor, it.categoryId ?: -1L, it.sometimes) } }) { all -> all.chunked(4) { (name, minor, id, some) -> DailyPart(name as String, Money(minor as Long), (id as Long).takeIf { it >= 0 }, some as Boolean) } }
 
 /** "Su", or র: the days beside each other on one line. */
 @Composable
@@ -205,6 +224,9 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
     var parts by rememberSaveable(stateSaver = PartsSaver) { mutableStateOf(was?.parts.orEmpty()) }
     var days by rememberSaveable { mutableStateOf(was?.days?.map { it.name } ?: WEEK.take(5).map { it.name }) }
     var asks by rememberSaveable { mutableStateOf(was?.asks ?: false) }
+    // A new one's name is a tap, or typed
+    val names = COSTS.map { (name, key) -> stringResource(name) to key }
+    var own by rememberSaveable { mutableStateOf(was != null) }
     var pad by rememberSaveable { mutableStateOf(false) }
     var kinds by rememberSaveable { mutableStateOf(false) }
     // The part being typed, a new one past the last. Null is none
@@ -232,7 +254,11 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
         }
         val line = colours.ink3.copy(alpha = 0.45f)
         Text(stringResource(R.string.daily_what), Modifier.padding(start = 24.dp, top = 16.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
-        Row(Modifier.padding(horizontal = 24.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }, verticalAlignment = Alignment.CenterVertically) {
+        if (was == null) FlowRow(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+            names.forEach { (n, key) -> Chip(n, !own && n == name, solid = true) { own = false; name = n; category = data.idOf(key) } }
+            Chip(stringResource(R.string.part_other), own, solid = true) { if (!own) { own = true; name = "" } }
+        }
+        if (own) Row(Modifier.padding(horizontal = 24.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }, verticalAlignment = Alignment.CenterVertically) {
             Typing(name, stringResource(R.string.daily_name_hint), { name = it })
         }
         if (parts.isEmpty()) {
@@ -242,7 +268,7 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
         } else {
             val rickshaw = stringResource(R.string.part_rickshaw)
             parts.forEachIndexed { i, p ->
-                FormRow(if (p.name == rickshaw) R.drawable.ic_rickshaw else icon(p.categoryId), p.name, p.categoryId?.let(texts::category), onTap = { part = i }) {
+                FormRow(if (p.name == rickshaw) R.drawable.ic_rickshaw else icon(p.categoryId), p.name, listOfNotNull(p.categoryId?.let(texts::category), stringResource(R.string.daily_sometimes_short).takeIf { p.sometimes }).inOneLine().ifEmpty { null }, onTap = { part = i }) {
                     MoneyText(p.amount, style = MaterialTheme.typography.labelLarge.copy(textDecoration = TextDecoration.Underline))
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
@@ -261,7 +287,7 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
                 ) { Text(d.letters(), color = if (on) colours.onAccCtr else colours.ink, fontWeight = if (on) FontWeight.Medium else null, maxLines = 1) }
             }
         }
-        SwitchRow(stringResource(R.string.daily_ask_switch), stringResource(R.string.daily_ask_small), asks, side = 24.dp) { asks = it }
+        SwitchRow(stringResource(R.string.daily_ask_switch), stringResource(R.string.daily_ask_small), asks || parts.any { it.sometimes }, side = 24.dp) { asks = it || parts.any { p -> p.sometimes } }
         HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
         PlainRow(stringResource(R.string.days_off), stringResource(R.string.days_off_small), null, true) { nav.open(DaysOffPlace) }
         if (was != null) {
@@ -283,11 +309,13 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
             }
             if (missing == null && !saved) {
                 saved = true
+                // What's only there sometimes can't come by itself
+                val asks = asks || parts.any { it.sometimes }
                 // From the next evening on, so a change adds nothing for the days before it
                 val moved = was == null || days.toSet() != was.days.map { it.name }.toSet() || asks != was.asks
                 val starts = if (moved) dailyDay(LocalDateTime.now(DHAKA)).plusDays(1) else was.startsOn
                 val row = DailyCostRow(was?.id ?: 0, name.trim(), total, Money.BDT, if (parts.isEmpty()) category else parts.first().categoryId, WEEK.map { it.name }.filter { it in days }.joinToString(","), asks, starts.toString())
-                scope.launch { db.dao().saveDailyCost(row, parts.map { DailyPartRow(costId = 0, name = it.name, amountMinor = it.amount.minor, categoryId = it.categoryId) }) }
+                scope.launch { db.dao().saveDailyCost(row, parts.map { DailyPartRow(costId = 0, name = it.name, amountMinor = it.amount.minor, categoryId = it.categoryId, sometimes = it.sometimes) }) }
                 nav.gone(place)
             }
         }
@@ -302,18 +330,18 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
 @Composable
 private fun PartSheet(data: EntriesData, texts: EntryTexts, db: AppDb, was: DailyPart?, onClose: () -> Unit, onRemove: () -> Unit, onDone: (DailyPart) -> Unit) {
     val names = PARTS.map { (name, key) -> stringResource(name) to key }
-    fun category(key: String) = data.offered.let { all -> all.firstOrNull { it.builtInKey == key } ?: all.firstOrNull { it.builtInKey == "food" && key == "snacks" } }?.id
     var name by rememberSaveable { mutableStateOf(was?.name ?: names.first().first) }
     var other by rememberSaveable { mutableStateOf(was != null && names.none { it.first == was.name }) }
-    var id by rememberSaveable { mutableStateOf(if (was != null) was.categoryId else category("transport")) }
+    var id by rememberSaveable { mutableStateOf(if (was != null) was.categoryId else data.idOf("transport")) }
     var minor by rememberSaveable { mutableStateOf(was?.amount?.minor ?: 0L) }
+    var some by rememberSaveable { mutableStateOf(was?.sometimes ?: false) }
     var first by rememberSaveable { mutableStateOf(true) }
     var kinds by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
     var done by rememberSaveable { mutableStateOf(false) }
     fun save() {
         missing = if (name.isBlank()) R.string.daily_name_missing else if (minor == 0L) R.string.amount_missing else null
-        if (missing == null && !done) { done = true; onDone(DailyPart(name.trim(), Money(minor), id)) }
+        if (missing == null && !done) { done = true; onDone(DailyPart(name.trim(), Money(minor), id, some)) }
     }
     val add = stringResource(if (was == null) R.string.add_it else R.string.save_short)
     Sheet(onClose, held = minor != (was?.amount?.minor ?: 0L), leave = done, window = kinds, foot = {
@@ -324,7 +352,7 @@ private fun PartSheet(data: EntriesData, texts: EntryTexts, db: AppDb, was: Dail
     }) { answer ->
         SheetTitle(stringResource(if (was == null) R.string.daily_part_add else R.string.daily_part))
         FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
-            names.forEach { (n, key) -> Chip(n, !other && n == name) { other = false; name = n; id = category(key); missing = null } }
+            names.forEach { (n, key) -> Chip(n, !other && n == name) { other = false; name = n; id = data.idOf(key); missing = null } }
             Chip(stringResource(R.string.part_other), other) { if (!other) { other = true; name = "" } }
         }
         if (other) Well(Modifier.padding(top = 4.dp)) { Typing(name, stringResource(R.string.daily_what), { name = it; missing = null }) }
@@ -336,10 +364,99 @@ private fun PartSheet(data: EntriesData, texts: EntryTexts, db: AppDb, was: Dail
             }
             MoneyFigure(Money(minor), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, typed = true, colour = if (minor == 0L) colours.ink3 else colours.ink, size = 36.sp)
         }
+        SwitchRow(stringResource(R.string.daily_sometimes), stringResource(R.string.daily_sometimes_small), some, side = 4.dp) { some = it }
         if (was != null) QuietButton(stringResource(R.string.daily_part_remove)) { answer { onClose(); onRemove() } }
     }
     if (kinds) CategorySheet(data, texts, db, id, onClose = { kinds = false }) { kinds = false; id = it }
 }
+
+/** The costs on the Plan (design/mockups/next-all-note). Arranging, each has a handle to drag and a bin. */
+@Composable
+internal fun RegularCosts(data: EntriesData, texts: EntryTexts, db: AppDb, today: LocalDate, scope: CoroutineScope, nav: Nav) = Column {
+    val costs = data.daily.costs
+    val form = guard(Secret.ALL)
+    var sorting by rememberSaveable { mutableStateOf(false) }
+    if (costs.isEmpty()) sorting = false
+    Gap()
+    if (costs.isEmpty()) {
+        PartHead(stringResource(R.string.daily_costs))
+        Text(stringResource(R.string.daily_note), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    } else LinkHead(stringResource(R.string.daily_costs), stringResource(if (sorting) R.string.daily_sorted else R.string.daily_sort)) { sorting = !sorting }
+    if (sorting) {
+        Arrange(costs, data, db, scope, nav)
+        Text(stringResource(R.string.daily_sort_note), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    } else costs.forEachIndexed { i, c ->
+        val veil = veil()
+        val ahead = remember(data, today) { data.dailyLeft(today, data.daily.copy(costs = listOf(c))) }
+        val sums = c.each.groupBy { it.categoryId }.takeIf { it.size > 1 }?.map { (id, on) -> (id?.let(texts::category) ?: stringResource(R.string.not_tagged_yet)) + " " + veil.of(Money(on.sumOf { it.amount.minor }).text(lang)) }?.joinToString(", ")
+        val asked = costs.any { it.asks && it.days.any(c.days::contains) }
+        val small = listOfNotNull(
+            listOf(daysText(c.days), stringResource(if (asked) R.string.daily_asks else R.string.daily_auto)).inOneLine(), sums,
+            if (ahead.isEmpty()) null else days(R.plurals.daily_ahead, ahead.size.toLong(), veil.of(Money(ahead.values.sum()).text(lang))),
+        ).joinToString("\n")
+        PlainRow(c.name, small, c.amount.minor, i == 0, lead = { Glyph(data.iconOf(c), null, Modifier.padding(end = 14.dp).size(22.dp), colours.accText) }) { form { nav.open(DailyPlace(c.id)) } }
+    }
+    if (!sorting) AddRow(R.string.daily_add) { nav.open(DailyPlace()) }
+}
+
+private fun EntriesData.iconOf(c: DailyCost): Int = iconOf(categories.firstOrNull { it.id == c.each.first().categoryId }?.builtInKey)
+
+@Composable
+private fun Arrange(costs: List<DailyCost>, data: EntriesData, db: AppDb, scope: CoroutineScope, nav: Nav) {
+    // As your finger has them, until what's saved comes back the same
+    var order by remember(costs.map { it.id }) { mutableStateOf(costs.map { it.id }) }
+    var held by remember { mutableStateOf<Long?>(null) }
+    var by by remember { mutableStateOf(0f) }
+    val high = with(LocalDensity.current) { ROW.toPx() }
+    fun save() { val ids = order; scope.launch { db.dao().orderDailyCosts(ids) } }
+    fun step(id: Long, down: Boolean): Boolean {
+        val at = order.indexOf(id)
+        val to = if (down) at + 1 else at - 1
+        if (to !in order.indices) return false
+        order = order.toMutableList().apply { add(to, removeAt(at)) }
+        return true
+    }
+    order.mapNotNull { id -> costs.firstOrNull { it.id == id } }.forEachIndexed { i, c ->
+        key(c.id) {
+            val stopped = stringResource(R.string.daily_stopped, c.name)
+            val (move, bin) = stringResource(R.string.daily_move, c.name) to stringResource(R.string.daily_remove, c.name)
+            val (up, down) = stringResource(R.string.move_up) to stringResource(R.string.move_down)
+            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+            Row(
+                Modifier.zIndex(if (held == c.id) 1f else 0f).graphicsLayer { translationY = if (held == c.id) by else 0f }.fillMaxWidth().background(if (held == c.id) colours.raised else colours.nav).height(ROW).padding(start = 12.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(48.dp).semantics {
+                        contentDescription = move
+                        customActions = listOf(CustomAccessibilityAction(up) { step(c.id, false).also { save() } }, CustomAccessibilityAction(down) { step(c.id, true).also { save() } })
+                    }.pointerInput(c.id) {
+                        detectVerticalDragGestures({ held = c.id; by = 0f }, { held = null; by = 0f; save() }, { held = null; by = 0f; save() }) { change, d ->
+                            change.consume()
+                            by += d
+                            // Past half of the next row it takes its place
+                            while (by > high / 2 && step(c.id, true)) by -= high
+                            while (by < -high / 2 && step(c.id, false)) by += high
+                        }
+                    }, Alignment.Center,
+                ) { Handle() }
+                Glyph(data.iconOf(c), null, Modifier.padding(end = 14.dp).size(22.dp), colours.accText)
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(daysText(c.days), color = colours.ink3, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                MoneyText(c.amount, style = MaterialTheme.typography.labelLarge)
+                IconButton({ nav.undoable(stopped, { db.dao().stopDailyCost(c.id, System.currentTimeMillis()) }) { db.dao().stopDailyCost(c.id, null) } }) { Glyph(R.drawable.ic_trash, bin, Modifier.size(20.dp), colours.short) }
+            }
+        }
+    }
+}
+
+private val ROW = 64.dp
+
+/** Two lines to hold. */
+@Composable
+private fun Handle() = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { repeat(2) { Box(Modifier.size(18.dp, 2.dp).background(colours.ink3, CircleShape)) } }
 
 /** The days nothing is added: yours, and the government's (flow B6). */
 @Composable

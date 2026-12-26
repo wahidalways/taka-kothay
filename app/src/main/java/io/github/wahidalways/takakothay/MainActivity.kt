@@ -15,9 +15,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.annotation.StringRes
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.Animatable
@@ -115,11 +115,13 @@ import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
 import io.github.wahidalways.takakothay.ui.LocalReveal
 import io.github.wahidalways.takakothay.ui.LocalSecrets
+import io.github.wahidalways.takakothay.ui.LocalSee
 import io.github.wahidalways.takakothay.ui.LocalUnwarned
 import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.LookScreen
+import io.github.wahidalways.takakothay.ui.LooksScreen
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Mine
 import io.github.wahidalways.takakothay.ui.MonthOver
@@ -151,6 +153,7 @@ import io.github.wahidalways.takakothay.ui.Start
 import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
+import io.github.wahidalways.takakothay.ui.TourOver
 import io.github.wahidalways.takakothay.ui.WeekPlace
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
@@ -191,6 +194,8 @@ class MainActivity : AppCompatActivity() {
     private var fromBanner by mutableStateOf(false)
     /** What you have to spend and put by, as setup has it so far. */
     private var have by mutableStateOf(0L to 0L)
+    /** The salary you said in setup and its day, if you did. */
+    private var pay by mutableStateOf<Pair<Long, Int>?>(null)
     /** How many pages with a green top are up: two while one slides over the other. */
     private var greens by mutableIntStateOf(0)
     /** The same for pages that are green down to the phone's bottom bar. */
@@ -208,7 +213,11 @@ class MainActivity : AppCompatActivity() {
     /** What waits for the phone's own lock, for the accounts you hide while the app has no PIN, or for the finger that turns the fingerprint on. */
     private var phoneAsked: (() -> Unit)? = null
 
-    private fun proved() = proving.let { proving = null; box?.lock?.prove(); it?.invoke() }
+    /** "Use my PIN" under the finger that shows your salary: the PIN page then asks for only that. */
+    private var pinNext = false
+    private var pinOnly by mutableStateOf(false)
+
+    private fun proved() = proving.let { proving = null; pinOnly = false; box?.lock?.prove(); it?.invoke() }
 
     /** Typing it yourself was picked, so going back shows it so. */
     private var byHand = false
@@ -251,8 +260,12 @@ class MainActivity : AppCompatActivity() {
 
     /** Whether notifications come through. Android 13 wants to be asked first. */
     private var tells by mutableStateOf(true)
+
+    /** Android's box about them is up. */
+    private var boxUp by mutableStateOf(false)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { on ->
         tells = on
+        boxUp = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -261,7 +274,7 @@ class MainActivity : AppCompatActivity() {
         // A new language or a turned phone makes a new screen; it carries on at the same step
         step = savedInstanceState?.getString(STEP)?.let { was -> Step.entries.firstOrNull { it.name == was } }
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
-        savedInstanceState?.getLongArray(HAVE)?.let { have = it[0] to it[1] }
+        savedInstanceState?.getLongArray(HAVE)?.let { have = it[0] to it[1]; if (it[2] > 0) pay = it[2] to it[3].toInt() }
         savedInstanceState?.getString(DRAFT)?.let(MonthPlan::of)?.let { draft = it }
         // Not when the screen turns: the notification asked once
         if (savedInstanceState == null) toOpen = placeIn(intent)
@@ -270,10 +283,15 @@ class MainActivity : AppCompatActivity() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 val shown = phoneAsked
                 phoneAsked = null
+                pinNext = false
                 if (shown != null) shown() else if (proving == null) opened() else proved()
             }
 
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { phoneAsked = null }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (pinNext && errorCode in setOf(BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT)) { pinOnly = true; proving = phoneAsked }
+                pinNext = false
+                phoneAsked = null
+            }
         })
         // Android's opening picture stays until there's something to show, not an empty page (Q3)
         val root = findViewById<View>(android.R.id.content)
@@ -329,6 +347,7 @@ class MainActivity : AppCompatActivity() {
                             LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin != null) { if (c.lock.yours) act() else proving = act } else if (shownAnyway) act() else warning = act },
+                            LocalSee provides { act -> if (lock.pin == null) { if (shownAnyway) act() else warning = act } else if (lock.fingerprint && hasFinger()) { phoneAsked = act; pinNext = true; askFingerprint(R.string.pin_open, R.string.salary_see, R.string.salary_see_small) } else proving = act },
                             LocalUnwarned provides (lock.pin == null && !shownAnyway),
                         ) { Box {
                         if (step == Step.MAIN) Main(c)
@@ -347,7 +366,7 @@ class MainActivity : AppCompatActivity() {
                                 onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
                             ) { step = Step.START }
                             Step.START -> Start(byHand, onBack = { step = Step.WELCOME }, onSms = { byHand = false; fromBanner = false; step = Step.ASK }) { byHand = true; step = Step.MINE }
-                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
+                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), pay, { minor, day -> pay = minor to day }, { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
                             Step.ASIDE -> c.entries.collectAsState().value?.let { data ->
                                 Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { step = Step.NOW }
                             } ?: SetupWait()
@@ -378,10 +397,10 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                             } ?: SetupWait()
-                            Step.CASH -> CashNow(onBack = { step = Step.MONTH }) { taka ->
+                            Step.CASH -> CashNow(onBack = { step = Step.MONTH }) { spend, saved ->
                                 go {
-                                    val now = System.currentTimeMillis()
-                                    if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
+                                    if (spend == 0L) c.db.startCashWallet(System.currentTimeMillis())
+                                    saveHave(c, spend, saved)
                                     c.settings.setSetupDone()
                                     // SMS turned on later: the lock was asked about already
                                     if (lock.pin == null && !fromBanner) Step.LOCK else Step.MAIN
@@ -392,13 +411,13 @@ class MainActivity : AppCompatActivity() {
                         } } } } }
                         warning?.let { show -> NoPinWarning({ warning = null }, { toOpen = SettingsPlace(SettingsPage.PIN) }) { c.scope.launch { c.settings.setShownAnyway() }; show() } }
                         // A window of its own, or a sheet would stay on top of it
-                        if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+                        if (!locked && proving != null) Dialog({ proving = null; pinOnly = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
                             // So the status bar's icons need telling here too
                             StayFull()
                             val view = LocalView.current
                             SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false } } }
                             Surface(Modifier.fillMaxSize()) {
-                                LockScreen(lock, c.settings, { askFingerprint() }, onCancel = { proving = null }, onOpen = ::proved)
+                                LockScreen(if (pinOnly) lock.copy(fingerprint = false) else lock, c.settings, { askFingerprint() }, onCancel = { proving = null; pinOnly = false }, onOpen = ::proved)
                             }
                         }
                     }
@@ -429,7 +448,7 @@ class MainActivity : AppCompatActivity() {
         outState.putString(STEP, step?.name)
         outState.putBoolean(FROM_BANNER, fromBanner)
         outState.putString(DRAFT, draft.code())
-        outState.putLongArray(HAVE, longArrayOf(have.first, have.second))
+        outState.putLongArray(HAVE, longArrayOf(have.first, have.second, pay?.first ?: 0, pay?.second?.toLong() ?: 0))
     }
 
     /** Saves what a step asked, then shows the next one. */
@@ -445,6 +464,7 @@ class MainActivity : AppCompatActivity() {
         val plan = draft
         saveHave(c, have.first, have.second)
         if (plan.minor > 0) c.settings.setMonthPlan(plan.copy(parts = plan.parts.filterValues { it > 0 }, since = day), YearMonth.from(day))
+        pay?.let { (minor, on) -> c.settings.setSaidPay(minor, on) }
         c.settings.setSetupDone(own = true)
         readsSms = false
         Step.LOCK
@@ -514,7 +534,7 @@ class MainActivity : AppCompatActivity() {
         LaunchedEffect(data) { c.tellLimits(data) }
         SideEffect { filled = true }
         Frame(
-            c.undo, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
+            c.undo, c.tour, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
             home = { nav ->
                 Green()
                 HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
@@ -525,6 +545,7 @@ class MainActivity : AppCompatActivity() {
             category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav, limit) },
             entries = { view, onView, nav -> Green(); EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking) },
             look = { place, nav -> Green(); LookScreen(data, place, c.senders, c.db, c.scope, nav, asking, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
+            looks = { place, nav -> Green(); LooksScreen(data, place, c.senders, nav, asking) },
             entry = { place, nav -> Green(); EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },
@@ -560,12 +581,23 @@ class MainActivity : AppCompatActivity() {
             asked = toOpen, onAsked = { toOpen = null },
         )
         // Once, on the first Home, when the setup page has faded. Android's own box says enough. Before Android 13 they're on already
-        val tellAsked = c.settings.tellAsked.collectAsState(true).value
-        val ready = !tellAsked && !tells && page == Step.MAIN
+        val tellAsked = c.settings.tellAsked.collectAsState(null).value
+        val ready = tellAsked == false && !tells && page == Step.MAIN
         LaunchedEffect(ready) {
             if (!ready) return@LaunchedEffect
-            if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (Build.VERSION.SDK_INT >= 33) {
+                boxUp = true
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
             c.settings.setTellAsked()
+        }
+        // Then the tour, once that's answered
+        val tour = c.settings.tourWaits.collectAsState(false).value && tellAsked != null && !ready && !boxUp && page == Step.MAIN && toOpen == null
+        // Turning the phone comes here again, with the tour still on
+        LaunchedEffect(tour) { if (tour && !c.tour.on) c.tour.start() }
+        if (c.tour.on) TourOver(c.tour, readsSms) {
+            c.tour.end()
+            c.scope.launch { c.settings.tourDone() }
         }
     }
 
@@ -578,8 +610,10 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var fingerprint: BiometricPrompt
 
-    private fun askFingerprint(@StringRes otherwise: Int = R.string.pin_use) = fingerprint.authenticate(
-        BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.app_name)).setSubtitle(getString(R.string.fingerprint_touch))
+    private fun hasFinger() = BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+
+    private fun askFingerprint(@StringRes otherwise: Int = R.string.pin_use, @StringRes title: Int = R.string.app_name, @StringRes small: Int = R.string.fingerprint_touch) = fingerprint.authenticate(
+        BiometricPrompt.PromptInfo.Builder().setTitle(getString(title)).setSubtitle(getString(small))
             .setNegativeButtonText(getString(otherwise)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).setConfirmationRequired(false).build(),
     )
 

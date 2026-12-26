@@ -75,6 +75,7 @@ class WatchFiguresTest {
         assertEquals("a bike in a year, from now or from January", listOf(12_000_00L, 13_000_00L), listOf(goal(156_000, "2027-12"), goal(156_000, "2027-12", from = "2027-01")).map { it.pace()?.each })
         assertEquals("not before it starts", 0L, goal(156_000, "2027-12", from = "2027-01").pace()?.still)
         assertEquals("Tk 18,000 by May: five months are left", Pace(3_600_00, YearMonth.of(2027, 1), 5, 3_000_00), goal(18_000, "2027-05", said = said(GoalMonthRow.SKIP)).pace())
+        assertEquals("what you'd have kept, only for a month left out", listOf(3_000_00L, null), listOf(goal(18_000, "2027-05", said = said(GoalMonthRow.SKIP)), goal(18_000, "2027-05")).map { data().skipped(it, december) })
         assertEquals("answered with less, it isn't asked again", 0L, goal(18_000, "2027-05", "2026-12-05" to 500, said = said(GoalMonthRow.DONE)).pace()?.still)
         assertEquals("its own amount for this month", 1_000_00L, goal(18_000, "2027-05", said = said(GoalMonthRow.KEEP, 1_000)).pace()?.still)
         assertEquals("much of it now leaves less for each month after", 5_500_00L to 27_000_00L, goal(60_000, "2027-06", said = said(GoalMonthRow.KEEP, 27_000)).pace()?.let { it.each to it.still })

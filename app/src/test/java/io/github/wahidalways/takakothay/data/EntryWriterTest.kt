@@ -21,6 +21,7 @@ import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.addsTo
 import io.github.wahidalways.takakothay.ui.boughtFor
+import io.github.wahidalways.takakothay.ui.cameFirst
 import io.github.wahidalways.takakothay.ui.debts
 import io.github.wahidalways.takakothay.ui.maybeBack
 import io.github.wahidalways.takakothay.ui.months
@@ -1136,6 +1137,38 @@ class EntryWriterTest {
         assertNull(dao.entry(sent)!!.loanId)
     }
 
+    @Test fun `R37 one part of a loan settled by itself, or by money that came first`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val rafi = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
+        suspend fun moved(taka: Long, way: Direction, at: Long) = dao.insertEntry(EntryRow(
+            accountId = 1, direction = way, type = if (way == Direction.IN) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = rafi,
+        ))
+        suspend fun debt() = debts().single()
+        suspend fun data() = EntriesData(dao.entryLines().first(), dao.accounts().first(), dao.categories().first(), emptyList(), db.checks().first(), MonthWay.CALENDAR, debts = debts())
+        val early = moved(3_000, Direction.IN, sat19 - day)
+        val old = moved(5_000, Direction.OUT, sat19)
+        db.setLoan(old, LoanSide.LENT, "Rafi")
+        val new = moved(3_000, Direction.OUT, sat19 + day)
+        db.setLoan(new, LoanSide.LENT, "Rafi")
+        assertEquals(8_000_00L, debt().money.minor)
+        assertEquals("theirs, and nobody said what for", early to old, data().cameFirst(debt())?.let { it.first.id to it.second.key })
+        val before = db.setLoan(early, LoanSide.LENT, "Rafi", debt().id, new)
+        assertEquals(5_000_00L to mapOf(old to 5_000_00L, new to 0L), debt().let { it.money.minor to it.rests })
+        assertNull(data().cameFirst(debt()))
+        db.putBack(before)
+        assertEquals(null, dao.entry(early)!!.paysFor)
+        dao.setPaysFor(early, 0)
+        assertNull("no is asked once", data().cameFirst(debt()))
+
+        val notes = db.settleParts(debt().id, setOf(new), sat19 + 2 * day)
+        assertEquals(listOf(3_000_00L to new), notes.map { it.amountMinor to it.paysFor })
+        assertEquals(5_000_00L, debt().money.minor)
+        db.noteToCash(notes.single(), sat19 + 2 * day)
+        assertEquals("in cash it's still for that one", mapOf(old to 5_000_00L, new to 0L), debt().rests)
+        assertEquals(5_000_00L, db.settleLoan(debt().id, sat19 + 3 * day)!!.amountMinor)
+        assertFalse(debt().open)
+    }
+
     @Test fun `R67 what someone sent you is income, and what you sent them isn't`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
         val rafi = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
@@ -1210,6 +1243,20 @@ class EntryWriterTest {
         db.settleLoan(rafi, sat19 + 5 * day)
         db.setLoan(moved(300, sat19 + 6 * day), LoanSide.LENT, "Rafi")
         assertEquals("a new loan starts from nothing", listOf(300L, 0L), debts().first().let { listOf(it.given / 100, it.back / 100) })
+    }
+
+    @Test fun `cash that came in can be a loan back or someone else's, and Undo takes it all away`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
+        suspend fun loans() = debts(dao.loans().first(), dao.entryLines().first(), dao.loanNotes().first()).map { Triple(it.who, it.side, it.money.minor / 100) }
+        fun got(taka: Long, at: Long) = MadeEntry(CountAs.IN, taka * 100, "", null, null, at)
+        db.addToLoan(null, LoanSide.LENT, "Rafi", MadeEntry(CountAs.SPENT, 3_000_00, "", null, null, sat19), sat19, cash = true)
+        val back = db.addToLoan(null, LoanSide.LENT, "Rafi", got(1_000, sat19 + day), sat19 + day, cash = true)
+        val held = db.addToLoan(null, LoanSide.HELD, "Mim", got(2_300, sat19 + day), sat19 + day, cash = true)
+        assertEquals(setOf(Triple("Rafi", LoanSide.LENT, 2_000L), Triple("Mim", LoanSide.HELD, 2_300L)), loans().toSet())
+        assertEquals("neither is earned", emptyList<Long>(), dao.entryLines().first().filter { it.countAs == CountAs.IN }.map { it.id })
+        db.setDeleted(back, 1)
+        db.setDeleted(held, 1)
+        assertEquals(listOf(Triple("Rafi", LoanSide.LENT, 3_000L)), loans().filter { it.third > 0 })
     }
 
     @Test fun `R36 what you put in a goal goes with its entry, and Undo brings a goal back`() = runBlocking {
@@ -1652,6 +1699,20 @@ class EntryWriterTest {
         db.addCash(MadeEntry(CountAs.SPENT, 100_00, "Rickshaw there", transport, null, sat19 + day), sat19 + day)
         db.addDaily(LocalDateTime.parse("2026-12-20T21:00"))
         assertEquals(listOf("Rickshaw back", "Rickshaw there"), dao.entryLines().first().mapNotNull { it.who }.sorted())
+    }
+
+    @Test fun `R64 beside one that asks, a daily cost waits too, and your order of them stays`() = runBlocking {
+        fun row(name: String, days: String, asks: Boolean) = DailyCostRow(name = name, amountMinor = 100_00, weekdays = days, startsOn = "2026-12-20", asks = asks)
+        dao.saveDailyCost(row("Bus", "SUNDAY,MONDAY", false), emptyList())
+        dao.saveDailyCost(row("Lunch", "SUNDAY", true), listOf(DailyPartRow(costId = 0, name = "Tea", amountMinor = 100_00, sometimes = true)))
+        db.addDaily(LocalDateTime.parse("2026-12-21T21:00"))
+        assertEquals("only Monday's", listOf("2026-12-21"), dao.entryLines().first().map { it.day.toString() })
+        val (bus, lunch) = db.daily().first().costs
+        assertTrue(lunch.parts.single().sometimes)
+        dao.orderDailyCosts(listOf(lunch.id, bus.id))
+        dao.saveDailyCost(row("Rickshaw", "SUNDAY", false), emptyList())
+        dao.saveDailyCost(row("Lunch out", "SUNDAY", true).copy(id = lunch.id), emptyList())
+        assertEquals(listOf("Lunch out", "Bus", "Rickshaw"), db.daily().first().costs.map { it.name })
     }
 
     @Test fun `R63 a buy in dollars counts once you say its taka, and Undo takes that back`() = runBlocking {

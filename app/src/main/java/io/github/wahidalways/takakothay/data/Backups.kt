@@ -39,7 +39,7 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         settings.setBackupKey(listOf(key.rounds.toString(), text(key.salt), text(lock.iv), text(lock.doFinal(key.secret))).joinToString(":"))
     }
 
-    /** From now on none is asked for. Android's copy in your Google account stops, as that one leaves the phone (owner, 26 Dec). */
+    /** From now on none is asked for. */
     suspend fun dropPassword() = settings.setBackupOpen()
 
     /** Null until you chose a password or none, and when the phone lost its own key, so the app asks again. */

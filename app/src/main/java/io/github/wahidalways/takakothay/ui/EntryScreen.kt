@@ -57,8 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -94,6 +94,7 @@ import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
@@ -253,7 +254,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         if (debt != null && who != debt.who) scope.launch { if (debt.who == null) db.nameLoan(debt.id, who) else db.setLoan(e.id, debt.kept, who) }
     }
 
-    val canRemember = receiver != null && main.entry.type in WITH_PEOPLE && NUMBER.containsMatchIn(receiver.key)
+    val canRemember = receiver != null && main.entry.type in WITH_PEOPLE && PHONE_NUMBER.containsMatchIn(receiver.key)
     // Joined with its other half, the page shows that one's receiver
     var asked by rememberSaveable { mutableStateOf(0L) }
     val ownSaved = stringResource(R.string.own_saved)
@@ -304,10 +305,13 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         nav.undoable(if (shares.isEmpty()) splitGone else splitSaved, { before = db.split(e.id, shares.map { it.who to it.minor }) }) { db.putSharesBack(e.id, before) }
     }
 
-    val number = receiver != null && texts.byWho(e) && NUMBER.containsMatchIn(receiver.key)
+    val number = receiver != null && texts.byWho(e) && PHONE_NUMBER.containsMatchIn(receiver.key)
     val sms = sides.mapNotNull { it.sms }
     val theirLoan = e.countAs == CountAs.LOAN
     val between = e.countAs == CountAs.TRANSFER
+    // Money you lent or borrowed says so in a row of its own, with "I got it back" under it (owner, 26 Dec)
+    val owing = debt?.takeIf { shown && !asking && theirLoan && !it.held && e.direction == it.side.given && step == null }
+    var repaying by rememberSaveable { mutableStateOf(false) }
     val salaryFor = e.salaryMonth
     val hidden = stringResource(R.string.hidden_done)
     val context = LocalContext.current
@@ -323,6 +327,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         if (e.paidMinor != null && !splitOn) add(R.drawable.ic_edit, R.string.abroad_change) { guard { ask = Ask.TAKA } }
         // Naming the loan names its number too
         if (number && (asking || debt == null || debt.who != null)) add(R.drawable.ic_tag, R.string.name_number) { ask = Ask.NAME }
+        if (owing?.who != null) add(R.drawable.ic_people, R.string.loan_whose_change) { ask = Ask.WHO }
         if (!asking && personal && spent && !splitOn) add(R.drawable.ic_bag, R.string.what_was_this) { guard { again = true } }
         if (!asking && personal && e.countAs == CountAs.IN && !splitOn) if (e.isSalary) add(R.drawable.ic_in, R.string.not_salary) { guard { answer(salaryOff) { db.notSalary(e.id) } } } else add(R.drawable.ic_in, R.string.is_salary) { salary() }
         if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add(R.drawable.ic_plan, R.string.counts_for) { ask = Ask.SALARY }
@@ -362,7 +367,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         if (!shown) Box(Modifier.padding(horizontal = 20.dp)) { HiddenBanner { scope.launch { db.setHidden(setOf(e.id), null) } } }
 
         val tiles = listOfNotNull(
-            if (!shown || asking) null
+            if (!shown || asking || owing != null) null
             else if (spent) Do(data.categories.firstOrNull { it.id == e.categoryId }?.let { iconOf(it.builtInKey) } ?: R.drawable.ic_tag, e.categoryId?.let(texts::category) ?: stringResource(R.string.category_add)) { if (splitting) splitting = false; ask = Ask.CATEGORY }
             else if (personal) Do(if (e.direction == Direction.OUT) R.drawable.ic_out else R.drawable.ic_in, if (e.isSalary) stringResource(R.string.salary) else texts.answer(e)) { guard { again = true } }
             else null,
@@ -400,15 +405,16 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 } else if (step == null) Tiles(tiles)
             }
         }
+        if (owing != null) OwingRow(owing, e, onChange = { if (e.type in BOUGHT) ask = Ask.WHOM else guard { again = true } }) { seeing { repaying = true } }
         // Money you sent says it with its answer above
-        if (step == null && shown && !splitting && !asking && !e.paired && !splitOn && e.direction == Direction.OUT && (spent && !e.saved || theirLoan && e.type in BOUGHT)) Box(Modifier.padding(top = 8.dp)) {
+        else if (step == null && shown && !splitting && !asking && !e.paired && !splitOn && e.direction == Direction.OUT && (spent && !e.saved || theirLoan && e.type in BOUGHT)) Box(Modifier.padding(top = 8.dp)) {
             DetailRow(R.drawable.ic_people, stringResource(R.string.whom), first = true, small = { DetailSmall(if (theirLoan) debt?.who ?: stringResource(R.string.for_someone) else stringResource(R.string.whom_me)) }) { ask = Ask.WHOM }
         }
 
         if (step != null) {} // answered, and on to the next one
         else if (splitting && !away && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
         else if (shown && !asking && theirLoan) Column(Modifier.padding(horizontal = 8.dp)) {
-            if (debt != null && e.direction == debt.kept.given) LoanWho(db, debt, ::name) { ask = Ask.WHO }
+            if (debt != null && e.direction == debt.kept.given) { if (owing?.who == null) LoanWho(db, debt, ::name) { ask = Ask.WHO } }
             else if (debt?.held == true) LoanWhich((data.theirs + debt).distinctBy { it.id }, e.loanId, texts, today, theirs = true) { d -> data.debts.firstOrNull { it.id == d }?.let(::from) }
             else LoanWhich(owed.filter { it.kept.back == e.direction && !it.held } + listOfNotNull(debt?.takeIf { !it.open }), e.loanId, texts, today) { scope.launch { db.setPaidBack(e.id, it) } }
         }
@@ -437,6 +443,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         if (step != null) MoveBar(step.moves) else Spacer(Modifier.navigationBarsPadding().height(4.dp))
     }
 
+    if (repaying && owing != null) LoanSheet(data, texts, db, scope, nav, owing, more = false, from = e.id) { repaying = false }
     giving?.let { CashSheet(data, texts, db, scope, category = it) { giving = null } }
     when (ask) {
         Ask.TAKA -> TakaPad(e, db, nav) { ask = null }
@@ -512,7 +519,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val id = stringResource(R.string.trx_id)
             ShareSheet(
                 if (trx == null) slip else slip.copy(rows = slip.rows + (id to trx)), "TakaKothay-${e.day}-${e.id}", nav,
-                if (sms.isEmpty() || away) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }),
+                if (sms.isEmpty() || away) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }), photo.takeIf { !away && Secret.ALL !in LocalSecrets.current },
             ) { ask = null }
         }
         Ask.DELETE -> {
@@ -614,6 +621,18 @@ private fun DoTile(d: Do, flat: Boolean, modifier: Modifier) {
     }
 }
 
+/** "I lent it", with what they owe you in all, and the way to say it's back. */
+@Composable
+private fun OwingRow(d: Debt, e: EntryLine, onChange: () -> Unit, onBack: () -> Unit) = Column(Modifier.padding(top = 4.dp)) {
+    val lent = d.side == LoanSide.LENT
+    val who = d.who?.let { whose(it, lang) }
+    val left = (d.rests[e.id] ?: 0) > 0
+    DetailRow(R.drawable.ic_people, stringResource(if (lent) R.string.i_lent else R.string.i_borrowed), first = true, small = {
+        DetailSmall(if (!left) stringResource(R.string.settled) else if (who == null) stringResource(if (lent) R.string.owed_to_you else R.string.you_owe) else stringResource(if (lent) R.string.owes_you_sum else R.string.you_owe_sum, if (lang == Lang.EN) d.who else who, d.money.text(lang)))
+    }, end = { Text(stringResource(R.string.change), color = colours.accText, fontWeight = FontWeight.Medium) }, onTap = onChange)
+    if (left) Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, if (who == null) stringResource(if (lent) R.string.got_some else R.string.paid_some) else stringResource(if (lent) R.string.got_theirs else R.string.paid_theirs, who), false, Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth(), onBack)
+}
+
 /** What went to the same one that month: how often, how much, how big a part of its category, and the last two. By name, as the line says: someone's two numbers add up. */
 @Composable
 private fun Visits(e: EntryLine, lines: List<EntryLine>, data: EntriesData, texts: EntryTexts, today: LocalDate, nav: Nav) {
@@ -697,7 +716,7 @@ private fun RefundSheet(e: EntryLine, bought: List<EntryLine>, data: EntriesData
 }
 
 /** A phone or account number, which a name reads better than. A shop or the bank's own words have one already. */
-private val NUMBER = Regex("""^01\d{9}$|A/C.*\d{3,}""")
+internal val PHONE_NUMBER = Regex("""^01\d{9}$|A/C.*\d{3,}""")
 
 /** Whether the page asks "Between my own accounts" (R24). Cash you take out already goes to your own wallet, and what you add or count is in it. */
 private fun canSwitch(e: EntryLine) = e.hiddenAt == null && !e.type.fromCount &&
@@ -829,12 +848,13 @@ private fun SmsOver(end: Dp, content: @Composable ColumnScope.() -> Unit) = Box(
     )
 }
 
-/** A round box with a small point on its top, [end] from its right. */
-private class Pointed(val end: Dp) : Shape {
+/** A round box with a small point on its top, or [under] it, [end] from its right. */
+internal class Pointed(private val end: Dp, private val under: Boolean = false) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) = with(density) {
         val (high, x) = 10.dp.toPx() to size.width - end.toPx()
-        val box = Path().apply { addRoundRect(RoundRect(0f, high, size.width, size.height, CornerRadius(12.dp.toPx()))) }
-        val point = Path().apply { moveTo(x - high, high + 1); lineTo(x, 0f); lineTo(x + high, high + 1); close() }
+        val box = Path().apply { addRoundRect(RoundRect(0f, if (under) 0f else high, size.width, size.height - if (under) high else 0f, CornerRadius(12.dp.toPx()))) }
+        val (base, tip) = if (under) size.height - high - 1 to size.height else high + 1 to 0f
+        val point = Path().apply { moveTo(x - high, base); lineTo(x, tip); lineTo(x + high, base); close() }
         Outline.Generic(Path.combine(PathOperation.Union, box, point))
     }
 }

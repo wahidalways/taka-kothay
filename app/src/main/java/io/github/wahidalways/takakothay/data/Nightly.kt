@@ -66,8 +66,8 @@ class Nightly(private val settings: Settings, private val backups: Backups, priv
                     val at = whole.outputStream().use { backups.make(key, it) }
                     shelf.add(if (before.none { it.name == name }) name else "$NIGHTLY${now.dhakaDate()}-${now.dhakaTime().toString().take(5).replace(":", "")}.tkb") { to -> whole.inputStream().use { it.copyTo(to) } }
                     settings.setLastBackup(at)
-                    // Never one that anyone can open, as it leaves the phone
-                    if (settings.googleCopy.first() && settings.backupKey.first() != null) googleCopy(files).let { to ->
+                    // With no password too (owner, 26 Dec): Android takes it only where it locks it with the screen lock first
+                    if (settings.googleCopy.first()) googleCopy(files).let { to ->
                         // Android carries up to 25 MB, so that one goes without receipt photos (R41)
                         if (settings.backupPhotos.first()) whole.outputStream().use { backups.make(key, it, photos = false) }
                         to.parentFile?.mkdirs()

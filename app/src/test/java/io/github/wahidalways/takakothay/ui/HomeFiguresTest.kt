@@ -322,6 +322,9 @@ class HomeFiguresTest {
         fun keys(vararg l: EntryLine) = figures(l.toList(), null).looks(today).map { it.key }
         assertEquals("the newest first, and not last month's", listOf("sent ${two.id}", "sent ${one.id}"), keys(one, two, before))
         assertEquals("one lent, one family's, one hidden", emptyList<String>(), keys(one.copy(countAs = CountAs.LOAN), two.copy(categoryId = family), two.copy(hiddenAt = 1)))
+        val came = line("2026-12-19", 900, "01900000000", kind = EntryKind.RECEIVED)
+        assertEquals("what came in is asked about after what went out", listOf("sent ${one.id}", "sent ${came.id}"), keys(one, came))
+        assertEquals("and not once you said", listOf("sent ${one.id}"), keys(one, came.copy(known = true)))
     }
 
     @Test fun `only this month's things are asked about, and an older month's once you open it`() {
@@ -440,6 +443,20 @@ class HomeFiguresTest {
         bills = bill, plan = plan, daily = daily, own = true, savedMoney = 40_000_00L to at("2026-12-01"),
     )
 
+    @Test fun `a salary you only said counts until one is written down, whatever you called it`() {
+        val base = own(emptyList()).copy(saidPay = 45_000_00L to 1)
+        fun expected(vararg on: EntryLine) = base.copy(lines = on.toList()).monthMoney(december, today).let { it.expected / 100 to it.income / 100 }
+        val came = line("2026-12-02", 45_000, "Cash", kind = EntryKind.CASH_GOT)
+        assertEquals("said, called income, called a salary, and less than said", listOf(45_000L to 45_000L, 0L to 45_000L, 0L to 45_000L, 0L to 40_000L), listOf(expected(), expected(came), expected(came.copy(isSalary = true)), expected(came.copy(isSalary = true, amountMinor = 40_000_00))))
+        assertEquals("an earlier month knows only what came", 0L, base.monthMoney(YearMonth.of(2026, 11), today).expected)
+    }
+
+    @Test fun `cash put by at home is known apart, and is never what an own way's savings are`() {
+        val sms = own(emptyList()).copy(own = false)
+        assertEquals(listOf(null, 40_000_00L), listOf(sms.saved, sms.savedCash))
+        assertNull(own(emptyList()).savedCash)
+    }
+
     @Test fun `what your savings paid is in no plan, no pace and no day to day`() {
         val lunch = line("2026-12-19", 400, "Shop", food, EntryKind.CASH_SPEND)
         val laptop = line("2026-12-18", 12_000, "Laptop", other, EntryKind.CASH_SPEND).copy(fromSaved = true)
@@ -469,6 +486,11 @@ class HomeFiguresTest {
         assertEquals("less in the wallet than in the plan", true, asks(3_000, data = own(d.lines, spend = 2_000)))
         val part = own(emptyList(), plan = MonthPlan(false, 10_000_00, mapOf(food to 7_000_00L)))
         assertEquals("a part has its own and what's free", listOf(false, true, true), listOf(asks(10_000, snacks, data = part), asks(10_001, food, data = part), asks(3_001, data = part)))
+    }
+
+    @Test fun `a salary due before you began isn't late`() {
+        fun late(since: LocalDate?, day: Int) = own(emptyList(), plan = MonthPlan(false, 10_000_00, since = since)).copy(saidPay = 45_000_00L to day).salaryLate(today)
+        assertEquals(listOf(true, false, true), listOf(late(null, 1), late(LocalDate.of(2026, 12, 10), 1), late(LocalDate.of(2026, 12, 10), 12)))
     }
 
     @Test fun `the plan can say more than you have when you type it all, too`() {

@@ -103,9 +103,9 @@ import kotlinx.serialization.Serializable
 
 // design/mockups/settings-light-note. Later steps add the rows for what they bring: Main currency (M3), Export (M4). SettingsPages.kt and AboutPages.kt have the pages.
 
-enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, DELETED, BACKUP, LOCK, PIN, REPORTS, LOOK, SMS, IGNORED, IGNORED_GROUP, ABOUT, WHATS_NEW, PRIVACY, LIBRARIES, LICENCE }
+enum class SettingsPage { MAIN, ACCOUNTS, ACCOUNT, GAPS, MONTH, BANKS, CATEGORIES, DELETED, BACKUP, LOCK, PIN, REPORTS, LOOK, SMS, IGNORED, IGNORED_GROUP, HOW, JOB, ABOUT, WHATS_NEW, PRIVACY, LIBRARIES, LICENCE }
 
-/** Settings, or one of its pages. [arg] says which account, group of SMS or licence. */
+/** Settings, or one of its pages. [arg] says which account, group of SMS, job or licence. */
 @Serializable
 data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: String = "") : NavKey
 
@@ -120,7 +120,7 @@ fun SettingsScreen(
         SettingsPage.ACCOUNTS -> AccountsPage(data, texts, senders, db, store, nav)
         SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, store, scope, nav)
         SettingsPage.GAPS -> GapsPage(data, place.arg.toLong(), texts, db, nav)
-        SettingsPage.MONTH -> MonthPage(data, texts, nav) { scope.launch { store.setMonthWay(it) } }
+        SettingsPage.MONTH -> MonthPage(data, texts, nav, { minor, day -> scope.launch { store.setSaidPay(minor, day) } }) { scope.launch { store.setMonthWay(it) } }
         SettingsPage.BANKS -> BanksPage(senders, store.banksOff.collectAsState(null).value, nav, onBank)
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.DELETED -> DeletedPage(data, texts, db, nav)
@@ -132,6 +132,8 @@ fun SettingsScreen(
         SettingsPage.SMS -> SmsPage(texts, db, store, alerts, hasSms, onAskSms, onAppInfo, nav)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
+        SettingsPage.HOW -> HowPage(hasSms, nav)
+        SettingsPage.JOB -> JobPage(Job.valueOf(place.arg), data, texts, db, scope, nav)
         SettingsPage.ABOUT -> AboutPage(store, updates, scope, nav)
         SettingsPage.WHATS_NEW -> WhatsNewPage(data, texts, senders.size, db, store, nav, onLimit, onReports)
         SettingsPage.PRIVACY -> PrivacyPage(store, scope, nav)
@@ -191,6 +193,7 @@ private fun MainPage(data: EntriesData, texts: EntryTexts, db: AppDb, store: Set
             // In both languages, so someone in the wrong one still finds it
             { Line(stringResource(R.string.language) + ", " + stringResource(R.string.language_other), onTap = { language = true }, icon = R.drawable.ic_language) { Value(stringResource(if (lang == Lang.BN) R.string.language_bangla else R.string.language_english)) } },
             { Line(stringResource(R.string.sms_and_notices), onTap = open(SettingsPage.SMS), icon = R.drawable.ic_message) { Value(stringResource(reads.title)) } },
+            { Line(stringResource(R.string.how), onTap = open(SettingsPage.HOW), icon = R.drawable.ic_book) },
             { Line(stringResource(R.string.about), onTap = open(SettingsPage.ABOUT), icon = R.drawable.ic_info) { Value(if (ready != null) stringResource(R.string.is_ready, ready) else version) } },
         ))
     }
@@ -368,7 +371,7 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
         ))
         card("tell", R.string.tell_when, R.string.tell_when_note, rows = Alerts.Kind.entries.map { kind ->
             if (kind == Alerts.Kind.EVENING) ({
-                // This and the week's are off until you want them, so they have a switch of their own
+                // This and the week's have a switch of their own, as whoever sets the app up never asked for them
                 SwitchRow(stringResource(kind.title), stringResource(R.string.tell_evening_small), evening && kind in on) { scope.launch { store.setEvening(it) }; if (it && kind !in on) alerts.openSwitch(context, kind) }
             }) else if (kind == Alerts.Kind.WEEK) ({
                 // A report too, so it's quiet while those are out of sight

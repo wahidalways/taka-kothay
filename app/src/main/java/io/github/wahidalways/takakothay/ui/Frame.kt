@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -134,7 +135,7 @@ private fun Going.backAgain() = ContentTransform(
  */
 class Nav(
     val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val entries: (EntriesView) -> Unit,
-    val cover: (Boolean) -> Unit, val bar: () -> Int, val feet: MutableMap<Any, Int>,
+    val cover: (Boolean) -> Unit, val bar: () -> Int, val feet: MutableMap<Any, Int>, val tour: Tour,
     val undoable: (done: String, act: suspend () -> Unit, back: (suspend () -> Unit)?) -> Unit,
     /** [undoable], with something else to do about it beside Undo. */
     val undoableOr: (done: String, also: Pair<String, suspend () -> Unit>, act: suspend () -> Unit, back: suspend () -> Unit) -> Unit,
@@ -213,8 +214,8 @@ private val Settled = NavEntryDecorator<NavKey> { page ->
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Frame(
-    undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
-    entry: @Composable (EntryPlace, Nav) -> Unit, look: @Composable (LookPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
+    undo: UndoBar, tour: Tour, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
+    entry: @Composable (EntryPlace, Nav) -> Unit, look: @Composable (LookPlace, Nav) -> Unit, looks: @Composable (LooksPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
     hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (SplitPlace, Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, goal: @Composable (GoalPlace, Nav) -> Unit, goalForm: @Composable (GoalFormPlace, Nav) -> Unit, photo: @Composable (PhotoPlace, Nav) -> Unit, event: @Composable (EventPlace, Nav) -> Unit, receiver: @Composable (ReceiverPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
@@ -241,9 +242,17 @@ fun Frame(
     var rise by remember { mutableIntStateOf(0) }
     val feet = remember { mutableStateMapOf<Any, Int>() }
     val undoText = stringResource(R.string.undo)
-    // The Plan is a tab of its own, wherever it's asked for
-    val show = { p: NavKey -> if (p == PlanPlace) { stacks.getValue(Tab.PLAN).toTop(); tab = Tab.PLAN } else stack.open(p) }
-    val nav = Nav(show, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, feet, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
+    // The Plan and People are tabs of their own, wherever they're asked for
+    val show = { p: NavKey ->
+        val to = Tab.entries.firstOrNull { it.place == p && (it == Tab.PLAN || it == Tab.PEOPLE) }
+        if (to != null) {
+            stacks.getValue(to).toTop()
+            stack.removeAll { it is SettingsPlace }
+            tab = to
+        } else stack.open(p)
+    }
+    LaunchedEffect(tour.on) { if (tour.on) { stacks.getValue(Tab.HOME).toTop(); stack.removeAll { it is SettingsPlace }; tab = Tab.HOME } }
+    val nav = Nav(show, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, feet, tour, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
 
     LaunchedEffect(asked) { if (asked != null) { show(asked); onAsked() } }
 
@@ -254,6 +263,7 @@ fun Frame(
         entry<EntriesPlace>(metadata = FIRST) { entries(view, { view = it }, nav) }
         entry<EntryPlace> { entry(it, nav) }
         entry<LookPlace> { look(it, nav) }
+        entry<LooksPlace> { looks(it, nav) }
         entry<SearchPlace> { search(it, nav) }
         entry<HiddenPlace> { hidden(it, nav) }
         entry<MakePlace> { make(it, nav) }
@@ -287,7 +297,8 @@ fun Frame(
     // Two pages can be up while one turns into the other
     val foot = if (tabs || WindowInsets.isImeVisible) 0 else feet.values.maxOrNull() ?: 0
     SideEffect { rise = if (tabs || foot > 0) 0 else high }
-    Column(Modifier.fillMaxSize()) {
+    // Under the tour's cover a screen reader finds only the tour
+    Column(Modifier.fillMaxSize().then(if (tour.on) Modifier.clearAndSetSemantics {} else Modifier)) {
         Box(Modifier.weight(1f)) {
             NavDisplay(
                 entries = (if (tab == Tab.HOME) emptyList() else shown.getValue(Tab.HOME)) + shown.getValue(tab),
@@ -308,7 +319,7 @@ fun Frame(
             }
         }
         // The tab you're on goes back to its first page
-        if (tabs) TabBar(tab, waiting) { if (it == tab) stack.toTop() else tab = it }
+        if (tabs) TabBar(tab, waiting, tour) { if (it == tab) stack.toTop() else tab = it }
     }
 }
 
@@ -317,7 +328,7 @@ fun SettingsButton(nav: Nav, tint: Color = colours.ink2) = IconButton({ nav.open
 
 /** `.tabs` */
 @Composable
-private fun TabBar(chosen: Tab, waiting: Set<NavKey>, onChoose: (Tab) -> Unit) = Column(Modifier.background(colours.nav).windowInsetsPadding(WindowInsets.navigationBars)) {
+private fun TabBar(chosen: Tab, waiting: Set<NavKey>, tour: Tour, onChoose: (Tab) -> Unit) = Column(Modifier.background(colours.nav).windowInsetsPadding(WindowInsets.navigationBars)) {
     HorizontalDivider(color = colours.rule)
     Row(Modifier.fillMaxWidth().selectableGroup()) {
         Tab.entries.forEach { t ->
@@ -325,7 +336,7 @@ private fun TabBar(chosen: Tab, waiting: Set<NavKey>, onChoose: (Tab) -> Unit) =
             val waits = if (t.place in waiting) stringResource(R.string.needs_look) else null
             // No shade under a tap: the colour and the bolder name say it (owner, 26 Dec)
             Column(
-                Modifier.weight(1f).selectable(on, null, null, role = Role.Tab) { onChoose(t) }.semantics { if (waits != null) contentDescription = waits }.heightIn(min = 68.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                Modifier.weight(1f).then(if (t == Tab.ENTRIES) Modifier.spot(tour, Spot.DOT) else Modifier).selectable(on, null, null, role = Role.Tab) { onChoose(t) }.semantics { if (waits != null) contentDescription = waits }.heightIn(min = 68.dp).padding(horizontal = 4.dp, vertical = 6.dp),
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -65,6 +66,7 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.GoalMonthRow
 import io.github.wahidalways.takakothay.data.GoalPutRow
 import io.github.wahidalways.takakothay.data.GoalRow
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.YearMonth
@@ -119,13 +121,26 @@ data class Split(val income: Long, val pocket: Long, val parts: Map<Long, Long>)
 }
 
 @Composable
-fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan?) -> Unit) = CompositionLocalProvider(LocalSecrets provides emptySet()) {
+fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan?) -> Unit) {
+    val has = Secret.SALARY in LocalSecrets.current
+    // Until you leave the page (owner, 26 Dec)
+    var seen by rememberSaveable { mutableStateOf(guesses(data)) }
+    val see = LocalSee.current
+    CompositionLocalProvider(LocalSecrets provides if (has && !seen) setOf(Secret.SALARY) else emptySet(), LocalReveal provides { _ -> see { seen = true } }) {
+        Sharing(data, place, senders, db, scope, nav, if (has) seen else null, { if (seen) seen = false else see { seen = true } }, onPlan)
+    }
+}
+
+/** The page itself. [seen] is whether a salary you hide shows, null when you don't, and [onEye] turns that. Hidden, nothing that would tell it is there: not what's saved, and not when a plan is too big. */
+@Composable
+private fun Sharing(data: EntriesData, place: SplitPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, seen: Boolean?, onEye: () -> Unit, onPlan: (MonthPlan?) -> Unit) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val month = data.months.of(today)
     val money = remember(data, today) { data.monthMoney(month, today) }
     // Tk 500 a student earned isn't what a limit of Tk 8,000 is shared out of
     val income = if (money.limitOnly(data.said)) 0 else money.income
+    val away = seen == false && income > 0
     val start = remember {
         val family = data.categories.firstOrNull { it.builtInKey == "family" && it.deletedAt == null }?.let { c ->
             c.id to listOf(month, month.minusMonths(1)).maxOf { data.lines.totals(it, data.months, data.categories.toCore()).byCategory[c.id]?.minor ?: 0 }
@@ -171,20 +186,23 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
 
     Column(Modifier.fillMaxSize().background(colours.nav)) {
         var bar by remember { mutableIntStateOf(0) }
-        NoteBar(stringResource(R.string.plan_month), null, nav, false, { bar = it }) {}
+        NoteBar(stringResource(R.string.plan_month), null, nav, false, { bar = it }) {
+            if (seen != null && income > 0) IconButton(onEye) { Glyph(if (seen) R.drawable.ic_show else R.drawable.ic_hide, stringResource(if (seen) R.string.salary_hide else R.string.salary_show), Modifier.size(24.dp), Band.ink) }
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             NoteTop(bar) {
                 Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                     Text(stringResource(if (income == 0L) R.string.plan_each else if (money.earned > 0) R.string.came_month else R.string.salary_expected), Modifier.padding(top = 4.dp), Band.ink2)
-                    MoneyFigure(Money(if (income > 0) income else split.plan().minor), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+                    MoneyFigure(Money(if (income > 0) income else split.plan().minor), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false, secret = Secret.SALARY.takeIf { income > 0 })
                     // Savings white, then each part, and your own spending amber
                     val shares = (listOf(Triple(stringResource(R.string.savings), split.savings, Band.ink)) +
                         split.parts.entries.mapIndexed { i, (id, minor) -> Triple(texts.category(id), minor, Band.ink.copy(alpha = (0.6f - 0.15f * i).coerceAtLeast(0.25f))) } +
                         Triple(stringResource(R.string.pocket), split.pocket, Band.short)).filter { it.second > 0 }
-                    if (shares.isNotEmpty()) Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(16.dp).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp)) {
+                    if (away) Text(stringResource(R.string.salary_away), Modifier.padding(top = 8.dp), Band.ink2)
+                    if (shares.isNotEmpty() && !away) Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(16.dp).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp)) {
                         shares.forEach { (_, minor, colour) -> Box(Modifier.weight(minor.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(colour).engraved()) }
                     }
-                    FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics {}, Arrangement.SpaceBetween) {
+                    if (!away) FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics {}, Arrangement.SpaceBetween) {
                         shares.forEach { (name, _, colour) ->
                             Row(Modifier.padding(end = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                                 Box(Modifier.size(8.dp).background(colour))
@@ -197,7 +215,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
             }
             if (idea != null) IdeaNote(idea, month)
             PartHead(stringResource(R.string.plan_share))
-            if (income > 0) PartRow(
+            if (away) SavedAway(onEye) else if (income > 0) PartRow(
                 stringResource(R.string.savings),
                 if (forGoals > 0) (saves - forGoals).let { rest -> stringResource(if (rest < 0) R.string.goal_short else if (rest > 0) R.string.goal_free_rest else R.string.goal_all_theirs, Money(abs(rest)).text(lang)) }
                 else lately?.takeIf { it.first >= 100_00 }?.let { (sum, n) -> days(R.plurals.saved_lately, n.toLong(), Money(sum).text(lang)) } ?: depositNote(data, month, texts) ?: stringResource(R.string.savings_small),
@@ -217,7 +235,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
                     }
                 }
                 val more = forGoals - saves
-                if (more in 1..split.pocket) Box(Modifier.padding(start = 16.dp, bottom = 4.dp)) { LinkText(stringResource(R.string.goal_from_pocket, Money(more).text(lang)), colours.accText) { set(split, SAVINGS, forGoals + freed) } }
+                if (!away && more in 1..split.pocket) Box(Modifier.padding(start = 16.dp, bottom = 4.dp)) { LinkText(stringResource(R.string.goal_from_pocket, Money(more).text(lang)), colours.accText) { set(split, SAVINGS, forGoals + freed) } }
             }
             split.parts.entries.forEachIndexed { i, (id, minor) ->
                 val family = data.categories.any { it.id == id && it.builtInKey == "family" }
@@ -234,7 +252,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
         }
         Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             val over = income > 0 && split.savings < 0
-            if (income > 0) Text(
+            if (income > 0 && !away) Text(
                 if (over) stringResource(R.string.plan_over, Money(-split.savings).text(lang)) else stringResource(R.string.all_placed, Money(income).text(lang)),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, if (over) colours.short else colours.ink2, textAlign = TextAlign.Center,
             )
@@ -305,7 +323,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
     if (adding) CategorySheet(data, texts, db, null, onClose = { adding = false }, title = stringResource(R.string.add_part)) { id ->
         adding = false
         // Saved or invested, and your own like DPS, are the savings above
-        if (id in data.categories.toCore().savings) editing = SAVINGS
+        if (id in data.categories.toCore().savings) { if (away) onEye() else editing = SAVINGS }
         else { if (id !in split.parts) change(split.part(id, 0)); editing = "$id" }
     }
 }
@@ -332,6 +350,10 @@ private fun IdeaNote(idea: PlanIdea, month: YearMonth) = Row(Modifier.fillMaxWid
         Text(if (by == null) stringResource(R.string.plan_taken_small) else stringResource(R.string.plan_goal_by, monthEnd(month, ChronoUnit.MONTHS.between(month, by).toInt()), Money(idea.target).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/** The savings while your salary is hidden: a − or + here would tell it by what your own spending has left. */
+@Composable
+private fun SavedAway(onSee: () -> Unit) = PlainRow(stringResource(R.string.savings), stringResource(R.string.savings_rest), 0, true, secret = Secret.SALARY, onTap = onSee)
 
 /** One part with − and +, and its amount between them opens the pad. Above it stands what it [was], once that's something else. */
 @Composable

@@ -14,6 +14,7 @@ import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Entry
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Gap
+import io.github.wahidalways.takakothay.core.LoanPart
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthMoney
@@ -33,6 +34,7 @@ import io.github.wahidalways.takakothay.core.next
 import io.github.wahidalways.takakothay.core.nextPayday
 import io.github.wahidalways.takakothay.core.owed
 import io.github.wahidalways.takakothay.core.salaryMonth
+import io.github.wahidalways.takakothay.core.sum
 import io.github.wahidalways.takakothay.core.sameName
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.data.AccountRow
@@ -105,14 +107,21 @@ fun List<EntryLine>.ranked(name: (EntryLine) -> String?, minor: (EntryLine) -> L
     }.filter { it.money.minor > 0 }.sortedByDescending { it.money.minor }
 
 /** One time a loan's money moved: [line] or, round your accounts, [note]. With both it's a share of what you paid there (R73). */
-data class LoanMove(val at: Long, val direction: Direction, val minor: Long, val line: EntryLine? = null, val note: LoanNoteRow? = null)
+data class LoanMove(val at: Long, val direction: Direction, val minor: Long, val line: EntryLine? = null, val note: LoanNoteRow? = null) {
+    /** What a part that's back calls it. */
+    val key: Long get() = line?.id ?: note?.key ?: 0
+    val pays: Long? get() = if (note != null) note.paysFor else line?.paysFor
+}
 
 /**
  * Money between you and someone, on one [side] (R37). [who] is empty until you say. [given] is what was lent since
  * nothing was owed last, and [money] what's still owed of it. [moves] has the newest first. With [held] they gave it to
- * you to send on (R77): once you sent more than that its [side] is lent, as they owe you the rest.
+ * you to send on (R77): once you sent more than that its [side] is lent, as they owe you the rest. [rests] is what each
+ * part given still waits for, and [spare] what each part back was too much.
  */
-data class Debt(val id: Long, val who: String?, val side: LoanSide, val given: Long, val money: Money, val moves: List<LoanMove>, val held: Boolean = false) {
+data class Debt(val id: Long, val who: String?, val side: LoanSide, val given: Long, val money: Money, val moves: List<LoanMove>, val held: Boolean = false, val rests: Map<Long, Long> = emptyMap(), val spare: Map<Long, Long> = emptyMap()) {
+    /** The parts given that aren't all back, the oldest first. */
+    val waiting: List<LoanMove> get() = moves.filter { it.direction == side.given && (rests[it.key] ?: 0) > 0 }.reversed()
     /** The side it's kept on. */
     val kept: LoanSide get() = if (held) LoanSide.HELD else side
     val back: Long get() = given - money.minor
@@ -124,13 +133,28 @@ fun EntriesData.everBack(d: Debt): List<EntryLine> {
     val cash = accounts.filter { it.kind == "cash" }.map { it.id }.toSet()
     return lines.filter { e ->
         e.hiddenAt == null && e.direction == d.side.back && e.currency == Money.BDT && e.accountId !in cash && e.type in WITH_PEOPLE && !e.paired && !e.isSalary && !e.saysSalary && e.splitMinor == 0L &&
-            // One that's back already, for a loan you never wrote down, can still be this one's
-            (e.countAs == CountAs.LOAN && e.loanId == null || e.countAs == if (e.direction == Direction.IN) CountAs.IN else CountAs.SPENT)
+            // One that's back already, for a loan you never wrote down or for another one, can still be this one's
+            (e.countAs == CountAs.LOAN && (e.loanId == null || debts.any { it.id == e.loanId && it.id != d.id && !it.held && it.side.back == e.direction }) || e.countAs == if (e.direction == Direction.IN) CountAs.IN else CountAs.SPENT)
     }.sortedWith(compareByDescending<EntryLine> { d.who != null && it.who.equals(d.who, ignoreCase = true) }.thenByDescending { it.occurredAt })
 }
 
+/**
+ * Money that came before what it's for (owner, 26 Dec): they gave it to you, or you paid them, and only then went what [d]
+ * still waits for. With the part it may be for, and only until you say. Up to 60 days, as [maybeBack].
+ */
+fun EntriesData.cameFirst(d: Debt): Pair<EntryLine, LoanMove>? {
+    if (d.held || !d.open || d.who == null) return null
+    return lines.filter { e ->
+        e.hiddenAt == null && e.direction == d.side.back && e.currency == Money.BDT && e.paysFor == null && !e.isSalary && !e.saysSalary && !e.paired &&
+            (e.loanId == d.id && (d.spare[e.id] ?: 0) > 0 || e.loanId == null && (e.countAs == CountAs.LOAN || e.waits && e.type in WITH_PEOPLE) && e.who.equals(d.who, ignoreCase = true))
+    }.firstNotNullOfOrNull { e -> d.waiting.firstOrNull { it.at > e.occurredAt && ChronoUnit.DAYS.between(e.day, it.day) <= 60 }?.let { e to it } }
+}
+
+/** Whether you said what [this] was, and it wasn't only "a loan": then it's asked before it becomes this one's. */
+val EntryLine.said: Boolean get() = !waits && !(countAs == CountAs.LOAN && loanId == null)
+
 /** The ones it most likely is: of the last 60 days, or since the loan. */
-fun EntriesData.maybeBack(d: Debt, today: LocalDate): List<EntryLine> = minOf(today.minusDays(60), d.moves.last().day).let { since -> everBack(d).filter { it.day >= since } }
+fun EntriesData.maybeBack(d: Debt, today: LocalDate): List<EntryLine> = minOf(today.minusDays(60), d.moves.last().day).let { since -> everBack(d).filter { it.day >= since && it.loanId == null } }
 
 /** What's in your accounts and isn't yours: others gave it to you to send on (R77). */
 val EntriesData.theirs: List<Debt> get() = owed.filter { it.side == LoanSide.HELD }
@@ -144,13 +168,8 @@ fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow
         val moves = (moved[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, line = it) } + noted[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, line = paid[it.entryId], note = it) }).sortedBy { it.at }
         if (moves.isEmpty()) return@mapNotNull null
         if (l.side == LoanSide.HELD) return@mapNotNull held(l, moves)
-        var given = 0L
-        var left = 0L
-        moves.forEach { m ->
-            if (m.direction == l.side.given) given = m.minor + if (left == 0L) 0 else given
-            left = l.side.owed(listOf(l.side.given to left, m.direction to m.minor))
-        }
-        Debt(l.id, l.who, l.side, given, Money(left), moves.reversed())
+        val sum = l.side.sum(moves.map { LoanPart(it.key, it.direction, it.minor, it.pays) })
+        Debt(l.id, l.who, l.side, sum.given, Money(sum.owed), moves.reversed(), rests = sum.rests, spare = sum.spare)
     }.sortedWith(compareByDescending<Debt> { it.money.minor }.thenByDescending { it.moves.first().at })
 }
 
@@ -198,7 +217,8 @@ private fun EntriesData.workMonthMoney(month: YearMonth, today: LocalDate): Mont
     val totals = lines.ofMonth().totals(month, months, categories.toCore())
     val pays = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT }
     val open = month == months.of(today)
-    val expected = if (open) stillToCome(pays, month, today) else 0
+    // What came in without being called a salary may be it all the same
+    val expected = if (!open) 0 else if (pays.isEmpty()) ((saidPay?.first ?: 0) - totals.inflow.minor).coerceAtLeast(0) else stillToCome(pays, month, today)
     val due = if (open) duesBy(today).filter { it.bill.saving }.sumOf { it.bill.amount.minor } else 0
     val unknown = lines.counted(month, months).filter { it.saved && it.id !in billed }.sumOf { it.spentMinor }
     return MonthMoney(
@@ -372,6 +392,13 @@ fun EntriesData.over(today: LocalDate): List<YearMonth> = months.of(today).let {
  */
 fun EntriesData.shortNow(today: LocalDate): Boolean = once("shortNow", today) { workShortNow(today) }
 
+/** Whether a salary this month is what's missing. One you said that was due before you began is in what you have already. */
+fun EntriesData.salaryLate(today: LocalDate): Boolean {
+    val month = months.of(today)
+    val before = plan?.since?.takeIf { months.of(it) == month }?.let { began -> saidPay?.let { it.second < began.dayOfMonth } } ?: false
+    return monthMoney(month, today).expected > 0 && (!before || lines.any { it.isSalary })
+}
+
 private fun EntriesData.workShortNow(today: LocalDate): Boolean {
     val answer = monthAnswer(today) ?: return false
     val held = if (own) emptyList() else held()
@@ -437,7 +464,7 @@ fun EntriesData.waiting(today: LocalDate): Set<NavKey> = setOfNotNull(
 /** One thing to take a look at. [key] stays the same while it waits. */
 sealed class Look(val key: String) {
     data class Pay(val on: List<EntryLine>) : Look("salary")
-    /** Money you sent, off what's left until you say what it was for. */
+    /** Money you sent, off what's left until you say what it was for, or money that came in, in no sum until then. */
     data class Sent(val entry: EntryLine) : Look("sent ${entry.id}")
     data class LessPay(val now: Money, val last: Money) : Look("pay")
     data class CashLeft(val out: EntryLine) : Look("cash")
@@ -457,7 +484,7 @@ sealed class Look(val key: String) {
 }
 
 /**
- * What needs a look, in the order it's asked: this month's money you sent (R68), cards whose account isn't known (R25),
+ * What needs a look, in the order it's asked: this month's money you sent (R68), what came in, cards whose account isn't known (R25),
  * money that may be your own (R24), SMS no rule could read (R9), balances that don't follow (R60). [tagging] adds the
  * first-time card. Nothing older is asked about, until you open [past], the earlier month it's in (owner, 26 Dec).
  */
@@ -465,7 +492,10 @@ fun EntriesData.looks(today: LocalDate, tagging: Boolean = false, past: YearMont
 
 private fun EntriesData.workLooks(today: LocalDate, tagging: Boolean, past: YearMonth): List<Look> = buildList {
     fun asked(at: Instant) = months.of(at.dhakaDate()) == past
-    val sent = lines.counted(past, months).filter { it.waits && it.direction == Direction.OUT }.map(Look::Sent)
+    val salary = if (past == months.of(today)) lines.likelySalary(accounts, today) else emptyList()
+    // What may be your own or your salary is asked about by itself
+    val elsewhere = (checks.moves.map { it.into.id } + salary.map { it.id }).toSet()
+    val sent = lines.counted(past, months).filter { it.waits && it.id !in elsewhere }.sortedBy { it.direction == Direction.IN }.map(Look::Sent)
     val rest = lines.filter { it.hiddenAt == null && it.currency != Money.BDT && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && asked(Instant.ofEpochMilli(it.occurredAt)) && abroadNote(it.id) !in noted }.map(Look::Abroad) +
         checks.moves.filter { asked(it.into.occurredAt) }.map(Look::Moved) + unread.filter { asked(Instant.ofEpochMilli(it.sentAt)) }.map(Look::Sms) +
         checks.newGaps.filter { asked(it.to) }.map(Look::Missing)
@@ -473,7 +503,7 @@ private fun EntriesData.workLooks(today: LocalDate, tagging: Boolean, past: Year
         addAll(sent + rest)
         return@buildList
     }
-    lines.likelySalary(accounts, today).takeIf { it.isNotEmpty() }?.let { add(Look.Pay(it)) }
+    if (salary.isNotEmpty()) add(Look.Pay(salary))
     addAll(sent)
     lessPay(today)?.let { (now, last) -> add(Look.LessPay(now, last)) }
     cashOut(today)?.let { add(Look.CashLeft(it)) }

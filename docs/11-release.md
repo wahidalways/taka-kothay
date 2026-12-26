@@ -318,7 +318,7 @@ Your SMS stay on your phone
 • No sign-up. No account, no ads, no analytics, no crash reports.
 • It keeps only SMS from the banks and wallets it knows, and fake-looking money SMS for its warning. Every other SMS is read on the phone and never stored.
 • It goes online for two things: exchange rates, only after you start using another currency (api.frankfurter.dev), and once a day to see if there's a newer version (GitHub), which you can turn off. Those requests carry nothing about you or your money.
-• Backups are locked with your password. If you say yes during setup, a locked copy goes to your Google account through Android's own backup. Google can't read it.
+• You can lock backups with a password. If you say yes, a copy goes to your Google account through Android's own backup. Android locks it with your phone's screen lock, so Google can't read it.
 • The code is open (GPL-3.0), so anyone can check all of this.
 
 Permissions
@@ -404,7 +404,7 @@ Draft (English; the Bangla page follows the glossary):
 > **What leaves your phone.**
 >
 > 1. Exchange rates. Only after you start using another currency, at most once a day while the app is open, it asks api.frankfurter.dev for the day's rates. The request is the same from every phone and holds nothing about you or your money. Like any website, Frankfurter sees your internet address; it says it doesn't log addresses or requests.
-> 2. The Google copy, only if you said yes. Android's own backup carries one password-locked backup file to your Google account. Without your password, neither Google nor anyone else can read it. You can turn it off in Settings.
+> 2. The Google copy, only if you said yes. Android's own backup carries one backup file to your Google account. Android locks it with your phone's screen lock, so Google can't read it. A backup password adds a lock of your own. You can turn it off in Settings.
 > 3. What you choose to share. Share and Download hand a PDF, a picture or a CSV file to the app you pick. "Help add this" opens GitHub in your browser with an SMS whose numbers and names are hidden; you see it first, and GitHub's privacy policy covers what you post there.
 >
 > **What it never does.** No ads, no analytics, no crash reports, no tracking. It doesn't ask for contacts, camera, location or phone state.

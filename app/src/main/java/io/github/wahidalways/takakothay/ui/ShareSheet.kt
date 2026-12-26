@@ -14,17 +14,21 @@ import android.provider.MediaStore.MediaColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,10 +45,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -75,11 +82,13 @@ private const val SHARP = 5f
 
 /**
  * An entry's receipt to send or keep (R49, design/mockups/receipt-share-note, A): what you see is what goes out, so amounts
- * you hide go as dots. Always as by day. [name] is the file's, and [sms] draws the SMS it came from, if it has one.
+ * you hide go as dots. Always as by day. [name] is the file's, [sms] draws the SMS it came from and [photo] is the one you took, if it has them. Neither goes along until you turn it on (owner, 26 Dec).
  */
 @Composable
-internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composable () -> Unit)?, onClose: () -> Unit) = Sheet(onClose) { answer ->
+internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composable () -> Unit)?, photo: File?, onClose: () -> Unit) = Sheet(onClose) { answer ->
     var withSms by rememberSaveable { mutableStateOf(false) }
+    var withPhoto by rememberSaveable { mutableStateOf(false) }
+    val taken = if (withPhoto && photo != null) picture(photo, WIDE) else null
     var pdf by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -104,21 +113,22 @@ internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composabl
         }
     }
 
-    SheetTitle(stringResource(R.string.share_title), Modifier.padding(bottom = 12.dp))
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        SheetTitle(stringResource(R.string.share_title))
+        Segments(listOf(false to stringResource(R.string.share_picture), true to stringResource(R.string.share_pdf)), pdf) { pdf = it }
+    }
     Look(false, LocalAccent.current) {
         CompositionLocalProvider(LocalContentColor provides colours.ink) {
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
                 Box(Modifier.clip(RoundedCornerShape(12.dp)).shrunk(380.dp).drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }) {
-                    CompositionLocalProvider(LocalDensity provides Density(SHARP)) { Picture(slip, sms.takeIf { withSms }) }
+                    CompositionLocalProvider(LocalDensity provides Density(SHARP)) { Picture(slip, sms.takeIf { withSms }, taken) }
                 }
             }
         }
     }
     if (sms != null) SwitchRow(stringResource(R.string.share_sms), null, withSms, 0.dp) { withSms = it }
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(stringResource(R.string.type), Modifier.weight(1f))
-        Segments(listOf(false to stringResource(R.string.share_picture), true to stringResource(R.string.share_pdf)), pdf) { pdf = it }
-    }
+    if (sms != null && photo != null) HorizontalDivider(color = colours.rule)
+    if (photo != null) SwitchRow(stringResource(R.string.share_photo), null, withPhoto, 0.dp) { withPhoto = it }
     val save = {
         if (Build.VERSION.SDK_INT < 29) choose.launch(file) else make { picture ->
             withContext(Dispatchers.IO) { context.keep(file, type, pdf) { picture.write(pdf, it) } }
@@ -135,10 +145,9 @@ internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composabl
     @Composable
     fun Buttons(each: Modifier) {
         OutlinedButton(save, each.heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp)) {
-            Glyph(R.drawable.ic_save, null, Modifier.padding(end = 8.dp).size(20.dp), colours.accText)
             Text(stringResource(R.string.share_save), color = colours.accText, fontWeight = FontWeight.Medium)
         }
-        MainButton(stringResource(R.string.share_send), R.drawable.ic_share, each, send)
+        MainButton(stringResource(R.string.share_send), each.heightIn(min = 52.dp), send)
     }
     if (largeText) Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { Buttons(Modifier.fillMaxWidth()) }
     else Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) { Buttons(Modifier.weight(1f)) }
@@ -146,10 +155,15 @@ internal fun ShareSheet(slip: SlipText, name: String, nav: Nav, sms: (@Composabl
 
 /** The receipt on your note's colour, with the app's icon and name under it (owner, 25 Dec: design/mockups/icon-colours-note, A). The SMS is a second paper, so the payment stays first. */
 @Composable
-private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?) = Column(Modifier.fillMaxWidth().heightIn(min = 400.dp).background(Band.back).waves(), Arrangement.SpaceBetween) {
+private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?, photo: ImageBitmap?) = Column(Modifier.fillMaxWidth().heightIn(min = 400.dp).background(Band.back).waves(), Arrangement.SpaceBetween) {
     Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 24.dp), Arrangement.spacedBy(16.dp)) {
         Slip(slip, plain = true)
         sms?.invoke()
+        // Printed on white, as from a photo shop, and all of it: the words on a receipt are what it's for
+        if (photo != null) Image(
+            photo, null, Modifier.padding(horizontal = 8.dp).shadow(8.dp, RoundedCornerShape(8.dp)).background(Color.White, RoundedCornerShape(8.dp)).padding(7.dp).clip(RoundedCornerShape(4.dp)).fillMaxWidth().aspectRatio(photo.width.toFloat() / photo.height),
+            contentScale = ContentScale.FillWidth,
+        )
     }
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
@@ -170,8 +184,8 @@ private fun Picture(slip: SlipText, sms: (@Composable () -> Unit)?) = Column(Mod
 @Composable
 internal fun SmsPaper(from: String, body: String, salary: Money?) {
     val shape = RoundedCornerShape(12.dp)
-    Column(Modifier.padding(horizontal = 8.dp).fillMaxWidth().shadow(4.dp, shape).clip(shape).then(paper(plain = true)).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.share_sms_from, from), color = colours.accText, style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.padding(horizontal = 8.dp).fillMaxWidth().shadow(8.dp, shape).clip(shape).then(paper(plain = true)).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.share_sms_from, whose(from, lang)), color = colours.accText, style = MaterialTheme.typography.bodyMedium)
         SmsText(body.withoutBalance(), salary, MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp))
     }
 }

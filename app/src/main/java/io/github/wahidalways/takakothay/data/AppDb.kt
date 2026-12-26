@@ -33,7 +33,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 19
+internal const val VERSION = 20
 
 @Database(
     entities = [
@@ -42,8 +42,8 @@ internal const val VERSION = 19
         BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyPartRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class, GoalRow::class, GoalPutRow::class, GoalMonthRow::class, EventRow::class, EntryEventRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17), AutoMigration(17, 18, AppDb.AddMoneyIsYours::class), AutoMigration(18, 19)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put; goal.fromMonth and goal_month; goal.ownMinor; event_tag and entry_tag
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17), AutoMigration(17, 18, AppDb.AddMoneyIsYours::class), AutoMigration(18, 19), AutoMigration(19, 20)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put; goal.fromMonth and goal_month; goal.ownMinor; event_tag and entry_tag; entry.paysFor, loan_note.paysFor, daily_cost.place and daily_part.sometimes
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -166,6 +166,8 @@ data class EntryLine(
     val photoFile: String = "",
     /** The events it's in (R55), as "3,8". */
     val events: String? = null,
+    /** Which money of its loan it's back for ([EntryRow.paysFor]). */
+    val paysFor: Long? = null,
 ) {
     val eventIds: Set<Long> get() = events?.split(',')?.map(String::toLong)?.toSet().orEmpty()
 
@@ -271,7 +273,7 @@ interface MoneyDao {
            e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId,
            CASE WHEN l.id IS NOT NULL THEN COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) END AS shop,
            CASE WHEN e.countAs IN ('spent', 'in') THEN (SELECT COALESCE(SUM(n.amountMinor), 0) FROM loan_note n WHERE n.entryId = e.id) ELSE 0 END AS splitMinor, e.fromSaved, e.paidMinor, e.paidCurrency, e.photoFile,
-           (SELECT GROUP_CONCAT(t.tagId) FROM entry_tag t WHERE t.entryId = e.id) AS events
+           (SELECT GROUP_CONCAT(t.tagId) FROM entry_tag t WHERE t.entryId = e.id) AS events, e.paysFor
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId
@@ -569,19 +571,29 @@ interface MoneyDao {
     @Query("DELETE FROM daily_part WHERE costId = :costId")
     suspend fun removeDailyParts(costId: Long)
 
+    /** Where it stands, or for a new one the end. */
+    @Query("SELECT COALESCE((SELECT place FROM daily_cost WHERE id = :id), (SELECT MAX(place) + 1 FROM daily_cost), 0)")
+    suspend fun placeOfDaily(id: Long): Int
+
     /** With its [parts], in place of the ones it had. */
     @Transaction
     suspend fun saveDailyCost(row: DailyCostRow, parts: List<DailyPartRow>) {
-        val id = saveDailyCost(row).takeIf { it > 0 } ?: row.id
+        val id = saveDailyCost(row.copy(place = placeOfDaily(row.id))).takeIf { it > 0 } ?: row.id
         removeDailyParts(id)
         insertDailyParts(parts.map { it.copy(id = 0, costId = id) })
     }
 
-    @Query("SELECT * FROM daily_cost WHERE stoppedAt IS NULL ORDER BY id")
+    @Query("SELECT * FROM daily_cost WHERE stoppedAt IS NULL ORDER BY place, id")
     fun dailyCosts(): Flow<List<DailyCostRow>>
 
     @Upsert
     suspend fun saveDailyCost(row: DailyCostRow): Long
+
+    @Query("UPDATE daily_cost SET place = :place WHERE id = :id")
+    suspend fun setDailyPlace(id: Long, place: Int)
+
+    @Transaction
+    suspend fun orderDailyCosts(ids: List<Long>) = ids.forEachIndexed { i, id -> setDailyPlace(id, i) }
 
     @Query("UPDATE daily_cost SET stoppedAt = :at WHERE id = :id")
     suspend fun stopDailyCost(id: Long, at: Long?)
@@ -879,6 +891,9 @@ interface MoneyDao {
     /** For [cleanUp]: the shares of payments that are gone for good. */
     @Query("DELETE FROM loan_note WHERE entryId IS NOT NULL AND entryId NOT IN (SELECT id FROM entry)")
     suspend fun removeSharesLeft()
+
+    @Query("UPDATE entry SET paysFor = :key WHERE id = :id")
+    suspend fun setPaysFor(id: Long, key: Long?)
 
     @Query("UPDATE entry SET note = :note WHERE id = :id")
     suspend fun setNote(id: Long, note: String)

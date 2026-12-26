@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
@@ -67,6 +70,16 @@ internal fun untilText(on: LocalDate, today: LocalDate): String = when (val n = 
     else -> days(R.plurals.in_days, n)
 }
 
+/** The way to the month's plan. It hides a hidden salary itself, but a first guess is made of it, so then it's asked first. */
+@Composable
+internal fun toSplit(data: EntriesData, nav: Nav): () -> Unit {
+    val guard = guard(if (guesses(data)) Secret.SALARY else Secret.ALL)
+    return { guard { nav.open(SplitPlace()) } }
+}
+
+/** What you spend yourself is worked out from what came in, as you never said it. */
+internal fun guesses(data: EntriesData): Boolean = data.said?.save != false
+
 @Composable
 fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onLimit: SaveLimit) {
     var comes by rememberSaveable { mutableStateOf(false) }
@@ -89,9 +102,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     val hidden = Secret.SALARY in LocalSecrets.current
     // As on Home: what would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { plan == null || hidden && money.tellsIncome(plan) }
-    val planGuard = guard(Secret.SALARY)
-    val split = { planGuard { nav.open(SplitPlace()) } }
-    val form = guard(Secret.ALL)
+    val split = toSplit(data, nav)
 
     NotePage(if (data.way == MonthWay.PAYDAY) stringResource(R.string.plan_month) else stringResource(R.string.plan_of, texts.month(month, today)), null, nav, {}, tab = true, top = {
         if (plan == null) Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
@@ -129,10 +140,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         }
         if (plan != null) item("parts") {
             Column {
-                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.plan_where), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-                    LinkText(stringResource(R.string.change), colours.accText, split)
-                }
+                LinkHead(stringResource(R.string.plan_where), stringResource(R.string.change), split)
                 if (pocket != null) {
                     // What went past a part comes out of it, and bills still due are off it already
                     val whole = money.toUse(plan) - parts.sumOf { it.planned }
@@ -168,13 +176,13 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                     // What a goal was given this month is saved too, written down or not
                     val put = maxOf(money.saved, minOf(money.saved + data.keptUnwritten(month), keep))
                     // Its bar and words would tell a hidden salary, so they go with it (R42)
-                    PlanRow(stringResource(R.string.savings), if (put > 0) put else keep, if (put > 0 && keep > 0 && !hidden) put.toFloat() / keep else null, pocket == null && parts.isEmpty(), secret = Secret.SALARY, small = if (hidden) null else ({
+                    PlanRow(stringResource(R.string.savings), if (put > 0) put else keep, if (put > 0 && keep > 0 && !hidden) put.toFloat() / keep else null, pocket == null && parts.isEmpty(), secret = Secret.SALARY, small = if (hidden) ({ stringResource(R.string.savings_away) }) else ({
                         if (put > 0) stringResource(R.string.savings_goal, it.of(Money(keep).text(lang))) else stringResource(R.string.savings_small)
                     }), onTap = split)
                 }
             }
         }
-        item("goals") { GoalsPart(data, texts, today, plan != null, nav) }
+        item("goals") { GoalsPart(data, texts, db, today, plan != null, nav) }
         item("limits") { LimitsPart(data, texts, db, today, nav, onLimit) }
         item("coming") {
             Column {
@@ -194,31 +202,14 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                 ended.forEachIndexed { i, b -> PlainRow(b.name, progress(b), b.amount.minor, i == 0) { nav.open(BillPlace(b.id)) } }
             }
         }
-        item("daily") {
-            Column {
-                Gap()
-                PartHead(stringResource(R.string.daily_costs))
-                if (data.daily.costs.isEmpty()) Text(stringResource(R.string.daily_note), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-                data.daily.costs.forEachIndexed { i, c ->
-                    val veil = veil()
-                    val ahead = remember(data, today) { data.dailyLeft(today, data.daily.copy(costs = listOf(c))) }
-                    val sums = c.each.groupBy { it.categoryId }.takeIf { it.size > 1 }?.map { (id, on) -> (id?.let(texts::category) ?: stringResource(R.string.not_tagged_yet)) + " " + veil.of(Money(on.sumOf { it.amount.minor }).text(lang)) }?.joinToString(", ")
-                    val small = listOfNotNull(
-                        listOf(daysText(c.days), stringResource(if (c.asks) R.string.daily_asks else R.string.daily_auto)).inOneLine(), sums,
-                        if (ahead.isEmpty()) null else days(R.plurals.daily_ahead, ahead.size.toLong(), veil.of(Money(ahead.values.sum()).text(lang))),
-                    ).joinToString("\n")
-                    PlainRow(c.name, small, c.amount.minor, i == 0, lead = { Glyph(iconOf(data.categories.firstOrNull { it.id == c.each.first().categoryId }?.builtInKey), null, Modifier.padding(end = 14.dp).size(22.dp), colours.accText) }) { form { nav.open(DailyPlace(c.id)) } }
-                }
-                AddRow(R.string.daily_add) { nav.open(DailyPlace()) }
-            }
-        }
+        item("daily") { RegularCosts(data, texts, db, today, scope, nav) }
     }
     if (comes) CashSheet(data, texts, db, scope, cameIn = true, nav = nav) { comes = false }
 }
 
-/** One part of the plan: what it took, and a bar of how much that is of it. [today] marks how much of the month is gone, and past the part the bar is amber. The words say it too. */
+/** One part of the plan: what it took, and a bar of how much that is of it. [change] stands beside the small line. [today] marks how much of the month is gone, and past the part the bar is amber. The words say it too. */
 @Composable
-internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
+internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, change: (() -> Unit)? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -236,7 +227,13 @@ internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, t
                 Spacer(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).fillMaxHeight().background(if (over) colours.second else colours.first).engraved())
             }
         }
-        if (small != null) VeilText(null, color = colours.ink3, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight), text = small)
+        if (small != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            VeilText(null, Modifier.weight(1f), colours.ink3, MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight), small)
+            if (change != null) Text(
+                stringResource(R.string.change), Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = change).heightIn(min = 40.dp).wrapContentHeight().padding(start = 12.dp), colours.accText,
+                fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 

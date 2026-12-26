@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,12 +128,14 @@ fun HomeScreen(
     // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
     val planGuard = guard(Secret.SALARY)
     val affordGuard = affordGuard(tells)
-    val plan = { planGuard { nav.open(SplitPlace()) } }
+    val plan = toSplit(data, nav)
     // Nothing at all yet: one thing to do, in place of an empty list
     val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null && !it.type.fromCount } }
     val adding = rememberSaveable { mutableStateOf(false) }
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
+
+    LaunchedEffect(nav.tour.on, list) { if (nav.tour.on) { past = null; list.scrollToItem(0) } }
 
     // The top's waves go on behind this bar
     var bar by remember { mutableIntStateOf(0) }
@@ -151,19 +154,20 @@ fun HomeScreen(
                     if (pocket != null) {
                         val start = data.began(month)
                         val gone = if (pocket.days == 0L) null else (ChronoUnit.DAYS.between(start, today) + 1f) / ChronoUnit.DAYS.between(start, pocket.until)
-                        PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true }
+                        // What's over the plan, or on payday, isn't what you can still spend
+                        Box(Modifier.spot(nav.tour, if (pocket.free.minor < 0 || pocket.days == 0L) Spot.SPENT else Spot.LEFT)) { PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true } }
                         // No sum with it: that would tell the total (R69)
                         if (notHere && Secret.ALL !in secrets) Row(Modifier.clickable(role = Role.Button) { nav.open(MoneyPlace) }.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                            Text(stringResource(if (money.expected > 0) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(if (data.salaryLate(today)) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
                             Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.short)
                         }
-                    } else SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null && yours == null })
-                    if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null) { nav.open(MoneyPlace) }
+                    } else Box(Modifier.spot(nav.tour, Spot.SPENT)) { SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null && yours == null }) }
+                    if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null, nav.tour) { nav.open(MoneyPlace) }
                     else Spacer(Modifier.height(20.dp))
                 }
             }
             if (fresh) {
-                item("start") { StartOne({ adding.value = true }, onSms) }
+                item("start") { StartOne({ adding.value = true }, nav.tour, onSms) }
                 return@LazyColumn
             }
             if (banner != null) item("sms") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { banner() } }
@@ -243,11 +247,12 @@ private fun dayOf(today: LocalDate, start: LocalDate, end: LocalDate?): String =
 
 /** Can I afford it?, while the month can still answer, and My money: side by side, or under each other in large text (Q8). */
 @Composable
-private fun Ways(onAfford: (() -> Unit)?, onMoney: () -> Unit) {
+private fun Ways(onAfford: (() -> Unit)?, tour: Tour, onMoney: () -> Unit) {
     val ways = listOfNotNull(onAfford?.let { Triple(R.drawable.ic_bag, R.string.afford, it) }, Triple(R.drawable.ic_wallet, R.string.my_money, onMoney))
     val space = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
-    if (largeText) Column(space, Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.fillMaxWidth(), onTap) } }
-    else Row(space.height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.weight(1f).fillMaxHeight(), onTap) } }
+    fun Modifier.lit(name: Int) = if (name == R.string.afford) spot(tour, Spot.AFFORD) else this
+    if (largeText) Column(space, Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.fillMaxWidth().lit(name), onTap) } }
+    else Row(space.height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.weight(1f).fillMaxHeight().lit(name), onTap) } }
 }
 
 @Composable
@@ -266,7 +271,7 @@ internal fun Way(@DrawableRes icon: Int, @StringRes name: Int, modifier: Modifie
 @Composable
 private fun HomeHead(@StringRes text: Int, onAll: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(stringResource(text), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    LinkText(stringResource(R.string.see_all), colours.accText, onAll)
+    LinkText(stringResource(R.string.see_all), colours.accText, onTap = onAll)
 }
 
 /** Where it went at a glance: one bar, and the three biggest by name, each a tap from its own page. What's left of the bar is the rest. */
@@ -357,7 +362,7 @@ private fun MakeYours(yours: Yours, data: EntriesData, today: LocalDate, onPlan:
     val rows = if (yours.own) listOf(plan, YoursRow(R.drawable.ic_cat_bills, stringResource(R.string.yours_bills), R.string.yours_bills_why, data.bills.isNotEmpty()) { nav.open(BillFormPlace()) }, backup(yours, nav))
     else listOfNotNull(
         if (biggest.isEmpty()) null
-        else YoursRow(R.drawable.ic_tag, pluralStringResource(R.plurals.tag_biggest, biggest.size, biggest.size.toLong().lakh(lang)), R.string.yours_tag, !yours.tagging || biggest.all { it.newest == null }) { nav.open(LookPlace("tag")) },
+        else YoursRow(R.drawable.ic_tag, stringResource(R.string.tag_biggest), R.string.yours_tag, !yours.tagging || biggest.all { it.newest == null }) { nav.open(LookPlace("tag")) },
         plan, backup(yours, nav),
     )
     val (done, open) = rows.partition { it.done }
@@ -405,10 +410,10 @@ private class YoursRow(@DrawableRes val icon: Int, val title: String, @StringRes
 
 /** Home with nothing on it yet. [onSms] is there while the app can't read SMS. */
 @Composable
-private fun StartOne(onAdd: () -> Unit, onSms: (() -> Unit)?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
+private fun StartOne(onAdd: () -> Unit, tour: Tour, onSms: (() -> Unit)?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
     Text(stringResource(R.string.start_one), Modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     Text(stringResource(R.string.start_one_body), Modifier.padding(top = 4.dp, bottom = 16.dp), colours.ink2)
-    MainButton(stringResource(R.string.start_one_add), Modifier.fillMaxWidth(), onAdd)
+    MainButton(stringResource(R.string.start_one_add), Modifier.fillMaxWidth().spot(tour, Spot.ADD), onAdd)
     if (onSms != null) QuietButton(stringResource(R.string.start_one_sms), Modifier.fillMaxWidth(), onSms)
 }
 
@@ -417,23 +422,24 @@ private fun StartOne(onAdd: () -> Unit, onSms: (() -> Unit)?) = Column(Modifier.
 internal fun TagBiggest(biggest: List<ToTag>, onClose: () -> Unit, onTag: (ToTag) -> Unit) = Panel(padding = PaddingValues(bottom = 8.dp)) {
     Row(Modifier.padding(start = 16.dp, top = 4.dp, end = 4.dp)) {
         Column(Modifier.weight(1f).padding(top = 10.dp)) {
-            Text(pluralStringResource(R.plurals.tag_biggest, biggest.size, biggest.size.toLong().lakh(lang)), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.tag_biggest), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.tag_biggest_body), Modifier.padding(top = 2.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
             val done = biggest.count { it.newest == null }
             if (done > 0) Text(stringResource(R.string.tag_done, done.toLong().lakh(lang), biggest.size.toLong().lakh(lang)), Modifier.padding(top = 4.dp), colours.accText, style = MaterialTheme.typography.labelMedium)
         }
         IconButton(onClose) { Glyph(R.drawable.ic_close, stringResource(R.string.close_it), Modifier.size(20.dp)) }
     }
-    biggest.filter { it.newest != null }.forEach { r ->
+    biggest.filter { it.newest != null }.forEachIndexed { i, r ->
+        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.tag), role = Role.Button) { onTag(r) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.say_why), role = Role.Button) { onTag(r) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(r.name)
                 Text(entries(r.count) + ", " + r.money.text(lang), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
             }
-            TagMark()
+            SayMark()
         }
     }
 }
@@ -562,10 +568,10 @@ internal fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: 
 /** A name and its sum on one line, with [small] under the name and [lead] before it. */
 @Composable
 internal fun PlainRow(
-    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, currency: String = Money.BDT, lead: (@Composable RowScope.() -> Unit)? = null, onTap: (() -> Unit)?,
+    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, currency: String = Money.BDT, lead: (@Composable RowScope.() -> Unit)? = null, onHold: (() -> Unit)? = null, onTap: (() -> Unit)?,
 ) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
-    Row(Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.combinedClickable(role = Role.Button, onLongClick = onHold, onClick = onTap)).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke(this)
         Column(Modifier.weight(1f).padding(end = 8.dp), Arrangement.spacedBy(2.dp)) {
             Text(name, style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
@@ -584,6 +590,13 @@ internal fun PartHead(text: String, after: String? = null) = FlowRow(Modifier.fi
     if (after != null) Text(after, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
 }
 
+/** [PartHead] with a word to tap at its end. */
+@Composable
+internal fun LinkHead(text: String, link: String, onTap: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(text, Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    LinkText(link, colours.accText, arrow = false, onTap)
+}
+
 /** Short facts on one line: "In 5 days, the amount changes". */
 internal fun List<String>.inOneLine(): String = mapIndexed { i, s -> if (i == 0) s else s.replaceFirstChar(Char::lowercase) }.joinToString(", ")
 
@@ -593,13 +606,13 @@ internal fun Gap() = Spacer(Modifier.fillMaxWidth().height(7.dp).background(colo
 
 // ---------- Small parts ----------
 
-/** `.link` */
+/** `.link`, without its arrow where a tap stays on the page. */
 @Composable
-internal fun LinkText(text: String, colour: Color, onTap: () -> Unit) = Row(
+internal fun LinkText(text: String, colour: Color, arrow: Boolean = true, onTap: () -> Unit) = Row(
     Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(start = 12.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically,
 ) {
     Text(text, color = colour, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colour)
+    if (arrow) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colour)
 }
 
 // ---------- The cycle switcher ----------

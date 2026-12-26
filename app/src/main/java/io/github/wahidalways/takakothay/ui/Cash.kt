@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -44,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -57,6 +59,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -94,10 +98,12 @@ import io.github.wahidalways.takakothay.data.MadeEntry
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.ToCount
 import io.github.wahidalways.takakothay.data.addCash
+import io.github.wahidalways.takakothay.data.addToLoan
 import io.github.wahidalways.takakothay.data.cashHeld
 import io.github.wahidalways.takakothay.data.countCash
 import io.github.wahidalways.takakothay.data.edit
 import io.github.wahidalways.takakothay.data.setDeleted
+import io.github.wahidalways.takakothay.data.setSalaries
 import io.github.wahidalways.takakothay.data.toCount
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
@@ -118,10 +124,13 @@ data object CountPlace : NavKey
 @Composable
 fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, button: Boolean = true) {
     var adding by open
-    if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
+    if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd), spot = Spot.ADD) { adding = true }
     // Still open while you count, so it's there on the way back. Once this page is: a window opening halfway a back swipe ends the swipe
     if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }, nav = nav) { adding = false }
 }
+
+/** What cash that came in was. */
+private enum class Came(@StringRes val title: Int, @StringRes val small: Int) { EARNED(R.string.income, R.string.came_earned), PAY(R.string.my_salary, R.string.came_pay), BACK(R.string.came_back, R.string.came_back_small), THEIRS(R.string.others_money, R.string.came_theirs) }
 
 /** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. A new one can begin with a [category] or as [cameIn]. With [nav] the page says it's saved, with Undo. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -134,6 +143,8 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     // Someone who owes you gave it: most likely that
     var back by rememberSaveable { mutableStateOf(true) }
     var got by rememberSaveable { mutableStateOf(cameIn || old?.type == EntryKind.CASH_GOT) }
+    // One you added before says this on its own page
+    var came by rememberSaveable { mutableStateOf(Came.EARNED) }
     var minor by rememberSaveable { mutableStateOf(old?.amountMinor ?: 0L) }
     var first by rememberSaveable { mutableStateOf(true) }
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
@@ -154,7 +165,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     // Null while you never counted: then nothing here speaks of a wallet. Not once it's saved: the figures would change under the sheet as it slides away
     val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld().takeIf { it.started } }.value
 
-    val debt = if (got && old == null) lent.firstOrNull { it.who.equals(name.trim(), ignoreCase = true) } else null
+    val debt = if (got && old == null && (came == Came.EARNED || came == Came.BACK)) lent.firstOrNull { it.who.equals(name.trim(), ignoreCase = true) } else null
 
     fun at(now: Instant): Long {
         val from = old?.let { Instant.ofEpochMilli(it.occurredAt) } ?: now
@@ -171,7 +182,9 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         var id = 0L
         val into = goal?.takeIf { g -> forGoals.any { it.row.id == g } }
         // Its entry deleted, by Undo too, the goal has it no more
-        suspend fun add() = db.addCash(made, now.toEpochMilli(), onYou, loan, fromSaved).also { if (into != null) db.dao().insertPut(GoalPutRow(goalId = into, amountMinor = minor, at = now.toEpochMilli(), entryId = it)) }
+        suspend fun add() = if (got && came == Came.PAY) db.addCash(made.copy(name = ""), now.toEpochMilli()).also { db.setSalaries(setOf(it)) }
+        else if (got && came != Came.EARNED) db.addToLoan(debt?.id, if (came == Came.BACK) LoanSide.LENT else LoanSide.HELD, name.trim().ifEmpty { null }, made.copy(name = ""), now.toEpochMilli(), cash = true)
+        else db.addCash(made, now.toEpochMilli(), onYou, loan, fromSaved).also { if (into != null) db.dao().insertPut(GoalPutRow(goalId = into, amountMinor = minor, at = now.toEpochMilli(), entryId = it)) }
         if (old != null) scope.launch { db.edit(old.id, made) }
         else if (nav == null) scope.launch { add() }
         else nav.undoable(if (fromSaved) plain else said, { id = add() }) { db.setDeleted(id, System.currentTimeMillis()) }
@@ -201,19 +214,30 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     }, head = { answer ->
         CashTop(minor, got, cash, data.own, day.takeIf { it != today }, amount, { got = it }, { dates = true }, onCount?.let { { answer(it) } }) { answer(onClose) }
     }) {
-        if (got) {
-            Text(stringResource(R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-            // Who gave you cash before, the latest first
-            val before = remember(data) { (lent.mapNotNull { it.who } + data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }).distinct().take(3) }
-            FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { before.forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
-        } else Kinds(tiles, category, texts, { category = it }) { choosing = true }
-        val line = colours.ink3.copy(alpha = 0.45f)
-        Row(
-            Modifier.padding(horizontal = 4.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) { Typing(name, stringResource(if (got) R.string.name_type else R.string.cash_what), { name = it }) }
-        if (debt != null) SwitchRow(stringResource(R.string.loan_back), stringResource(R.string.they_owe_you, debt.who.orEmpty(), debt.money.text(lang)), back) { back = it }
-        else if (got) Text(stringResource(R.string.got_help), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        if (got && old == null) {
+            Text(stringResource(R.string.came_ask), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+            FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) {
+                Came.entries.forEach { c -> Chip(stringResource(c.title), c == came) { came = c; name = lent.singleOrNull()?.who?.takeIf { c == Came.BACK }.orEmpty() } }
+            }
+        }
+        // As tall as its tallest answer, so choosing another moves nothing
+        var tall by remember { mutableIntStateOf(0) }
+        Column(Modifier.heightIn(min = with(LocalDensity.current) { tall.toDp() }.coerceAtLeast(if (got && old == null) 200.dp else 0.dp)).onSizeChanged { if (got && old == null) tall = maxOf(tall, it.height) else tall = 0 }) {
+            val named = !got || came != Came.PAY
+            if (got && named) {
+                Text(stringResource(if (came == Came.THEIRS) R.string.their_money else R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+                // Who gave you cash before, the latest first
+                val before = remember(data) { (lent.mapNotNull { it.who } to data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }) }.let { (owe, gave) -> (if (came == Came.BACK) owe else if (came == Came.THEIRS) data.theirs.mapNotNull { it.who } else owe + gave).distinct().take(3) }
+                FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { before.forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
+            } else if (!got) Kinds(tiles, category, texts, { category = it }) { choosing = true }
+            val line = colours.ink3.copy(alpha = 0.45f)
+            if (named) Row(
+                Modifier.padding(horizontal = 4.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Typing(name, stringResource(if (got) R.string.name_type else R.string.cash_what), { name = it }) }
+            if (debt != null && came == Came.EARNED) SwitchRow(stringResource(R.string.loan_back), stringResource(R.string.they_owe_you, debt.who.orEmpty(), debt.money.text(lang)), back) { back = it }
+            else if (got) Text(stringResource(if (old != null) R.string.got_help else came.small), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        }
     }
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }

@@ -4,8 +4,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** One thing of a day that takes several (owner, 26 Dec): the rickshaw, the bus, lunch. */
-data class DailyPart(val name: String, val amount: Money, val categoryId: Long?)
+/** One thing of a day that takes several (owner, 26 Dec): the rickshaw, the bus, lunch. One that's only there [sometimes] can be left out of the answer. */
+data class DailyPart(val name: String, val amount: Money, val categoryId: Long?, val sometimes: Boolean = false)
 
 /**
  * Cash that goes out the same way on set days, like office transport (R64). Each day is added by itself at [EVENING], or
@@ -38,6 +38,9 @@ data class Daily(val costs: List<DailyCost> = emptyList(), val off: DaysOff = Da
     /** Every entry they added. */
     val added: Set<Long> get() = costs.flatMap { it.answered.values.flatten() }.toSet()
 
+    /** Whether [day]'s costs wait for your answer: when one of them asks they all do, never some added and some asked (owner, 26 Dec). */
+    fun asks(day: LocalDate): Boolean = costs.any { it.asks && day >= it.startsOn && day.dayOfWeek in it.days }
+
     /** Only what goes to the categories that [match], a day's other parts left out. */
     fun only(match: (Long?) -> Boolean): Daily = copy(costs = costs.mapNotNull { c -> c.each.filter { match(it.categoryId) }.takeIf { it.isNotEmpty() }?.let { on -> c.copy(amount = Money(on.sumOf { it.amount.minor }), parts = on) } })
 
@@ -47,7 +50,7 @@ data class Daily(val costs: List<DailyCost> = emptyList(), val off: DaysOff = Da
 
     /** The questions waiting at [now], the newest first. One left for a week isn't asked any more (my call). */
     fun waiting(now: LocalDateTime): List<Pair<DailyCost, LocalDate>> = dailyDay(now).let { last ->
-        costs.filter { it.asks }.flatMap { c -> c.open(last.minusDays(WAITS), last, off).map { c to it } }.sortedByDescending { it.second }
+        costs.flatMap { c -> c.open(last.minusDays(WAITS), last, off).filter(::asks).map { c to it } }.sortedByDescending { it.second }
     }
 }
 

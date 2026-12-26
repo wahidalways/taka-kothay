@@ -160,6 +160,8 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val own: Boolean = false,
     /** What you said you had put by, and when. */
     val savedMoney: Pair<Long, Long>? = null,
+    /** Your salary and its day, as you said it, until there's one written down. */
+    val saidPay: Pair<Long, Int>? = null,
     /** What you save for (R36). */
     val goals: List<Goal> = emptyList(),
     /** What you gather entries under, like a trip (R55). */
@@ -188,6 +190,9 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
             if (it.fromSaved) -it.amountMinor else if (pot(it)) it.amountMinor else 0
         }).coerceAtLeast(0)
     }
+
+    /** Cash you put by at home while your SMS tell the rest: yours, and never to spend (owner, 26 Dec). */
+    val savedCash: Long? = savedMoney?.first?.takeIf { !own && it > 0 }
 
     private val within: Map<Long, Long> by lazy {
         val id = categories.filter { it.builtInKey != null }.associate { it.builtInKey to it.id }
@@ -306,7 +311,7 @@ fun EntriesScreen(
             }
             // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
             item("chips") { FilterChips(filter, texts, { stop(); onView(view.copy(filter = it)) }) { stop(); sheet = true } }
-            if (looks.isNotEmpty() && filter.all) item("look") { LookBox(looks) { stop(); nav.open(LookPlace(on = start.toString().takeIf { month != now })) } }
+            if (looks.isNotEmpty() && filter.all) item("look") { LookBox(looks) { stop(); start.toString().takeIf { month != now }.let { on -> nav.open(if (looks.size > 1) LooksPlace(on) else LookPlace(on = on)) } } }
             if (rows.isEmpty()) item("none") {
                 Text(stringResource(if (data.lines.isEmpty()) R.string.no_entries else R.string.nothing_matches), Modifier.padding(horizontal = 24.dp, vertical = 16.dp), colours.ink2)
             }

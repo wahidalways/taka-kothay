@@ -72,6 +72,9 @@ val LocalProve = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
 /** Runs what would show hidden money: after [LocalProve] with a PIN; without one, the first time after a warning, then at once (R65). */
 val LocalReveal = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
 
+/** Runs what would show your salary on the plan, where it stays until you leave: a finger or the PIN each time, however the app was opened (owner, 26 Dec). */
+val LocalSee = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
+
 /** With no PIN, until you choose "Show anyway": your accounts are hidden even with the switch off (R65). */
 val LocalUnwarned = staticCompositionLocalOf { false }
 

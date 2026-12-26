@@ -185,6 +185,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `known` | 1 once you said you earned what came in, or it's your salary, so it counts (R68) | 0 |
 | `pairEntryId` | The other side of a transfer between your own accounts (R24) | empty (Add money, Sat 19 Dec: the DBBL debit) |
 | `loanId` | The loan this money gave, took or paid back (R37) | empty (Send money, Sat 19 Dec: Rafi's loan) |
+| `paysFor` | For a payback, which money of the loan it's back for: that entry's id, or a `loan_note`'s below 0. 0 is none of them, and empty is not said, so the oldest first (R37). Since version 20 | empty |
 | `noRepaymentQuestion` | 1 after "No, it's other money" on "Is Sumi paying back?", so the question isn't asked again for this entry (flow E4 step 3, People mockup) *(my call)* | 0 |
 | `fromSaved` | 1 when what you put by paid it: in no plan, and not out of the wallet (R22), since version 15 | 0 |
 | `hiddenAt` | When you hid it; out of every total until Show again (R20) | empty |
@@ -312,6 +313,7 @@ Since version 11.
 | `amountMinor` | | 300000 |
 | `occurredAt` | When | 25 Dec |
 | `entryId` | The payment this is someone's share of (R73), since version 12, or money that came and was partly theirs (R77) | empty |
+| `paysFor` | As an entry's `paysFor`, since version 20 | empty |
 
 - **A share:** the payment's spent amount is its `amountMinor` less its shares. The shares of a hidden or deleted payment, or one no longer counted as spent, count for nothing.
 - **It's mine now** and **My spending** (R77) take what's left off the newest money first: it counts as earned or spent, and the part that's still theirs stays as a share.
@@ -370,6 +372,7 @@ Serves R29, R31–R34, R40 (a monthly family amount as a bill), R49, R52.
 | `weekdays` | The days it runs | SUNDAY,MONDAY,TUESDAY,WEDNESDAY,THURSDAY |
 | `asks` | Ask me each day (1), or added by itself (0) | 0 |
 | `startsOn`, `stoppedAt` | The first evening it goes by, moved on when its days or the way it's added change, and when you stopped it | 2026-12-20, empty |
+| `place` | Where it stands in your own order, since version 20 | 0 |
 
 Edits apply from then on; entries already made keep their amounts, and so do they after Stop (R64).
 
@@ -382,6 +385,7 @@ Since version 15. A daily cost without any is its own one amount.
 | `id`, `costId` | Key, and its daily cost. They're listed as typed | 1, Office day |
 | `name`, `amountMinor` | One part, in its daily cost's currency. The parts add up to the amount | Rickshaw, 4000 |
 | `categoryId` | Where its entry goes | Transport |
+| `sometimes` | 1 when it isn't on each of its days, so its tick starts off, since version 20 | 0 |
 
 ### `daily_cost_day`
 
@@ -516,8 +520,10 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `ownWay` | You type everything yourself: no SMS is read, even if Android allows it | true | R1 |
 | `ownSince` | When you began that, until your SMS are read | 1798270000000 | R22 |
 | `savedMoney` | What you put by, in paisa, and when you said so. What went in and out since is worked out | 4000000 1798270000000 | R22 |
-| `eveningAsks` | "Anything to add today?" at 9 pm | false | R46 |
+| `saidPay` | The salary you said, in paisa, and its day, when you write everything yourself; dropped once SMS are read | 3000000 5 | R26 |
+| `eveningAsks` | "Anything to add today?" at 9 pm. Unset, it's on only when you write everything yourself | unset | R46 |
 | `tellAsked` | Home asked about notifications once; not in a backup | true | R46 |
+| `tourWaits` | The Home tour is still to come; not in a backup | false | R78 |
 | `plans` | The plan from each month on, as "month plan"; "none" is that you took it away | 2026-11 spend 2000000 | R29, R72 |
 | `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one; which month's report you saw; and that a month's plan is settled | empty | R22, R29, R72 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |
