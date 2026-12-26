@@ -21,6 +21,7 @@ suspend fun AppDb.cleanUp(now: Long = System.currentTimeMillis()) = withTransact
     dao.removeEntriesDeleted(before)
     dao.removeSharesLeft()
     dao.removePutsLeft()
+    dao.removeEventsLeft()
     dao.removeRulesDeleted(before)
     dao.removeBillsDeleted(before)
     dao.removeBillPaymentsLeft()

@@ -351,7 +351,11 @@ private fun WayHead(@DrawableRes icon: Int, @StringRes title: Int, end: @Composa
 fun Mine(taka: Long, today: LocalDate, onType: (Long) -> Unit, onBack: () -> Unit, onSkip: () -> Unit, onNext: () -> Unit) = SetupPage(
     2f, null, null, onBack,
     foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth(), if (taka > 0) onNext else onSkip) }, onSkip = onSkip,
-    pad = { NumberPad({ typed -> "$taka$typed".toLongOrNull()?.takeIf { it < 100_000_000 }?.let(onType) }, { onType(taka / 10) }, bare = true) },
+    pad = {
+        var now by asTyped(taka)
+        fun type(to: Long) { now = to; onType(to) }
+        NumberPad({ typed -> "$now$typed".toLongOrNull()?.takeIf { it < 100_000_000 }?.let(::type) }, { type(now / 10) }, bare = true)
+    },
     art = {
         Asked(R.string.mine_title, R.string.mine_sub) {
             Row(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) { TypedOnNote(taka * 100) }

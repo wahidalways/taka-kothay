@@ -120,6 +120,22 @@ class MoneyRulesTest {
     }
 
     @Test
+    fun `R24 a card that loads a wallet is no spending, and a shop of the same amount stays spending`() {
+        assertEquals(EntryKind.ADD_MONEY, EntryKind.CARD_PURCHASE.paidTo("bKash_AddMoney"))
+        assertEquals(EntryKind.ADD_MONEY, EntryKind.CARD_PURCHASE.paidTo("NAGAD ADD MONEY"))
+        assertEquals(EntryKind.CARD_PURCHASE, EntryKind.CARD_PURCHASE.paidTo("Shwapno"))
+        val load = entry(card, Direction.OUT, EntryKind.ADD_MONEY, 500, "2026-12-19T11:10") { it.copy(countAs = EntryKind.ADD_MONEY.defaultCountAs()) }
+        assertEquals(tk(0), totals(listOf(load), cycle, own, categories).spent, "alone, with no SMS from the wallet")
+        val shop = entry(dbbl, Direction.OUT, EntryKind.PAYMENT, 500, "2026-12-19T11:19")
+        val add = entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 500, "2026-12-19T11:20")
+        val p = pairOwnTransfers(listOf(load, shop, add), own, cash)
+        assertEquals(load.id, p.last().pairEntryId, "the one that says so, though the shop is nearer")
+        assertEquals(tk(500), totals(p, cycle, own, categories).spent)
+        val sorted = shop.copy(categoryId = 1)
+        assertEquals(null, pairOwnTransfers(listOf(sorted, add), own, cash).last().pairEntryId, "a debit with a category was spending")
+    }
+
+    @Test
     fun `R24 an ATM withdrawal never pairs with an Add Money of the same amount`() {
         val all = listOf(
             entry(dbbl, Direction.OUT, EntryKind.ATM_WITHDRAWAL, 2000, "2026-12-19T11:19") { it.copy(counterAccountId = cash) },
@@ -432,6 +448,7 @@ class MoneyRulesTest {
         assertEquals(0L, LoanSide.LENT.owed(listOf(out to 10_000L, back to 9_000L, back to 1_000L)))
         assertEquals(2_000L, LoanSide.LENT.owed(listOf(back to 5_000L, out to 2_000L)), "5,000 back was for a loan from before the app")
         assertEquals(3_000L, LoanSide.BORROWED.owed(listOf(back to 4_000L, out to 1_000L)))
+        assertEquals(-500L, LoanSide.HELD.owed(listOf(back to 6_000L, out to 6_500L)), "sent more of theirs than they gave (R77)")
     }
 
     @Test

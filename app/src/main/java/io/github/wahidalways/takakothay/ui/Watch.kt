@@ -105,7 +105,7 @@ data class GoalPlace(val id: Long) : NavKey
 
 /** A new goal, or with [id] a change to one. "When can I buy it?" knows the [target], the month [by] and whether it begins [next] month, and then the month's plan opens with it before it's saved. */
 @Serializable
-data class GoalFormPlace(val id: Long? = null, val target: Long = 0, val by: String? = null, val next: Boolean? = null) : NavKey
+data class GoalFormPlace(val id: Long? = null, val target: Long = 0, val by: String? = null, val next: Boolean? = null, val own: Long = 0) : NavKey
 
 /** The Plan's limits, a bar each. */
 @Composable
@@ -516,8 +516,10 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
     // Its next page is the plan, so it's in there
     val toPlan = place.by != null
     val room = remember(data, today) { if (toPlan) data.goalRoom(today) else null }
-    // Which amount the pad is for: true is the goal's
-    var pad by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    // What you'd rather keep a month, and then the month comes from it. 0 is the other way round
+    var own by rememberSaveable { mutableStateOf(was?.row?.ownMinor ?: place.own) }
+    // Which amount the pad is for
+    var pad by rememberSaveable { mutableStateOf<GoalPad?>(null) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
     var saved by remember { mutableStateOf(false) }
     LaunchedEffect(name, target, begin, already) { missing = null }
@@ -526,15 +528,22 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
     // Begun already, its first month stays
     val begun = was != null && (was.from == null || was.from <= now)
     val from = if (begun) was?.from else if (if (already) thisIn else next) now.plusMonths(1) else now
-    val until = maxOf(YearMonth.parse(by), from ?: now)
-    fun row(at: Long) = (was?.row ?: GoalRow(name = "", targetMinor = 0, byMonth = "", createdAt = at)).copy(name = name.trim(), targetMinor = target, byMonth = until.toString(), fromMonth = from?.toString(), inPlan = inPlan)
-    val pace = if (was == null) pace(target - has, until, from ?: now) else data.pace(was.copy(row = row(0)), now)
+    // The first month still to keep for, and what's left from there
+    val far = (from ?: now).plusMonths(36)
+    val open = was?.copy(row = was.row.copy(targetMinor = target, fromMonth = from?.toString(), byMonth = far.toString(), ownMinor = 0))
+    val begins = open?.let { data.pace(it, now)?.from } ?: from ?: now
+    val rest = if (open == null) target - has else open.left + if (begins == now) data.put(open, now) else 0
+    val slow = own > 0 && rest > 0 && doneBy(rest, own, begins) == null
+    val until = maxOf(if (own > 0 && rest > 0) doneBy(rest, own, begins) ?: begins.plusMonths(35) else YearMonth.parse(by), from ?: now)
+    fun row(at: Long) = (was?.row ?: GoalRow(name = "", targetMinor = 0, byMonth = "", createdAt = at)).copy(name = name.trim(), targetMinor = target, byMonth = until.toString(), fromMonth = from?.toString(), inPlan = inPlan, ownMinor = own)
+    val pace = if (was == null) pace(target - has, until, from ?: now, own) else data.pace(was.copy(row = row(0)), now)
 
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
         Panel {
             Field(R.string.goal_what) { Well { Typing(name, stringResource(R.string.goal_what_hint), { name = it.take(60) }) } }
-            Field(R.string.goal_much) { AmountWell(target.takeIf { it > 0 }) { pad = true } }
-            Field(R.string.goal_when) { Choice(texts.month(until, today), R.string.goal_when, ((0L..24).map((from ?: now)::plusMonths) + until).filter { it >= (from ?: now) }.distinct().sorted().map { it.toString() to texts.month(it, today) }) { by = it } }
+            Field(R.string.goal_much) { AmountWell(target.takeIf { it > 0 }) { pad = GoalPad.ALL } }
+            Field(R.string.goal_when) { Choice(texts.month(until, today), R.string.goal_when, ((0L..24).map((from ?: now)::plusMonths) + until).filter { it >= (from ?: now) }.distinct().sorted().map { it.toString() to texts.month(it, today) }) { by = it; own = 0 } }
+            if (pace != null || target == 0L) Field(R.string.goal_each) { AmountWell(pace?.each ?: own.takeIf { it > 0 }) { pad = GoalPad.EACH } }
             if (!begun) Field(R.string.goal_since) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip(stringResource(R.string.goal_this), !already && !next) { already = false; next = false }
@@ -544,7 +553,7 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
             }
             if (already) {
                 Field(R.string.goal_so_far) {
-                    AmountWell(begin.takeIf { it > 0 }) { pad = false }
+                    AmountWell(begin.takeIf { it > 0 }) { pad = GoalPad.SO_FAR }
                     if (free != null) FreeLine(free)
                 }
                 SwitchRow(stringResource(R.string.goal_this_in), null, thisIn, side = 0.dp) { thisIn = it }
@@ -554,8 +563,11 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
         if (target > 0 && pace != null) Column(Modifier.padding(horizontal = 16.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.goal_enough, Money(pace.each).text(lang)), color = colours.accText, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(if (pace.months == 1) texts.month(pace.from, today) else pluralStringResource(R.plurals.goal_months, pace.months, pace.months.toLong().lakh(lang), pace.from.month.text(lang, long = true), until.month.text(lang, long = true)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
-            if (room != null && pace.each > room) Text(stringResource(R.string.afford_from_own, Money(pace.each - room).text(lang)), color = colours.short, style = MaterialTheme.typography.bodyMedium)
+            if (slow) Text(stringResource(R.string.goal_own_slow, Money(own).text(lang)), color = colours.short, style = MaterialTheme.typography.bodyMedium)
+            if (room != null && pace.each > room) Text(stringResource(R.string.afford_over_room, Money(pace.each - room).text(lang)), color = colours.short, style = MaterialTheme.typography.bodyMedium)
         }
+        // The month that takes nothing from anywhere else, one tap away
+        if (room != null && pace != null && pace.each > room) doneBy(rest, room / 100_00 * 100_00, begins)?.let { easy -> LinkText(stringResource(R.string.goal_easy, texts.month(easy, today)), colours.accText) { by = easy.toString(); own = 0 } }
     }
     Column(Modifier.navigationBarsPadding().imePadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
         missing?.let { Text(stringResource(it), Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium) }
@@ -567,7 +579,7 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
                 free != null && has > free.coerceAtLeast(0) -> R.string.goal_too_much
                 else -> null
             }
-            if (missing == null && toPlan) nav.open(SplitPlace(PlanIdea(name = name.trim(), target = target, by = until.toString(), from = (from ?: now).toString(), has = has, each = pace?.each ?: 0)))
+            if (missing == null && toPlan) nav.open(SplitPlace(PlanIdea(name = name.trim(), target = target, by = until.toString(), from = (from ?: now).toString(), has = has, each = pace?.each ?: 0, own = own)))
             else if (missing == null && !saved) {
                 saved = true
                 val at = System.currentTimeMillis()
@@ -576,8 +588,14 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
             }
         }
     }
-    pad?.let { whole -> PadSheet(if (whole) target else begin, { if (whole) target = it ?: 0 else begin = it ?: 0 }) { pad = null } }
+    pad?.let { on ->
+        val minor = when (on) { GoalPad.ALL -> target; GoalPad.SO_FAR -> begin; GoalPad.EACH -> if (own > 0) own else pace?.each ?: 0 }
+        PadSheet(minor, { val to = it ?: 0; when (on) { GoalPad.ALL -> target = to; GoalPad.SO_FAR -> begin = to; GoalPad.EACH -> own = to } }) { pad = null }
+    }
 }
+
+/** What the goal form's pad types: all it takes, what there is so far, or what you keep a month. */
+private enum class GoalPad { ALL, SO_FAR, EACH }
 
 /** "Which goal is it for?", once you saved something: asked before it's written, so one Undo takes both back. 0 is none. */
 @Composable

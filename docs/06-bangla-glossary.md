@@ -119,6 +119,8 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | by hand (added by hand) | নিজে (নিজে যোগ করা) | Not হাতে, which is the Cash wallet's word |
 | lend, lent | ধার দেওয়া, ধার দিয়েছেন | |
 | borrow | ধার নেওয়া | |
+| not my money, someone else's | অন্যের টাকা | To send on for them (R77) |
+| owed and held | দেওয়া নেওয়া | My money's list when it has both |
 | owed to you | আপনি পাবেন | |
 | you owe | আপনি দেবেন | |
 | paid back | ফেরত দিয়েছে | ফেরত দিয়েছেন when it's you |

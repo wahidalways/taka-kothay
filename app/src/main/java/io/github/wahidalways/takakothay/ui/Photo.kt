@@ -86,18 +86,21 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PhotoPlace(val entry: Long) : NavKey
 
-/** How a photo is added: by the phone's own camera app, or from the gallery. The app needs no permission for either. */
-internal class PhotoAdder(val camera: () -> Unit, val gallery: () -> Unit)
+/** How a photo is added: by the phone's own camera app, or from the gallery. The app needs no permission for either. [saving] until it's on the entry. */
+internal class PhotoAdder(val saving: Boolean, val camera: () -> Unit, val gallery: () -> Unit)
 
 /** Where the camera puts its photo. Only one at a time, and it goes once it's kept. */
 private fun Context.fromCamera() = File(cacheDir, "camera/photo.jpg")
 
 @Composable
-internal fun photoAdder(db: AppDb, entry: Long, nav: Nav): PhotoAdder {
+internal fun photoAdder(db: AppDb, entry: Long, there: Boolean, nav: Nav): PhotoAdder {
     val context = LocalContext.current
     val (kept, failed, none) = Triple(stringResource(R.string.photo_kept), stringResource(R.string.photo_failed), stringResource(R.string.photo_no_camera))
+    var saving by remember { mutableStateOf(false) }
+    LaunchedEffect(there) { if (there) saving = false }
     // In the app's own scope: a big photo takes a moment, and the page may be gone by then
     fun keep(from: Uri) = context.container.scope.launch {
+        saving = true
         val name = try {
             Photos(context.filesDir).keep(context.contentResolver, from)
         } catch (e: IOException) {
@@ -107,11 +110,11 @@ internal fun photoAdder(db: AppDb, entry: Long, nav: Nav): PhotoAdder {
             null
         }
         context.fromCamera().delete()
-        if (name == null) nav.undoable(failed, {}, null) else nav.undoable(kept, { db.dao().setPhoto(entry, name) }) { db.dao().setPhoto(entry, "") }
+        if (name == null) { saving = false; nav.undoable(failed, {}, null) } else nav.undoable(kept, { db.dao().setPhoto(entry, name) }) { db.dao().setPhoto(entry, "") }
     }
     val take = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it) keep(Uri.fromFile(context.fromCamera())) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { if (it != null) keep(it) }
-    return PhotoAdder({
+    return PhotoAdder(saving, {
         val to = context.fromCamera().apply { parentFile?.mkdirs() }
         try {
             take.launch(FileProvider.getUriForFile(context, "${context.packageName}.receipt", to))
@@ -146,24 +149,13 @@ private fun picture(file: File, side: Int): ImageBitmap? = produceState<ImageBit
     }
 }.value
 
-/** Under the entry's tiles. The small picture stays away while amounts are hidden, as it can show one. */
+/** The photo made small. It stays away while amounts are hidden, as it can show one. */
 @Composable
-internal fun PhotoRow(file: File, away: Boolean, onTap: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
-    val hidden = away || Secret.ALL in LocalSecrets.current
-    Row(
-        Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).fillMaxWidth().clip(shape).border(1.dp, colours.rule2, shape).clickable(role = Role.Button, onClick = onTap).padding(12.dp),
-        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
-    ) {
-        val small = if (hidden) null else picture(file, 200)
-        if (small != null) Image(small, null, Modifier.size(48.dp, 60.dp).clip(RoundedCornerShape(4.dp)), contentScale = ContentScale.Crop)
-        else Box(Modifier.size(48.dp, 60.dp).clip(RoundedCornerShape(4.dp)).background(colours.raised), Alignment.Center) { Glyph(R.drawable.ic_picture, null, Modifier.size(22.dp), colours.accText) }
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.receipt_photo), fontWeight = FontWeight.Medium)
-            Text(stringResource(R.string.photo_open), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
-        }
-        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
-    }
+internal fun PhotoSmall(file: File, away: Boolean, modifier: Modifier) {
+    val small = if (away || Secret.ALL in LocalSecrets.current) null else picture(file, 200)
+    val shape = RoundedCornerShape(4.dp)
+    if (small != null) Image(small, null, modifier.clip(shape), contentScale = ContentScale.Crop)
+    else Box(modifier.clip(shape).background(colours.raised), Alignment.Center) { Glyph(R.drawable.ic_picture, null, Modifier.size(22.dp), colours.accText) }
 }
 
 /** All of it on black. Two fingers make it bigger, as the words on a receipt are small. */

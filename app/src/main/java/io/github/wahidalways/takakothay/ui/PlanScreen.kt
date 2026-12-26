@@ -79,11 +79,11 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     val daily = remember(data) { data.daily.waiting(LocalDateTime.now(DHAKA)) }.take(2)
     val likely = remember(data, today) { data.likelyBills(today).take(3) }
     val (going, ended) = data.bills.partition { it.next != null }
-    // A late one is asked about, so here it's its next one
-    val coming = going.map { b -> b to (b.open(today.plusYears(2)).firstOrNull { it >= today } ?: b.next) }.sortedBy { it.second }
     val parts = remember(data, today) { data.parts(month, today) }
     val money = remember(data, today) { data.monthMoney(month, today) }
     val answer = remember(data, today) { data.monthAnswer(today) }
+    // What's late this month is in the sum above the list, so it's in the list too. An older one is only asked about
+    val coming = (answer?.dues.orEmpty().filter { it.on < today }.map { it.bill to it.on } + going.map { b -> b to (b.open(today.plusYears(2)).firstOrNull { it >= today } ?: b.next) }).sortedBy { it.second }
     val asks = remember(data, today) { data.goalAsks(today) }
     val totals = remember(data, today) { data.lines.totals(month, data.months, data.categories.toCore()) }
     val hidden = Secret.SALARY in LocalSecrets.current
@@ -243,8 +243,8 @@ internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, t
 /** A bill by its day, as on a calendar's leaf. */
 @Composable
 private fun BillRow(b: Bill, on: LocalDate, today: LocalDate, first: Boolean, onTap: () -> Unit) {
-    val small = listOfNotNull(untilText(on, today), stringResource(R.string.bill_in_savings).takeIf { b.saving }, progress(b), stringResource(R.string.amount_changes).takeIf { b.isAbout }).inOneLine()
-    PlainRow(b.name, small, b.amount.minor, first, lead = {
+    val small = listOfNotNull(if (on < today) stringResource(R.string.bill_unpaid) else untilText(on, today), stringResource(R.string.bill_in_savings).takeIf { b.saving }, progress(b), stringResource(R.string.amount_changes).takeIf { b.isAbout }).inOneLine()
+    PlainRow(b.name, small, b.amount.minor, first, smallColour = if (on < today) colours.short else colours.ink3, lead = {
         val (day, name) = on.dayMonth(lang).split(' ', limit = 2)
         Column(Modifier.widthIn(min = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(day, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)

@@ -81,6 +81,17 @@ class WatchFiguresTest {
         assertEquals("all of it now leaves no month after", 1_000_00L, goal(1_000, "2026-12", said = said(GoalMonthRow.KEEP, 1_000)).pace()?.still)
     }
 
+    @Test fun `R36 your own amount a month stays, and says the month`() {
+        val january = YearMonth.of(2027, 1)
+        assertEquals("37,900 at 5,430 is 7 months, though equal shares round up past it", YearMonth.of(2027, 7), doneBy(37_900_00, 5_430_00, january))
+        assertEquals(5_430_00L, pace(37_900_00, YearMonth.of(2027, 7), january, own = 5_430_00)?.each)
+        assertEquals("too little for the month takes the equal share", 6_400_00L, pace(37_900_00, YearMonth.of(2027, 6), january, own = 5_430_00)?.each)
+        assertEquals("never more than what's left", 2_000_00L, pace(2_000_00, january, january, own = 5_430_00)?.each)
+        assertNull("over three years", doneBy(37_900_00, 1_000_00, january))
+        val phone = goal(37_900, "2027-06").let { it.copy(row = it.row.copy(ownMinor = 6_500_00)) }
+        assertEquals("a month left out keeps it while there's time", listOf(6_500_00L, 7_600_00L), listOf(phone.pace()?.each, phone.copy(row = phone.row.copy(byMonth = "2027-05"), said = mapOf(december to said(GoalMonthRow.SKIP))).pace()?.each))
+    }
+
     @Test fun `R36 it asks once a month, one card for them all, and once more at the end`() {
         val (phone, bike) = goal(18_000, "2027-05") to goal(156_000, "2027-12", id = 2)
         fun asks(day: Int, vararg on: Goal) = data().copy(goals = on.toList()).goalAsks(LocalDate.of(2026, 12, day)).map { a -> a.end to a.goals.map { (g, still) -> g.row.id to still / 100 } }

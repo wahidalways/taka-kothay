@@ -98,6 +98,7 @@ import io.github.wahidalways.takakothay.ui.DailyForm
 import io.github.wahidalways.takakothay.ui.DaysOffPage
 import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.EntryScreen
+import io.github.wahidalways.takakothay.ui.EventScreen
 import io.github.wahidalways.takakothay.ui.Frame
 import io.github.wahidalways.takakothay.ui.GoalForm
 import io.github.wahidalways.takakothay.ui.GoalScreen
@@ -135,6 +136,7 @@ import io.github.wahidalways.takakothay.ui.PlanPlace
 import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Private
 import io.github.wahidalways.takakothay.ui.Reading
+import io.github.wahidalways.takakothay.ui.ReceiverScreen
 import io.github.wahidalways.takakothay.ui.ReportPlace
 import io.github.wahidalways.takakothay.ui.ReportScreen
 import io.github.wahidalways.takakothay.ui.ReportsPlace
@@ -545,6 +547,8 @@ class MainActivity : AppCompatActivity() {
             goal = { place, nav -> Green(); GoalScreen(data, place, c.db, nav) },
             goalForm = { place, nav -> GoalForm(data, place, c.db, c.scope, nav) },
             photo = { place, nav -> Green(); PhotoScreen(data, place, c.senders, c.db, nav) },
+            event = { place, nav -> Green(); EventScreen(data, place, c.senders, c.db, c.scope, nav) },
+            receiver = { place, nav -> Green(); ReceiverScreen(data, place, c.senders, c.db, c.scope, nav) },
             people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
             loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
             settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, limit, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->

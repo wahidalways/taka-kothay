@@ -438,7 +438,7 @@ private fun AllOfIt(went: WentTo, texts: EntryTexts, onPocket: () -> Unit, onPar
         beside(went.pocket, went.planned).let { (small, over) -> add(Slice(stringResource(R.string.report_pocket), went.pocket, small, shades[1], over, onPocket)) }
         went.parts.forEachIndexed { i, p ->
             val (small, over) = beside(p.used, p.planned.takeIf { it > 0 })
-            add(Slice(texts.category(p.category), p.used, small, if (i == 0) shades[2] else colours.axis, over) { onPart(p.category) })
+            add(Slice(texts.category(p.category), p.used, small, if (i == 0) shades[2] else colours.rest, over) { onPart(p.category) })
         }
         if (money.sent > 0) add(Slice(stringResource(R.string.sent_not_sorted), money.sent, null, colours.rule2, onTap = onSent))
     }

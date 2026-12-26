@@ -228,13 +228,13 @@ internal fun SheetTitle(text: String, modifier: Modifier = Modifier) = Text(text
 
 /** A name to type and its Save. [wrong] says what's the matter with one, or null. Without [typing] the keyboard waits for a tap. */
 @Composable
-internal fun NameForm(name: String, wrong: (String) -> Int? = { null }, typing: Boolean = true, onSave: (String) -> Unit) {
+internal fun NameForm(name: String, wrong: (String) -> Int? = { null }, typing: Boolean = true, @StringRes hint: Int = R.string.name_type, onSave: (String) -> Unit) {
     var typed by rememberSaveable { mutableStateOf(name) }
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
     var saved by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (typing) focus.requestFocus() }
-    Field(R.string.name) { Well { Typing(typed, stringResource(R.string.name_type), { typed = it; problem = null }, Modifier.focusRequester(focus)) } }
+    Field(R.string.name) { Well { Typing(typed, stringResource(hint), { typed = it; problem = null }, Modifier.focusRequester(focus)) } }
     problem?.let { Text(stringResource(it), Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium) }
     MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 20.dp)) {
         problem = if (typed.isBlank()) R.string.name_missing else wrong(typed.trim())

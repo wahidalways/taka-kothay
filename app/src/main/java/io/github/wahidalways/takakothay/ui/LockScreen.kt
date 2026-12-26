@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -79,6 +80,7 @@ import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.LockSetup
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
+import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -86,6 +88,12 @@ import kotlinx.coroutines.launch
 // App lock (R43, design/mockups/pin-note; 09-settings.html lock).
 
 private const val DIGITS = 4
+
+/** Where the pad's digits stand: new each time, so nobody learns a PIN from where your finger goes (owner, 26 Dec). */
+private fun mixed(): String = ("0123456789").toList().shuffled(SecureRandom()).joinToString("")
+
+/** The lock page's own, for its copy that fades away once it's open. */
+private var lastMix = "1234567890"
 
 /** A sensor Android trusts, with a finger on it. A phone's face unlock that a photo could fool doesn't count (my call). */
 @Composable
@@ -109,11 +117,13 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
     var checking by remember { mutableStateOf(false) }
     val waiting = !checking && store.waiting(until, now)
     var wrong by remember { mutableStateOf(false) }
+    var keys by remember { mutableStateOf(mixed()) }
+    SideEffect { lastMix = keys }
     var forgot by rememberSaveable { mutableStateOf(false) }
     var recovering by rememberSaveable { mutableStateOf(false) }
     // The fingerprint's box comes by itself, once each time you come here. Without it the pad is there (owner, 26 Dec)
     var asked by remember { mutableStateOf(false) }
-    LifecycleStartEffect(Unit) { onStopOrDispose { asked = false } }
+    LifecycleStartEffect(Unit) { onStopOrDispose { asked = false; keys = mixed() } }
     LifecycleResumeEffect(finger, recovering) {
         if (finger && !recovering && !asked) { asked = true; onFingerprint() }
         onPauseOrDispose {}
@@ -128,14 +138,14 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
         head = { if (onCancel != null) IconButton(onCancel) { Glyph(R.drawable.ic_back, stringResource(R.string.back), Modifier.size(24.dp), Band.ink) } },
         foot = { NoteLink(stringResource(R.string.pin_forgot)) { if (setup.hasCode) recovering = true else forgot = true } },
         // The seconds counting down aren't read out one by one
-        quiet = waiting,
+        quiet = waiting, keys = keys,
     ) { pin ->
         typed = pin
         wrong = false
         if (pin.length == DIGITS) {
             checking = true
             scope.launch {
-                if (store.tryPin(pin)) onOpen() else wrong = true
+                if (store.tryPin(pin)) onOpen() else { wrong = true; keys = mixed() }
                 typed = ""
                 checking = false
             }
@@ -150,7 +160,7 @@ internal fun Opened(setup: LockSetup, ready: suspend () -> Unit, onDone: () -> U
     val left = remember { Animatable(1f) }
     LaunchedEffect(Unit) { left.fadeOut(ready); onDone() }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = (left.value / 0.6f).coerceAtMost(1f) }.background(Band.back).waves().graphicsLayer { alpha = ((left.value - 0.6f) / 0.4f).coerceAtLeast(0f) }.clearAndSetSemantics {}) {
-        PinFace(stringResource(R.string.pin_enter), null, "0".repeat(DIGITS), false, mark = true, onFinger = {}.takeIf { setup.fingerprint && hasFingerprint() }, foot = { NoteLink(stringResource(R.string.pin_forgot)) {} }) {}
+        PinFace(stringResource(R.string.pin_enter), null, "0".repeat(DIGITS), false, mark = true, onFinger = {}.takeIf { setup.fingerprint && hasFingerprint() }, foot = { NoteLink(stringResource(R.string.pin_forgot)) {} }, keys = remember { lastMix }) {}
     }
 }
 
@@ -168,7 +178,7 @@ internal suspend fun Animatable<Float, *>.fadeOut(ready: suspend () -> Unit) {
 @Composable
 private fun PinFace(
     title: String, says: String?, typed: String, live: Boolean, warn: Boolean = false, mark: Boolean = false, onFinger: (() -> Unit)? = null, head: @Composable RowScope.() -> Unit = {},
-    foot: @Composable () -> Unit = {}, quiet: Boolean = false, onType: (String) -> Unit,
+    foot: @Composable () -> Unit = {}, quiet: Boolean = false, keys: String = remember { mixed() }, onType: (String) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(Band.back).waves()) {
     Deep()
     val high = maxHeight
@@ -191,7 +201,7 @@ private fun PinFace(
             Dots(typed.length, Modifier.padding(top = 12.dp, bottom = 20.dp))
         }
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PinPad(typed, live, if (small) 50.dp else 58.dp, onFinger, onType)
+            PinPad(keys, typed, live, if (small) 50.dp else 58.dp, onFinger, onType)
             Box(Modifier.heightIn(min = if (small) 64.dp else 72.dp).padding(horizontal = 24.dp, vertical = 8.dp), Alignment.Center) { foot() }
         }
     }
@@ -277,12 +287,14 @@ private fun Dots(n: Int, modifier: Modifier = Modifier) {
 
 /** The digits on the green, with the fingerprint's own key beside the 0. */
 @Composable
-private fun PinPad(typed: String, live: Boolean, keyHigh: Dp, onFinger: (() -> Unit)?, onChange: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp)) {
-    listOf("123", "456", "789", " 0<").forEach { keys ->
+private fun PinPad(mix: String, typed: String, live: Boolean, keyHigh: Dp, onFinger: (() -> Unit)?, onChange: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp)) {
+    var now by asTyped(typed)
+    fun type(to: String) { now = to; onChange(to) }
+    (mix.take(9).chunked(3) + " ${mix.last()}<").forEach { keys ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
             keys.forEach { key ->
                 if (key == ' ' && onFinger == null) return@forEach Spacer(Modifier.weight(1f))
-                val onTap = { if (key == ' ') onFinger?.invoke() ?: Unit else if (!live) Unit else if (key == '<') onChange(typed.dropLast(1)) else if (typed.length < DIGITS) onChange(typed + key) }
+                val onTap = { if (key == ' ') onFinger?.invoke() ?: Unit else if (!live) Unit else if (key == '<') type(now.dropLast(1)) else if (now.length < DIGITS) type(now + key) }
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (key == ' ') Band.ink else if (key == '<') Color.Transparent else Band.ink.copy(alpha = 0.1f)).clickable(role = Role.Button, onClick = onTap).heightIn(min = keyHigh),
                     Alignment.Center,

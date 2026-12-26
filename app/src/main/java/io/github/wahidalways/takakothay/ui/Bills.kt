@@ -289,8 +289,8 @@ fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sende
         }
         if (ends) Panel {
             fun count(s: String) = s.toAsciiDigits().filter { it in '0'..'9' }.take(3)
-            Field(R.string.payments_in_all) { Well { Typing(total, "12", { total = count(it) }, digits = true) } }
-            Field(R.string.payments_made) { Well { Typing(paid, "0", { paid = count(it) }, digits = true) } }
+            Field(R.string.payments_in_all) { Well { Typing(total, 12L.lakh(lang), { total = count(it) }, digits = true) } }
+            Field(R.string.payments_made) { Well { Typing(paid, 0L.lakh(lang), { paid = count(it) }, digits = true) } }
         }
     }
     Column(Modifier.navigationBarsPadding().imePadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
