@@ -1736,7 +1736,6 @@
     <string name="no_sending">Never sends an SMS</string>
     <string name="not_part">Not part of bKash, Nagad or any bank</string>
     <string name="goes_online">When it goes online</string>
-    <string name="online_rates">For exchange rates</string>
     <string name="goes_online_note">It sends nothing about you or your money. Like any website, GitHub sees your internet address when the app looks for updates.</string>
     <plurals name="recovered">
         <item quantity="one">%1$s recovered</item>
