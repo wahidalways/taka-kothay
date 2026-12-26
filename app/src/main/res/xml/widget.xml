@@ -2,7 +2,7 @@
 <!-- No updatePeriodMillis: the app draws it again after each entry and at midnight (R44). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_about"
-    android:initialLayout="@layout/widget_wide"
+    android:initialLayout="@layout/widget_strip"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

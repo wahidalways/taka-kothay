@@ -1065,7 +1065,7 @@
     <string name="reports">রিপোর্ট</string>
     <string name="reports_yours">শুধু আপনি খুলতে পারবেন</string>
     <string name="reports_locked">আপনার রিপোর্ট লক করা আছে</string>
-    <string name="reports_locked_body">পাতা থেকে বের হলেই আবার লক হয়।</string>
+    <string name="reports_locked_body">অ্যাপ লক হলে এগুলোও আবার লক হয়।</string>
     <string name="reports_open">রিপোর্ট খুলুন</string>
     <string name="reports_none">এক মাসের লেনদেন জমলে প্রথম রিপোর্ট আসবে।</string>
     <string name="this_month_part">এ মাস</string>
@@ -1102,7 +1102,7 @@
     <string name="report_ready_body">দেখতে ট্যাপ করুন</string>
     <string name="reports_who_title">কে দেখতে পারবে</string>
     <string name="reports_pin">রিপোর্ট খুলতে পিন লাগবে</string>
-    <string name="reports_pin_detail">অ্যাপ খোলা থাকলেও</string>
+    <string name="reports_pin_detail">প্রতিবার অ্যাপ খোলার পর একবার</string>
     <string name="reports_pin_hiding">অন্য টাকার অঙ্ক লুকানো আছে, তাই পিন এখনো লাগবে</string>
     <string name="reports_tell">তৈরি হলে জানাবে</string>
     <string name="reports_tell_detail">টাকার অঙ্ক ছাড়া</string>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What rounds the widget from Android 12, as much as the phone rounds the others. Below it the pictures are cut. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="@dimen/widget_corner" />
+    <solid android:color="@android:color/transparent" />
+</shape>

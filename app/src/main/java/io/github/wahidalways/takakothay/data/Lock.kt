@@ -20,13 +20,22 @@ class Lock(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     private var opened by mutableStateOf(false)
     private var leftAt by mutableStateOf<Long?>(null)
 
-    /** Whether you've proved it's you to see your reports (R72). Leaving them, or the app, ends it. */
-    var reports by mutableStateOf(false)
+    /** You opened the app, so a tap shows what's hidden (R43). Hiding with an eye ends it: you may be handing the phone over. */
+    var yours by mutableStateOf(false)
+        private set
+
+    /** You proved it again inside, so your reports and the accounts you hide ask no more either (R72). */
+    var proved by mutableStateOf(false)
+        private set
 
     /** Whether the accounts you hide show now. Leaving the app ends it. */
     var accounts by mutableStateOf(false)
 
-    fun open() { opened = true; leftAt = null }
+    fun open() { opened = true; leftAt = null; yours = true }
+
+    fun prove() { yours = true; proved = true }
+
+    fun handOver() { yours = false; proved = false; accounts = false }
 
     /** The last screen left; the time away counts from here. */
     fun left() { leftAt = clock() }
@@ -34,7 +43,12 @@ class Lock(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     /** Read while drawing too, so coming back too late never shows a frame of the content. */
     fun isOpen(afterSeconds: Int): Boolean = opened && leftAt.let { it == null || clock() - it < afterSeconds * 1000L }
 
-    fun back(afterSeconds: Int) { opened = isOpen(afterSeconds); leftAt = null }
+    fun back(afterSeconds: Int) {
+        opened = isOpen(afterSeconds)
+        // A turned screen comes back without having left
+        if (!opened && leftAt != null) handOver()
+        leftAt = null
+    }
 }
 
 /** The code that lets you choose a new PIN when you forgot yours (R43): 12 letters and digits, none that look alike. Kept only as a hash, like the PIN. */

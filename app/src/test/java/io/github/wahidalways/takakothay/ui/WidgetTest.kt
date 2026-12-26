@@ -3,8 +3,12 @@ package io.github.wahidalways.takakothay.ui
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Matrix
 import android.util.SizeF
+import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.RemoteViews
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.DHAKA
@@ -31,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +57,7 @@ class WidgetTest {
     @Test fun `it says what Home says`() {
         val said = data(15_000, spent(3, 4_560), spent(26, 125)).widgetSays(words("en"), today, emptySet())
         assertEquals("Left to spend, Tk 10,315, Tk 1,719 a day, 6 more days", said.spoken)
-        assertEquals("6 days", said.days)
+        assertEquals("6 more days", said.days)
         assertEquals(4_685 / 15_000f, said.used!!, 0.001f)
         assertEquals(26 / 31f, said.gone!!, 0.001f)
         assertFalse(said.short)
@@ -92,7 +97,7 @@ class WidgetTest {
     }
 
     /** Every size a launcher may give, down to one cell high, with the words in both languages. The pictures are for the eye: build/widget. */
-    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun `it draws in every size`() {
+    @Test @Config(qualifiers = "xxhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) fun `it draws in every size`() {
         val to = File("build/widget").apply { mkdirs() }
         for (language in listOf("en", "bn")) {
             val words = words(language)
@@ -104,25 +109,40 @@ class WidgetTest {
                 "dots" to data(15_000, spent(3, 4_560)).widgetSays(words, today, setOf(Secret.ALL)),
                 "begin" to WidgetSays("Taka Kothay", null, words.getString(R.string.widget_begin)),
             )
-            for ((state, says) in states) for ((name, size) in SIZES) {
-                val picture = drawWidget(words, says, paletteOf(Accent.GREEN, false), size)
-                assertEquals((size.width * 3).toInt() to (size.height * 3).toInt(), picture.width to picture.height)
-                assertEquals("its corner is cut", 0, picture.getPixel(0, 0) ushr 24)
-                assertEquals("and the rest is whole", 255, picture.getPixel(picture.width / 2, picture.height / 2) ushr 24)
-                File(to, "$language-$state-$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            for ((state, says) in states) for ((name, size) in SIZES) for (dark in listOf(false, true)) {
+                val (told, real) = size
+                val card = words.widgetViews(words, says, listOf(paletteOf(Accent.GREEN, dark)), told).apply(words, FrameLayout(words))
+                val wide = (real.width * 3).toInt()
+                val high = (real.height * 3).toInt()
+                card.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY))
+                card.layout(0, 0, wide, high)
+                for (id in listOf(R.id.says, R.id.write)) card.findViewById<ImageView>(id).let { v ->
+                    val m = FloatArray(9).also(v.imageMatrix::getValues)
+                    assertEquals("the words never stretch", m[Matrix.MSCALE_X], m[Matrix.MSCALE_Y], 0.001f)
+                    assertTrue("nor shrink much: $state $name ${m[0]}", name == "onerow" || m[0] > 0.85f)
+                }
+                val picture = Bitmap.createBitmap(wide, high, Bitmap.Config.ARGB_8888)
+                card.draw(Canvas(picture))
+                assertEquals("it covers the whole card", 255, picture.getPixel(wide / 2, high / 2) ushr 24)
+                File(to, "$language-$state-$name${if (dark) "-dark" else ""}.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
     }
 
     /** A launcher shows only the views Android lets into a widget, and "Can't load widget" for any other. */
     @Test fun `the layouts load on a home screen`() {
-        for (layout in listOf(R.layout.widget_wide, R.layout.widget_small)) {
+        for (layout in listOf(R.layout.widget_strip, R.layout.widget_corner)) {
             val app = RuntimeEnvironment.getApplication()
             assertNotNull(RemoteViews(app.packageName, layout).apply(app, FrameLayout(app)).findViewById(R.id.write))
         }
     }
 
     private companion object {
-        val SIZES = mapOf("wide" to SizeF(371f, 176f), "low" to SizeF(371f, 110f), "narrow" to SizeF(260f, 160f), "small" to SizeF(177f, 172f), "tiny" to SizeF(130f, 110f))
+/** What the launcher says, and what it gives. The first two are a OnePlus: it counts the name under the widget in. */
+        val SIZES = mapOf(
+            "phone" to (SizeF(320f, 223f) to SizeF(328f, 170f)), "phonesmall" to (SizeF(118f, 223f) to SizeF(127f, 170f)),
+            "wide" to same(371f, 176f), "low" to same(371f, 110f), "narrow" to same(260f, 160f), "small" to same(177f, 172f), "tiny" to same(130f, 110f), "onerow" to (SizeF(320f, 110f) to SizeF(328f, 70f)), "tall" to same(330f, 310f),
+        )
+        private fun same(wide: Float, high: Float) = SizeF(wide, high).let { it to it }
     }
 }
