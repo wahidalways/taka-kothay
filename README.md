@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/icon.png" width="104" alt="Taka Kothay app icon: a taka sign on a green note">
+[![Taka Kothay, a free expense tracker for Bangladesh. The app's Home, Plan and Entries pages in green, blue and pink.](docs/readme/hero-en.webp)](docs/guide/taka-kothay-guide-en.pdf)
 
 # Taka Kothay (টাকা কোথায়?)
 
@@ -9,48 +9,102 @@
 See where your money went and how much you can still spend this month. Everything stays on your phone.
 
 [![CI](https://github.com/wahidalways/taka-kothay/actions/workflows/ci.yml/badge.svg)](https://github.com/wahidalways/taka-kothay/actions/workflows/ci.yml)
-[![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-185a4b)](LICENSE)
-![Android 8.0 or newer](https://img.shields.io/badge/Android-8.0%2B-185a4b)
+[![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-17594d)](LICENSE)
+![Android 8.0 or newer](https://img.shields.io/badge/Android-8.0%2B-1f5288)
+![Works in Bangla and English](https://img.shields.io/badge/language-Bangla%20%7C%20English-6a4678)
+![No ads](https://img.shields.io/badge/ads-none-97395a)
+
+<a href="docs/guide/taka-kothay-guide-en.pdf"><img src="docs/readme/button-en.webp" width="250" alt="Read the guide in English (PDF)"></a>
+<a href="docs/guide/taka-kothay-guide-bn.pdf"><img src="docs/readme/button-bn.webp" width="250" alt="বাংলা গাইড পড়ুন (PDF)"></a>
 
 **English** · [বাংলা](README.bn.md)
 
-[User guide (PDF)](docs/guide/taka-kothay-guide-en.pdf) · [Privacy](PRIVACY.md) · [Report a problem](https://github.com/wahidalways/taka-kothay/issues/new/choose)
-
 </div>
 
-![Home with the money left to spend, the list of entries, the month's plan, and loans with friends](docs/readme/readme-1-en.webp)
-
+> [!NOTE]
 > **Not released yet.** The app works, and version 1.0 is being prepared. It will be on the [Releases page](https://github.com/wahidalways/taka-kothay/releases). Until then you can [build it yourself](#build-it-yourself).
+
+**On this page:** [How it works](#how-it-works) · [Features](#features) · [Colours](#six-colours-and-a-dark-side) · [Guide](#the-guide) · [Banks](#banks-and-wallets-it-reads) · [Safety](#is-it-safe) · [Questions](#questions-people-ask) · [For developers](#for-developers)
 
 ## How it works
 
-1. You pay by bKash or by card, and an SMS comes to your phone.
-2. Taka Kothay reads that SMS and adds the amount, the shop and a category.
-3. You open the app and see how your month is going.
+Most expense apps ask you to type every payment, and after a week you stop. In Bangladesh an SMS already comes for most of them, so Taka Kothay reads that.
+
+1. **You pay** by bKash, Nagad or card, and an SMS comes to your phone.
+2. **The app reads it** and writes down the amount, the shop and a category.
+3. **You open the app** and see how your month is going.
 
 You add cash spending yourself, in a few taps. If you'd rather not let the app read SMS, you can type everything by hand.
 
-## What you can do
+## Features
 
-- **See what's left.** Home shows how much you can still spend this month, and how much that is a day.
-- **Ask before you buy.** Type a price in "Can I afford it?" and the app says yes, no, or which month.
-- **Plan the month.** Set savings, spending limits and goals. Keep rent, bills, installments and DPS in one list, with reminders.
-- **Remember loans.** Note who owes you and whom you owe, and mark it when it's paid back. You can split a shared bill too.
-- **Look back.** Reports show each week and month, and which costs went up.
-- **Keep it private.** Lock the app with a PIN or fingerprint. Hide your salary, your total, or one account.
-- **Keep a backup.** Save everything in one file, with a password if you want.
+### Every payment in one list
 
-It works in Bangla and English, in light and dark, and has a home screen widget.
+![The list of entries by day, the same month as a calendar, and one payment as a receipt](docs/readme/month-en.webp)
 
-![The answer to "Can I afford it?", all accounts together, monthly reports, and Home in dark](docs/readme/readme-2-en.webp)
+- Bank, bKash, Nagad and cash spending sit together, day by day, as a list or a calendar.
+- The app knows thousands of shops and puts each one in a category. Change one, and it can remember that for next time.
+- Every entry opens like a receipt. Add a note or a photo, split it with friends, or share it as a picture.
+- Group entries under an event, such as a trip, Eid or a wedding, and see what it all cost.
+- If an SMS about money comes from an ordinary phone number, the app warns you that it may be fake.
 
-<sub>The names and amounts in these pictures are made up.</sub>
+### A plan for the month
+
+![The answer to "Can I afford it?" for Tk 45,000, the December plan with goals, and the bills and limits under it](docs/readme/plan-en.webp)
+
+- **Left to spend** is the big number on Home. It already leaves out your bills and savings, and shows how much you have for each day.
+- **Can I afford it?** Type a price before you buy. The app says yes, or from which month, and how much to save until then.
+- Set a limit for food or rides, and it tells you when 80% is gone.
+- Save for a goal, such as a phone or a trip, and see how much to keep each month.
+- Rent, bills, installments and DPS stay in one list, with reminders.
+- Regular costs, such as an office day's bus and lunch, can add themselves.
+
+### Loans with friends and family
+
+![What people owe you and what you owe, one friend's loan, and adding a new loan](docs/readme/loans-en.webp)
+
+- See who owes you and whom you owe.
+- Take money back in parts, or mark it all settled with one tap.
+- Split a restaurant bill, and each friend's share becomes a loan.
+- Keep someone else's money apart when it only passes through your account.
+
+### My money and reports
+
+![All accounts together, spending by month and week, and an estimate of how December might end](docs/readme/reports-en.webp)
+
+- **My money** adds up your bank, bKash and cash. The total is on this page and nowhere else.
+- Reports show each week, month and year, and which costs went up.
+- An estimate shows how this month might end if you go on as you are.
+
+### Six colours, and a dark side
+
+Five of the colours come from taka notes, and the sixth is black. Pick one, and the whole app changes with it, down to the waves and the tiny print of the app's name that run under each page's top.
+
+![Home in green, blue, purple, pink, brown and black, with the eight app icons under them](docs/readme/colours-en.webp)
+
+- **Six colours:** Tk 500 green, Tk 100 blue, Tk 1,000 purple, Tk 10 pink, Tk 50 brown, and black.
+- **Light, dark or pure black,** or the same as your phone.
+- **Eight app icons** to choose from.
+- **A home screen widget** in two sizes. It shows what's left, and you can add cash from it.
+
+![Home in dark and in pure black, and the home screen widget in green and pink](docs/readme/dark-en.webp)
+
+<sub>All these pictures are from the real app. The names and amounts in them are made up.</sub>
+
+## The guide
+
+Never used an app like this? The guide goes page by page and shows what each button does, with a number on every place you tap.
+
+[![Pages from the guide, with numbers on the buttons](docs/readme/guide-en.webp)](docs/guide/taka-kothay-guide-en.pdf)
+
+**[Open the guide in English](docs/guide/taka-kothay-guide-en.pdf)** · **[বাংলা গাইড খুলুন](docs/guide/taka-kothay-guide-bn.pdf)**
 
 ## Banks and wallets it reads
 
-| Ready | New, still being checked |
-| --- | --- |
-| bKash, Nagad, Upay, BRAC Bank, Dutch-Bangla Bank, ONE Bank, gpay | City Bank, EBL, MTB, Pubali Bank, Uttara Bank, Al-Arafah Bank, Pathao Pay |
+| | Ready | New, still being checked |
+| --- | --- | --- |
+| **Wallets** | bKash, Nagad, Upay, gpay | Pathao Pay |
+| **Banks** | BRAC Bank, Dutch-Bangla Bank, ONE Bank | City Bank, EBL, MTB, Pubali Bank, Uttara Bank, Al-Arafah Bank |
 
 It can't read bKash **Send Money** and **Cash Out** SMS yet. You can add those by hand for now.
 
@@ -58,11 +112,19 @@ Is your bank missing? [Send one SMS with the numbers hidden](https://github.com/
 
 ## Is it safe?
 
-- Your records stay on your phone. There is no account and no server.
-- The app has no ads and no tracking.
-- It can't pay or send money, and it never sends an SMS.
-- It never asks for your bKash PIN, your bank password or an OTP.
-- It goes online for one thing: once a day it asks GitHub if there is a newer version. You can turn that off.
+- **Your records stay on your phone.** There is no account and no server.
+- **It can't move your money.** It can't pay, send money or send an SMS.
+- **It never asks for** your bKash PIN, your bank password or an OTP.
+- **No ads and no tracking.**
+- **You can lock it** with a PIN or fingerprint, and hide your salary, your total or one account.
+- **Backups are yours.** One file with everything, with a password if you want, and a copy on the phone every night.
+
+| Permission | Why the app asks |
+| --- | --- |
+| SMS | To read SMS about money. You can say no. |
+| Notifications | For reminders and fake SMS warnings |
+| Internet | To ask GitHub once a day if there is a newer version. You can turn this off. |
+| Start after a restart | So reminders still come after your phone restarts |
 
 The [privacy page](PRIVACY.md) has the details, and the code here is open for anyone to check.
 
@@ -70,17 +132,37 @@ Taka Kothay is not part of bKash, Nagad or any bank. Their names are here only t
 
 ## Questions people ask
 
-**Is it free?** Yes, all of it.
+**Is it free?**<br>
+Yes, all of it. There are no ads and nothing to buy.
 
-**Does it work without internet?** Yes.
+**Does it work without internet?**<br>
+Yes. Reading SMS and all the sums happen on your phone.
 
-**Is there an iPhone version?** No. iPhone apps aren't allowed to read SMS.
+**Can it bring in my old bKash and bank SMS?**<br>
+Yes. The first time, it goes back 6 months, if those SMS are still on your phone.
 
-**I get no SMS from my bank. Can I still use it?** Yes. Choose "I'll type it myself" when you first open the app.
+**I get no SMS from my bank. Can I still use it?**<br>
+Yes. Choose "I'll type it myself" when you first open the app.
 
-**What happens if I lose my phone?** You need a backup saved outside the phone. The [guide](docs/guide/taka-kothay-guide-en.pdf) shows how to make one.
+**What happens if I lose my phone?**<br>
+You need a backup saved outside the phone, for example in Google Drive. The [guide](docs/guide/taka-kothay-guide-en.pdf) shows how to make one.
 
-## Build it yourself
+**Is there an iPhone version?**<br>
+No. iPhone apps aren't allowed to read SMS.
+
+## For developers
+
+| | |
+| --- | --- |
+| **Language and UI** | Kotlin, Jetpack Compose, Material 3 |
+| **Storage** | Room and DataStore, all on the phone |
+| **Android** | 8.0 (API 26) and newer |
+| [`core`](core/) | The money rules, in plain Kotlin |
+| [`sms`](sms/) | Reading the SMS of each bank and wallet |
+| [`app`](app/) | Screens, database, widget and reminders |
+| [`docs`](docs/) | The decisions behind the app, and the guide |
+
+### Build it yourself
 
 You need JDK 17 and the Android SDK.
 
@@ -92,11 +174,13 @@ cd taka-kothay
 
 On Windows, type `gradlew` without the `./`. The test build has its own data, so it sits beside a released one. [CONTRIBUTING.md](CONTRIBUTING.md) has the SDK versions and the tests.
 
-The app is written in Kotlin with Jetpack Compose and Room. Money rules are in `core`, SMS reading is in `sms`, and the screens are in `app`. [docs](docs/) explains the decisions behind it.
+### Help out
 
-## Help out
+The most useful thing you can send is a masked SMS from your bank. [Bug reports](https://github.com/wahidalways/taka-kothay/issues/new/choose) help too. Issues are public, so please use made-up names and amounts. For a security problem, use [private reporting](https://github.com/wahidalways/taka-kothay/security/advisories/new).
 
-The most useful thing you can send is a masked SMS from your bank. Bug reports help too. Issues are public, so please use made-up names and amounts. For a security problem, use [private reporting](https://github.com/wahidalways/taka-kothay/security/advisories/new).
+## Made by
+
+Designed and developed by **wahidalways**. [GitHub](https://github.com/wahidalways) · [X](https://x.com/mrbrainaxes)
 
 ## Licence
 
