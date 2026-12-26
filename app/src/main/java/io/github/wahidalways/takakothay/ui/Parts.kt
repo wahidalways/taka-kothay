@@ -44,6 +44,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -283,6 +285,18 @@ fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, ready: Boolean = t
             Text(save ?: stringResource(R.string.save_short), color = colours.onAcc, fontSize = 18.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         }
     }
+}
+
+/**
+ * What a pad typed so far, for a page that holds [value] itself. A fast second tap comes before the page is drawn again, and
+ * would add to the old one. Drawn again, it's [value], as the page may have taken less.
+ */
+@Composable
+internal fun <T> asTyped(value: T): MutableState<T> {
+    val now = remember { mutableStateOf(value) }
+    now.value // read, so each tap draws the pad again
+    SideEffect { now.value = value }
+    return now
 }
 
 /** An amount after one more [key] on the pad, or null for delete: up to 8 digits. The [first] key replaces what was there. shortcut: whole taka, a point key if someone misses poisha. */

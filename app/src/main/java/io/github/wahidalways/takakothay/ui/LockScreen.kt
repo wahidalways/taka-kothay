@@ -278,11 +278,13 @@ private fun Dots(n: Int, modifier: Modifier = Modifier) {
 /** The digits on the green, with the fingerprint's own key beside the 0. */
 @Composable
 private fun PinPad(typed: String, live: Boolean, keyHigh: Dp, onFinger: (() -> Unit)?, onChange: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp)) {
+    var now by asTyped(typed)
+    fun type(to: String) { now = to; onChange(to) }
     listOf("123", "456", "789", " 0<").forEach { keys ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
             keys.forEach { key ->
                 if (key == ' ' && onFinger == null) return@forEach Spacer(Modifier.weight(1f))
-                val onTap = { if (key == ' ') onFinger?.invoke() ?: Unit else if (!live) Unit else if (key == '<') onChange(typed.dropLast(1)) else if (typed.length < DIGITS) onChange(typed + key) }
+                val onTap = { if (key == ' ') onFinger?.invoke() ?: Unit else if (!live) Unit else if (key == '<') type(now.dropLast(1)) else if (now.length < DIGITS) type(now + key) }
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (key == ' ') Band.ink else if (key == '<') Color.Transparent else Band.ink.copy(alpha = 0.1f)).clickable(role = Role.Button, onClick = onTap).heightIn(min = keyHigh),
                     Alignment.Center,
