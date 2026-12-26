@@ -33,7 +33,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 17
+internal const val VERSION = 18
 
 @Database(
     entities = [
@@ -42,8 +42,8 @@ internal const val VERSION = 17
         BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyPartRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class, GoalRow::class, GoalPutRow::class, GoalMonthRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17)],
-    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put; goal.fromMonth and goal_month
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17), AutoMigration(17, 18, AppDb.AddMoneyIsYours::class)],
+    // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put; goal.fromMonth and goal_month; goal.ownMinor
 )
 @TypeConverters(Words::class)
 abstract class AppDb : RoomDatabase() {
@@ -88,6 +88,14 @@ abstract class AppDb : RoomDatabase() {
             val yours = db.query("SELECT name FROM category WHERE deletedAt IS NULL").use { all -> buildSet { while (all.moveToNext()) add(plain(all.getString(0))) } }
             Category.LATER.forEach { (key, names) -> if (names.none { plain(it) in yours }) addStarter(db, key) }
         }
+    }
+
+    /** Money a card or bank put into your own wallet was once spending, when the wallet's own SMS didn't come (R24). What you sorted yourself stays. */
+    class AddMoneyIsYours : AutoMigrationSpec {
+        override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL(
+            "UPDATE entry SET type = 'add_money', countAs = 'transfer' WHERE direction = 'out' AND countAs = 'spent' AND pairEntryId IS NULL AND categoryId IS NULL AND known = 0 AND apart = 0 AND source = 'sms' AND " +
+                "(type IN ('card_purchase', 'payment') AND receiverId IN (SELECT id FROM receiver WHERE `key` LIKE '%add%money%') OR type = 'transfer' AND smsId IN (SELECT id FROM sms_message WHERE body LIKE '%debited (Add Money)%'))",
+        )
     }
 
     /** R13's starter categories, made with the database. Colours by name; the ones without their own take Other's grey (08). */

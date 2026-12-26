@@ -212,13 +212,13 @@ private fun EntriesData.stillToCome(pays: List<EntryLine>, month: YearMonth, tod
 fun EntriesData.leftIn(month: YearMonth, today: LocalDate): Long = monthMoney(month, today).let { it.left - it.expected }
 
 /**
- * How many days [minor] lasts at what your last full months took, 3 at most: a month is 30 days. Null with none to go by.
+ * How many days [minor] lasts at what your last full months took, 3 at most: a month is 30 days. Null with fewer than 2 to go by, as one alone may be nothing like the rest (owner, 26 Dec).
  * The month your entries begin in is most likely only a part of one, so it doesn't count.
  */
 fun EntriesData.lasts(minor: Long, today: LocalDate): Long? {
     val all = lastFull(today)
     val each = all.sumOf { m -> monthMoney(m, today).let { it.spent + it.sent } } / all.size.coerceAtLeast(1)
-    return if (minor <= 0 || each <= 0) null else minor * 30 / each
+    return if (minor <= 0 || each <= 0 || all.size < 2) null else minor * 30 / each
 }
 
 /** Your last full months, 3 at most. */

@@ -30,6 +30,7 @@ import io.github.wahidalways.takakothay.core.ownMatches
 import io.github.wahidalways.takakothay.core.ownTransfer
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.owed
+import io.github.wahidalways.takakothay.core.paidTo
 import io.github.wahidalways.takakothay.core.pairOwnTransfers
 import io.github.wahidalways.takakothay.core.possibleMoves
 import io.github.wahidalways.takakothay.sms.Reading
@@ -100,7 +101,7 @@ class EntryWriter(
     private suspend fun entry(sms: Sms, fingerprint: String, r: Reading.Entry): Written {
         val senderId = senderIds.getValue(r.sender)
         val account = r.fields["account"]
-        val type = EntryKind.valueOf(r.type.name)
+        val type = EntryKind.valueOf(r.type.name).paidTo(r.fields["who"])
         val direction = Direction.valueOf(r.direction.name)
         val amount = r.amount.minor
         val fee = r.money("fee")?.minor

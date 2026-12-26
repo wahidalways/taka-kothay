@@ -420,6 +420,7 @@ Since version 16.
 | `goal.fromMonth` | The first month to save in; empty is at once | 2027-01 |
 | `goal.inPlan` | A part of the month's savings, and asked about | 1 |
 | `goal.eachMinor` | What a month took when you last settled on it | 300000 |
+| `goal.ownMinor` | What you said you'd keep a month; 0 is equal shares | 543000 |
 | `goal.createdAt` | | Sat 26 Dec, 1:30 pm |
 | `goal_put.goalId` | | Eid gifts |
 | `goal_put.amountMinor` | What you put in; below 0 when you took it out | 300000 |
@@ -570,7 +571,7 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Cash, not itemised (a count found less) | Spent, on its own line (R22) | Tk 1,320 |
 | Cash from elsewhere (a count found more, or setup's cash) | None: the wallet goes up, In doesn't | |
 | Between your own accounts (R24), card bill payment (R25) | Transfer | DBBL to bKash Tk 2,000 |
-| Add money that finds no pair (a bank that sends no SMS, flow E2) | Transfer, since Add Money comes from a bank or card in your name *(my call)* | |
+| Add money that finds no pair (a bank that sends no SMS, flow E2) | Transfer, since Add Money comes from a bank or card in your name *(my call)*. The debit's own side too, when its SMS says Add Money *(owner, 26 Dec)* | |
 | Loan given or taken, a payment for someone else, and repayments (R37, R38) | Loan | Rafi Tk 500 |
 | An account that isn't yours | Nothing | a parent's bank SMS |
 

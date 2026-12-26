@@ -2,6 +2,7 @@ package io.github.wahidalways.takakothay.data
 
 import android.database.sqlite.SQLiteDatabase
 import io.github.wahidalways.takakothay.core.Category
+import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.EntryKind
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,27 @@ class UpgradeTest {
             db.fill()
             db.version = 14
         }
+    }
+
+    @Test fun `money a card put into your wallet stops being spending, and what you sorted stays`() = runBlocking {
+        old("wallet.db") {
+            execSQL("INSERT INTO account (id, kind, senderId, name, numberTail, subId, currency, isOwn, noSalaryQuestion) VALUES (1, 'bank', 'dbbl', '', '3752', '', 'BDT', 1, 0)")
+            execSQL("INSERT INTO receiver (id, kind, `key`, name, noBillSuggestion, income) VALUES (1, 'name', 'BKASH_ADDMONEY', 'bKash_AddMoney', 0, 0), (2, 'name', 'SHWAPNO', 'Shwapno', 0, 0)")
+            execSQL("INSERT INTO sms_message (id, fingerprint, sender, senderId, sentAt, receivedAt, body, status, reason, statusAt, readByVersion) VALUES (1, 'a', 'DBBL', 'dbbl', 1, 1, 'your A/C ***3752 debited (Add Money) by Tk690.00', 'entry', '', 1, '')")
+            fun put(id: Int, type: String, receiver: Int?, sms: Int?, category: Int?) = execSQL(
+                "INSERT INTO entry (id, accountId, direction, type, amountMinor, currency, occurredAt, countAs, receiverId, smsId, categoryId, source, name, categoryOneOff, note, photoFile, isSalary, amountCheck, noRepaymentQuestion) VALUES ($id, 1, 'out', '$type', 69000, 'BDT', $id, 'spent', $receiver, $sms, $category, 'sms', '', 0, '', '', 0, '', 0)",
+            )
+            put(1, "card_purchase", 1, null, null)
+            put(2, "transfer", null, 1, null)
+            put(3, "card_purchase", 2, null, null)
+            put(4, "card_purchase", 1, null, 3)
+        }
+        val db = AppDb.open(RuntimeEnvironment.getApplication(), "wallet.db")
+        assertEquals(
+            listOf(CountAs.TRANSFER, CountAs.TRANSFER, CountAs.SPENT, CountAs.SPENT),
+            db.dao().entryLines().first().sortedBy { it.id }.map { it.countAs },
+        )
+        db.close()
     }
 
     @Test fun `version 14 comes through whole, and a category you made isn't made twice`() = runBlocking {

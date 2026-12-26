@@ -178,6 +178,8 @@ data class GoalRow(
     @ColumnInfo(defaultValue = "1") val inPlan: Boolean = true,
     /** What a month took when you last settled on it, to say when it's more. 0 is not known. */
     @ColumnInfo(defaultValue = "0") val eachMinor: Long = 0,
+    /** What you said you'd keep a month, instead of equal shares. 0 is not said. */
+    @ColumnInfo(defaultValue = "0") val ownMinor: Long = 0,
 )
 
 /** Savings given to a goal, or taken back below 0. With [entryId] it's as much as that entry, and only while it counts. */

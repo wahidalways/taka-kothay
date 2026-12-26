@@ -54,8 +54,11 @@ data class Pace(val each: Long, val from: YearMonth, val months: Int, val want: 
 
 private fun YearMonth.upTo(to: YearMonth): Int = (ChronoUnit.MONTHS.between(this, to) + 1).toInt()
 
-/** For a goal that isn't there yet: [left] to keep from [from] on, by the end of [by]. */
-fun pace(left: Long, by: YearMonth, from: YearMonth): Pace? = if (left <= 0 || by < from) null else from.upTo(by).let { Pace(share(left, it), from, it) }
+/** For a goal that isn't there yet: [left] to keep from [from] on, by the end of [by]. Your [own] amount a month stays, unless it would be late. */
+fun pace(left: Long, by: YearMonth, from: YearMonth, own: Long = 0): Pace? = if (left <= 0 || by < from) null else from.upTo(by).let { Pace(if (own * it >= left) minOf(own, left) else share(left, it), from, it) }
+
+/** The month [each] a month from [from] on gets [left] there, or null when three years don't. */
+fun doneBy(left: Long, each: Long, from: YearMonth): YearMonth? = if (left <= 0 || each <= 0) null else ((left + each - 1) / each).takeIf { it <= 36 }?.let { from.plusMonths(it - 1) }
 
 /** What went into it for [month]: marked for it, or saved in it. */
 fun EntriesData.put(g: Goal, month: YearMonth): Long = g.puts.filter { p ->
@@ -65,17 +68,17 @@ fun EntriesData.put(g: Goal, month: YearMonth): Long = g.puts.filter { p ->
 /** What it takes to be in time, in the months the plan goes by. Null once it's there or its time is over. */
 fun EntriesData.pace(g: Goal, month: YearMonth): Pace? {
     if (g.left <= 0 || g.by < month) return null
-    if (g.from != null && g.from > month) return pace(g.left, g.by, g.from)
+    if (g.from != null && g.from > month) return pace(g.left, g.by, g.from, g.row.ownMinor)
     val put = put(g, month)
     val said = g.said[month]
     // As if nothing was in for this month: a small part of it doesn't settle it
-    val whole = pace(g.row.targetMinor - (g.has - put), g.by, month) ?: return null
+    val whole = pace(g.row.targetMinor - (g.has - put), g.by, month, g.row.ownMinor) ?: return null
     val want = minOf(said?.amountMinor ?: whole.each, g.left + put)
     val settled = said?.way == GoalMonthRow.SKIP || said?.way == GoalMonthRow.DONE || put > 0 && put >= want
     // With an amount of its own this month, the months after it share what that leaves
-    val later = if (said?.amountMinor == null) null else pace(g.left + put - want, g.by, month.plusMonths(1))
+    val later = if (said?.amountMinor == null) null else pace(g.left + put - want, g.by, month.plusMonths(1), g.row.ownMinor)
     if (!settled) return whole.copy(each = later?.each ?: whole.each, want = want, still = want - put)
-    return (if (g.by > month) pace(g.left, g.by, month.plusMonths(1)) else pace(g.left, g.by, month))?.copy(want = want)
+    return pace(g.left, g.by, if (g.by > month) month.plusMonths(1) else month, g.row.ownMinor)?.copy(want = want)
 }
 
 /** What the goals of the plan take a month, all together. */
@@ -91,7 +94,7 @@ fun EntriesData.goalRoom(today: LocalDate): Long? = months.of(today).let { m ->
 fun EntriesData.lateIn(today: LocalDate): Boolean = daysLeft(today) <= 7
 
 /** Its share of [month] before you changed anything about it. */
-fun EntriesData.usualShare(g: Goal, month: YearMonth): Long = pace(g.left + put(g, month), g.by, month)?.each ?: 0
+fun EntriesData.usualShare(g: Goal, month: YearMonth): Long = pace(g.left + put(g, month), g.by, month, g.row.ownMinor)?.each ?: 0
 
 /** What this month saved that no goal has: you may give it to one, and nothing more needs keeping. */
 fun EntriesData.looseSavings(month: YearMonth): Long = (savedIn(month) - goals.sumOf { put(it, month) }).coerceAtLeast(0)

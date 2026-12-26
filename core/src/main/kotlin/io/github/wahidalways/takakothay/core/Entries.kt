@@ -33,6 +33,12 @@ fun EntryKind.defaultCountAs(): CountAs = when (this) {
     EntryKind.CASH_FROM_ELSEWHERE -> CountAs.NONE
 }
 
+private val ADD_MONEY_SHOP = Regex("add[\\W_]*money", RegexOption.IGNORE_CASE)
+
+/** A card that pays "bKash AddMoney" buys nothing: it's your own money going into your wallet (R24; owner, 26 Dec). */
+fun EntryKind.paidTo(who: String?): EntryKind =
+    if ((this == EntryKind.CARD_PURCHASE || this == EntryKind.PAYMENT) && who != null && ADD_MONEY_SHOP.containsMatchIn(who)) EntryKind.ADD_MONEY else this
+
 /**
  * Money no SMS explains: what you sent may be a loan, and what came in may be a refund or your own coming back. It stays
  * out of Spent and Earned until you say (owner, 23 Dec). [sorted] is a category for what went out, or that you called it
@@ -106,16 +112,17 @@ val PAIR_WITHIN: Duration = Duration.ofMinutes(30)
 /**
  * Pairs own transfers by themselves (R24): only an Add Money and a debit of the same amount from another of your own
  * accounts, within 30 minutes. Both then count as transfer and point at each other. The closest debit wins, and the
- * Cash wallet never pairs, since Add Money comes from a bank or card *(my call)*. One of the two must be in [changed],
+ * Cash wallet never pairs, since Add Money comes from a bank or card *(my call)*. A debit with a category was spending,
+ * and one that says Add Money itself goes before any other. One of the two must be in [changed],
  * so a pair you took apart isn't joined again by the next SMS.
  */
 fun pairOwnTransfers(entries: List<Entry>, own: Set<Long>, cashWallet: Long, changed: Set<Long> = entries.map { it.id }.toSet()): List<Entry> {
     val byId = entries.associateBy { it.id }.toMutableMap()
     fun open(e: Entry) = e.live && e.pairEntryId == null && e.accountId in own && e.countAs != CountAs.LOAN
-    for (add in entries.filter { it.kind == EntryKind.ADD_MONEY && it.countAs == CountAs.TRANSFER }.sortedBy { it.occurredAt }) {
+    for (add in entries.filter { it.kind == EntryKind.ADD_MONEY && it.direction == Direction.IN && it.countAs == CountAs.TRANSFER }.sortedBy { it.occurredAt }) {
         if (!open(byId.getValue(add.id))) continue
         val debit = byId.values
-            .filter { open(it) && it.canLoad() && it.accountId != add.accountId && it.accountId != cashWallet && it.amount == add.amount && (add.id in changed || it.id in changed) && Duration.between(it.occurredAt, add.occurredAt).abs() <= PAIR_WITHIN }
+            .filter { open(it) && it.canLoad() && it.categoryId == null && it.accountId != add.accountId && it.accountId != cashWallet && it.amount == add.amount && (add.id in changed || it.id in changed) && Duration.between(it.occurredAt, add.occurredAt).abs() <= PAIR_WITHIN }
             .nearest(add) ?: continue
         byId[add.id] = add.copy(countAs = CountAs.TRANSFER, pairEntryId = debit.id)
         byId[debit.id] = debit.copy(countAs = CountAs.TRANSFER, pairEntryId = add.id)
@@ -163,11 +170,11 @@ private fun Entry.canMove() = direction == Direction.OUT && (kind == EntryKind.T
 private fun Entry.inTimeFor(into: Entry) = Duration.between(occurredAt, into.occurredAt).let { it >= PAIR_WITHIN.negated() && it <= if (into.kind == EntryKind.ADD_MONEY) PAIR_WITHIN else MOVE_WITHIN }
 
 /** A debit an Add Money can come from. Cash out, ATM and card bills already say where the money went. */
-private fun Entry.canLoad() = direction == Direction.OUT && kind.defaultCountAs() == CountAs.SPENT
+private fun Entry.canLoad() = direction == Direction.OUT && (kind == EntryKind.ADD_MONEY || kind.defaultCountAs() == CountAs.SPENT)
 
 private fun List<Entry>.nearest(to: Entry): Entry? {
     fun apart(e: Entry) = Duration.between(e.occurredAt, to.occurredAt).abs()
-    return minWithOrNull(compareBy(::apart).thenBy { it.id })
+    return minWithOrNull(compareBy<Entry> { it.kind != EntryKind.ADD_MONEY }.thenBy(::apart).thenBy { it.id })
 }
 
 /**
@@ -200,7 +207,7 @@ fun ownMatches(e: Entry, others: List<Entry>, own: Set<Long>, cashWallet: Long):
             (into.kind == EntryKind.ADD_MONEY && out.canLoad() || into.kind == EntryKind.RECEIVED && out.canMove()) && out.inTimeFor(into) &&
             out.amount.currency == into.amount.currency && out.amount.minor - into.amount.minor in 0..maxOf(MOVE_CHARGE, out.amount.minor / 50)
     }
-    if (e.kind == EntryKind.ADD_MONEY) return emptyList()
+    if (e.kind == EntryKind.ADD_MONEY && e.direction == Direction.IN) return emptyList()
     return others.filter(::fits).sortedWith(compareBy({ it.amount != e.amount }, { Duration.between(it.occurredAt, e.occurredAt).abs() }, { it.id }))
 }
 

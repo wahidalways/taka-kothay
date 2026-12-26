@@ -120,6 +120,22 @@ class MoneyRulesTest {
     }
 
     @Test
+    fun `R24 a card that loads a wallet is no spending, and a shop of the same amount stays spending`() {
+        assertEquals(EntryKind.ADD_MONEY, EntryKind.CARD_PURCHASE.paidTo("bKash_AddMoney"))
+        assertEquals(EntryKind.ADD_MONEY, EntryKind.CARD_PURCHASE.paidTo("NAGAD ADD MONEY"))
+        assertEquals(EntryKind.CARD_PURCHASE, EntryKind.CARD_PURCHASE.paidTo("Shwapno"))
+        val load = entry(card, Direction.OUT, EntryKind.ADD_MONEY, 500, "2026-12-19T11:10") { it.copy(countAs = EntryKind.ADD_MONEY.defaultCountAs()) }
+        assertEquals(tk(0), totals(listOf(load), cycle, own, categories).spent, "alone, with no SMS from the wallet")
+        val shop = entry(dbbl, Direction.OUT, EntryKind.PAYMENT, 500, "2026-12-19T11:19")
+        val add = entry(bkash, Direction.IN, EntryKind.ADD_MONEY, 500, "2026-12-19T11:20")
+        val p = pairOwnTransfers(listOf(load, shop, add), own, cash)
+        assertEquals(load.id, p.last().pairEntryId, "the one that says so, though the shop is nearer")
+        assertEquals(tk(500), totals(p, cycle, own, categories).spent)
+        val sorted = shop.copy(categoryId = 1)
+        assertEquals(null, pairOwnTransfers(listOf(sorted, add), own, cash).last().pairEntryId, "a debit with a category was spending")
+    }
+
+    @Test
     fun `R24 an ATM withdrawal never pairs with an Add Money of the same amount`() {
         val all = listOf(
             entry(dbbl, Direction.OUT, EntryKind.ATM_WITHDRAWAL, 2000, "2026-12-19T11:19") { it.copy(counterAccountId = cash) },
