@@ -42,7 +42,7 @@ class Nightly(private val settings: Settings, private val backups: Backups, priv
     // The midnight job and an open app may both try
     private val one = Mutex()
 
-    /** On, with a password and a folder it can use. */
+    /** On, with a password or your word that none is needed, and a folder it can use. */
     suspend fun isOn() = settings.backupDaily.first() && backups.key() != null && hasFolder()
 
     /** Android 8 and 9 ask you for the folder, and you can take it back. */
@@ -66,8 +66,13 @@ class Nightly(private val settings: Settings, private val backups: Backups, priv
                     val at = whole.outputStream().use { backups.make(key, it) }
                     shelf.add(if (before.none { it.name == name }) name else "$NIGHTLY${now.dhakaDate()}-${now.dhakaTime().toString().take(5).replace(":", "")}.tkb") { to -> whole.inputStream().use { it.copyTo(to) } }
                     settings.setLastBackup(at)
-                    // shortcut: Android carries up to 25 MB; leave receipt photos out of this one when they come (R41)
-                    if (settings.googleCopy.first()) googleCopy(files).let { to -> to.parentFile?.mkdirs(); if (!whole.renameTo(to)) throw IOException("no Google copy") }
+                    // Never one that anyone can open, as it leaves the phone
+                    if (settings.googleCopy.first() && settings.backupKey.first() != null) googleCopy(files).let { to ->
+                        // Android carries up to 25 MB, so that one goes without receipt photos (R41)
+                        if (settings.backupPhotos.first()) whole.outputStream().use { backups.make(key, it, photos = false) }
+                        to.parentFile?.mkdirs()
+                        if (!whole.renameTo(to)) throw IOException("no Google copy")
+                    }
                 } finally {
                     whole.delete()
                 }

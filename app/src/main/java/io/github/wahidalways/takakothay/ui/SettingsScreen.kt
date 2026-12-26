@@ -333,6 +333,7 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
     val ignored = db.ignored()?.size
     val reports = store.reports.collectAsState(null).value
     val evening = store.evening.collectAsState(false).value
+    val weekly = store.weekly.collectAsState(false).value
     val scope = rememberCoroutineScope()
     val prove = LocalProve.current
     val context = LocalContext.current
@@ -358,8 +359,14 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
         ))
         card("tell", R.string.tell_when, R.string.tell_when_note, rows = Alerts.Kind.entries.map { kind ->
             if (kind == Alerts.Kind.EVENING) ({
-                // The only one that's off until you want it, so it has its own switch
+                // This and the week's are off until you want them, so they have a switch of their own
                 SwitchRow(stringResource(kind.title), stringResource(R.string.tell_evening_small), evening && kind in on) { scope.launch { store.setEvening(it) }; if (it && kind !in on) alerts.openSwitch(context, kind) }
+            }) else if (kind == Alerts.Kind.WEEK) ({
+                // A report too, so it's quiet while those are out of sight
+                val away = reports?.away == true
+                SwitchRow(stringResource(kind.title), stringResource(if (away) R.string.reports_tell_away else R.string.tell_week_small), weekly && !away && kind in on) {
+                    if (away) prove { nav.open(SettingsPlace(SettingsPage.REPORTS)) } else { scope.launch { store.setWeekly(it) }; if (it && kind !in on) alerts.openSwitch(context, kind) }
+                }
             }) else ({
                 // Reports have a switch of their own too, with who may see them
                 val quiet = kind == Alerts.Kind.REPORT && reports != null && (!reports.tell || reports.away)

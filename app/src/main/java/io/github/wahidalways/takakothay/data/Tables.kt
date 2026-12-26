@@ -157,7 +157,26 @@ data class CategoryRow(
     val deletedAt: Long? = null,
     /** When you turned off one that came with the app: not offered any more, and its rules wait. Its entries keep it (R13). */
     val offAt: Long? = null,
+    /** The most you want to spend on it in a month (R35), empty without one. It only watches: nothing is taken off for it. */
+    val limitMinor: Long? = null,
+    /** Whether 80% and 100% of it are told. */
+    @ColumnInfo(defaultValue = "1") val limitTells: Boolean = true,
 )
+
+/** Something you save for (R36). What's in it is its [GoalPutRow]s: a part of what you've put by, never money of its own. */
+@Entity(tableName = "goal")
+data class GoalRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val targetMinor: Long,
+    /** 2027-06, the last month to save in */
+    val byMonth: String,
+    val createdAt: Long,
+)
+
+/** Savings given to a goal, or taken back below 0. With [entryId] it's as much as that entry, and only while it counts. */
+@Entity(tableName = "goal_put", indices = [Index("goalId"), Index("entryId")])
+data class GoalPutRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val goalId: Long, val amountMinor: Long, val at: Long, val entryId: Long? = null)
 
 @Entity(tableName = "cycle", indices = [Index(value = ["startOn"], unique = true)])
 data class CycleRow(

@@ -86,6 +86,7 @@ import io.github.wahidalways.takakothay.data.CashHeld
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryRow
+import io.github.wahidalways.takakothay.data.GoalPutRow
 import io.github.wahidalways.takakothay.data.MadeEntry
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.ToCount
@@ -142,6 +143,10 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     var late by rememberSaveable { mutableStateOf(false) }
     var missing by rememberSaveable { mutableStateOf(false) }
     var which by rememberSaveable { mutableStateOf(false) }
+    var asksGoal by rememberSaveable { mutableStateOf(false) }
+    // Empty until you said which goal it's for, 0 for none
+    var goal by rememberSaveable { mutableStateOf<Long?>(null) }
+    val forGoals = if (old == null && !got) remember(data, category, name) { data.goalsFor(category, name) } else emptyList()
     var saved by rememberSaveable { mutableStateOf(false) }
     // Null while you never counted: then nothing here speaks of a wallet. Not once it's saved: the figures would change under the sheet as it slides away
     val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld().takeIf { it.started } }.value
@@ -161,13 +166,17 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         val made = MadeEntry(if (got) CountAs.IN else CountAs.SPENT, minor, name, category, null, on ?: at(now))
         val loan = debt?.id.takeIf { back }
         var id = 0L
+        val into = goal?.takeIf { g -> forGoals.any { it.row.id == g } }
+        // Its entry deleted, by Undo too, the goal has it no more
+        suspend fun add() = db.addCash(made, now.toEpochMilli(), onYou, loan, fromSaved).also { if (into != null) db.dao().insertPut(GoalPutRow(goalId = into, amountMinor = minor, at = now.toEpochMilli(), entryId = it)) }
         if (old != null) scope.launch { db.edit(old.id, made) }
-        else if (nav == null) scope.launch { db.addCash(made, now.toEpochMilli(), onYou, loan, fromSaved) }
-        else nav.undoable(if (fromSaved) plain else said, { id = db.addCash(made, now.toEpochMilli(), onYou, loan, fromSaved) }) { db.setDeleted(id, System.currentTimeMillis()) }
+        else if (nav == null) scope.launch { add() }
+        else nav.undoable(if (fromSaved) plain else said, { id = add() }) { db.setDeleted(id, System.currentTimeMillis()) }
     }
 
     fun trySave(asked: Boolean = false, told: Boolean = false) {
         missing = minor == 0L
+        if (!missing && goal == null && forGoals.isNotEmpty()) { asksGoal = true; return }
         // More than the month has, and your savings could pay it all
         if (!missing && !told && !asked && old == null && !got && data.savingsCould(minor, category, day ?: today, today)) { which = true; return }
         // Gone before the last count, it's in what that count found missing, and would be spent twice
@@ -178,7 +187,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     }
 
     val amount = remember { FocusRequester() }
-    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates || late || which, foot = {
+    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates || late || which || asksGoal, foot = {
         if (missing) Missing()
         // The keyboard and the pad take turns, and Save is there with both
         if (WindowInsets.isImeVisible) MainButton(
@@ -206,6 +215,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }
     if (over && cash != null) OverSheet(cash.minor, minor, data.own, leave = saved, onClose = { over = false }) { save(it) }
+    if (asksGoal) GoalSheet(forGoals, minor, { asksGoal = false }) { goal = it; asksGoal = false; trySave() }
     if (which) WhichMoney({ which = false }) { which = false; if (it) save(fromSaved = true) else trySave(told = true) }
     if (late && cash != null) LateAsk(cash, { late = false }, { late = false; trySave(asked = true) }) { late = false; save(on = cash.countedAt) }
 }

@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.data.Photos
 import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.cleanUp
 import io.github.wahidalways.takakothay.ui.redrawWidgets
@@ -33,6 +34,7 @@ class Midnight(context: Context, params: WorkerParameters) : CoroutineWorker(con
             applicationContext.redrawWidgets()
             c.nightly.run()
             c.db.cleanUp()
+            Photos(applicationContext.filesDir).clear(c.db.dao().photos())
             if (applicationContext.canReadSms()) c.sync.catchUp(c.alerts::fake)
             Result.success()
         } catch (e: CancellationException) {

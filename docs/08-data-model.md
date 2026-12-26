@@ -69,8 +69,7 @@ Rows marked *(my call)* are proposals; the rest follow the shared contract with 
 | `loan_note` | A loan's money that went through no account or Cash of yours | M2 |
 | `event_tag`, `entry_tag` | An event tag, and which entries carry it | M3 |
 | `exchange_rate` | A fetched rate | M3 |
-| `budget` | A category's limit per cycle | M4 |
-| `goal`, `goal_saving` | A savings goal, and each amount saved | M4 |
+| `goal`, `goal_put` | A savings goal, and each amount put in or taken out | M4 |
 
 The stages are the build stages in section 13 of the requirements. A table arrives with its stage; adding one later is an ordinary database change, a migration (see "Changing the database safely").
 
@@ -192,7 +191,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `deletedAt` | When you deleted it; only for entries without an SMS (R66) | empty (Rickshaw: Sun 20 Dec) |
 
 - An entry with an SMS behind it can be hidden, never deleted or edited, so it always matches its SMS (R20). An entry made by hand from an Unread SMS keeps that SMS, so it can be hidden but not deleted. What you typed (amount, kind, name, category) stays editable, because no rule read it and a typo would otherwise be stuck *(my call)*.
-- Event tags are in `entry_tag`. Bill payments, goal savings, daily-cost days and cash counts point at entries from their own tables.
+- Event tags are in `entry_tag`. Bill payments, what went into a goal, daily-cost days and cash counts point at entries from their own tables.
 
 **Keys and indexes:**
 
@@ -262,6 +261,7 @@ Serves R14, R15, R45, R66.
 | `builtInKey` | For the 12 starter categories (R13): food, groceries, transport, bills, recharge, shopping, health, education, family, fees, other, saved. The money rules find Fees, Family support, Other and Saved or invested by it, whatever they're called | groceries |
 | `name` | Your name for it; empty for a starter category you haven't renamed, which shows in the app's language (Groceries, বাজার) | empty (one you added: Gifts) |
 | `colour` | A chart colour by name, not a colour code, so light and dark each use their own shade: food, groceries, transport, bills, shopping, family or other. Mobile recharge, Health, Education and Fees take Other's grey, as in the mockups, and so do categories you add *(my call)* | groceries |
+| `limitMinor`, `limitTells` | The most for a month, empty without a limit, and whether to tell you at 80% and 100%, since version 16 (R35) | 800000, 1 |
 | `deletedAt` | Soft delete (R66), only for one you added | empty |
 | `offAt` | When you turned off one that came with the app (R13) | empty |
 
@@ -403,39 +403,27 @@ Since version 15. A daily cost without any is its own one amount.
 
 Serves R29, R64, R66.
 
-## Budgets and goals
+## Limits and goals
 
-### `budget`
+A limit is two columns of `category`, `limitMinor` and `limitTells`, since version 16 (R35, R46). What it used is added up from the month's entries. The parts already told this month, so that each notice comes once, are in the settings.
 
-| Column | What it holds | Example |
-| --- | --- | --- |
-| `id` | Key | |
-| `categoryId` | Unique: one budget per category (R35) | Groceries |
-| `limitMinor`, `currency` | The limit per cycle | 800000, BDT |
-| `notified80CycleId`, `notified100CycleId` | The cycle in which the 80% and 100% notices went, so each comes once per cycle (R35) | 25 Nov – 23 Dec, empty |
+### `goal` and `goal_put`
 
-The Plan mockup's Groceries: Tk 7,350 of Tk 8,000 is 92%, so the 80% notice went and the 100% one didn't. R35's Check: Food Tk 4,800 of Tk 6,000 is exactly 80%, so the notice goes and its cycle is noted.
-
-Serves R35, R46.
-
-### `goal` and `goal_saving`
+Since version 16.
 
 | Column | What it holds | Example |
 | --- | --- | --- |
 | `goal.id` | Key | |
-| `goal.name` | | Eid gifts |
-| `goal.targetMinor`, `goal.currency` | | 1500000, BDT |
-| `goal.targetOn` | | 2027-03-05 |
-| `goal.setAside` | 1 when the payday answer holds back what each cycle still needs (R36, R29) | 0 |
-| `goal_saving.goalId` | | Emergency fund |
-| `goal_saving.kind` | start (what you already had), hand, or transfer | transfer |
-| `goal_saving.amountMinor`, `goal_saving.currency` | | 300000, BDT |
-| `goal_saving.savedOn` | | 2026-10-28 |
-| `goal_saving.entryId` | A transfer to a savings account marked for this goal (R36) | the transfer to DBBL savings, Wed 28 Oct |
+| `goal.name` | What it's for | Eid gifts |
+| `goal.targetMinor` | How much it takes, in the default currency | 1500000 |
+| `goal.byMonth` | The month you need it by | 2027-03 |
+| `goal.createdAt` | | Sat 26 Dec, 1:30 pm |
+| `goal_put.goalId` | | Eid gifts |
+| `goal_put.amountMinor` | What you put in; below 0 when you took it out | 300000 |
+| `goal_put.at` | | Mon 28 Dec, 1:30 pm |
+| `goal_put.entryId` | The saving it was written with. Its amount and time are the entry's own then, and it counts only while the entry does | empty |
 
-The Plan mockup's Emergency fund: Tk 18,000 to start, Tk 3,000 by transfer and Tk 3,000 by hand make Tk 24,000 of Tk 60,000. The cycles left are the paydays from today to the target date: Eid gifts by Fri 5 Mar 2027 has 3 (24 Dec, 25 Jan, 25 Feb), so its Tk 12,000 needs Tk 4,000 a cycle; Qurbani by Sun 16 May has 5. A goal set by month, like the Emergency fund's Dec 2027, is stored as the month's first day, 2027-12-01, which leaves 12: Tk 36,000 over 12 cycles is Tk 3,000 a cycle. A share that isn't whole is rounded up to the whole taka *(my call)*. What a cycle needs is worked out, never stored.
-
-**Indexes:** `goal_saving.goalId`, `goal_saving.entryId`.
+A goal is a part of what you've put by, never money of its own, so nothing is taken off anything. What to keep a month is what's left over the months from this one to `byMonth`, rounded up as the plan rounds, and from next month when something went in this month *(my call)*. It's worked out, never stored.
 
 Serves R29, R36.
 
@@ -529,7 +517,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `fingerprintUnlock`, `lockAfterSeconds` | The fingerprint is off until you say yes to it, and goes off with the PIN | on, 60 | R43 |
 | `wrongPins`, `pinWaitUntil` | Wrong PINs since the last right one, and when the next can be tried: from the 5th on, each costs 30 seconds *(my call)* | 5, Sun 20 Dec, 1:30 pm | R43 |
 | `backupDaily`, `backupFolder`, `backupGoogleCopy`, `backupPhotos` | The automatic backup's choices; the folder is the one Android gave access to | on, Documents/Taka Kothay, off, off | R62 |
-| `backupKey` | What the nightly backup needs to lock a file without asking you; never the password. `07-architecture.md` says how it's protected | | R56, R62 |
+| `backupKey`, `backupOpen` | What the nightly backup needs to lock a file without asking you, never the password; or that you chose to go without one. `07-architecture.md` says how it's protected | | R56, R62 |
 | `lastBackupAt`, `lastBackupReminderAt` | | Sun 20 Dec, 12:14 am | R61 |
 | `notifyPayment`, `notifyBillDue`, `notifyBudget`, `notifyLoanDue`, `notifyRunningShort`, `notifyWeeklySummary`, `notifyFakeSms`, `notifyBackupReminder` | One switch per type; the weekly summary starts off (Settings mockup) | 7 of 8 on | R46, R58, R59, R61 |
 | `smsCaughtUpTo` | When the newest SMS read by the first import or the catch-up arrived. The live listener never moves it (07 section 4), so SMS it missed before then are still read; the catch-up starts a day before it | Sun 20 Dec, 1:30 pm | R4 |
@@ -732,7 +720,7 @@ R66's Check, with the rickshaw (Tk 60 cash, Sat 19 Dec, 6:15 pm):
 
 ## What goes into a backup (R48)
 
-One password-locked file (R56): the database and the settings, plus photos if you choose. It opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*. `07-architecture.md` says how the file is locked.
+One file, locked with a password if you set one (R56): the database and the settings, plus photos if you choose. It opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*. `07-architecture.md` says how the file is locked.
 
 | In | Left out on purpose |
 | --- | --- |

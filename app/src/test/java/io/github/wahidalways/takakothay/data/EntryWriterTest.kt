@@ -1187,6 +1187,30 @@ class EntryWriterTest {
         assertEquals("a new loan starts from nothing", listOf(300L, 0L), debts().first().let { listOf(it.given / 100, it.back / 100) })
     }
 
+    @Test fun `R36 what you put in a goal goes with its entry, and Undo brings a goal back`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
+        val entry = dao.insertEntry(EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 5_000_00, currency = Money.BDT, occurredAt = sat19, source = "hand"))
+        dao.addGoal(GoalRow(name = "Phone", targetMinor = 30_000_00, byMonth = "2027-06", createdAt = sat19), 7_000_00, sat19 - day)
+        val id = dao.goals().first().single().id
+        dao.insertPut(GoalPutRow(goalId = id, amountMinor = 5_000_00, at = sat19, entryId = entry))
+        suspend fun puts() = dao.goalPuts().first().map { it.amountMinor / 100 }
+        assertEquals("newest first", listOf(5_000L, 7_000L), puts())
+        db.edit(entry, MadeEntry(CountAs.SPENT, 4_000_00, "", null, null, sat19))
+        assertEquals("the entry's own amount", listOf(4_000L, 7_000L), puts())
+        db.setDeleted(entry, 1)
+        assertEquals(listOf(7_000L), puts())
+        db.setDeleted(entry, null)
+        assertEquals("back with it", listOf(4_000L, 7_000L), puts())
+        val row = dao.goals().first().single()
+        dao.addGoal(row.copy(name = "Eid"), 0, sat19)
+        assertEquals("changed, not a second one", listOf("Eid"), dao.goals().first().map { it.name })
+        val before = dao.removeGoal(id)
+        assertEquals(emptyList<Long>(), puts())
+        dao.saveGoal(row)
+        dao.insertPuts(before)
+        assertEquals(listOf(4_000L, 7_000L), puts())
+    }
+
     @Test fun `R37 a payment you pick joins the loan, and is never counted twice`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
         val wallet = dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))

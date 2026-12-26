@@ -148,9 +148,9 @@ internal fun NoteLink(text: String, @DrawableRes after: Int? = null, under: Bool
 /** The figure on every tab but Home, whose own is the big one: here the list under it matters more (owner, 25 Dec). */
 internal val SmallFigure = 36.sp
 
-/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. With [quiet] only today is bright, and [high] is how high the biggest is. On a page's own colour [ink] draws it, and the [marked] days are in [mark]. */
+/** What each day of a month took, [minor] a day from the [start]: a bar a day, and [today] by name. The entries under it say the same, so TalkBack skips it. With [quiet] only today is bright, and [high] is how high the biggest is. With [name] every day has its own under it. On a page's own colour [ink] draws it, and the [marked] days are in [mark]. */
 @Composable
-internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, quiet: Boolean = false, high: Dp = 52.dp, ink: Color = Band.ink, dim: Color = Band.ink2, marked: Set<Int> = emptySet(), mark: Color = ink) {
+internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, quiet: Boolean = false, high: Dp = 52.dp, ink: Color = Band.ink, dim: Color = Band.ink2, marked: Set<Int> = emptySet(), mark: Color = ink, name: ((LocalDate) -> String)? = null) {
     val measure = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium
     val now = stringResource(R.string.today)
@@ -168,10 +168,11 @@ internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, qui
         // Today first, and then each day that still has room for its name
         val taken = mutableListOf<ClosedFloatingPointRange<Float>>()
         val tens = minor.indices.filter { start.plusDays(it.toLong()).dayOfMonth in listOf(10, 20) }
-        (listOfNotNull(at) + 0 + minor.lastIndex + tens).filter { it in minor.indices }.distinct().forEach { i ->
-            val text = measure.measure(if (i == at) now else start.plusDays(i.toLong()).dayOfMonth.toLong().lakh(lang), style.copy(fontWeight = if (i == at) FontWeight.Medium else null))
+        (listOfNotNull(at) + 0 + minor.lastIndex + if (name == null) tens else minor.indices.toList()).filter { it in minor.indices }.distinct().forEach { i ->
+            val text = measure.measure(if (i == at) now else if (name != null) name(start.plusDays(i.toLong())) else start.plusDays(i.toLong()).dayOfMonth.toLong().lakh(lang), style.copy(fontWeight = if (i == at) FontWeight.Medium else null))
             val x = ((i + 0.5f) * step - text.size.width / 2).coerceIn(0f, (size.width - text.size.width).coerceAtLeast(0f))
-            val room = x - 8.dp.toPx()..x + text.size.width + 8.dp.toPx()
+            val apart = if (name == null) 8.dp.toPx() else 1.dp.toPx()
+            val room = x - apart..x + text.size.width + apart
             if (taken.any { it.start < room.endInclusive && room.start < it.endInclusive }) return@forEach
             taken += room
             drawText(text, if (i == at) ink else dim, Offset(x, foot + 6.dp.toPx()))

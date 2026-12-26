@@ -1,11 +1,11 @@
 package io.github.wahidalways.takakothay.reading
 
 import android.annotation.SuppressLint
-import androidx.annotation.StringRes
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -18,10 +18,12 @@ import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.sms.Sender
+import io.github.wahidalways.takakothay.ui.EntryTexts
 import io.github.wahidalways.takakothay.ui.exact
 import java.time.Instant
 import java.time.LocalDate
@@ -52,6 +54,12 @@ class Alerts(private val appContext: Context) {
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(REPORT, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.reports)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(LIMIT, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.tell_limit)).build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(WEEK, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.tell_week)).build(),
         )
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(BACKUP, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName(context.getString(R.string.channel_backup)).build(),
@@ -141,6 +149,33 @@ class Alerts(private val appContext: Context) {
         )
     }
 
+    /** A category's limit is nearly gone, or all of it (R35), with [days] left in the month. No amount, as anyone may see the notice. A tap opens the category. */
+    @SuppressLint("MissingPermission")
+    fun limit(category: Long, key: String?, name: String, month: YearMonth, gone: Boolean, days: Int) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        val what = EntryTexts.STARTER[key]?.let(context::getString) ?: name
+        val left = context.resources.getQuantityString(R.plurals.days_to_end, days, days.toLong().lakh(context.lang))
+        manager.notify(
+            "limit $category".hashCode(),
+            NotificationCompat.Builder(context, LIMIT).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(if (gone) R.string.limit_gone else R.string.limit_near, what))
+                .setContentText(if (gone) left else context.getString(R.string.limit_near_body, left))
+                .setContentIntent(opening(FIRST_LIMIT + category.toInt()) { putExtra(MainActivity.OPEN_LIMIT, category); putExtra(MainActivity.OPEN_MONTH, month.toString()) }).setAutoCancel(true).build(),
+        )
+    }
+
+    /** Last week's spending is ready (R58), without a figure. A tap opens it, behind the PIN as every report. */
+    @SuppressLint("MissingPermission")
+    fun weekReady(start: LocalDate) {
+        if (!manager.areNotificationsEnabled()) return
+        val context = this.context
+        manager.notify(
+            WEEK.hashCode(),
+            NotificationCompat.Builder(context, WEEK).setSmallIcon(R.drawable.ic_mark).setContentTitle(context.getString(R.string.week_ready)).setContentText(context.getString(R.string.week_ready_body))
+                .setContentIntent(opening(6) { putExtra(MainActivity.OPEN_WEEK, start.toString()) }).setAutoCancel(true).build(),
+        )
+    }
+
     /** "Office transport, Tk 150 today?" (R64). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the app, where the question waits too. */
     @SuppressLint("MissingPermission")
     fun askDaily(cost: DailyCost, day: LocalDate, noAmount: Boolean) {
@@ -174,8 +209,8 @@ class Alerts(private val appContext: Context) {
 
     /** Each kind as Settings lists it. */
     enum class Kind(internal val channel: String, @param:StringRes val title: Int) {
-        BILL(Alerts.BILL, R.string.tell_bill), OVER(Alerts.OVER, R.string.tell_over), REPORT(Alerts.REPORT, R.string.tell_report),
-        DAILY(Alerts.DAILY, R.string.tell_daily), EVENING(Alerts.EVENING, R.string.tell_evening), BACKUP(Alerts.BACKUP, R.string.tell_backup), FAKE(Alerts.FAKE, R.string.tell_fake)
+        BILL(Alerts.BILL, R.string.tell_bill), LIMIT(Alerts.LIMIT, R.string.tell_limit), OVER(Alerts.OVER, R.string.tell_over), REPORT(Alerts.REPORT, R.string.tell_report),
+        DAILY(Alerts.DAILY, R.string.tell_daily), WEEK(Alerts.WEEK, R.string.tell_week), EVENING(Alerts.EVENING, R.string.tell_evening), BACKUP(Alerts.BACKUP, R.string.tell_backup), FAKE(Alerts.FAKE, R.string.tell_fake)
     }
 
     /** Whether Android lets [kind] through. */
@@ -203,7 +238,10 @@ class Alerts(private val appContext: Context) {
         const val OVER = "over"
         const val DAILY = "daily"
         const val EVENING = "evening"
+        const val LIMIT = "limit"
+        const val WEEK = "week"
         const val FIRST_BILL = 100
+        const val FIRST_LIMIT = 100_000
         const val BACKUP = "backup"
         const val FAKE = "fake"
         const val EXCERPT = 40

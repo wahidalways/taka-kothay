@@ -65,8 +65,11 @@ fun List<EntryLine>.saving(categories: List<CategoryRow>): List<EntryLine> {
 }
 
 /** [month]'s Spent, In and categories (R18), by `:core`'s rules. */
-fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categories): Totals {
-    val entries = counted(month, months).map {
+fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categories): Totals = counted(month, months).totals(categories)
+
+/** The same for lines that are all counted. */
+fun List<EntryLine>.totals(categories: Categories): Totals {
+    val entries = map {
         Entry(
             it.id, it.accountId, it.direction, it.type, Money(it.amountMinor - it.splitMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
             fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, known = it.known,
@@ -231,6 +234,9 @@ fun EntriesData.savedLately(today: LocalDate): Pair<Long, Int>? = lastFull(today
 private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).let { m ->
     months.end(m)?.plusDays(1) ?: nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today) ?: YearMonth.from(today).plusMonths(1).atDay(1)
 }
+
+/** The days left in this month, today too. */
+fun EntriesData.daysLeft(today: LocalDate): Int = ChronoUnit.DAYS.between(today, until(today)).toInt().coerceAtLeast(1)
 
 /** What paid a bill, and which. */
 private val EntriesData.paidBy: Map<Long, Bill> get() = bills.flatMap { b -> b.answers.values.mapNotNull { a -> a.entryId?.let { it to b } } }.toMap()

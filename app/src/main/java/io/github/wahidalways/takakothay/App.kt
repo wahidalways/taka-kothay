@@ -24,6 +24,7 @@ import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.UndoBar
 import io.github.wahidalways.takakothay.ui.debts
+import io.github.wahidalways.takakothay.ui.goals
 import io.github.wahidalways.takakothay.ui.months
 import io.github.wahidalways.takakothay.ui.saving
 import io.github.wahidalways.takakothay.updates.Updates
@@ -66,7 +67,7 @@ class AppContainer(context: Context) {
     private val reading = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), way.months(lines).let { m -> plan?.on(m.of(LocalDate.now(DHAKA)), m) }, no.second, no.third, said = plan) } } }
         .let { combine(it, settings.ownWay, settings.savedMoney) { data, own, saved -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> data(way, bills, no, plan).copy(own = own, savedMoney = saved) } } }
         .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
-        .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans) { data, loans, notes, plans -> data.copy(debts = debts(loans, data.lines, notes), plans = plans) } }
+        .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans, combine(db.dao().goals(), db.dao().goalPuts(), ::goals)) { data, loans, notes, plans, goals -> data.copy(debts = debts(loans, data.lines, notes), plans = plans, goals = goals) } }
     val entries = reading.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The same read afresh, for work with no screen: [entries] keeps what the last screen saw. */

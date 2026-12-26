@@ -39,9 +39,12 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         settings.setBackupKey(listOf(key.rounds.toString(), text(key.salt), text(lock.iv), text(lock.doFinal(key.secret))).joinToString(":"))
     }
 
-    /** Null before there's a password, and when the phone lost its own key, so the app asks again. */
+    /** From now on none is asked for. Android's copy in your Google account stops, as that one leaves the phone (owner, 26 Dec). */
+    suspend fun dropPassword() = settings.setBackupOpen()
+
+    /** Null until you chose a password or none, and when the phone lost its own key, so the app asks again. */
     suspend fun key(): BackupKey? = withContext(Dispatchers.Default) {
-        val (rounds, salt, iv, locked) = settings.backupKey.first()?.split(':') ?: return@withContext null
+        val (rounds, salt, iv, locked) = settings.backupKey.first()?.split(':') ?: return@withContext if (settings.backupOpen.first()) BackupFile.openKey() else null
         try {
             val lock = Cipher.getInstance(AES).apply { init(Cipher.DECRYPT_MODE, phoneKey(), GCMParameterSpec(128, bytes(iv))) }
             BackupKey(lock.doFinal(bytes(locked)), bytes(salt), rounds.toInt())
@@ -50,8 +53,11 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         }
     }
 
-    /** Everything R48 names, locked, into [to], and when. [language] is the app's own, or empty when it follows the phone. */
-    suspend fun make(key: BackupKey, to: OutputStream, language: String = LocaleManagerCompat.getApplicationLocales(context).toLanguageTags()) = withContext(Dispatchers.IO) {
+    /** Your entries' receipt photos, those of Recently deleted's too. */
+    suspend fun photos(): List<File> = db.dao().photos().mapNotNull(Photos(context.filesDir)::file)
+
+    /** Everything R48 names, locked, into [to], and when. Receipt photos too if you chose so and [photos]. [language] is the app's own, or empty when it follows the phone. */
+    suspend fun make(key: BackupKey, to: OutputStream, language: String = LocaleManagerCompat.getApplicationLocales(context).toLanguageTags(), photos: Boolean = true) = withContext(Dispatchers.IO) {
         one.withLock {
             val now = System.currentTimeMillis()
             val copy = File(context.cacheDir, "backup.db")
@@ -63,6 +69,10 @@ class Backups(private val context: Context, private val db: AppDb, private val s
                     copy.inputStream().use { it.copyTo(z) }
                     z.putNextEntry(ZipEntry(SETTINGS))
                     z.write(settings.forBackup(language, now).toByteArray())
+                    if (photos && settings.backupPhotos.first()) photos().forEach { f ->
+                        z.putNextEntry(ZipEntry(PHOTOS + f.name))
+                        f.inputStream().use { it.copyTo(z) }
+                    }
                 }
                 zip.inputStream().use { BackupFile.write(it, to, key, now) }
                 to.flush()
@@ -111,7 +121,7 @@ class Backups(private val context: Context, private val db: AppDb, private val s
                 val trying = context.getDatabasePath(TRYING).apply { parentFile?.mkdirs() }
                 ZipInputStream(zip.inputStream()).use { z ->
                     generateSequence { z.nextEntry }.forEach { e ->
-                        val to = when (e.name) { DB -> trying; SETTINGS -> File(part, SETTINGS); else -> return@forEach }
+                        val to = when (e.name) { DB -> trying; SETTINGS -> File(part, SETTINGS); else -> photoIn(part, e.name) ?: return@forEach }
                         to.outputStream().use { z.copyTo(it) }
                     }
                 }
@@ -148,10 +158,10 @@ class Backups(private val context: Context, private val db: AppDb, private val s
 
     /**
      * What [open] checked takes the app's place the next time it starts, which must be now: see [takeRestored].
-     * A phone without a backup password goes on with this one, or its nightly copies would stop unseen (my call).
+     * A phone without a backup password goes on with this one, or its nightly copies would stop unseen (my call). [password] is null for a file without one.
      */
-    suspend fun restore(password: String) {
-        if (key() == null) setPassword(password)
+    suspend fun restore(password: String?) {
+        if (key() == null) if (password == null) dropPassword() else setPassword(password)
         val ready = ready(context).apply { deleteRecursively() }
         if (!part(context).renameTo(ready)) throw IOException("not kept")
     }
@@ -160,7 +170,11 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         private const val AES = "AES/GCM/NoPadding"
         private const val DB = "taka-kothay.db"
         private const val SETTINGS = "settings.json"
+        private const val PHOTOS = "receipts/"
         private const val TRYING = "restoring.db"
+
+        /** Where a photo of the backup waits, or null when [name] isn't one of ours: a made-up name could lead out of the folder. */
+        private fun photoIn(part: File, name: String): File? = name.takeIf { it.startsWith(PHOTOS) }?.removePrefix(PHOTOS)?.let { Photos(part).place(it) }
 
         fun fileName(now: Instant = Instant.now()) = "TakaKothay-${now.dhakaDate()}.tkb"
 
@@ -180,6 +194,7 @@ class Backups(private val context: Context, private val db: AppDb, private val s
             upgradeCopy(db).deleteRecursively()
             db.parentFile?.mkdirs()
             File(from, DB).copyTo(db, overwrite = true)
+            Photos(from).all().forEach { f -> Photos(context.filesDir).place(f.name)?.let { f.copyTo(it, overwrite = true) } }
             settings.fromBackup(File(from, SETTINGS).readText())
             from.deleteRecursively()
         }

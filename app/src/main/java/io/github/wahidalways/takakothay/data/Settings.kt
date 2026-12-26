@@ -95,6 +95,25 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setEvening(on: Boolean) = store.edit { it[EVENING_ASKS] = on }
 
+    /** "Last week's spending" on Friday morning (R58), off until you turn it on. */
+    val weekly: Flow<Boolean> = store.data.map { it[WEEKLY] ?: false }.distinctUntilChanged()
+
+    suspend fun setWeekly(on: Boolean) = store.edit { it[WEEKLY] = on }
+
+    /** The parts of a category's limit told in [month], so each comes once (R35). True when [part] is new. */
+    suspend fun limitTold(month: YearMonth, category: Long, part: Int): Boolean {
+        var new = false
+        store.edit {
+            val kept = it[LIMITS_TOLD].orEmpty().filter { m -> m.startsWith("$month ") }.toSet()
+            new = "$month $category $part" !in kept
+            it[LIMITS_TOLD] = kept + "$month $category $part"
+        }
+        return new
+    }
+
+    /** With a new limit, both parts can be told again. */
+    suspend fun forgetLimit(category: Long) = store.edit { it[LIMITS_TOLD] = it[LIMITS_TOLD].orEmpty().filterNot { m -> m.split(' ')[1] == "$category" }.toSet() }
+
     /** When the newest SMS came that Android didn't hand over at once, so only a catch-up found it (risk 3). */
     val cameLate: Flow<Long> = store.data.map { it[CAME_LATE] ?: 0 }.distinctUntilChanged()
 
@@ -226,7 +245,17 @@ class Settings(private val store: DataStore<Preferences>) {
     /** The backup password as a key only this phone can use (R56). */
     val backupKey: Flow<String?> = store.data.map { it[BACKUP_KEY] }.distinctUntilChanged()
 
-    suspend fun setBackupKey(key: String) = store.edit { it[BACKUP_KEY] = key }
+    suspend fun setBackupKey(key: String) = store.edit { it[BACKUP_KEY] = key; it -= BACKUP_OPEN }
+
+    /** Whether you chose to back up without a password: whoever has the file can open it (owner, 26 Dec). */
+    val backupOpen: Flow<Boolean> = store.data.map { it[BACKUP_OPEN] ?: false }.distinctUntilChanged()
+
+    suspend fun setBackupOpen() = store.edit { it[BACKUP_OPEN] = true; it -= BACKUP_KEY }
+
+    /** Whether receipt photos go into the backup too (R41). */
+    val backupPhotos: Flow<Boolean> = store.data.map { it[BACKUP_PHOTOS] ?: false }.distinctUntilChanged()
+
+    suspend fun setBackupPhotos(on: Boolean) = store.edit { it[BACKUP_PHOTOS] = on }
 
     /** When the last backup was saved, or 0 (R61). */
     val lastBackup: Flow<Long> = store.data.map { it[LAST_BACKUP_AT] ?: 0 }.distinctUntilChanged()
@@ -410,6 +439,10 @@ class Settings(private val store: DataStore<Preferences>) {
         val BANKS_OFF = stringSetPreferencesKey("banksOff")
         val SENDERS_READ = stringSetPreferencesKey("sendersRead")
         val BACKUP_KEY = stringPreferencesKey("backupKey")
+        val BACKUP_OPEN = booleanPreferencesKey("backupOpen")
+        val BACKUP_PHOTOS = booleanPreferencesKey("backupPhotos")
+        val WEEKLY = booleanPreferencesKey("weekly")
+        val LIMITS_TOLD = stringSetPreferencesKey("limitsTold")
         val LAST_BACKUP_AT = longPreferencesKey("lastBackupAt")
         val BACKUP_DAILY = booleanPreferencesKey("backupDaily")
         val GOOGLE_COPY = booleanPreferencesKey("backupGoogleCopy")
@@ -423,7 +456,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val NEWEST_VERSION = stringPreferencesKey("newestVersion")
         val UPDATES_ASKED_ON = stringPreferencesKey("updatesAskedOn")
 
-        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN, OWN_WAY, EVENING_ASKS)
+        val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN, OWN_WAY, EVENING_ASKS, WEEKLY, BACKUP_PHOTOS)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE, SAVED_MONEY)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT, OWN_SINCE)
         val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDDEN_ACCOUNTS)

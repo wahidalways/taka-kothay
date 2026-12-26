@@ -158,6 +158,8 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val own: Boolean = false,
     /** What you said you had put by, and when. */
     val savedMoney: Pair<Long, Long>? = null,
+    /** What you save for (R36). */
+    val goals: List<Goal> = emptyList(),
 ) {
     /**
      * What you put by and can take out today, or null when it isn't known: what you said, and what went in and out of it since
@@ -175,6 +177,9 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
         val id = categories.filter { it.builtInKey != null }.associate { it.builtInKey to it.id }
         Category.WITHIN.mapNotNull { (child, of) -> id[child]?.let { c -> id[of]?.let { c to it } } }.toMap()
     }
+
+    /** A category with the ones that are a closer look at it. */
+    fun withCloser(category: Long): Set<Long> = within.filterValues { it == category }.keys + category
 
     /** Which of the plan's [parts] a category comes out of: its own, or the one it's a closer look at, so only Bills in the plan covers rent too. Itself when it's in none. */
     fun homeOf(category: Long?, parts: Set<Long> = plan?.parts?.keys.orEmpty()): Long? = if (category in parts) category else within[category]?.takeIf { it in parts } ?: category

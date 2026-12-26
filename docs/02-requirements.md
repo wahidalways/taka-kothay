@@ -204,10 +204,10 @@ Check: an EMI of 12 payments with 7 paid → "7 of 12 paid"; after payment 12 it
 
 ## 6. Budgets and savings goals [M4]
 
-**R35 Budgets.** A spending limit per category per cycle, shown as progress. You get a notification at 80% and at 100% *(my call)*.
+**R35 Limits.** The most for a category in a month, shown on the Plan and on the category's page as a bar with what's left. What's a closer look at it counts too, so tea is in Food. A notice comes at 80% and one more at 100%, each once a month, and names the category but no amount *(my call)*. A limit only watches: it never changes the plan or what's left of it, and what your savings paid isn't in it. *(Owner, 26 Dec.)*
 Check: Food budget Tk 6,000, spend Tk 4,800 → the 80% notification arrives.
 
-**R36 Savings goals.** Fields: name, target amount and target date. The app shows how much is needed per cycle to get there. Money saved is logged by hand, or by marking a transfer to a savings account as a contribution. A goal can set aside an amount before each payday, which the payday answer subtracts (R29).
+**R36 Savings goals.** What it's for, how much it takes and the month you need it by. The app says how much to keep a month to get there. A goal only marks a part of what you've put by, so no taka counts twice: you put money in from your free savings or take it out by hand, and when you write a saving the app asks which goal it's for. *(Owner, 26 Dec.)* Setting money aside before payday, for the payday answer to subtract (R29), isn't built.
 
 ## 7. People: lending, borrowing and family [M3]
 
@@ -229,7 +229,7 @@ Check: Tk 5,000 sent to a family member → the Family support line shows Tk 5,0
 
 ## 8. Notes, photos and privacy
 
-**R41 Notes and receipt photos [M3].** Any entry can have a note, and a photo taken with the camera or picked from the gallery through Android's own picker, so the app needs no camera permission. Photos are stored inside the app, and backups can include them if you choose.
+**R41 Notes and receipt photos [M3].** Any entry can have a note, and a photo taken with the camera or picked from the gallery through Android's own picker, so the app needs no camera permission. Photos are stored inside the app, and backups can include them if you choose. *(Owner, 26 Dec: it stays optional, in the entry's 3-dot menu, one photo an entry. The app keeps a small copy, without where or when it was taken.)*
 
 **R42 Hide salary [M3, built early in M1: owner, 23 Dec].** *(Changed on 20 Dec from "Hide amounts", which hid every amount.)* A switch in Settings, off at first, and offered once as a tick on the Salary step of setup. When it's on, the salary and every total it's part of show as dots, and so does any money that came until you say what it is, as it could be a salary the app didn't recognise *(user decision, 25 Dec)*: salary entries, "Earned" totals and the year's total in, and charts leave out their came-in bars. Spending, balances and safe to spend stay visible (balances have their own switch, R65). Tap a hidden figure, or the chart, to see it for 5 seconds, like bKash's Tap for Balance *(user decision, 21 Dec; it was press and hold)*. *(Changed 26 Dec, owner: it asked far too often.)* Opening the app with its PIN is enough for the tap, for turning the switch off, a salary's entry, Plan my month and Can I afford it? (R43). When the salary could be worked out from what's left to spend, Home shows what you spent in its place, and the 9 am notice names no amount; a spending limit below what you earn keeps what's left in view, counted from the limit. Home leaves out a hidden salary's rows instead of showing dots, and its question asks for a spending limit, not savings. The salary-arrived notification leaves out the amount. Without a fixed salary (R27), irregular income hides the same way: the expected amount, the money you confirm as arrived, and every total it's part of; the switch and the tick then say "Hide income" *(my call on the wording)*.
 Check: Hide salary on → the DBBL salary entry shows Tk ••••, the year's total in shows dots, Came in and spent has no came-in bars, a tap on the chart shows them for 5 seconds, and Shwapno's Tk 640 still shows.
@@ -271,7 +271,7 @@ Check: pay a new shop → tap "Food" in the notification → the entry is tagged
 
 **R46 Other notifications [M2–M4].** Bill due, budget at 80% or 100%, loan due, and "This month looks a bit tight" at 9 am, once a month, when your pace says so *(my call)*. Each type has its own off switch: Settings › Notifications opens Android's page for the app, which has one for each *(my call, 23 Dec: no second set in the app)*. *(Owner, 26 Dec: also an evening reminder at 9 pm on a day with nothing written, off until you turn it on.)*
 
-**R58 Weekly summary [M4].** Every Friday morning *(my call)*: "Last week Tk 4,300, most on Food (Tk 1,900)." It shows spending only, so Hide salary doesn't change it, and it has its own off switch.
+**R58 Weekly spending [M4].** Each week, Friday to Thursday, has a page in Reports beside the months: its total, its 7 days, its categories, each beside the week before. Every Friday at 9 am a notice says it's ready, without any amount. It's off until you turn it on in Settings. The page shows spending only, so Hide salary doesn't change it, and it asks for the PIN when the other reports do. *(Owner, 26 Dec.)*
 
 ## 10. Language
 
@@ -283,14 +283,14 @@ Check: switch to Bangla → no English text is left on any screen.
 **R48 Backup and restore [M2].** One file holds everything (entries, tags, rules, names, people, bills, goals and settings), with photos if you choose. You save it anywhere through Android's file picker, and it restores after a reinstall or on a new phone.
 Check: back up, uninstall, reinstall, restore → every cycle shows the same totals.
 
-**R56 Backup password [M2].** Every backup file is locked with a password you choose. Without the password, the file can't be read or restored. Like the PIN, a forgotten password can't be recovered, and the backup screen says so. The file opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*.
+**R56 Backup password [M2].** The first backup asks whether you want a password *(owner, 26 Dec: it's your choice; until then every file had one)*. With one, the file can't be read or restored without it. Like the PIN, a forgotten password can't be recovered, and the backup screen says so. Without one, whoever gets the file can see everything in it, and the app says that before you choose. You can set, change or drop it at any time; older files keep the password they were made with. The file opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*.
 Check: open the backup file in a text editor → no amounts, names or SMS text are readable.
 
 **R61 Backup reminder [M2].** If there has been no backup, manual or automatic, for 30 days, a monthly reminder: "Back up now? Last backup: 2 months ago." Settings always shows the date of the last backup.
 
 **R62 Automatic backup [M2].** Two parts, both set up once in Settings; Home offers it after first setup (A1):
 
-1. **Phone folder:** once a day, a password-locked backup (R56) is saved to a folder on the phone (`Documents/Taka Kothay` by default *(my call)*, where it survives uninstalling the app). The last 7 are kept. Photos are included only if chosen.
+1. **Phone folder:** once a day, a backup, locked if you set a password (R56), is saved to a folder on the phone (`Documents/Taka Kothay` by default *(my call)*, where it survives uninstalling the app). The last 7 are kept. Photos are included only if chosen.
 2. **Google account copy:** asked once, with the backup: "Also keep a locked copy in your Google account? Google can't read it." If Yes, Android's own backup carries the latest password-locked file (without photos, to stay under Android's 25 MB limit) to the person's Google Drive, about once a day over Wi-Fi. It's used only on phones that encrypt backups with the screen lock. When Taka Kothay is installed on a new phone with the same Google account, the copy comes back and asks for the backup password. It can be switched off at any time in Settings.
 
 Check: turn on both, uninstall, reinstall on the same Google account → the app offers to restore, and after the password every cycle shows the same totals.

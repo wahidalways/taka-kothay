@@ -175,7 +175,7 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, look: @Composable (LookPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, goal: @Composable (GoalPlace, Nav) -> Unit, goalForm: @Composable (GoalFormPlace, Nav) -> Unit, photo: @Composable (PhotoPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
     /** The tabs where something waits for you: a dot, instead of a card on Home (owner, 25 Dec). */
@@ -220,12 +220,16 @@ fun Frame(
         entry<ReportPlace> { report(it, nav) }
         entry<YearPlace> { report(it, nav) }
         entry<NextPlanPlace> { report(it, nav) }
+        entry<WeekPlace> { report(it, nav) }
         entry<PlanPlace> { plan(nav) }
         entry<SplitPlace> { split(nav) }
         entry<BillPlace> { bill(it, nav) }
         entry<BillFormPlace> { billForm(it, nav) }
         entry<DailyPlace> { daily(it, nav) }
         entry<DaysOffPlace> { daysOff(nav) }
+        entry<GoalPlace> { goal(it, nav) }
+        entry<GoalFormPlace> { goalForm(it, nav) }
+        entry<PhotoPlace> { photo(it, nav) }
         entry<PeoplePlace> { people(nav) }
         entry<LoanPlace> { loan(it, nav) }
         entry<SettingsPlace> { settings(it, nav) }

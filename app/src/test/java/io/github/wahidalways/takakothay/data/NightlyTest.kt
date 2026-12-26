@@ -73,6 +73,14 @@ class NightlyTest {
         assertArrayEquals(drawer.files.last().second, google.readBytes())
         nightly.setGoogleCopy(false)
         assertFalse(google.exists())
+        // Never one without a password there, even if the switch stayed on
+        nightly.setGoogleCopy(true)
+        backups.dropPassword()
+        assertTrue(nightly.run(again = true, now = day(8)))
+        assertFalse(google.exists())
+        nightly.setGoogleCopy(false)
+        backups.setPassword("rickshaw 60")
+        drawer.remove(drawer.files.last().first)
         assertFalse(File(app.filesDir, "nightly.part").exists())
 
         // The clock was 3 days ahead, and is right again

@@ -68,7 +68,7 @@ internal fun untilText(on: LocalDate, today: LocalDate): String = when (val n = 
 }
 
 @Composable
-fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
+fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onLimit: SaveLimit) {
     var comes by rememberSaveable { mutableStateOf(false) }
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
@@ -171,9 +171,11 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                 }
             }
         }
+        item("limits") { LimitsPart(data, texts, db, today, plan != null, nav, onLimit) }
+        item("goals") { GoalsPart(data, texts, today, nav) }
         item("coming") {
             Column {
-                if (plan != null) Gap()
+                Gap()
                 val still = answer?.dues.orEmpty().sumOf { it.bill.amount.minor }
                 val veil = veil()
                 PartHead(stringResource(R.string.coming_bills), if (still > 0) stringResource(R.string.due_this_month, veil.of(Money(still).text(lang))) else null)
@@ -213,7 +215,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
 
 /** One part of the plan: what it took, and a bar of how much that is of it. [today] marks how much of the month is gone, and past the part the bar is amber. The words say it too. */
 @Composable
-private fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
+internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

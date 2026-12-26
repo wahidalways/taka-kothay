@@ -86,9 +86,9 @@ import kotlinx.serialization.Serializable
 // month's answer on top is in Payday.kt. Pace and the changes from last cycle come later. Never your total: that's only
 // on My money (owner, 25 Dec).
 
-/** A category in one cycle, "2026-12" (R19). An empty [category] is what isn't tagged yet. */
+/** A category in one cycle, "2026-12" (R19). An empty [category] is what isn't tagged yet. As the plan counts it with [part], and as its limit does with [limited] (R35). */
 @Serializable
-data class CategoryPlace(val category: Long?, val month: String, val part: Boolean = false) : NavKey
+data class CategoryPlace(val category: Long?, val month: String, val part: Boolean = false, val limited: Boolean = false) : NavKey
 
 /** One calm page, like a banknote: the month's answer with two things to do, where it went, and the latest. What waits for you is a dot on its tab, never a card here (owner, 25 Dec). */
 @Composable
@@ -517,7 +517,7 @@ private fun change(veil: Veil, minor: Long, before: Long, open: Boolean): String
 
 /** A name and its sum, and that as a bar against the [most]. */
 @Composable
-private fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: Long, colour: Color, first: Boolean, small: (@Composable (Veil) -> String)?, secret: Secret? = null, onTap: () -> Unit) = Column {
+internal fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: Long, colour: Color, first: Boolean, small: (@Composable (Veil) -> String)?, secret: Secret? = null, onTap: () -> Unit) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         if (icon != null) Glyph(icon, null, Modifier.size(24.dp), colours.accText)
@@ -605,7 +605,7 @@ internal fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts
 
 /** What a category spent in one month and on which days, who got it, and its entries (R19). */
 @Composable
-fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String, Sender>, nav: Nav) {
+fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String, Sender>, nav: Nav, onLimit: SaveLimit) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val months = data.months
@@ -613,8 +613,8 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
     val open = month == months.of(today)
     val categories = remember(data.categories) { data.categories.toCore() }
     // As the plan has it: with what's a closer look at it, and without what your savings paid
-    val of = remember(data, place) { if (place.part) data.categories.map { it.id }.filter { data.homeOf(it) == place.category } else listOf(place.category) }
-    fun adds(e: EntryLine) = if (place.part && e.fromSaved) 0 else of.sumOf { e.addsTo(it, categories) }
+    val of = remember(data, place) { if (place.limited && place.category != null) data.withCloser(place.category).toList() else if (place.part) data.categories.map { it.id }.filter { data.homeOf(it) == place.category } else listOf(place.category) }
+    fun adds(e: EntryLine) = if ((place.part || place.limited) && e.fromSaved) 0 else of.sumOf { e.addsTo(it, categories) }
     val lines = remember(data, place, month, categories) { data.lines.counted(month, months).filter { adds(it) != 0L } }
     val ranks = remember(lines, texts) { lines.ranked(texts::title) { adds(it) } }
     val last = remember(data, month, today) { data.lines.before(month, months, today.takeIf { open }).sumOf { adds(it) } }
@@ -629,9 +629,20 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
         (0..ChronoUnit.DAYS.between(start, end)).map { (by[start.plusDays(it)] ?: 0L).coerceAtLeast(0) }
     }
     var all by rememberSaveable { mutableStateOf(false) }
-    NotePage(row?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), if (row == null) R.drawable.ic_tag else iconOf(row.builtInKey), nav, { MonthLink(data, month, texts, today) { month = it } }, top = {
-        SpentTop(lines.sumOf { adds(it) }, last, open)
-        DayBars(days, start, today.takeIf { open })
+    val spent = lines.sumOf { adds(it) }
+    // Only where both say the same sum: tea counts in Food's limit, but not on Food's own page
+    val limit = remember(data, open) { if (open) data.limits(month).firstOrNull { it.category == place.category } else null }?.takeIf { place.limited || it.used == spent }
+    var setting by rememberSaveable { mutableStateOf(false) }
+    val form = guard(Secret.ALL)
+    NotePage(row?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), if (row == null) R.drawable.ic_tag else iconOf(row.builtInKey), nav, {
+        MonthLink(data, month, texts, today) { month = it }
+        if (limit != null) IconButton({ form { setting = true } }) { Glyph(R.drawable.ic_edit, stringResource(R.string.limit_change), Modifier.size(22.dp), Band.ink) }
+    }, top = {
+        if (limit != null) LimitTop(limit)
+        else {
+            SpentTop(spent, last, open)
+            DayBars(days, start, today.takeIf { open })
+        }
     }) {
         if (lines.isEmpty()) item("none") { Text(stringResource(R.string.none_spent), Modifier.padding(24.dp), colours.ink2) }
         else {
@@ -648,6 +659,7 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
             PlainRow(texts.title(e), day + ", " + texts.accountShort(e.accountId), adds(e), i == 0, texts.secret(e)) { nav.open(EntryPlace(e.id)) }
         }
     }
+    if (setting && row != null) LimitSheet(data, row.id, texts, today, nav, onLimit) { setting = false }
 }
 
 @Composable

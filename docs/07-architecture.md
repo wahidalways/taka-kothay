@@ -257,6 +257,7 @@ Sources: [Schedule alarms](https://developer.android.com/develop/background-work
 - The midnight backup runs without you, so the app keeps the derived key, wrapped by a key in Android Keystore (the phone's protected key store, whose keys can't be copied off the phone). That key must work while the phone is locked, so it's made without a fingerprint or unlocked-phone requirement; with one, the midnight backup would fail. If the key ever stops working, the app asks for the password once and skips the automatic backup until then *(my call)*. The password itself is never stored. A new phone asks for it.
 - Changing the password writes a new backup at once; older files still need the old password *(my call)*. With the nightly copy off, the app asks you to make one. A password has at least 8 letters or numbers, and changing it doesn't ask for the old one, as with the PIN, or a forgotten one would end all backups *(my call)*.
 - The file opens only in Taka Kothay. To read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*.
+- Without a password *(owner, 26 Dec)* the file has the same shape, locked with a word every copy of the app knows and one round instead of 600,000, which is how the app sees that it needn't ask. That keeps a damaged file easy to catch, but hides nothing. The copy for Google is never made this way.
 
 **Phone folder (R62)**: once a day to `Documents/Taka Kothay`, keeping the last 7.
 

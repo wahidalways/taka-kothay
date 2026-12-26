@@ -202,7 +202,7 @@ private fun Bitmap.write(pdf: Boolean, to: OutputStream) {
 }
 
 /** The one receipt being sent, in the only folder another app can be handed (res/xml/shared). The one before it goes. */
-private fun Context.toSend(name: String, write: (OutputStream) -> Unit): Uri {
+internal fun Context.toSend(name: String, write: (OutputStream) -> Unit): Uri {
     val folder = File(cacheDir, "receipt").apply { deleteRecursively(); mkdirs() }
     val file = File(folder, name)
     file.outputStream().use(write)

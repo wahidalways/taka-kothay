@@ -55,14 +55,15 @@ import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
+import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.Reports
-import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.LocalDate
@@ -89,6 +90,10 @@ data class ReportPlace(val month: String) : Private
 @Serializable
 data class YearPlace(val year: Int) : Private
 
+/** Seven days, from the Friday [start] (R58). */
+@Serializable
+data class WeekPlace(val start: String) : Private
+
 /** The plan for the month that just began, from the report before it. */
 @Serializable
 data object NextPlanPlace : Private
@@ -104,6 +109,7 @@ fun ReportScreen(data: EntriesData, place: Private, senders: Map<String, Sender>
             ReportsPlace -> Shelf(data, texts, today, nav)
             is ReportPlace -> YearMonth.parse(place.month).let { if (it == data.months.of(today)) Heading(data, texts, today, nav) else Went(data, it, texts, today, nav, onNoted) }
             NextPlanPlace -> NextPlans(data, texts, today, nav, onPlan)
+            is WeekPlace -> WeekReport(data, LocalDate.parse(place.start), texts, today, nav)
             is YearPlace -> Year(data, place.year, texts, today, nav)
         }
     }
@@ -127,9 +133,11 @@ private fun Shelf(data: EntriesData, texts: EntryTexts, today: LocalDate, nav: N
     val now = data.months.of(today)
     val over = remember(data, today) { data.over(today) }
     val estimate = remember(data, today) { data.estimate(today) }
+    val weeks = remember(data, today) { data.weeksOver(today) }
     var all by rememberSaveable { mutableStateOf(false) }
+    var allWeeks by rememberSaveable { mutableStateOf(false) }
     NotePage(stringResource(R.string.reports), null, nav, {}, top = { Spacer(Modifier.height(4.dp)) }) {
-        if (over.isEmpty() && estimate == null) item("none") { Text(stringResource(R.string.reports_none), Modifier.padding(24.dp), colours.ink2) }
+        if (over.isEmpty() && estimate == null && weeks.isEmpty()) item("none") { Text(stringResource(R.string.reports_none), Modifier.padding(24.dp), colours.ink2) }
         if (over.isNotEmpty()) item("months") {
             Column {
                 PartHead(stringResource(R.string.left_each_month), stringResource(R.string.in_thousands))
@@ -145,6 +153,20 @@ private fun Shelf(data: EntriesData, texts: EntryTexts, today: LocalDate, nav: N
                     stringResource(R.string.report_heading, texts.month(now, today)), stringResource(R.string.report_guess) + if (estimate.days > 0) ", " + days(R.plurals.days_to_end, estimate.days) else "",
                     if (estimate.income > 0) estimate.left else estimate.out, true, lead = { Lead(R.drawable.ic_plan) },
                 ) { nav.open(ReportPlace(now.toString())) }
+            }
+        }
+        val week = data.week(weekOf(today), today)
+        if (weeks.isNotEmpty() || week.minor > 0) item("weeks") {
+            Column {
+                if (over.isNotEmpty() || estimate != null) Gap()
+                PartHead(stringResource(R.string.week_part), stringResource(R.string.week_from))
+                val shown = if (allWeeks) weeks else weeks.take(1)
+                PlainRow(stringResource(R.string.week_this), stringResource(R.string.week_so_far), week.minor, true, lead = { Lead(R.drawable.ic_plan) }) { nav.open(WeekPlace(week.start.toString())) }
+                shown.forEach { w ->
+                    val gone = remember(data, w) { data.week(w, today) }
+                    PlainRow(if (w == week.start.minusDays(7)) stringResource(R.string.week_last) else spanOf(gone), if (w == week.start.minusDays(7)) spanOf(gone) else null, gone.minor, false, lead = { Lead(R.drawable.ic_entries) }) { nav.open(WeekPlace(w.toString())) }
+                }
+                if (shown.size < weeks.size) QuietButton(stringResource(R.string.see_all), Modifier.padding(horizontal = 12.dp)) { allWeeks = true }
             }
         }
         if (over.isNotEmpty()) item("past") {
@@ -250,6 +272,44 @@ private fun Heading(data: EntriesData, texts: EntryTexts, today: LocalDate, nav:
             }
         }
         item("note") { Text(stringResource(R.string.report_note), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+/** "18 to 24 Dec". */
+@Composable
+private fun spanOf(w: Week): String {
+    val same = w.start.month == w.end.month
+    return stringResource(R.string.week_span, if (same) w.start.dayOfMonth.toLong().lakh(lang) else w.start.dayMonth(lang), w.end.dayMonth(lang))
+}
+
+/** A week's spending (R58, design/mockups/before-release-note): its days, and where it went beside the week before. */
+@Composable
+private fun WeekReport(data: EntriesData, start: LocalDate, texts: EntryTexts, today: LocalDate, nav: Nav) {
+    val w = remember(data, start, today) { data.week(start, today) }
+    val open = w.start == weekOf(today)
+    fun entries(category: Long?) = nav.entries(EntriesView(filter = Filter(When.DATES, w.start, w.end, categories = setOfNotNull(category))))
+    NotePage(stringResource(if (open) R.string.week_this else if (w.start == weekOf(today).minusDays(7)) R.string.week_last else R.string.week_title), null, nav, {}, top = {
+        val by = w.before?.takeIf { it > 0 }?.let { w.minor - it }
+        FigureTop(spanOf(w), w.minor, by?.let { if (it == 0L) stringResource(R.string.same) else stringResource(if (it < 0) R.string.by_less else R.string.by_more, Money(abs(it)).text(lang)) }, by?.let { stringResource(if (it == 0L) R.string.week_as else if (open) R.string.week_than_by_now else R.string.week_than) })
+        val l = lang
+        val most = w.days.indices.maxByOrNull(w.days::get)?.takeIf { w.days[it] > 0 }
+        DayBars(w.days, w.start, null, high = 72.dp, marked = setOfNotNull(most), mark = Band.short, name = { it.dayOfWeek.text(l) })
+    }) {
+        if (w.minor == 0L) item("none") { Text(stringResource(R.string.none_spent), Modifier.padding(24.dp), colours.ink2) }
+        else item("where") {
+            Column {
+                PartHead(stringResource(R.string.week_where))
+                val top = w.parts.maxOfOrNull { it.minor } ?: 0
+                w.parts.forEachIndexed { i, p ->
+                    ShareRow(null, p.category?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), p.minor, top, colours.first, i == 0, small = if (w.before == null) null else ({
+                        val by = p.minor - p.was
+                        if (p.was <= 0L) stringResource(R.string.week_none) else if (by == 0L) stringResource(R.string.week_same) else stringResource(if (by > 0) R.string.week_more else R.string.week_less, Money(abs(by)).text(lang))
+                    })) { entries(p.category) }
+                }
+                if (w.loose > 0) PlainRow(stringResource(R.string.cash_not_itemised), null, w.loose, w.parts.isEmpty()) { entries(null) }
+                if (w.sent > 0) PlainRow(stringResource(R.string.sent_not_sorted), null, w.sent, w.parts.isEmpty() && w.loose <= 0) { nav.entries(EntriesView(filter = Filter(When.DATES, w.start, w.end, waiting = Direction.OUT))) }
+            }
+        }
     }
 }
 
