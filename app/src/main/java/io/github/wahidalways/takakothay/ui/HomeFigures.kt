@@ -392,6 +392,13 @@ fun EntriesData.over(today: LocalDate): List<YearMonth> = months.of(today).let {
  */
 fun EntriesData.shortNow(today: LocalDate): Boolean = once("shortNow", today) { workShortNow(today) }
 
+/** Whether a salary this month is what's missing. One you said that was due before you began is in what you have already. */
+fun EntriesData.salaryLate(today: LocalDate): Boolean {
+    val month = months.of(today)
+    val before = plan?.since?.takeIf { months.of(it) == month }?.let { began -> saidPay?.let { it.second < began.dayOfMonth } } ?: false
+    return monthMoney(month, today).expected > 0 && (!before || lines.any { it.isSalary })
+}
+
 private fun EntriesData.workShortNow(today: LocalDate): Boolean {
     val answer = monthAnswer(today) ?: return false
     val held = if (own) emptyList() else held()

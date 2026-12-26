@@ -158,7 +158,7 @@ fun HomeScreen(
                         Box(Modifier.spot(nav.tour, if (pocket.free.minor < 0 || pocket.days == 0L) Spot.SPENT else Spot.LEFT)) { PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true } }
                         // No sum with it: that would tell the total (R69)
                         if (notHere && Secret.ALL !in secrets) Row(Modifier.clickable(role = Role.Button) { nav.open(MoneyPlace) }.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                            Text(stringResource(if (money.expected > 0) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(if (data.salaryLate(today)) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
                             Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.short)
                         }
                     } else Box(Modifier.spot(nav.tour, Spot.SPENT)) { SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null && yours == null }) }

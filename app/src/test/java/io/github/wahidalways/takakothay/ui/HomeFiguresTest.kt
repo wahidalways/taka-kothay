@@ -488,6 +488,11 @@ class HomeFiguresTest {
         assertEquals("a part has its own and what's free", listOf(false, true, true), listOf(asks(10_000, snacks, data = part), asks(10_001, food, data = part), asks(3_001, data = part)))
     }
 
+    @Test fun `a salary due before you began isn't late`() {
+        fun late(since: LocalDate?, day: Int) = own(emptyList(), plan = MonthPlan(false, 10_000_00, since = since)).copy(saidPay = 45_000_00L to day).salaryLate(today)
+        assertEquals(listOf(true, false, true), listOf(late(null, 1), late(LocalDate.of(2026, 12, 10), 1), late(LocalDate.of(2026, 12, 10), 12)))
+    }
+
     @Test fun `the plan can say more than you have when you type it all, too`() {
         assertEquals(listOf(true, false), listOf(own(emptyList(), spend = 5_000), own(emptyList(), spend = 10_000)).map { it.shortNow(today) })
         assertEquals("nothing said yet", false, own(emptyList(), spend = 0).let { it.copy(checks = it.checks.copy(countedAt = 0)) }.shortNow(today))
