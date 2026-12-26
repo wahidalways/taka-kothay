@@ -32,6 +32,28 @@ INTRO = {
     },
 }
 
+# The words on the README's first picture
+HERO = {
+    "en": {"name": "Taka Kothay?", "line": "Know where every taka went.", "points": ["Reads your bKash, Nagad and bank SMS", "Shows what you can still spend", "Keeps it all on your phone", "Free, with no ads"]},
+    "bn": {"name": "টাকা কোথায়?", "line": "প্রতিটা টাকার খবর রাখুন।", "points": ["বিকাশ, নগদ আর ব্যাংকের এসএমএস পড়ে", "আর কত খরচ করা যাবে, দেখায়", "সব হিসাব আপনার ফোনেই থাকে", "ফ্রি, কোনো বিজ্ঞাপন নেই"]},
+}
+
+# The last page. Name and links as on the app's own About page (AboutPages.kt).
+MAKER = {
+    "en": {
+        "title": "Who made this", "by": "Designed and developed by",
+        "links": [("GitHub", "github.com/wahidalways"), ("X", "x.com/mrbrainaxes"), ("The app and its code", "github.com/wahidalways/taka-kothay"), ("New versions", "github.com/wahidalways/taka-kothay/releases"), ("Report a problem", "github.com/wahidalways/taka-kothay/issues")],
+        "free": "Taka Kothay is free, and its code is open to everyone under the GPL-3.0-or-later licence.",
+        "not_bank": "It is not part of bKash, Nagad or any bank. Their names are here only to say whose SMS the app can read.",
+    },
+    "bn": {
+        "title": "অ্যাপটা যিনি বানিয়েছেন", "by": "ডিজাইন ও ডেভেলপ করেছেন",
+        "links": [("গিটহাব", "github.com/wahidalways"), ("এক্স", "x.com/mrbrainaxes"), ("অ্যাপ আর তার কোড", "github.com/wahidalways/taka-kothay"), ("নতুন ভার্সন", "github.com/wahidalways/taka-kothay/releases"), ("সমস্যা জানান", "github.com/wahidalways/taka-kothay/issues")],
+        "free": "টাকা কোথায় ফ্রি, আর এর কোড GPL-3.0-or-later লাইসেন্সে সবার জন্য খোলা।",
+        "not_bank": "এটা বিকাশ, নগদ বা কোনো ব্যাংকের অংশ নয়। কার এসএমএস পড়তে পারে, শুধু সেটা বলতেই নামগুলো লেখা।",
+    },
+}
+
 PAGES = [
     ("start", ("Opening it the first time", "প্রথমবার খোলা"),
      ("The app asks a few things once. You can change every answer later in Settings.", "অ্যাপ প্রথমে কয়েকটা কথা জিজ্ঞেস করে, একবারই। সব উত্তর পরে সেটিংস থেকে বদলানো যায়।"), [
@@ -248,6 +270,33 @@ PAGES = [
         ((45, 1760, 1035, 1880),
          ("How do I...?", "Short lessons inside the app, with moving pictures."),
          ("কীভাবে করব?", "কোন কাজ কীভাবে করবেন, অ্যাপের ভেতরেই ছবিতে দেখানো।")),
+     ]),
+    ("look", ("Colour and theme", "রং ও থিম"),
+     ("Open it from Settings.", "সেটিংস থেকে খুলুন।"), [
+        ((63, 724, 1017, 861),
+         ("Colour", "Five colours from taka notes, and black. Tap one and the whole app changes."),
+         ("রং", "টাকার নোটের পাঁচটা রং, আর কালো। একটায় ট্যাপ করলে পুরো অ্যাপের রং বদলে যাবে।")),
+        ((85, 1004, 995, 1381),
+         ("App icon", "Eight icons to pick from. The app closes once, and you open it again from the new icon."),
+         ("অ্যাপের আইকন", "আটটা আইকন আছে, যেটা ভালো লাগে নিন। অ্যাপ একবার বন্ধ হবে, নতুন আইকন থেকে আবার খুলুন।")),
+        ((63, 1535, 1017, 1640),
+         ("Light or dark", "System follows your phone. You can also keep it always light or always dark."),
+         ("লাইট না ডার্ক", "\"সিস্টেম\" দিলে ফোন যেমন, অ্যাপও তেমন। চাইলে সব সময় লাইট বা সব সময় ডার্ক রাখুন।")),
+        ((870, 1710, 1025, 1820),
+         ("Pure black", "Makes the dark theme fully black."),
+         ("পুরো কালো", "ডার্ক থিমটা একদম কালো হবে।")),
+        ((870, 1896, 1025, 2006),
+         ("Full screen", "Hides the clock at the top. Swipe down to see it."),
+         ("ফুল স্ক্রিন", "উপরের ঘড়ির লাইনটা লুকায়। দেখতে চাইলে ওপর থেকে নিচে টানুন।")),
+     ]),
+    ("w-green", ("On your home screen", "ফোনের হোম স্ক্রিনে"),
+     ("To add it, press and hold an empty spot on the home screen, tap Widgets, and look for Taka Kothay.", "বসাতে হোম স্ক্রিনের খালি জায়গা চেপে ধরুন, Widgets চাপুন, তারপর টাকা কোথায় খুঁজে নিন।"), [
+        ((57, 395, 823, 820),
+         ("Left to spend", "The same amount as on Home. Tap it to open the app."),
+         ("আর খরচ করা যাবে", "হোম পাতার একই হিসাব। ট্যাপ করলে অ্যাপ খুলবে।")),
+        ((77, 842, 803, 957),
+         ("How much did you spend?", "Add cash you spent without opening the whole app."),
+         ("কত খরচ হলো?", "পুরো অ্যাপ না খুলেই ক্যাশ খরচ লিখুন।")),
      ]),
     ("lock", ("Lock and hide", "লক আর লুকানো"),
      ("So nobody else sees your money.", "আপনার টাকার হিসাব যেন আর কেউ না দেখে।"), [
