@@ -81,6 +81,9 @@ fun EntriesData.pace(g: Goal, month: YearMonth): Pace? {
     return pace(g.left, g.by, if (g.by > month) month.plusMonths(1) else month, g.row.ownMinor)?.copy(want = want)
 }
 
+/** What [month] would have kept for a goal you left out of it, or null when you didn't. */
+fun EntriesData.skipped(g: Goal, month: YearMonth): Long? = g.said[month]?.takeIf { it.way == GoalMonthRow.SKIP && put(g, month) == 0L && g.left > 0 }?.let { pace(g.copy(said = g.said - month), month)?.still ?: 0 }
+
 /** What the goals of the plan take a month, all together. */
 fun EntriesData.goalsEach(month: YearMonth): Long = goals.filter { it.row.inPlan }.sumOf { pace(it, month)?.each ?: 0 }
 

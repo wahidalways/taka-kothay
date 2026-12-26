@@ -181,6 +181,14 @@
     <string name="look_count">%1$s / %2$s</string>
     <string name="why_sent">টাকাটা কেন পাঠিয়েছেন?</string>
     <string name="look_none">সব গোছানো আছে</string>
+    <string name="look_each">একটা একটা করে দেখি</string>
+    <string name="look_sent">টাকা কেন পাঠালেন</string>
+    <string name="look_came">টাকাটা কীসের</string>
+    <string name="look_rest">অন্য কিছু</string>
+    <string name="look_sms">একটা এসএমএস পড়া যায়নি</string>
+    <string name="look_less_pay">এবার বেতন কম এসেছে</string>
+    <string name="look_cash">হাতে কত ক্যাশ আছে?</string>
+    <string name="look_n">%1$sটা</string>
     <string name="make_entry">লেনদেন যোগ করুন</string>
     <string name="dismiss">বাদ দিন</string>
     <string name="dismissed">এসএমএস বাদ দেওয়া হলো</string>
@@ -317,10 +325,12 @@
         <item quantity="other">%1$sটি খরচে ধরা হয়নি</item>
     </plurals>
     <string name="event_span">%1$s থেকে %2$s</string>
-    <string name="receiver_span">এ মাস আর গত মাস</string>
+    <string name="receiver_span">এ মাসে আর গত মাসে</string>
     <string name="receiver_category">সবগুলোতে বসবে, পরেরগুলোতেও</string>
     <string name="receiver_entries">লেনদেনগুলো</string>
-    <string name="receiver_note">একটা চাপলে তার পুরো পেজ খুলবে।</string>
+    <string name="receiver_all">সবগুলো একই কারণে</string>
+    <string name="receiver_pick">ক্যাটাগরি বেছে দিন</string>
+    <string name="receiver_each">একটা একটা করে বলুন</string>
     <string name="whom">কার জন্য</string>
     <string name="whom_me">নিজের জন্য</string>
     <string name="whom_me_small">আপনার খরচে ধরা হবে</string>
@@ -649,7 +659,8 @@
     <string name="goal_in_plan">মাসের প্ল্যানে যোগ করুন</string>
     <string name="goal_in_plan_small">জমার ভেতরে থাকবে</string>
     <string name="goal_starts">%1$s থেকে শুরু, মাসে %2$s</string>
-    <string name="goal_skipped">এ মাসে বাদ, এরপর মাসে %1$s</string>
+    <string name="goal_skipped">এ মাসে রাখেননি</string>
+    <string name="goal_month_kept">এ মাসে %1$s রেখেছেন</string>
     <string name="goal_still">এ মাসে আর %1$s রাখা বাকি</string>
     <string name="goal_more_now">এখন মাসে %1$s রাখলে হবে</string>
     <string name="goal_more_was">আগে ছিল %1$s। %2$s-এর শেষেই হবে।</string>
@@ -987,11 +998,9 @@
         <item quantity="one">%1$s দিনে ভাগ করলে</item>
         <item quantity="other">%1$s দিনে ভাগ করলে</item>
     </plurals>
-    <plurals name="tag_biggest">
-        <item quantity="one">সবচেয়ে বড় %1$sটি প্রাপককে ট্যাগ করুন</item>
-        <item quantity="other">সবচেয়ে বড় %1$sটি প্রাপককে ট্যাগ করুন</item>
-    </plurals>
-    <string name="tag_biggest_body">একবার বেছে দিন, পরেরগুলোও সেখানে যাবে।</string>
+    <string name="tag_biggest">যাদের বেশি টাকা দিয়েছেন</string>
+    <string name="tag_biggest_body">কেন দিয়েছিলেন, একবার বলে দিন।</string>
+    <string name="say_why">কারণ বলুন</string>
     <string name="tag_done">%2$sটির মধ্যে %1$sটি হয়ে গেছে</string>
     <string name="where_went">টাকা কোথায় গেল</string>
     <string name="latest">সাম্প্রতিক</string>

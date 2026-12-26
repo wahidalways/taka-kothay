@@ -322,6 +322,9 @@ class HomeFiguresTest {
         fun keys(vararg l: EntryLine) = figures(l.toList(), null).looks(today).map { it.key }
         assertEquals("the newest first, and not last month's", listOf("sent ${two.id}", "sent ${one.id}"), keys(one, two, before))
         assertEquals("one lent, one family's, one hidden", emptyList<String>(), keys(one.copy(countAs = CountAs.LOAN), two.copy(categoryId = family), two.copy(hiddenAt = 1)))
+        val came = line("2026-12-19", 900, "01900000000", kind = EntryKind.RECEIVED)
+        assertEquals("what came in is asked about after what went out", listOf("sent ${one.id}", "sent ${came.id}"), keys(one, came))
+        assertEquals("and not once you said", listOf("sent ${one.id}"), keys(one, came.copy(known = true)))
     }
 
     @Test fun `only this month's things are asked about, and an older month's once you open it`() {

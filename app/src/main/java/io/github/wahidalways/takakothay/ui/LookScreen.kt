@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Bill
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
@@ -130,6 +133,55 @@ fun LookScreen(
         }
         MoveBar(moves, Modifier.foot(nav))
     }
+}
+
+/** All that needs a look on one page, to pick from. [on] is as in [LookPlace]. */
+@Serializable
+data class LooksPlace(val on: String? = null) : NavKey
+
+@Composable
+fun LooksScreen(data: EntriesData, place: LooksPlace, senders: Map<String, Sender>, nav: Nav, tagging: Boolean) {
+    val texts = rememberTexts(data, senders)
+    val today = Instant.now().dhakaDate()
+    val looks = remember(data, tagging, today) { data.looks(today, tagging, data.months.of(place.on?.let(LocalDate::parse) ?: today)) }
+    LaunchedEffect(looks.isEmpty()) { if (looks.isEmpty()) nav.gone(place) }
+    if (looks.isEmpty()) return
+    val (money, rest) = looks.partition { it is Look.Sent }
+    val (came, sent) = money.filterIsInstance<Look.Sent>().partition { it.entry.direction == Direction.IN }
+    val parts = listOf(R.string.look_sent to sent, R.string.look_came to came, R.string.look_rest to rest).filter { it.second.isNotEmpty() }
+    NotePage(stringResource(R.string.needs_look), null, nav, {
+        Text(stringResource(R.string.look_n, looks.size.toLong().lakh(lang)), Modifier.padding(end = 20.dp), Band.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+    }, top = { Spacer(Modifier.height(4.dp)) }) {
+        item("each") { MainButton(stringResource(R.string.look_each), Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)) { nav.open(LookPlace(on = place.on)) } }
+        parts.forEachIndexed { p, (head, on) ->
+            item("head $head") { Column { if (p > 0) Gap(); PartHead(stringResource(head)) } }
+            itemsIndexed(on, key = { _, l -> l.key }) { i, l -> LookRow(l, i == 0, today, texts) { nav.open(LookPlace(l.key, place.on)) } }
+        }
+    }
+}
+
+/** One of them: whose money it is, or the question itself. */
+@Composable
+private fun LookRow(look: Look, first: Boolean, today: LocalDate, texts: EntryTexts, onTap: () -> Unit) {
+    val lead: (Int) -> @Composable RowScope.() -> Unit = { icon -> { Glyph(icon, null, Modifier.padding(end = 14.dp).size(22.dp), colours.accText) } }
+    if (look is Look.Sent) return look.entry.let { e ->
+        val day = if (e.day == today) stringResource(R.string.today) else texts.day(e.day, today)
+        PlainRow(texts.title(e), listOf(day, texts.accountShort(e.accountId)).filter { it.isNotEmpty() && it != texts.title(e) }.joinToString(", "), e.amountMinor, first, texts.secret(e), lead = lead(if (e.direction == Direction.IN) R.drawable.ic_in else R.drawable.ic_out), onTap = onTap)
+    }
+    val (title, on, icon) = when (look) {
+        is Look.Pay -> Triple(stringResource(R.string.salary_ask), null, R.drawable.ic_bag)
+        is Look.LessPay -> Triple(stringResource(R.string.look_less_pay), null, R.drawable.ic_bag)
+        is Look.CashLeft -> Triple(stringResource(R.string.look_cash), look.out.day, R.drawable.ic_cash)
+        is Look.PlaceBill -> Triple(stringResource(R.string.bill_part_ask, look.bill.name), null, R.drawable.ic_cat_bills)
+        is Look.Twice -> Triple(stringResource(R.string.same_ask, Money(look.hand.amountMinor).text(lang)), look.hand.day, R.drawable.ic_entries)
+        is Look.Abroad -> Triple(stringResource(R.string.abroad_ask, Money(look.entry.amountMinor, look.entry.currency).exact(lang)).let { if (texts.away(look.entry)) it.withoutMoney() else it }, look.entry.day, R.drawable.ic_card)
+        is Look.Tag -> Triple(stringResource(R.string.tag_biggest), null, R.drawable.ic_tag)
+        is Look.Card -> Triple(stringResource(R.string.card_which, texts.tail(look.card.tail)), null, R.drawable.ic_card)
+        is Look.Moved -> Triple(look.move.let { m -> stringResource(R.string.move_title, m.into.amount.exact(lang), texts.account(m.into.accountId)).let { if ((m.from + m.into).any { e -> texts.away(e.accountId) }) it.withoutMoney() else it } }, look.move.into.occurredAt.dhakaDate(), R.drawable.ic_in)
+        is Look.Missing -> Triple(gapTitle(look.gap, texts), look.gap.to.dhakaDate(), R.drawable.ic_bank)
+        is Look.Sms, is Look.Sent -> Triple(stringResource(R.string.look_sms), (look as? Look.Sms)?.let { Instant.ofEpochMilli(it.sms.sentAt).dhakaDate() }, R.drawable.ic_message)
+    }
+    PlainRow(title, on?.let { texts.day(it, today) }, null, first, lead = lead(icon), onTap = onTap)
 }
 
 private const val SENT = "sent "
@@ -233,7 +285,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
             }
         }
         is Look.Tag -> {
-            TagBiggest(look.biggest, onTagged) { nav.open(ReceiverPlace(it.key)) }
+            TagBiggest(look.biggest, onTagged) { nav.open(it.newest?.takeIf { _ -> it.count == 1 }?.let { e -> EntryPlace(e.id) } ?: ReceiverPlace(it.key)) }
         }
         is Look.Card -> CardPanel(look.card, data, texts, db, nav)
         is Look.Moved -> MovePanel(look.move, texts, db, nav)

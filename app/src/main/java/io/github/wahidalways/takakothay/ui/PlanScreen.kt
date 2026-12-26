@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
@@ -179,7 +182,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                 }
             }
         }
-        item("goals") { GoalsPart(data, texts, today, plan != null, nav) }
+        item("goals") { GoalsPart(data, texts, db, today, plan != null, nav) }
         item("limits") { LimitsPart(data, texts, db, today, nav, onLimit) }
         item("coming") {
             Column {
@@ -204,9 +207,9 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     if (comes) CashSheet(data, texts, db, scope, cameIn = true, nav = nav) { comes = false }
 }
 
-/** One part of the plan: what it took, and a bar of how much that is of it. [today] marks how much of the month is gone, and past the part the bar is amber. The words say it too. */
+/** One part of the plan: what it took, and a bar of how much that is of it. [change] stands beside the small line. [today] marks how much of the month is gone, and past the part the bar is amber. The words say it too. */
 @Composable
-internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
+internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, change: (() -> Unit)? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -224,7 +227,13 @@ internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, t
                 Spacer(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).fillMaxHeight().background(if (over) colours.second else colours.first).engraved())
             }
         }
-        if (small != null) VeilText(null, color = colours.ink3, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight), text = small)
+        if (small != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            VeilText(null, Modifier.weight(1f), colours.ink3, MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight), small)
+            if (change != null) Text(
+                stringResource(R.string.change), Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = change).heightIn(min = 40.dp).wrapContentHeight().padding(start = 12.dp), colours.accText,
+                fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 

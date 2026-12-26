@@ -362,7 +362,7 @@ private fun MakeYours(yours: Yours, data: EntriesData, today: LocalDate, onPlan:
     val rows = if (yours.own) listOf(plan, YoursRow(R.drawable.ic_cat_bills, stringResource(R.string.yours_bills), R.string.yours_bills_why, data.bills.isNotEmpty()) { nav.open(BillFormPlace()) }, backup(yours, nav))
     else listOfNotNull(
         if (biggest.isEmpty()) null
-        else YoursRow(R.drawable.ic_tag, pluralStringResource(R.plurals.tag_biggest, biggest.size, biggest.size.toLong().lakh(lang)), R.string.yours_tag, !yours.tagging || biggest.all { it.newest == null }) { nav.open(LookPlace("tag")) },
+        else YoursRow(R.drawable.ic_tag, stringResource(R.string.tag_biggest), R.string.yours_tag, !yours.tagging || biggest.all { it.newest == null }) { nav.open(LookPlace("tag")) },
         plan, backup(yours, nav),
     )
     val (done, open) = rows.partition { it.done }
@@ -422,23 +422,24 @@ private fun StartOne(onAdd: () -> Unit, tour: Tour, onSms: (() -> Unit)?) = Colu
 internal fun TagBiggest(biggest: List<ToTag>, onClose: () -> Unit, onTag: (ToTag) -> Unit) = Panel(padding = PaddingValues(bottom = 8.dp)) {
     Row(Modifier.padding(start = 16.dp, top = 4.dp, end = 4.dp)) {
         Column(Modifier.weight(1f).padding(top = 10.dp)) {
-            Text(pluralStringResource(R.plurals.tag_biggest, biggest.size, biggest.size.toLong().lakh(lang)), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.tag_biggest), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.tag_biggest_body), Modifier.padding(top = 2.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
             val done = biggest.count { it.newest == null }
             if (done > 0) Text(stringResource(R.string.tag_done, done.toLong().lakh(lang), biggest.size.toLong().lakh(lang)), Modifier.padding(top = 4.dp), colours.accText, style = MaterialTheme.typography.labelMedium)
         }
         IconButton(onClose) { Glyph(R.drawable.ic_close, stringResource(R.string.close_it), Modifier.size(20.dp)) }
     }
-    biggest.filter { it.newest != null }.forEach { r ->
+    biggest.filter { it.newest != null }.forEachIndexed { i, r ->
+        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colours.rule)
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.tag), role = Role.Button) { onTag(r) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.say_why), role = Role.Button) { onTag(r) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(r.name)
                 Text(entries(r.count) + ", " + r.money.text(lang), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
             }
-            TagMark()
+            SayMark()
         }
     }
 }

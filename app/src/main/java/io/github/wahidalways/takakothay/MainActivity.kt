@@ -121,6 +121,7 @@ import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
 import io.github.wahidalways.takakothay.ui.Look
 import io.github.wahidalways.takakothay.ui.LookScreen
+import io.github.wahidalways.takakothay.ui.LooksScreen
 import io.github.wahidalways.takakothay.ui.MakeEntryScreen
 import io.github.wahidalways.takakothay.ui.Mine
 import io.github.wahidalways.takakothay.ui.MonthOver
@@ -541,6 +542,7 @@ class MainActivity : AppCompatActivity() {
             category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav, limit) },
             entries = { view, onView, nav -> Green(); EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking) },
             look = { place, nav -> Green(); LookScreen(data, place, c.senders, c.db, c.scope, nav, asking, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
+            looks = { place, nav -> Green(); LooksScreen(data, place, c.senders, nav, asking) },
             entry = { place, nav -> Green(); EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
             search = { place, nav -> SearchScreen(data, place, c.senders, nav) },
             hidden = { place, nav -> HiddenScreen(data, place, c.senders, c.db, c.scope, nav) },

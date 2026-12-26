@@ -209,6 +209,14 @@
     <string name="look_count">%1$s / %2$s</string>
     <string name="why_sent">Why did you send this?</string>
     <string name="look_none">All sorted</string>
+    <string name="look_each">See them one by one</string>
+    <string name="look_sent">Why you sent money</string>
+    <string name="look_came">What this money is</string>
+    <string name="look_rest">Other things</string>
+    <string name="look_sms">An SMS couldn\'t be read</string>
+    <string name="look_less_pay">Your salary is less this time</string>
+    <string name="look_cash">How much cash is left?</string>
+    <string name="look_n">%1$s</string>
     <string name="make_entry">Make an entry</string>
     <string name="dismiss">Dismiss</string>
     <string name="dismissed">SMS dismissed</string>
@@ -350,7 +358,9 @@
     <string name="receiver_span">This month and last</string>
     <string name="receiver_category">For all of them, and the next ones</string>
     <string name="receiver_entries">Entries</string>
-    <string name="receiver_note">Tap one to see all about it.</string>
+    <string name="receiver_all">All for the same thing</string>
+    <string name="receiver_pick">Pick a category</string>
+    <string name="receiver_each">Say one by one</string>
     <string name="whom">Who it was for</string>
     <string name="whom_me">For myself</string>
     <string name="whom_me_small">Counts as your spending</string>
@@ -665,7 +675,8 @@
     <string name="goal_in_plan">Add to the month\'s plan</string>
     <string name="goal_in_plan_small">As a part of your savings</string>
     <string name="goal_starts">Starts in %1$s, %2$s a month</string>
-    <string name="goal_skipped">Not this month, then %1$s a month</string>
+    <string name="goal_skipped">Nothing kept this month</string>
+    <string name="goal_month_kept">%1$s kept this month</string>
     <string name="goal_still">%1$s still to keep this month</string>
     <string name="goal_more_now">It now takes %1$s a month</string>
     <string name="goal_more_was">It was %1$s. Still done by the end of %2$s.</string>
@@ -1003,11 +1014,9 @@
         <item quantity="one">Over %1$s day</item>
         <item quantity="other">Over %1$s days</item>
     </plurals>
-    <plurals name="tag_biggest">
-        <item quantity="one">Tag your biggest receiver</item>
-        <item quantity="other">Tag your %1$s biggest receivers</item>
-    </plurals>
-    <string name="tag_biggest_body">Pick once. Their next payments get it too.</string>
+    <string name="tag_biggest">Who you paid the most</string>
+    <string name="tag_biggest_body">Say once what it was for.</string>
+    <string name="say_why">Say why</string>
     <string name="tag_done">%1$s of %2$s done</string>
     <string name="where_went">Where it went</string>
     <string name="latest">Latest</string>

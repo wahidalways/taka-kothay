@@ -456,7 +456,7 @@ fun EntriesData.waiting(today: LocalDate): Set<NavKey> = setOfNotNull(
 /** One thing to take a look at. [key] stays the same while it waits. */
 sealed class Look(val key: String) {
     data class Pay(val on: List<EntryLine>) : Look("salary")
-    /** Money you sent, off what's left until you say what it was for. */
+    /** Money you sent, off what's left until you say what it was for, or money that came in, in no sum until then. */
     data class Sent(val entry: EntryLine) : Look("sent ${entry.id}")
     data class LessPay(val now: Money, val last: Money) : Look("pay")
     data class CashLeft(val out: EntryLine) : Look("cash")
@@ -476,7 +476,7 @@ sealed class Look(val key: String) {
 }
 
 /**
- * What needs a look, in the order it's asked: this month's money you sent (R68), cards whose account isn't known (R25),
+ * What needs a look, in the order it's asked: this month's money you sent (R68), what came in, cards whose account isn't known (R25),
  * money that may be your own (R24), SMS no rule could read (R9), balances that don't follow (R60). [tagging] adds the
  * first-time card. Nothing older is asked about, until you open [past], the earlier month it's in (owner, 26 Dec).
  */
@@ -484,7 +484,10 @@ fun EntriesData.looks(today: LocalDate, tagging: Boolean = false, past: YearMont
 
 private fun EntriesData.workLooks(today: LocalDate, tagging: Boolean, past: YearMonth): List<Look> = buildList {
     fun asked(at: Instant) = months.of(at.dhakaDate()) == past
-    val sent = lines.counted(past, months).filter { it.waits && it.direction == Direction.OUT }.map(Look::Sent)
+    val salary = if (past == months.of(today)) lines.likelySalary(accounts, today) else emptyList()
+    // What may be your own or your salary is asked about by itself
+    val elsewhere = (checks.moves.map { it.into.id } + salary.map { it.id }).toSet()
+    val sent = lines.counted(past, months).filter { it.waits && it.id !in elsewhere }.sortedBy { it.direction == Direction.IN }.map(Look::Sent)
     val rest = lines.filter { it.hiddenAt == null && it.currency != Money.BDT && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && asked(Instant.ofEpochMilli(it.occurredAt)) && abroadNote(it.id) !in noted }.map(Look::Abroad) +
         checks.moves.filter { asked(it.into.occurredAt) }.map(Look::Moved) + unread.filter { asked(Instant.ofEpochMilli(it.sentAt)) }.map(Look::Sms) +
         checks.newGaps.filter { asked(it.to) }.map(Look::Missing)
@@ -492,7 +495,7 @@ private fun EntriesData.workLooks(today: LocalDate, tagging: Boolean, past: Year
         addAll(sent + rest)
         return@buildList
     }
-    lines.likelySalary(accounts, today).takeIf { it.isNotEmpty() }?.let { add(Look.Pay(it)) }
+    if (salary.isNotEmpty()) add(Look.Pay(salary))
     addAll(sent)
     lessPay(today)?.let { (now, last) -> add(Look.LessPay(now, last)) }
     cashOut(today)?.let { add(Look.CashLeft(it)) }

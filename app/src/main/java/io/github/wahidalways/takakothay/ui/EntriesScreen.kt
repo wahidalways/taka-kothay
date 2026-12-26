@@ -306,7 +306,7 @@ fun EntriesScreen(
             }
             // These stay while selecting, or the rows would jump away under the finger; using one ends the selection
             item("chips") { FilterChips(filter, texts, { stop(); onView(view.copy(filter = it)) }) { stop(); sheet = true } }
-            if (looks.isNotEmpty() && filter.all) item("look") { LookBox(looks) { stop(); nav.open(LookPlace(on = start.toString().takeIf { month != now })) } }
+            if (looks.isNotEmpty() && filter.all) item("look") { LookBox(looks) { stop(); start.toString().takeIf { month != now }.let { on -> nav.open(if (looks.size > 1) LooksPlace(on) else LookPlace(on = on)) } } }
             if (rows.isEmpty()) item("none") {
                 Text(stringResource(if (data.lines.isEmpty()) R.string.no_entries else R.string.nothing_matches), Modifier.padding(horizontal = 24.dp, vertical = 16.dp), colours.ink2)
             }

@@ -2,6 +2,7 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,18 +44,20 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.Totals
+import io.github.wahidalways.takakothay.core.dhakaDate
+import io.github.wahidalways.takakothay.core.dhakaTime
 import io.github.wahidalways.takakothay.core.hasCategory
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EventRow
-import io.github.wahidalways.takakothay.data.bringBack
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.bringBack
 import io.github.wahidalways.takakothay.data.makeEvent
 import io.github.wahidalways.takakothay.data.removeEvent
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.sms.Sender
-import io.github.wahidalways.takakothay.core.dhakaDate
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -227,13 +232,12 @@ fun ReceiverScreen(data: EntriesData, place: ReceiverPlace, senders: Map<String,
     NotePage(lines.firstNotNullOfOrNull { texts.title(it).takeIf { _ -> texts.byWho(it) } } ?: place.key, null, nav, {}, top = {}) {
         item("sum") { PageSum(stringResource(R.string.receiver_span) + ", " + times(lines.size), Money(lines.sumOf { if (it.refund) -it.amountMinor else it.amountMinor }), Secret.ACCOUNT.takeIf { lines.any(texts::away) }) }
         if (bought.isNotEmpty() && receiver != null) item("category") {
-            DetailRow(R.drawable.ic_tag, stringResource(R.string.category), first = true, small = { DetailSmall(stringResource(R.string.receiver_category)) }, end = {
-                if (category == null) AddMark() else Chip(texts.category(category), true) { picking = true }
+            DetailRow(R.drawable.ic_tag, stringResource(R.string.receiver_all), first = true, small = { DetailSmall(stringResource(if (category == null) R.string.receiver_pick else R.string.receiver_category)) }, end = {
+                if (category == null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3) else Chip(texts.category(category), true) { picking = true }
             }) { picking = true }
         }
-        item("head") { Column { Gap(); PartHead(stringResource(R.string.receiver_entries)) } }
-        itemsIndexed(lines, key = { _, e -> e.id }) { i, e -> VisitRow(e, texts.day(e.day, today), listOfNotNull(about(e, texts), data.eventsOf(e)).joinToString(", "), i == 0, texts) { nav.open(EntryPlace(e.id)) } }
-        item("note") { Text(stringResource(R.string.receiver_note), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium) }
+        item("head") { Column { Gap(); PartHead(stringResource(if (lines.any(::asks)) R.string.receiver_each else R.string.receiver_entries)) } }
+        itemsIndexed(lines, key = { _, e -> e.id }) { i, e -> SayRow(e, today, data.eventsOf(e), i == 0, texts) { nav.open(EntryPlace(e.id)) } }
     }
     if (picking && receiver != null) CategorySheet(data, texts, db, category, onClose = { picking = false }) { to ->
         picking = false
@@ -251,11 +255,36 @@ private fun about(e: EntryLine, texts: EntryTexts): String = when {
     else -> texts.answer(e)
 }
 
+private fun asks(e: EntryLine): Boolean = e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null
+
+/** "Say why", only drawn: the row it's in takes the tap. */
+@Composable
+internal fun SayMark() = Box(Modifier.clearAndSetSemantics {}.border(1.dp, colours.rule2, RoundedCornerShape(10.dp)).heightIn(min = 36.dp).padding(horizontal = 12.dp), Alignment.Center) {
+    Text(stringResource(R.string.say_why), color = colours.accText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+}
+
+/** One payment to a receiver: its time, and a button until you say what it was, then a tick. */
+@Composable
+private fun SayRow(e: EntryLine, today: LocalDate, events: String?, first: Boolean, texts: EntryTexts, onTap: () -> Unit) = Column {
+    val open = asks(e)
+    if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = if (open) stringResource(R.string.say_why) else null, role = Role.Button, onClick = onTap).heightIn(min = 60.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    ) {
+        Glyph(if (e.direction == Direction.IN) R.drawable.ic_in else R.drawable.ic_out, null, Modifier.size(20.dp), colours.accText)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(if (e.day == today) stringResource(R.string.today_at, Instant.ofEpochMilli(e.occurredAt).dhakaTime().text(lang)) else texts.day(e.day, today))
+            VeilText(texts.secret(e), color = colours.ink3, style = MaterialTheme.typography.bodyMedium) { listOfNotNull(it.of(Money(e.amountMinor, e.currency).text(lang)), about(e, texts).takeIf { !open }, events).joinToString(", ") }
+        }
+        if (open) SayMark() else Glyph(R.drawable.ic_check, stringResource(R.string.is_done), Modifier.size(18.dp), colours.accText)
+    }
+}
+
 @Composable
 private fun VisitRow(e: EntryLine, title: String, small: String, first: Boolean, texts: EntryTexts, onTap: () -> Unit) {
-    val asks = e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null
     val icon = if (e.countAs == CountAs.LOAN) R.drawable.ic_people else if (e.direction == Direction.IN) R.drawable.ic_in else R.drawable.ic_out
-    PlainRow(title, small, e.amountMinor, first, texts.secret(e), if (asks) colours.accText else colours.ink3, e.currency, lead = { Glyph(icon, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText) }, onTap = onTap)
+    PlainRow(title, small, e.amountMinor, first, texts.secret(e), if (asks(e)) colours.accText else colours.ink3, e.currency, lead = { Glyph(icon, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText) }, onTap = onTap)
 }
 
 /** What it's of, and the sum under it. */

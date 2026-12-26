@@ -229,7 +229,9 @@ internal fun LimitTop(l: Limit) {
 
 /** The Plan's goals, a bar each, and what they're a part of. */
 @Composable
-internal fun GoalsPart(data: EntriesData, texts: EntryTexts, today: LocalDate, line: Boolean, nav: Nav) = Column {
+internal fun GoalsPart(data: EntriesData, texts: EntryTexts, db: AppDb, today: LocalDate, line: Boolean, nav: Nav) = Column {
+    var changing by rememberSaveable { mutableStateOf<Long?>(null) }
+    val saved = stringResource(R.string.goal_put_done)
     val form = guard(Secret.ALL)
     val month = data.months.of(today)
     if (line) Gap()
@@ -239,12 +241,14 @@ internal fun GoalsPart(data: EntriesData, texts: EntryTexts, today: LocalDate, l
     data.goals.forEachIndexed { i, g ->
         val pace = data.pace(g, month)
         val by = texts.month(g.by, today)
-        PlanRow(g.row.name, g.has, g.has.toFloat() / g.row.targetMinor.coerceAtLeast(1), i == 0, small = {
+        val put = data.put(g, month)
+        val left = data.skipped(g, month)
+        PlanRow(g.row.name, g.has, g.has.toFloat() / g.row.targetMinor.coerceAtLeast(1), i == 0, change = if (left == null) null else ({ form { changing = g.row.id } }), small = {
             val whole = it.of(Money(g.row.targetMinor).text(lang))
-            if (g.left == 0L) stringResource(R.string.goal_there, whole) else if (pace == null) stringResource(R.string.goal_late, whole, by) else {
+            if (g.left == 0L) stringResource(R.string.goal_there, whole) else if (left != null) stringResource(R.string.goal_skipped)
+            else if (put > 0 && pace?.still == 0L) stringResource(R.string.goal_month_kept, it.of(Money(put).text(lang))) else if (pace == null) stringResource(R.string.goal_late, whole, by) else {
                 val each = it.of(Money(pace.each).text(lang))
                 if (g.from != null && g.from > month) stringResource(R.string.goal_starts, texts.month(g.from, today), each)
-                else if (g.said[month]?.way == GoalMonthRow.SKIP && g.by > month) stringResource(R.string.goal_skipped, each)
                 else stringResource(R.string.goal_pace, whole, by, each)
             }
         }) { nav.open(GoalPlace(g.row.id)) }
@@ -253,6 +257,15 @@ internal fun GoalsPart(data: EntriesData, texts: EntryTexts, today: LocalDate, l
     val free = data.freeSavings
     if (free != null && free < 0) VeilText(Secret.BALANCE, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), colours.short, MaterialTheme.typography.bodyMedium) { stringResource(R.string.goals_over, it.of(Money(-free).text(lang))) }
     AddRow(R.string.goal_add) { form { nav.open(GoalFormPlace()) } }
+    // "Not this month" by mistake, or it was kept after all
+    data.goals.firstOrNull { it.row.id == changing }?.let { g ->
+        AmountSheet(g.row.name, R.string.goal_put, data.skipped(g, month) ?: 0, { changing = null }, { null }, { typed ->
+            val minor = minOf(typed, g.left)
+            val said = listOf(GoalMonthRow(g.row.id, month.toString(), GoalMonthRow.DONE, g.said[month]?.amountMinor))
+            var did: GoalsKept? = null
+            if (minor > 0) nav.undoable(saved, { did = db.keepGoals(mapOf(g.row.id to minor), said, month.toString(), data.looseSavings(month), data.saved != null, System.currentTimeMillis()) }) { did?.let { db.unkeepGoals(it, System.currentTimeMillis()) } }
+        }) {}
+    }
 }
 
 /** One goal: what's in it, what it takes to be in time, and each time you put something in or took it out. */
