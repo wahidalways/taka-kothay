@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -94,16 +93,12 @@ internal fun AboutPage(store: Settings, updates: Updates, scope: CoroutineScope,
             { Line(stringResource(R.string.whats_new), onTap = open(SettingsPage.WHATS_NEW), icon = R.drawable.ic_message) },
         ))
         part("maker") { Maker() }
-        card("help", rows = listOf(
+        card("help", R.string.help_more, rows = listOf(
             { Line(stringResource(R.string.your_privacy), onTap = open(SettingsPage.PRIVACY), icon = R.drawable.ic_lock) },
             { Line(stringResource(R.string.help_add), onTap = { asking = "$GITHUB/issues/new/choose" }, icon = R.drawable.ic_shop) },
+            { Line(stringResource(R.string.source_code), onTap = { asking = GITHUB }, icon = R.drawable.ic_share) },
+            { Line(stringResource(R.string.libraries), onTap = open(SettingsPage.LIBRARIES), icon = R.drawable.ic_entries) },
         ))
-        item("small") {
-            FlowRow(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                QuietButton(stringResource(R.string.source_code)) { asking = GITHUB }
-                QuietButton(stringResource(R.string.libraries), onClick = open(SettingsPage.LIBRARIES))
-            }
-        }
     }
     asking?.let { GitHubDialog(if (it == GITHUB) R.string.source_code else R.string.help_add, it, R.string.source_detail.takeIf { _ -> it == GITHUB }) { asking = null } }
 }
