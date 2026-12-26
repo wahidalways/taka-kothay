@@ -8,10 +8,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +55,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -278,13 +274,12 @@ private fun TabBar(chosen: Tab, waiting: Set<NavKey>, onChoose: (Tab) -> Unit) =
         Tab.entries.forEach { t ->
             val on = t == chosen
             val waits = if (t.place in waiting) stringResource(R.string.needs_look) else null
-            // A tap shows round the icon, not on the whole square
-            val taps = remember { MutableInteractionSource() }
+            // No shade under a tap: the colour and the bolder name say it (owner, 26 Dec)
             Column(
-                Modifier.weight(1f).selectable(on, taps, null, role = Role.Tab) { onChoose(t) }.semantics { if (waits != null) contentDescription = waits }.heightIn(min = 68.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                Modifier.weight(1f).selectable(on, null, null, role = Role.Tab) { onChoose(t) }.semantics { if (waits != null) contentDescription = waits }.heightIn(min = 68.dp).padding(horizontal = 4.dp, vertical = 6.dp),
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.clip(CircleShape).indication(taps, LocalIndication.current).padding(horizontal = 18.dp, vertical = 4.dp)) {
+                Box(Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {
                     Glyph(t.icon, null, Modifier.size(24.dp), if (on) colours.accText else colours.ink3)
                     if (waits != null) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(8.dp).background(colours.short, CircleShape))
                 }
