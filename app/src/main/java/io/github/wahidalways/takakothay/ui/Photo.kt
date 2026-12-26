@@ -140,7 +140,7 @@ internal fun PhotoSheet(add: PhotoAdder, onClose: () -> Unit) = Sheet(onClose) {
 
 /** The photo as big as [side] needs, off the main thread. */
 @Composable
-private fun picture(file: File, side: Int): ImageBitmap? = produceState<ImageBitmap?>(null, file) {
+internal fun picture(file: File, side: Int): ImageBitmap? = produceState<ImageBitmap?>(null, file) {
     value = withContext(Dispatchers.IO) {
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, size)

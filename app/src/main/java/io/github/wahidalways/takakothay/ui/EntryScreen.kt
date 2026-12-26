@@ -254,7 +254,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         if (debt != null && who != debt.who) scope.launch { if (debt.who == null) db.nameLoan(debt.id, who) else db.setLoan(e.id, debt.kept, who) }
     }
 
-    val canRemember = receiver != null && main.entry.type in WITH_PEOPLE && NUMBER.containsMatchIn(receiver.key)
+    val canRemember = receiver != null && main.entry.type in WITH_PEOPLE && PHONE_NUMBER.containsMatchIn(receiver.key)
     // Joined with its other half, the page shows that one's receiver
     var asked by rememberSaveable { mutableStateOf(0L) }
     val ownSaved = stringResource(R.string.own_saved)
@@ -305,7 +305,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         nav.undoable(if (shares.isEmpty()) splitGone else splitSaved, { before = db.split(e.id, shares.map { it.who to it.minor }) }) { db.putSharesBack(e.id, before) }
     }
 
-    val number = receiver != null && texts.byWho(e) && NUMBER.containsMatchIn(receiver.key)
+    val number = receiver != null && texts.byWho(e) && PHONE_NUMBER.containsMatchIn(receiver.key)
     val sms = sides.mapNotNull { it.sms }
     val theirLoan = e.countAs == CountAs.LOAN
     val between = e.countAs == CountAs.TRANSFER
@@ -519,7 +519,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val id = stringResource(R.string.trx_id)
             ShareSheet(
                 if (trx == null) slip else slip.copy(rows = slip.rows + (id to trx)), "TakaKothay-${e.day}-${e.id}", nav,
-                if (sms.isEmpty() || away) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }),
+                if (sms.isEmpty() || away) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }), photo.takeIf { !away && Secret.ALL !in LocalSecrets.current },
             ) { ask = null }
         }
         Ask.DELETE -> {
@@ -716,7 +716,7 @@ private fun RefundSheet(e: EntryLine, bought: List<EntryLine>, data: EntriesData
 }
 
 /** A phone or account number, which a name reads better than. A shop or the bank's own words have one already. */
-private val NUMBER = Regex("""^01\d{9}$|A/C.*\d{3,}""")
+internal val PHONE_NUMBER = Regex("""^01\d{9}$|A/C.*\d{3,}""")
 
 /** Whether the page asks "Between my own accounts" (R24). Cash you take out already goes to your own wallet, and what you add or count is in it. */
 private fun canSwitch(e: EntryLine) = e.hiddenAt == null && !e.type.fromCount &&

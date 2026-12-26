@@ -136,14 +136,13 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
             rows("automatic", listOfNotNull(
                 // The Google copy is the night's latest, so it stops with it (my call)
                 { SwitchRow(stringResource(R.string.night), null, on) { if (it) turnOn() else scope.launch { store.setBackupDaily(false); nightly.setGoogleCopy(false) } } },
-                if (canGoogle && bare == true) ({ SwitchRow(stringResource(R.string.google), stringResource(R.string.google_needs), false) { prove { asking = After.GOOGLE } } })
-                else if (canGoogle) ({ SwitchRow(stringResource(R.string.google), null, google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } } }) else null,
+                if (canGoogle) ({ SwitchRow(stringResource(R.string.google), stringResource(R.string.google_locked), google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } } }) else null,
                 photos?.takeIf { it.first > 0 }?.let { (n, size) ->
                     { SwitchRow(stringResource(R.string.photos_too), pluralStringResource(R.plurals.photos_size, n, n.toLong().lakh(lang), (size / 1_000_000).coerceAtLeast(1).lakh(lang)), withPhotos) { scope.launch { store.setBackupPhotos(it) } } }
                 },
             ))
         }
-        if (bare == true) card("password", R.string.password_head, rows = listOf { Line(stringResource(R.string.password_set), stringResource(R.string.password_none), onTap = { prove { asking = After.CHANGE } }, icon = R.drawable.ic_lock) })
+        if (locked.isNullOrEmpty()) card("password", R.string.password_head, rows = listOf { Line(stringResource(R.string.password_set), stringResource(R.string.password_none), onTap = { prove { asking = After.CHANGE } }, icon = R.drawable.ic_lock) })
         // Losing it loses the backups, so this is never behind an "i"
         if (!locked.isNullOrEmpty()) {
             card("password", R.string.password_head, R.string.password_older, rows = listOf(
@@ -159,7 +158,6 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
             After.NIGHT -> page.launch { if (nightly.hasFolder()) copyNow(saved) else chooseFolder() }
             // Older copies need the old password, so one with the new starts at once
             After.CHANGE -> page.launch { if (nightly.isOn()) copyNow(renewed) else nav.undoable(changed, {}, null) }
-            After.GOOGLE -> page.launch { nightly.setGoogleCopy(true); copyNow(saved) }
         }
     }
     choosing?.let { after ->
@@ -174,7 +172,6 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     if (dropping) Question(stringResource(R.string.password_drop_ask), { dropping = false }, stringResource(R.string.password_drop_body), R.string.password_drop_yes, R.string.cancel) {
         dropping = false
         scope.launch {
-            nightly.setGoogleCopy(false)
             backups.dropPassword()
             // Said in one place, whether or not a copy could be made
             if (nightly.isOn()) copyNow(dropped) else nav.undoable(dropped, {}, null)
@@ -189,7 +186,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     }
 }
 
-private enum class After { SAVE, NIGHT, CHANGE, GOOGLE }
+private enum class After { SAVE, NIGHT, CHANGE }
 
 /** Android 10 and newer let the app write to Documents/Taka Kothay by itself. */
 private val ASKS_FOLDER = Build.VERSION.SDK_INT < 29

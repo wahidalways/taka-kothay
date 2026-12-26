@@ -214,6 +214,7 @@ class EntryTexts(
                 if (e.note.isNotEmpty()) add(res.getString(R.string.note) to e.note)
             },
             secret = secret(e),
+            number = e.receiverKey?.takeIf { who != null && it != who && PHONE_NUMBER.containsMatchIn(it) },
         )
     }
 

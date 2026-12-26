@@ -73,11 +73,11 @@ class NightlyTest {
         assertArrayEquals(drawer.files.last().second, google.readBytes())
         nightly.setGoogleCopy(false)
         assertFalse(google.exists())
-        // Never one without a password there, even if the switch stayed on
+        // One without a password goes too: Android locks it with the screen lock before it leaves
         nightly.setGoogleCopy(true)
         backups.dropPassword()
         assertTrue(nightly.run(again = true, now = day(8)))
-        assertFalse(google.exists())
+        assertArrayEquals(drawer.files.last().second, google.readBytes())
         nightly.setGoogleCopy(false)
         backups.setPassword("rickshaw 60")
         drawer.remove(drawer.files.last().first)

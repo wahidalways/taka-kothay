@@ -69,6 +69,13 @@ class EntryPageTest {
         assertEquals("Tk 97.50", slip.money.exact(Lang.EN))
     }
 
+    @Test fun `a name's slip has its number under it, and a number alone isn't said twice`() {
+        val e = row(EntryKind.SEND_MONEY, 3000, "2026-12-20T13:30")
+        val sent = line(e, "01700000000")
+        assertEquals(listOf("Rafi" to "01700000000", "01700000000" to null), listOf(sent.copy(who = "Rafi"), sent).map { l -> texts.slip(l, listOf(e), today).let { it.title to it.number } })
+        assertEquals("a shop's word isn't a number", null, texts.slip(line(e, "Shwapno"), listOf(e), today).number)
+    }
+
     @Test fun `R24 a pair's slip is one transfer, and no balance shows on one`() {
         val debit = row(EntryKind.TRANSFER, 2000, "2026-12-19T11:19", account = 2, balance = 445_000)
         val top = row(EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20", fee = 0, balance = 498_500, trx = "BLJ0N5V2HD", id = 2)
