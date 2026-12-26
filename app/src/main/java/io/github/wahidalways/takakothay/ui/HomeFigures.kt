@@ -217,7 +217,8 @@ private fun EntriesData.workMonthMoney(month: YearMonth, today: LocalDate): Mont
     val totals = lines.ofMonth().totals(month, months, categories.toCore())
     val pays = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT }
     val open = month == months.of(today)
-    val expected = if (open) stillToCome(pays, month, today) else 0
+    // What came in without being called a salary may be it all the same
+    val expected = if (!open) 0 else if (pays.isEmpty()) ((saidPay?.first ?: 0) - totals.inflow.minor).coerceAtLeast(0) else stillToCome(pays, month, today)
     val due = if (open) duesBy(today).filter { it.bill.saving }.sumOf { it.bill.amount.minor } else 0
     val unknown = lines.counted(month, months).filter { it.saved && it.id !in billed }.sumOf { it.spentMinor }
     return MonthMoney(

@@ -1245,6 +1245,20 @@ class EntryWriterTest {
         assertEquals("a new loan starts from nothing", listOf(300L, 0L), debts().first().let { listOf(it.given / 100, it.back / 100) })
     }
 
+    @Test fun `cash that came in can be a loan back or someone else's, and Undo takes it all away`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
+        suspend fun loans() = debts(dao.loans().first(), dao.entryLines().first(), dao.loanNotes().first()).map { Triple(it.who, it.side, it.money.minor / 100) }
+        fun got(taka: Long, at: Long) = MadeEntry(CountAs.IN, taka * 100, "", null, null, at)
+        db.addToLoan(null, LoanSide.LENT, "Rafi", MadeEntry(CountAs.SPENT, 3_000_00, "", null, null, sat19), sat19, cash = true)
+        val back = db.addToLoan(null, LoanSide.LENT, "Rafi", got(1_000, sat19 + day), sat19 + day, cash = true)
+        val held = db.addToLoan(null, LoanSide.HELD, "Mim", got(2_300, sat19 + day), sat19 + day, cash = true)
+        assertEquals(setOf(Triple("Rafi", LoanSide.LENT, 2_000L), Triple("Mim", LoanSide.HELD, 2_300L)), loans().toSet())
+        assertEquals("neither is earned", emptyList<Long>(), dao.entryLines().first().filter { it.countAs == CountAs.IN }.map { it.id })
+        db.setDeleted(back, 1)
+        db.setDeleted(held, 1)
+        assertEquals(listOf(Triple("Rafi", LoanSide.LENT, 3_000L)), loans().filter { it.third > 0 })
+    }
+
     @Test fun `R36 what you put in a goal goes with its entry, and Undo brings a goal back`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "cash", senderId = "", currency = Money.BDT))
         val entry = dao.insertEntry(EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 5_000_00, currency = Money.BDT, occurredAt = sat19, source = "hand"))

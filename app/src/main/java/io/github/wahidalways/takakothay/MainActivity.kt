@@ -194,6 +194,8 @@ class MainActivity : AppCompatActivity() {
     private var fromBanner by mutableStateOf(false)
     /** What you have to spend and put by, as setup has it so far. */
     private var have by mutableStateOf(0L to 0L)
+    /** The salary you said in setup and its day, if you did. */
+    private var pay by mutableStateOf<Pair<Long, Int>?>(null)
     /** How many pages with a green top are up: two while one slides over the other. */
     private var greens by mutableIntStateOf(0)
     /** The same for pages that are green down to the phone's bottom bar. */
@@ -272,7 +274,7 @@ class MainActivity : AppCompatActivity() {
         // A new language or a turned phone makes a new screen; it carries on at the same step
         step = savedInstanceState?.getString(STEP)?.let { was -> Step.entries.firstOrNull { it.name == was } }
         fromBanner = savedInstanceState?.getBoolean(FROM_BANNER) ?: false
-        savedInstanceState?.getLongArray(HAVE)?.let { have = it[0] to it[1] }
+        savedInstanceState?.getLongArray(HAVE)?.let { have = it[0] to it[1]; if (it[2] > 0) pay = it[2] to it[3].toInt() }
         savedInstanceState?.getString(DRAFT)?.let(MonthPlan::of)?.let { draft = it }
         // Not when the screen turns: the notification asked once
         if (savedInstanceState == null) toOpen = placeIn(intent)
@@ -364,7 +366,7 @@ class MainActivity : AppCompatActivity() {
                                 onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
                             ) { step = Step.START }
                             Step.START -> Start(byHand, onBack = { step = Step.WELCOME }, onSms = { byHand = false; fromBanner = false; step = Step.ASK }) { byHand = true; step = Step.MINE }
-                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
+                            Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), pay, { minor, day -> pay = minor to day }, { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
                             Step.ASIDE -> c.entries.collectAsState().value?.let { data ->
                                 Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { step = Step.NOW }
                             } ?: SetupWait()
@@ -395,10 +397,10 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                             } ?: SetupWait()
-                            Step.CASH -> CashNow(onBack = { step = Step.MONTH }) { taka ->
+                            Step.CASH -> CashNow(onBack = { step = Step.MONTH }) { spend, saved ->
                                 go {
-                                    val now = System.currentTimeMillis()
-                                    if (taka == null) c.db.startCashWallet(now) else c.db.countCash(taka * 100, now)
+                                    if (spend == 0L) c.db.startCashWallet(System.currentTimeMillis())
+                                    saveHave(c, spend, saved)
                                     c.settings.setSetupDone()
                                     // SMS turned on later: the lock was asked about already
                                     if (lock.pin == null && !fromBanner) Step.LOCK else Step.MAIN
@@ -446,7 +448,7 @@ class MainActivity : AppCompatActivity() {
         outState.putString(STEP, step?.name)
         outState.putBoolean(FROM_BANNER, fromBanner)
         outState.putString(DRAFT, draft.code())
-        outState.putLongArray(HAVE, longArrayOf(have.first, have.second))
+        outState.putLongArray(HAVE, longArrayOf(have.first, have.second, pay?.first ?: 0, pay?.second?.toLong() ?: 0))
     }
 
     /** Saves what a step asked, then shows the next one. */
@@ -462,6 +464,7 @@ class MainActivity : AppCompatActivity() {
         val plan = draft
         saveHave(c, have.first, have.second)
         if (plan.minor > 0) c.settings.setMonthPlan(plan.copy(parts = plan.parts.filterValues { it > 0 }, since = day), YearMonth.from(day))
+        pay?.let { (minor, on) -> c.settings.setSaidPay(minor, on) }
         c.settings.setSetupDone(own = true)
         readsSms = false
         Step.LOCK

@@ -100,6 +100,7 @@ import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AccountLine
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
@@ -348,7 +349,7 @@ private fun WayHead(@DrawableRes icon: Int, @StringRes title: Int, end: @Composa
 
 /** The most you want to spend on yourself in a month, typed on the app's own pad. Partway into a month it says what that leaves for its last days. Nothing typed is the same as Skip. */
 @Composable
-fun Mine(taka: Long, today: LocalDate, onType: (Long) -> Unit, onBack: () -> Unit, onSkip: () -> Unit, onNext: () -> Unit) = SetupPage(
+fun Mine(taka: Long, today: LocalDate, pay: Pair<Long, Int>?, onPay: (Long, Int) -> Unit, onType: (Long) -> Unit, onBack: () -> Unit, onSkip: () -> Unit, onNext: () -> Unit) = SetupPage(
     2f, null, null, onBack,
     foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth(), if (taka > 0) onNext else onSkip) }, onSkip = onSkip,
     pad = {
@@ -365,7 +366,34 @@ fun Mine(taka: Long, today: LocalDate, onType: (Long) -> Unit, onBack: () -> Uni
             if (today.dayOfMonth > 1) Text(stringResource(R.string.mine_rest, month.month.text(lang, long = true), Money(MonthPlan(false, taka * 100, since = today).on(month).minor).text(lang)), color = Band.short)
         }
     },
-)
+) { PayRow(pay, today, onPay) }
+
+/** The salary you get, if you want to say it: what it is, and the day it comes. */
+@Composable
+internal fun PayRow(pay: Pair<Long, Int>?, today: LocalDate, onPay: (Long, Int) -> Unit) {
+    var typing by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { typing = true }).heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Glyph(R.drawable.ic_bag, null, Modifier.size(22.dp), colours.accText)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.pay_said))
+            Text(if (pay == null) stringResource(R.string.pay_said_small) else stringResource(R.string.pay_on, pay.second.toLong().lakh(lang)), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (pay != null) MoneyText(Money(pay.first), style = MaterialTheme.typography.labelLarge, secret = Secret.SALARY)
+        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+    }
+    if (!typing) return
+    var day by rememberSaveable { mutableStateOf(pay?.second ?: 1) }
+    var dates by rememberSaveable { mutableStateOf(false) }
+    AmountSheet(stringResource(R.string.pay_said), R.string.pay_each, pay?.first ?: 0, { typing = false }, { null }, { typing = false; onPay(it, day) }) {
+        Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { dates = true }).heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Glyph(R.drawable.ic_plan, null, Modifier.size(22.dp), colours.accText)
+            Text(stringResource(R.string.pay_on, day.toLong().lakh(lang)), Modifier.weight(1f))
+            Text(stringResource(R.string.change), color = colours.accText, fontWeight = FontWeight.Medium)
+        }
+    }
+    // The newest such day, as only the days up to today can be picked
+    if (dates) DayDialog((0L..2L).map { YearMonth.from(today).minusMonths(it) }.filter { it.isValidDay(day) }.map { it.atDay(day) }.first { it <= today }, today, { dates = false }) { day = it.dayOfMonth }
+}
 
 /** What you keep aside each month, family first, and the whole plan under it. The parts begin next month when this one is already going. */
 @Composable
@@ -577,20 +605,43 @@ internal fun shortDay(at: Long): String = Instant.ofEpochMilli(at).dhakaDate().l
 
 // ---------- 6 Your cash ----------
 
-/** The Cash wallet's starting amount in whole taka (R22), typed on the app's own pad. Empty is the same as Skip. */
+/** One of the two, shaded while it's the one you type. */
 @Composable
-fun CashNow(onBack: () -> Unit, onDone: (Long?) -> Unit) {
-    var taka by rememberSaveable { mutableStateOf("") }
+private fun CashRow(@DrawableRes icon: Int, @StringRes name: Int, @StringRes small: Int, minor: Long, on: Boolean, onTap: () -> Unit) = Row(
+    Modifier.fillMaxWidth().rowTap(Modifier.background(if (on) colours.accCtr.copy(alpha = 0.5f) else Color.Transparent).selectable(on, role = Role.RadioButton, onClick = onTap)).heightIn(min = 64.dp).padding(vertical = 8.dp),
+    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+) {
+    Glyph(icon, null, Modifier.size(22.dp), colours.accText)
+    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(name))
+        Text(stringResource(small), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    }
+    Text(Money(minor).text(lang), color = if (minor == 0L) colours.ink3 else colours.ink, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+}
+
+/** The Cash wallet's starting amount (R22), and beside it what you keep at home and don't spend (owner, 26 Dec). Nothing typed is the same as Skip. */
+@Composable
+fun CashNow(onBack: () -> Unit, onDone: (spend: Long, saved: Long) -> Unit) {
+    var spend by rememberSaveable { mutableStateOf(0L) }
+    var saved by rememberSaveable { mutableStateOf(0L) }
+    var second by rememberSaveable { mutableStateOf(false) }
+    // The first digit over an amount that's there already starts it afresh
+    var first by rememberSaveable(second) { mutableStateOf(true) }
+    fun type(key: String?) {
+        if (second) saved = typeOn(saved, key, first && key != null) else spend = typeOn(spend, key, first && key != null)
+        first = false
+    }
     SetupPage(
-        4f, stringResource(R.string.cash_title), stringResource(R.string.cash_body), onBack,
-        foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onDone(taka.toLongOrNull()) } },
-        onSkip = { onDone(null) },
-        pad = { NumberPad({ if (taka.length + it.length <= 8) taka = (taka + it).trimStart('0').ifEmpty { "0" } }, { taka = taka.dropLast(1) }, bare = true) },
+        4f, null, null, { if (second) second = false else onBack() }, art = { Asked(R.string.cash_title, R.string.now_sub) },
+        foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { if (second) onDone(spend, saved) else second = true } },
+        onSkip = { onDone(0, 0) },
+        pad = { NumberPad(::type, { type(null) }, bare = true) },
     ) {
-        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.cash_unit), Modifier.alignByBaseline(), colours.ink3, fontSize = 26.sp, lineHeight = 32.sp)
-            Text((taka.toLongOrNull() ?: 0).lakh(lang), Modifier.alignByBaseline(), if (taka.isEmpty()) colours.ink3 else colours.ink, style = Reading, fontSize = 60.sp, lineHeight = 72.sp, maxLines = 1)
+        Column(Modifier.selectableGroup()) {
+            CashRow(R.drawable.ic_cash, R.string.now_spend, R.string.cash_spend_small, spend, !second) { second = false }
+            HorizontalDivider(color = colours.rule)
+            CashRow(R.drawable.ic_save, R.string.now_saved, R.string.cash_saved_small, saved, second) { second = true }
         }
-        HorizontalDivider(thickness = 2.dp, color = colours.accText)
+        Text(stringResource(R.string.cash_saved_note), Modifier.padding(top = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
     }
 }

@@ -103,6 +103,10 @@
     <string name="account_sms">%1$s SMS</string>
     <string name="cash_title">How much cash is on you?</string>
     <string name="cash_body">A rough number is fine.</string>
+    <string name="cash_spend_small">What\'s in your wallet</string>
+    <string name="cash_saved_small">Kept at home, not to spend</string>
+    <string name="cash_saved_note">Savings aren\'t counted in what you can still spend.</string>
+    <string name="cash_saved">Cash put by</string>
     <string name="cash_unit">Tk</string>
     <string name="pad_delete">Delete</string>
     <string name="cash">Cash</string>
@@ -522,6 +526,12 @@
     <string name="count_it">Count</string>
     <string name="cash_what">Note, if you like</string>
     <string name="got_help">Counted as earned. If someone who owes you gave it, pick their name</string>
+    <string name="came_ask">What is this money?</string>
+    <string name="came_back">Paid back</string>
+    <string name="came_earned">Counted as earned.</string>
+    <string name="came_pay">Your plan will go by it.</string>
+    <string name="came_back_small">It comes off what they owe you.</string>
+    <string name="came_theirs">Not earned, as you\'ll pass it on.</string>
     <string name="more_kinds">More</string>
     <string name="save_short">Save</string>
     <string name="recharge_short">Recharge</string>
@@ -879,6 +889,10 @@
     <string name="start_switch">You can switch later in Settings</string>
     <string name="mine_title">My spending each month?</string>
     <string name="mine_sub">What you spend on yourself</string>
+    <string name="pay_said">I get a salary</string>
+    <string name="pay_said_small">How much and when, if you like</string>
+    <string name="pay_each">What you get each month</string>
+    <string name="pay_on">On day %1$s of the month</string>
     <string name="mine_rest">For the rest of %1$s: %2$s</string>
     <string name="aside_title">Setting money aside?</string>
     <string name="aside_sub">It stays out of My spending</string>

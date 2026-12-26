@@ -90,8 +90,12 @@
     <string name="accounts_title">%1$sটি পাওয়া গেছে। কোনগুলো আপনার?</string>
     <string name="accounts_body">অন্য কারও হলে টিক তুলে দিন, যেমন মা-বাবার।</string>
     <string name="account_sms">%1$sটি এসএমএস</string>
-    <string name="cash_title">এখন হাতে কত ক্যাশ আছে?</string>
+    <string name="cash_title">হাতে কত ক্যাশ আছে?</string>
     <string name="cash_body">মোটামুটি হলেও চলবে।</string>
+    <string name="cash_spend_small">মানিব্যাগে যা আছে</string>
+    <string name="cash_saved_small">ঘরে তুলে রাখা, খরচের জন্য না</string>
+    <string name="cash_saved_note">জমানোটা \"আর খরচ করা যাবে\" অঙ্কে ধরা হবে না।</string>
+    <string name="cash_saved">জমানো ক্যাশ</string>
     <string name="cash_unit">৳</string>
     <string name="pad_delete">মুছে ফেলুন</string>
     <string name="cash">ক্যাশ</string>
@@ -508,6 +512,12 @@
     <string name="count_it">গুনুন</string>
     <string name="cash_what">নোট, না লিখলেও চলবে</string>
     <string name="got_help">আয় হিসেবে ধরা হবে। যার কাছে টাকা পাবেন সে দিলে, তার নামটা বেছে নিন।</string>
+    <string name="came_ask">টাকাটা কীসের?</string>
+    <string name="came_back">ধার ফেরত</string>
+    <string name="came_earned">আয় হিসেবে ধরা হবে।</string>
+    <string name="came_pay">প্ল্যান আর \"দিনে কত\" এটা ধরে হিসাব করবে।</string>
+    <string name="came_back_small">আপনার পাওনা থেকে কমে যাবে।</string>
+    <string name="came_theirs">আয়ে ধরা হবে না, পাঠিয়ে দেবেন।</string>
     <string name="more_kinds">আরও</string>
     <string name="save_short">সেভ</string>
     <string name="recharge_short">রিচার্জ</string>
@@ -863,6 +873,10 @@
     <string name="start_switch">পরে সেটিংস থেকে বদলাতে পারবেন</string>
     <string name="mine_title">মাসে নিজের খরচ কত?</string>
     <string name="mine_sub">যা নিজের জন্য খরচ করেন</string>
+    <string name="pay_said">মাসে বেতন পাই</string>
+    <string name="pay_said_small">কত আর কবে, না দিলেও চলবে</string>
+    <string name="pay_each">প্রতি মাসে যা পান</string>
+    <string name="pay_on">মাসের %1$s তারিখে</string>
     <string name="mine_rest">%1$s মাসের বাকি দিনে: %2$s</string>
     <string name="aside_title">আলাদা রাখার টাকা আছে?</string>
     <string name="aside_sub">এটা নিজের খরচে ধরা হবে না</string>

@@ -677,12 +677,15 @@ suspend fun AppDb.noteToCash(note: LoanNoteRow, now: Long): Long = withTransacti
 
 /**
  * A loan or a part of one that you type (R37), on [loan], or else a new one on that [side], with [person] or no name.
- * [made] says the amount, the day and which way it went. With [cash] it's in the wallet too; [onYou] as in [addCash], and [paysFor] as in [setLoan].
+ * [made] says the amount, the day and which way it went. With [cash] it's in the wallet too, and gives its entry, else 0; [onYou] as in [addCash], and [paysFor] as in [setLoan].
  */
-suspend fun AppDb.addToLoan(loan: Long?, side: LoanSide, person: String?, made: MadeEntry, now: Long, cash: Boolean, onYou: Long? = null, paysFor: Long? = null) = withTransaction {
+suspend fun AppDb.addToLoan(loan: Long?, side: LoanSide, person: String?, made: MadeEntry, now: Long, cash: Boolean, onYou: Long? = null, paysFor: Long? = null): Long = withTransaction {
     val dao = dao()
     val on = loan ?: person?.let { dao.loanWith(dao.personNamed(it), side) } ?: dao.insertLoan(LoanRow(side = side))
-    if (cash) addCash(made, now, onYou, on, paysFor = paysFor) else dao.insertLoanNote(LoanNoteRow(loanId = on, direction = if (made.countAs == CountAs.IN) Direction.IN else Direction.OUT, amountMinor = made.amountMinor, occurredAt = made.occurredAt, paysFor = paysFor))
+    if (cash) addCash(made, now, onYou, on, paysFor = paysFor) else {
+        dao.insertLoanNote(LoanNoteRow(loanId = on, direction = if (made.countAs == CountAs.IN) Direction.IN else Direction.OUT, amountMinor = made.amountMinor, occurredAt = made.occurredAt, paysFor = paysFor))
+        0
+    }
 }
 
 /** "Income": it counts, with everything else from there that was waiting, and the next one counts by itself. */

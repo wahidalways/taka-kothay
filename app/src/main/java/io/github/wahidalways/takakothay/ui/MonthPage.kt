@@ -33,8 +33,10 @@ import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.dayMonth
+import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.Secret
+import java.time.Instant
 
 // How you count a month (R28) and which money is your salary (R26): a step of setup, and a page in Settings.
 
@@ -56,7 +58,7 @@ internal fun salaryLines(on: List<EntryLine>, texts: EntryTexts, veil: Veil): St
     on.take(3).map { stringResource(R.string.salary_line, veil.of(Money(it.amountMinor, it.currency).text(lang)), texts.day(it.day)) }.joinToString("\n")
 
 @Composable
-internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (MonthWay) -> Unit) = Page(stringResource(R.string.your_month), nav) {
+internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPay: (Long, Int) -> Unit, onPick: (MonthWay) -> Unit) = Page(stringResource(R.string.your_month), nav) {
     // The chosen one says how it counts
     card("ways", R.string.way_head, rows = MonthWay.entries.map { way ->
         { Choice(stringResource(way.title()), if (way == data.way) stringResource(way.small()) else null, way == data.way, side = 16.dp) { onPick(way) } }
@@ -70,7 +72,11 @@ internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPick: (
             }
         }
     })
-    if (salaries.isEmpty()) part("none") { Head(stringResource(R.string.your_salaries)); PageNote(R.string.salary_none) }
+    if (salaries.isEmpty() && data.own) part("said") {
+        Head(stringResource(R.string.your_salaries))
+        Column(Modifier.padding(horizontal = 24.dp)) { PayRow(data.saidPay, Instant.now().dhakaDate(), onPay) }
+    }
+    else if (salaries.isEmpty()) part("none") { Head(stringResource(R.string.your_salaries)); PageNote(R.string.salary_none) }
 }
 
 /** Setup's salary step: [salary] is what looks like yours, and one tap says whether it is. With none found it asks how you count a month, which is otherwise behind Change. */

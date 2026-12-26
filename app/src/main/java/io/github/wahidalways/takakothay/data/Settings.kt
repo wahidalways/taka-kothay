@@ -95,13 +95,13 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setTellAsked() = store.edit { it[TELL_ASKED] = true }
 
-    /** "Anything to add today?" at 9 pm, off until you turn it on. */
-    val evening: Flow<Boolean> = store.data.map { it[EVENING_ASKS] ?: false }.distinctUntilChanged()
+    /** "Anything to add today?" at 9 pm. On from the start only for whoever types everything (owner, 26 Dec): the SMS remember for the rest. */
+    val evening: Flow<Boolean> = store.data.map { it[EVENING_ASKS] ?: it[OWN_WAY] ?: false }.distinctUntilChanged()
 
     suspend fun setEvening(on: Boolean) = store.edit { it[EVENING_ASKS] = on }
 
-    /** "Last week's spending" on Friday morning (R58), off until you turn it on. */
-    val weekly: Flow<Boolean> = store.data.map { it[WEEKLY] ?: false }.distinctUntilChanged()
+    /** "Last week's spending" on Friday morning (R58), on until you turn it off (owner, 26 Dec). */
+    val weekly: Flow<Boolean> = store.data.map { it[WEEKLY] ?: true }.distinctUntilChanged()
 
     suspend fun setWeekly(on: Boolean) = store.edit { it[WEEKLY] = on }
 
@@ -209,10 +209,15 @@ class Settings(private val store: DataStore<Preferences>) {
     /** When you began typing everything yourself, until your SMS take over. */
     suspend fun ownSince(): Long? = store.data.first()[OWN_SINCE]
 
-    /** What you put by and can take out any time, and when you said so. Only while you type everything yourself: else it's in your accounts. */
+    /** What you put by and can take out any time, and when you said so. When your SMS are read it's only the cash kept at home: the rest is in your accounts. */
     val savedMoney: Flow<Pair<Long, Long>?> = store.data.map { p -> p[SAVED_MONEY]?.split(' ')?.mapNotNull(String::toLongOrNull)?.takeIf { it.size == 2 }?.let { it[0] to it[1] } }.distinctUntilChanged()
 
     suspend fun setSavedMoney(minor: Long, at: Long) = store.edit { it[SAVED_MONEY] = "$minor $at" }
+
+    /** The salary you say you get and the day of the month it comes, when you type everything yourself (owner, 26 Dec). It's gone by until the first one you write down. */
+    val saidPay: Flow<Pair<Long, Int>?> = store.data.map { p -> p[SAID_PAY]?.split(' ')?.let { (minor, day) -> minor.toLong() to day.toInt() } }.distinctUntilChanged()
+
+    suspend fun setSaidPay(minor: Long, day: Int) = store.edit { it[SAID_PAY] = "$minor $day" }
 
     /** Your SMS have told the whole month: a plan begun partway into it is for all of it, and what you said you have is in your accounts. */
     suspend fun tookOver() = store.edit {
@@ -221,6 +226,7 @@ class Settings(private val store: DataStore<Preferences>) {
         it[PLANS]?.let { all -> it[PLANS] = all.map { p -> p.substringBefore(' ') + " " + whole(p.substringAfter(' ')) }.toSet() }
         it -= OWN_SINCE
         it -= SAVED_MONEY
+        it -= SAID_PAY
     }
 
     /** The end of setup. Typing it all yourself is an answer to the SMS question too. */
@@ -438,6 +444,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val SETUP_DONE = booleanPreferencesKey("setupDone")
         val OWN_WAY = booleanPreferencesKey("ownWay")
         val OWN_SINCE = longPreferencesKey("ownSince")
+        val SAID_PAY = stringPreferencesKey("saidPay")
         val SAVED_MONEY = stringPreferencesKey("savedMoney")
         val TELL_ASKED = booleanPreferencesKey("tellAsked")
         val TOUR_WAITS = booleanPreferencesKey("tourWaits")
@@ -465,7 +472,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val UPDATES_ASKED_ON = stringPreferencesKey("updatesAskedOn")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN, OWN_WAY, EVENING_ASKS, WEEKLY, BACKUP_PHOTOS)
-        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE, SAVED_MONEY)
+        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE, SAVED_MONEY, SAID_PAY)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT, OWN_SINCE)
         val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDDEN_ACCOUNTS)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS

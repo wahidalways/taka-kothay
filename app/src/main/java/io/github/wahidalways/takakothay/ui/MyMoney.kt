@@ -65,7 +65,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
     val away = LocalAway.current.ids
     val (hidden, held) = (if (data.own) emptyList() else data.held()).partition { it.account.id in away }
     val cash = data.checks.cashMinor.coerceAtLeast(0)
-    val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash + (data.saved ?: 0)
+    val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash + (data.saved ?: data.savedCash ?: 0)
     val owed = data.owed
     // Some of it others gave you to send on (R77)
     val theirs = data.theirs
@@ -104,7 +104,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
         } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) {
             val at = data.checks.countedAt.takeIf { it > 0 }
             Kept(stringResource(R.string.cash_wallet), cash.takeIf { at != null }, if (at == null) stringResource(R.string.cash_uncounted) else if (data.checks.cashMinor < 0) stringResource(R.string.cash_count_now) else at.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false) { nav.open(CountPlace) }
-        } else null)
+        } else null, data.savedCash?.takeIf { show == null }?.let { at -> Kept(stringResource(R.string.cash_saved), at, stringResource(R.string.cash_saved_small), false) { padGuard { pad = at } } })
         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
         NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {

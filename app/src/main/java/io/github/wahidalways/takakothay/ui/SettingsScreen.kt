@@ -120,7 +120,7 @@ fun SettingsScreen(
         SettingsPage.ACCOUNTS -> AccountsPage(data, texts, senders, db, store, nav)
         SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, store, scope, nav)
         SettingsPage.GAPS -> GapsPage(data, place.arg.toLong(), texts, db, nav)
-        SettingsPage.MONTH -> MonthPage(data, texts, nav) { scope.launch { store.setMonthWay(it) } }
+        SettingsPage.MONTH -> MonthPage(data, texts, nav, { minor, day -> scope.launch { store.setSaidPay(minor, day) } }) { scope.launch { store.setMonthWay(it) } }
         SettingsPage.BANKS -> BanksPage(senders, store.banksOff.collectAsState(null).value, nav, onBank)
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.DELETED -> DeletedPage(data, texts, db, nav)
@@ -371,7 +371,7 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
         ))
         card("tell", R.string.tell_when, R.string.tell_when_note, rows = Alerts.Kind.entries.map { kind ->
             if (kind == Alerts.Kind.EVENING) ({
-                // This and the week's are off until you want them, so they have a switch of their own
+                // This and the week's have a switch of their own, as whoever sets the app up never asked for them
                 SwitchRow(stringResource(kind.title), stringResource(R.string.tell_evening_small), evening && kind in on) { scope.launch { store.setEvening(it) }; if (it && kind !in on) alerts.openSwitch(context, kind) }
             }) else if (kind == Alerts.Kind.WEEK) ({
                 // A report too, so it's quiet while those are out of sight
