@@ -518,6 +518,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `savedMoney` | What you put by, in paisa, and when you said so. What went in and out since is worked out | 4000000 1798270000000 | R22 |
 | `eveningAsks` | "Anything to add today?" at 9 pm | false | R46 |
 | `tellAsked` | Home asked about notifications once; not in a backup | true | R46 |
+| `tourWaits` | The Home tour is still to come; not in a backup | false | R78 |
 | `plans` | The plan from each month on, as "month plan"; "none" is that you took it away | 2026-11 spend 2000000 | R29, R72 |
 | `noted` | The one-time notes in To look at that you answered: a smaller salary, a cash withdrawal, two spends that aren't one; which month's report you saw; and that a month's plan is settled | empty | R22, R29, R72 |
 | `monthWay` | salary_next, payday or calendar; no fixed day comes with R27 | salary_next | R28 |

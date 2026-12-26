@@ -14,7 +14,7 @@ Four tabs along the bottom, plus Settings behind a gear icon at the top of Home.
 | **Entries** | Every entry, newest first, or the month as a calendar, with search and filters (R21, R74). What needs a look, unread SMS too, opens from here one at a time. |
 | **Plan** | Bills and installments, daily costs, limits, savings goals. |
 | **People** | Lending and borrowing, family. |
-| Settings (gear) | Language (first), accounts, categories, receivers and rules, payday and cycle, currency, lock, Hide salary, Hide balances, backup and restore, Recently deleted, notifications, Ignored SMS, export, About. |
+| Settings (gear) | Language (first), accounts, categories, receivers and rules, payday and cycle, currency, lock, Hide salary, Hide balances, backup and restore, Recently deleted, notifications, Ignored SMS, export, How do I...? (R78), About. |
 
 An eye on Home, beside the gear, hides all money on every page (R70). **Hide salary** and **Hide balances** are switches in Settings (R42, R65); Hide salary is also offered on the salary question in A1.
 
@@ -35,7 +35,7 @@ Starts when: the app is opened for the first time.
 6. **Is this your salary?** What was found, with its amounts as dots; a tap shows one for 5 seconds *(owner, 25 Dec)*. "Hide my salary in the app" is off (R42), and "Your month" has the ways of R28. With no salary found, the ways are the question.
 7. **Cash on you now** (optional). The starting amount for the Cash wallet (R22). It can be skipped.
 8. **Choose a PIN.** Typed twice, or Not now (R43). Its recovery code comes on a slip that a tap copies, then the fingerprint is offered, and one touch on the sensor turns it on *(owner, 26 Dec; the switch in Settings too)*. Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
-9. **Home**, with **Make it yours** until all is done, or its X: tag the 5 biggest receivers of this month and the last one (R14; owner, 26 Dec), plan your month, keep a backup (R56, R62). A line shows how many are done, and those sit small at the end. Once, a sheet asks **"Want to know in time?"** with what the app would tell you, and Turn on opens Android's popup (owner, 26 Dec). With nothing on Home yet it says "Start with one entry" instead.
+9. **Home**, with **Make it yours** until all is done, or its X: tag the 5 biggest receivers of this month and the last one (R14; owner, 26 Dec), plan your month, keep a backup (R56, R62). A line shows how many are done, and those sit small at the end. Once, Android's own box asks about notifications, and then the tour shows four things on Home (R78). With nothing on Home yet it says "Start with one entry" instead.
 
 Ends at: Home, with both answers showing.
 
@@ -46,7 +46,7 @@ No SMS is read, and nobody asks about your salary.
 1. **My spending each month?** Typed on the pad, with what that is a day. Partway into a month, it also says what's for the days left: Tk 8,000 on 26 Dec is Tk 1,550. **Skip** leaves the plan out.
 2. **Setting money aside?** Family support, and any category you add. They begin next month when this one has already started. **Use this plan**, or **Skip**.
 3. **What do you have now?** To spend, and saved (R22). A guess is fine. **Skip** leaves it for My money to ask.
-4. **Choose a PIN**, as in A1, then **Home**, where Android's own box asks about notifications, once. The **Evening reminder** is in Settings, off at first: at 9 pm, only on a day with nothing written. **Make it yours** has the plan, your bills and a backup.
+4. **Choose a PIN**, as in A1, then **Home**, where Android's own box asks about notifications, once, and then the tour (R78). The **Evening reminder** is in Settings, off at first: at 9 pm, only on a day with nothing written. **Make it yours** has the plan, your bills and a backup.
 5. "Automatic, from SMS instead", on the empty Home and in Settings, goes on with A1 from the SMS page, after your PIN when you have one. No new PIN is asked for. The plan is then for the whole month, as its SMS tell all of it.
 
 ### A2. SMS access refused
@@ -403,6 +403,6 @@ From one entry or one bill (21 Dec):
 
 **People:** People list · Person page (loans, family)
 
-**Settings:** Settings · Accounts · Categories · Receivers and rules · Payday and cycle · Currency · Notifications · Language · Lock · Backup and restore · Export · Recently deleted · Ignored SMS · About (licence, "not affiliated", source link)
+**Settings:** Settings · Accounts · Categories · Receivers and rules · Payday and cycle · Currency · Notifications · Language · Lock · Backup and restore · Export · Recently deleted · Ignored SMS · How do I...? · One job, in 3 steps · About (licence, "not affiliated", source link)
 
 **Outside the app:** Widget · Quick settings tile · Notifications: payment, daily cost question, bill due, limit, loan due, running short, a week's spending, fake SMS warning, backup reminder

@@ -118,7 +118,7 @@ data object CountPlace : NavKey
 @Composable
 fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, button: Boolean = true) {
     var adding by open
-    if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd)) { adding = true }
+    if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd), spot = Spot.ADD) { adding = true }
     // Still open while you count, so it's there on the way back. Once this page is: a window opening halfway a back swipe ends the swipe
     if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }, nav = nav) { adding = false }
 }

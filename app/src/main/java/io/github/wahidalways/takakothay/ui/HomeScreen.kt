@@ -134,6 +134,8 @@ fun HomeScreen(
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
 
+    LaunchedEffect(nav.tour.on, list) { if (nav.tour.on) { past = null; list.scrollToItem(0) } }
+
     // The top's waves go on behind this bar
     var bar by remember { mutableIntStateOf(0) }
     NoteRow({ bar = it }, start = 16.dp) {
@@ -151,19 +153,20 @@ fun HomeScreen(
                     if (pocket != null) {
                         val start = data.began(month)
                         val gone = if (pocket.days == 0L) null else (ChronoUnit.DAYS.between(start, today) + 1f) / ChronoUnit.DAYS.between(start, pocket.until)
-                        PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true }
+                        // What's over the plan, or on payday, isn't what you can still spend
+                        Box(Modifier.spot(nav.tour, if (pocket.free.minor < 0 || pocket.days == 0L) Spot.SPENT else Spot.LEFT)) { PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true } }
                         // No sum with it: that would tell the total (R69)
                         if (notHere && Secret.ALL !in secrets) Row(Modifier.clickable(role = Role.Button) { nav.open(MoneyPlace) }.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                             Text(stringResource(if (money.expected > 0) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
                             Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.short)
                         }
-                    } else SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null && yours == null })
-                    if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null) { nav.open(MoneyPlace) }
+                    } else Box(Modifier.spot(nav.tour, Spot.SPENT)) { SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null && yours == null }) }
+                    if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null, nav.tour) { nav.open(MoneyPlace) }
                     else Spacer(Modifier.height(20.dp))
                 }
             }
             if (fresh) {
-                item("start") { StartOne({ adding.value = true }, onSms) }
+                item("start") { StartOne({ adding.value = true }, nav.tour, onSms) }
                 return@LazyColumn
             }
             if (banner != null) item("sms") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { banner() } }
@@ -243,11 +246,12 @@ private fun dayOf(today: LocalDate, start: LocalDate, end: LocalDate?): String =
 
 /** Can I afford it?, while the month can still answer, and My money: side by side, or under each other in large text (Q8). */
 @Composable
-private fun Ways(onAfford: (() -> Unit)?, onMoney: () -> Unit) {
+private fun Ways(onAfford: (() -> Unit)?, tour: Tour, onMoney: () -> Unit) {
     val ways = listOfNotNull(onAfford?.let { Triple(R.drawable.ic_bag, R.string.afford, it) }, Triple(R.drawable.ic_wallet, R.string.my_money, onMoney))
     val space = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp)
-    if (largeText) Column(space, Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.fillMaxWidth(), onTap) } }
-    else Row(space.height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.weight(1f).fillMaxHeight(), onTap) } }
+    fun Modifier.lit(name: Int) = if (name == R.string.afford) spot(tour, Spot.AFFORD) else this
+    if (largeText) Column(space, Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.fillMaxWidth().lit(name), onTap) } }
+    else Row(space.height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) { ways.forEach { (icon, name, onTap) -> Way(icon, name, Modifier.weight(1f).fillMaxHeight().lit(name), onTap) } }
 }
 
 @Composable
@@ -405,10 +409,10 @@ private class YoursRow(@DrawableRes val icon: Int, val title: String, @StringRes
 
 /** Home with nothing on it yet. [onSms] is there while the app can't read SMS. */
 @Composable
-private fun StartOne(onAdd: () -> Unit, onSms: (() -> Unit)?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
+private fun StartOne(onAdd: () -> Unit, tour: Tour, onSms: (() -> Unit)?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
     Text(stringResource(R.string.start_one), Modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     Text(stringResource(R.string.start_one_body), Modifier.padding(top = 4.dp, bottom = 16.dp), colours.ink2)
-    MainButton(stringResource(R.string.start_one_add), Modifier.fillMaxWidth(), onAdd)
+    MainButton(stringResource(R.string.start_one_add), Modifier.fillMaxWidth().spot(tour, Spot.ADD), onAdd)
     if (onSms != null) QuietButton(stringResource(R.string.start_one_sms), Modifier.fillMaxWidth(), onSms)
 }
 

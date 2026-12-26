@@ -151,6 +151,7 @@ import io.github.wahidalways.takakothay.ui.Start
 import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
+import io.github.wahidalways.takakothay.ui.TourOver
 import io.github.wahidalways.takakothay.ui.WeekPlace
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
@@ -251,8 +252,12 @@ class MainActivity : AppCompatActivity() {
 
     /** Whether notifications come through. Android 13 wants to be asked first. */
     private var tells by mutableStateOf(true)
+
+    /** Android's box about them is up. */
+    private var boxUp by mutableStateOf(false)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { on ->
         tells = on
+        boxUp = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -514,7 +519,7 @@ class MainActivity : AppCompatActivity() {
         LaunchedEffect(data) { c.tellLimits(data) }
         SideEffect { filled = true }
         Frame(
-            c.undo, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
+            c.undo, c.tour, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
             home = { nav ->
                 Green()
                 HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
@@ -560,12 +565,23 @@ class MainActivity : AppCompatActivity() {
             asked = toOpen, onAsked = { toOpen = null },
         )
         // Once, on the first Home, when the setup page has faded. Android's own box says enough. Before Android 13 they're on already
-        val tellAsked = c.settings.tellAsked.collectAsState(true).value
-        val ready = !tellAsked && !tells && page == Step.MAIN
+        val tellAsked = c.settings.tellAsked.collectAsState(null).value
+        val ready = tellAsked == false && !tells && page == Step.MAIN
         LaunchedEffect(ready) {
             if (!ready) return@LaunchedEffect
-            if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (Build.VERSION.SDK_INT >= 33) {
+                boxUp = true
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
             c.settings.setTellAsked()
+        }
+        // Then the tour, once that's answered
+        val tour = c.settings.tourWaits.collectAsState(false).value && tellAsked != null && !ready && !boxUp && page == Step.MAIN && toOpen == null
+        // Turning the phone comes here again, with the tour still on
+        LaunchedEffect(tour) { if (tour && !c.tour.on) c.tour.start() }
+        if (c.tour.on) TourOver(c.tour, readsSms) {
+            c.tour.end()
+            c.scope.launch { c.settings.tourDone() }
         }
     }
 

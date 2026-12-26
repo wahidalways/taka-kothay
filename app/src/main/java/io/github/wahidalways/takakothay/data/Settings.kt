@@ -85,6 +85,11 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun closeMakeYours() = store.edit { it -= MAKE_YOURS }
 
+    /** Whether the first Home still has to show what's what: once, after setup. */
+    val tourWaits: Flow<Boolean> = store.data.map { it[TOUR_WAITS] ?: false }.distinctUntilChanged()
+
+    suspend fun tourDone() = store.edit { it[TOUR_WAITS] = false }
+
     /** Whether the first Home asked about notifications, which it does once. */
     val tellAsked: Flow<Boolean> = store.data.map { it[TELL_ASKED] ?: false }.distinctUntilChanged()
 
@@ -228,6 +233,8 @@ class Settings(private val store: DataStore<Preferences>) {
         }
         it[BALANCES_START_HIDDEN] = true
         it[MAKE_YOURS] = true
+        // Setup ends again when SMS are allowed later, and once is enough
+        if (TOUR_WAITS !in it) it[TOUR_WAITS] = true
     }
 
     suspend fun setSmsAsked() = store.edit { it[SMS_ASKED] = true }
@@ -433,6 +440,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val OWN_SINCE = longPreferencesKey("ownSince")
         val SAVED_MONEY = stringPreferencesKey("savedMoney")
         val TELL_ASKED = booleanPreferencesKey("tellAsked")
+        val TOUR_WAITS = booleanPreferencesKey("tourWaits")
         val EVENING_ASKS = booleanPreferencesKey("eveningAsks")
         val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
         val MAKE_YOURS = booleanPreferencesKey("makeYours")

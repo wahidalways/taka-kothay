@@ -165,7 +165,7 @@ private fun Feature(@StringRes name: Int, @StringRes small: Int, onTap: (() -> U
 
 /** Only drawn: TalkBack skips it, and large text leaves its words as they are, since the ones beside it say it. */
 @Composable
-private fun Picture(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier.clearAndSetSemantics {}) {
+internal fun Picture(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier.clearAndSetSemantics {}) {
     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) { content() }
 }
 

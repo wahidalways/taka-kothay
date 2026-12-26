@@ -22,6 +22,7 @@ import io.github.wahidalways.takakothay.reading.Inbox
 import io.github.wahidalways.takakothay.reading.SmsSync
 import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
+import io.github.wahidalways.takakothay.ui.Tour
 import io.github.wahidalways.takakothay.ui.UndoBar
 import io.github.wahidalways.takakothay.ui.debts
 import io.github.wahidalways.takakothay.ui.freed
@@ -84,5 +85,6 @@ class AppContainer(context: Context) {
     val sync by lazy { SmsSync(Inbox(context.contentResolver), db, writer, settings, files) }
     val alerts by lazy { Alerts(context) }
     val undo = UndoBar(scope)
+    val tour = Tour()
     val lock = Lock()
 }

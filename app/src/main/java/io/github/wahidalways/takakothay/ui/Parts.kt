@@ -312,10 +312,10 @@ fun typeOn(minor: Long, key: String?, first: Boolean = false): Long {
 
 /** `.fab`: Add, for money no SMS tells of (R23, owner 25 Dec). It moves up while the Undo bar shows. */
 @Composable
-fun AddButton(nav: Nav, modifier: Modifier = Modifier, @StringRes text: Int = R.string.add_it, @StringRes label: Int = R.string.add_label, onTap: () -> Unit) {
+fun AddButton(nav: Nav, modifier: Modifier = Modifier, @StringRes text: Int = R.string.add_it, @StringRes label: Int = R.string.add_label, spot: Spot? = null, onTap: () -> Unit) {
     val label = stringResource(label)
     Button(
-        onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).heightIn(min = 52.dp).semantics { contentDescription = label },
+        onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).then(if (spot == null) Modifier else Modifier.spot(nav.tour, spot)).heightIn(min = 52.dp).semantics { contentDescription = label },
         shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(colours.acc, colours.onAcc), elevation = ButtonDefaults.buttonElevation(4.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
     ) {
         Glyph(R.drawable.ic_plus, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)

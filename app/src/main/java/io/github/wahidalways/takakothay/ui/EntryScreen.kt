@@ -829,12 +829,13 @@ private fun SmsOver(end: Dp, content: @Composable ColumnScope.() -> Unit) = Box(
     )
 }
 
-/** A round box with a small point on its top, [end] from its right. */
-private class Pointed(val end: Dp) : Shape {
+/** A round box with a small point on its top, or [under] it, [end] from its right. */
+internal class Pointed(private val end: Dp, private val under: Boolean = false) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) = with(density) {
         val (high, x) = 10.dp.toPx() to size.width - end.toPx()
-        val box = Path().apply { addRoundRect(RoundRect(0f, high, size.width, size.height, CornerRadius(12.dp.toPx()))) }
-        val point = Path().apply { moveTo(x - high, high + 1); lineTo(x, 0f); lineTo(x + high, high + 1); close() }
+        val box = Path().apply { addRoundRect(RoundRect(0f, if (under) 0f else high, size.width, size.height - if (under) high else 0f, CornerRadius(12.dp.toPx()))) }
+        val (base, tip) = if (under) size.height - high - 1 to size.height else high + 1 to 0f
+        val point = Path().apply { moveTo(x - high, base); lineTo(x, tip); lineTo(x + high, base); close() }
         Outline.Generic(Path.combine(PathOperation.Union, box, point))
     }
 }
