@@ -12,6 +12,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.util.DisplayMetrics
 import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
@@ -110,14 +111,10 @@ suspend fun Context.redrawWidgets() = drawing.withLock {
             Build.VERSION.SDK_INT >= 29 -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             else -> getSystemService(PowerManager::class.java).isPowerSaveMode
         }
+        // The launcher swaps the two by itself. shortcut: Android 10 and 11 keep the old one until the next redraw, when anyone minds
+        val looks = if (theme == Theme.SYSTEM && Build.VERSION.SDK_INT >= 31) listOf(false, true) else listOf(night)
         for (id in ids) manager.updateAppWidget(id, manager.getAppWidgetOptions(id).views(this) { size, scale ->
-            fun picture(dark: Boolean) = drawWidget(words, says, paletteOf(accent, dark), size, scale)
-            val views = RemoteViews(packageName, if (size.height >= TALL) R.layout.widget_strip else R.layout.widget_corner)
-            // The launcher swaps the two by itself. shortcut: Android 10 and 11 keep the old one until the next redraw, when anyone minds
-            if (theme == Theme.SYSTEM && Build.VERSION.SDK_INT >= 31) views.setIcon(R.id.card, "setImageIcon", Icon.createWithBitmap(picture(false)), Icon.createWithBitmap(picture(true)))
-            else views.setImageViewBitmap(R.id.card, picture(night))
-            views.setContentDescription(R.id.card, says.spoken)
-            views.setContentDescription(R.id.write, words.getString(R.string.quick_add))
+            val views = widgetViews(words, says, looks.map { paletteOf(accent, it) }, size, scale)
             views.setOnClickPendingIntent(R.id.card, opening(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)))
             views.setOnClickPendingIntent(R.id.write, opening(Intent(this, QuickAdd::class.java)))
             views
@@ -133,7 +130,7 @@ internal fun Context.opening(what: Intent): PendingIntent = PendingIntent.getAct
 private fun Bundle.views(context: Context, draw: (SizeF, Float) -> RemoteViews): RemoteViews {
     val screen = context.resources.displayMetrics
     // Android refuses a widget whose pictures add up to more than one and a half screens
-    fun scale(sizes: List<SizeF>) = sqrt(screen.widthPixels * screen.heightPixels / 2 / sizes.sumOf { (it.width * it.height * screen.density * screen.density).toDouble() }).toFloat().coerceAtMost(1f)
+    fun scale(sizes: List<SizeF>) = sqrt(screen.widthPixels * screen.heightPixels * 0.6 / sizes.sumOf { (it.width * it.height * sharp(screen) * sharp(screen)).toDouble() }).toFloat().coerceAtMost(1f)
     @Suppress("DEPRECATION") val sizes = if (Build.VERSION.SDK_INT >= 31) getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)?.filter { it.width > 0 && it.height > 0 }?.distinct()?.take(16) else null
     if (Build.VERSION.SDK_INT >= 31 && !sizes.isNullOrEmpty()) return RemoteViews(sizes.associateWith { draw(it, scale(sizes)) })
     fun size(wide: String, high: String) = SizeF(getInt(wide).takeIf { it > 0 }?.toFloat() ?: 320f, getInt(high).takeIf { it > 0 }?.toFloat() ?: 160f)
@@ -142,12 +139,15 @@ private fun Bundle.views(context: Context, draw: (SizeF, Float) -> RemoteViews):
     return scale(listOf(up, across)).let { RemoteViews(draw(across, it), draw(up, it)) }
 }
 
+/** A launcher may draw at the phone's own density while you chose a larger or smaller display. */
+private fun sharp(screen: DisplayMetrics) = maxOf(screen.density, DisplayMetrics.DENSITY_DEVICE_STABLE / 160f)
+
 /** From this wide on it has the band and what's left a day. */
 private const val WIDE = 250
 
 /** From this high on it has the paper to write on, [STRIP] high (as res/layout/widget_strip has it). */
 private const val TALL = 140
-private val STRIP = 68.dp
+private val STRIP = 60.dp
 private val SIDE = 24.dp
 
 /** The widget's words: a [figure] under its [label], or none before setup, and under that what [foot] and [end] say, or only [days] on a small one. The band is [used] full, with the month [gone] so far marked on it. */
@@ -194,33 +194,64 @@ internal fun EntriesData.widgetSays(words: Context, today: LocalDate, hides: Set
     )
 }
 
-/** The whole card as a picture. [size] is in dp, and [scale] makes it coarser when all the sizes together would be too much. */
-internal fun drawWidget(words: Context, says: WidgetSays, colours: Colours, size: SizeF, scale: Float = 1f): Bitmap {
+/**
+ * One card, in pieces that res/layout/widget_strip and widget_corner put in place. A launcher can say a wrong [size]
+ * (OnePlus counts the name under the widget in), so only the plain ground may stretch, never the words. [looks] is
+ * one palette, or the one by day and the one by night.
+ */
+internal fun Context.widgetViews(words: Context, says: WidgetSays, looks: List<Colours>, size: SizeF, scale: Float = 1f): RemoteViews {
+    val screen = words.resources.displayMetrics
     // Its room doesn't grow with your text, so past this the words would only shrink again
-    val density = Density(words.resources.displayMetrics.density * scale, words.resources.configuration.fontScale.coerceAtMost(1.3f))
-    val picture = Bitmap.createBitmap((size.width * density.density).toInt().coerceAtLeast(1), (size.height * density.density).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    val density = Density(sharp(screen) * scale, words.resources.configuration.fontScale.coerceAtMost(1.3f))
     val measurer = TextMeasurer(createFontFamilyResolver(words), LocaleList(words.resources.configuration.locales[0].toLanguageTag()), density, LayoutDirection.Ltr)
-    val corner = if (Build.VERSION.SDK_INT >= 31) words.resources.getDimension(android.R.dimen.system_app_widget_background_radius) * scale else 22 * density.density
-    CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(picture.asImageBitmap()), Size(picture.width.toFloat(), picture.height.toFloat())) {
-        val strip = if (size.height >= TALL) STRIP.toPx() else 0f
-        drawRect(colours.band)
-        drawWaves(wavePath(this.size))
-        inset(0f, 0f, 0f, strip) { if (size.width >= WIDE) wide(says, colours, measurer, strip == 0f) else small(says, colours, measurer, strip == 0f) }
-        if (strip > 0) inset(0f, this.size.height - strip, 0f, 0f) { writing(words, colours, measurer, corner, size.width >= WIDE) }
-        // Cut last, so its edge is smooth
-        drawPath(Path().apply {
-            fillType = PathFillType.EvenOdd
-            addRect(Rect(Offset.Zero, this@draw.size))
-            addRoundRect(RoundRect(Rect(Offset.Zero, this@draw.size), CornerRadius(corner)))
-        }, Color.Black, blendMode = BlendMode.Clear)
+    // From Android 12 the launcher rounds it (res/drawable/widget_shape)
+    val cut = if (Build.VERSION.SDK_INT >= 31) 0f else 22 * density.density
+    val corner = if (Build.VERSION.SDK_INT >= 31) words.resources.getDimension(android.R.dimen.system_app_widget_background_radius) / screen.density * density.density else cut
+    val wide = size.width >= WIDE
+    val low = wide && size.height < TALL
+    val views = RemoteViews(packageName, if (low) R.layout.widget_corner else R.layout.widget_strip)
+    fun piece(id: Int, width: Float, height: Float, looks: List<Colours>, draw: DrawScope.(Colours) -> Unit) {
+        val pictures = looks.map { colours ->
+            Bitmap.createBitmap((width * density.density).toInt().coerceAtLeast(1), (height * density.density).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { picture ->
+                CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(picture.asImageBitmap()), Size(picture.width.toFloat(), picture.height.toFloat())) { draw(colours) }
+            }
+        }
+        if (pictures.size > 1 && Build.VERSION.SDK_INT >= 31) views.setIcon(id, "setImageIcon", Icon.createWithBitmap(pictures[0]), Icon.createWithBitmap(pictures[1]))
+        else views.setImageViewBitmap(id, pictures[0])
     }
-    return picture
+    val room = if (low) size.height else (size.height - STRIP.value).coerceAtLeast(1f)
+    piece(R.id.card, size.width, room, looks) {
+        drawRect(it.band)
+        drawWaves(wavePath(this.size))
+        cutCorners(cut, top = true, bottom = low)
+    }
+    // The same by day and night
+    piece(R.id.says, if (low) size.width - 72 else size.width, minOf(room, if (low) 72f else 108f), looks.take(1)) { if (wide) wide(says, measurer, low) else small(says, measurer) }
+    if (low) piece(R.id.write, 48f, 48f, looks) {
+        drawRoundRect(Band.ink, cornerRadius = CornerRadius(16.dp.toPx()))
+        plus(center, it.band)
+    } else {
+        piece(R.id.paper, size.width, STRIP.value, looks) { drawRect(it.card); cutCorners(cut, top = false, bottom = true) }
+        piece(R.id.write, size.width, STRIP.value, looks) { writing(words, it, measurer, corner, wide) }
+    }
+    views.setContentDescription(R.id.card, says.spoken)
+    views.setContentDescription(R.id.write, words.getString(R.string.quick_add))
+    return views
+}
+
+private fun DrawScope.cutCorners(radius: Float, top: Boolean, bottom: Boolean) {
+    if (radius == 0f) return
+    val r = CornerRadius(radius)
+    drawPath(Path().apply {
+        fillType = PathFillType.EvenOdd
+        addRect(Rect(Offset.Zero, size))
+        addRoundRect(RoundRect(Rect(Offset.Zero, size), if (top) r else CornerRadius.Zero, if (top) r else CornerRadius.Zero, if (bottom) r else CornerRadius.Zero, if (bottom) r else CornerRadius.Zero))
+    }, Color.Black, blendMode = BlendMode.Clear)
 }
 
 /** The paper under the note, where you write. Its corners follow the card's own, whatever the phone makes those. */
 private fun DrawScope.writing(words: Context, colours: Colours, measurer: TextMeasurer, corner: Float, wide: Boolean) {
-    drawRect(colours.card)
-    val gap = 10.dp.toPx()
+    val gap = 8.dp.toPx()
     val field = Size(size.width - 2 * gap, size.height - 2 * gap)
     val round = CornerRadius((corner - gap).coerceIn(12.dp.toPx(), field.height / 2))
     val style = Type.bodyLarge.copy(fontSize = 16.sp)
@@ -240,22 +271,23 @@ private fun DrawScope.writing(words: Context, colours: Colours, measurer: TextMe
     }
 }
 
-/** As Home's top has it: what's left, on its right what that is a day, and the band under both. [low] has its button here, as there's no room for the paper. */
-private fun DrawScope.wide(says: WidgetSays, colours: Colours, measurer: TextMeasurer, low: Boolean) {
+/** As Home's top has it: what's left, on its right what that is a day, and the band under both. A [low] card has no band, and its button beside this. */
+private fun DrawScope.wide(says: WidgetSays, measurer: TextMeasurer, low: Boolean) {
     val side = SIDE.toPx()
-    val right = size.width - if (low) 76.dp.toPx() else side
-    val label = measurer.fit(says.label, Type.bodyLarge.copy(color = Band.ink2), right - side)
-    val figure = says.figure?.let { Figure(it, if (low) 38f else 50f, (right - side) * 0.6f, measurer) }
+    val right = size.width - if (low) 8.dp.toPx() else side
+    val label = measurer.fit(says.label, Type.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp, color = Band.ink2), right - side)
+    val figure = says.figure?.let { Figure(it, if (low) 38f else 44f, (right - side) * 0.6f, measurer) }
     val room = right - side - (figure?.wide ?: 0f) - if (figure == null) 0f else 16.dp.toPx()
     val foot = measurer.fit(says.foot, Type.bodyLarge.copy(color = if (says.short) Band.short else Band.ink, fontWeight = FontWeight.Medium, textAlign = if (figure == null) TextAlign.Start else TextAlign.End), room, 2)
-    val end = measurer.fit(says.end, Type.bodyLarge.copy(fontSize = 15.sp, color = Band.ink2), room)
-    // The warning is long: on a low card the days make way, or it would run into the label
-    val days = says.end.isNotEmpty() && !(low && label.size.width + foot.size.width > right - side)
+    val small = Type.bodyLarge.copy(fontSize = 15.sp, color = Band.ink2)
+    val end = measurer.fit(says.end, small, room).let { if (it.hasVisualOverflow) measurer.fit(says.days, small, room) else it }
+    // The warning is long: with no room for both the days make way, or it would run into the label
+    val days = says.end.isNotEmpty() && label.size.width + foot.size.width + 8.dp.toPx() <= right - side
     val beside = foot.size.height + if (days) end.size.height else 0
     val high = label.size.height + (figure?.high ?: beside.toFloat())
-    val band = 34.dp.toPx()
-    val used = says.used.takeIf { !low && high + band + 12.dp.toPx() <= size.height }
-    val y = ((size.height - high - if (used != null) band else 0f) / 2).coerceAtLeast(4.dp.toPx())
+    val band = 29.dp.toPx()
+    val used = says.used.takeIf { !low && high + band <= size.height }
+    val y = ((size.height - high - if (used != null) band else 0f) / 2).coerceAtLeast(0f)
     drawText(label, topLeft = Offset(side, y))
     figure?.draw(this, Offset(side, y + label.size.height))
     val at = y + high - beside
@@ -264,35 +296,25 @@ private fun DrawScope.wide(says: WidgetSays, colours: Colours, measurer: TextMea
         drawText(foot, topLeft = Offset(right - foot.size.width, at))
         if (days) drawText(end, topLeft = Offset(right - end.size.width, at + foot.size.height))
     }
-    if (used != null) (y + high + 14.dp.toPx()).let { top -> inset(side, top, side, size.height - top - 16.dp.toPx()) { drawWeave(weavePath(size), used, if (says.short) Band.short else Band.ink, 0f, says.gone, Band.coin, 5.dp) } }
-    if (low) button(colours)
+    if (used != null) (y + high + 9.dp.toPx()).let { top -> inset(side, top, side, size.height - top - 14.dp.toPx()) { drawWeave(weavePath(size), used, if (says.short) Band.short else Band.ink, 0f, says.gone, Band.coin, 4.dp) } }
 }
 
-private fun DrawScope.small(says: WidgetSays, colours: Colours, measurer: TextMeasurer, low: Boolean) {
-    val side = (if (low) 16.dp else 20.dp).toPx()
+/** As many of its three lines as there's room for, the figure first. */
+private fun DrawScope.small(says: WidgetSays, measurer: TextMeasurer) {
+    val side = (size.width * 0.1f).coerceIn(10.dp.toPx(), 20.dp.toPx())
     val left = size.width - 2 * side
     val line = Type.bodyLarge.copy(fontSize = 15.sp, color = Band.ink2)
     val label = measurer.fit(says.label, line, left)
-    val figure = says.figure?.let { Figure(it, 40f, left, measurer) }
-    val days = measurer.fit(if (figure == null) says.foot else says.days, if (says.short) line.copy(color = Band.short) else line, left - if (low) 52.dp.toPx() else 0f, if (figure == null) 2 else 1)
-    if (low) {
-        // The figure matters more than its name
-        figure?.draw(this, Offset(side, 10.dp.toPx())) ?: drawText(label, topLeft = Offset(side, 10.dp.toPx()))
-        drawText(days, topLeft = Offset(side, size.height - 34.dp.toPx() - days.size.height / 2))
-        return button(colours)
-    }
-    val y = ((size.height - label.size.height - (figure?.high ?: 0f) - days.size.height) / 2).coerceAtLeast(4.dp.toPx())
-    drawText(label, topLeft = Offset(side, y))
-    figure?.draw(this, Offset(side, y + label.size.height))
-    drawText(days, topLeft = Offset(side, y + label.size.height + (figure?.high ?: 0f)))
-}
-
-/** The button of a card too low for the paper, white by night too. The taps land on the empty view over it (res/layout/widget_corner). */
-private fun DrawScope.button(colours: Colours) {
-    val wide = 48.dp.toPx()
-    val at = Offset(size.width - wide - 12.dp.toPx(), size.height - wide - 12.dp.toPx())
-    drawRoundRect(Band.ink, at, Size(wide, wide), CornerRadius(16.dp.toPx()))
-    plus(at + Offset(wide / 2, wide / 2), colours.band)
+    val figure = says.figure?.let { Figure(it, 42f, left, measurer, sign = 18f) }
+    val days = measurer.fit(if (figure == null) says.foot else says.days, if (says.short) line.copy(color = Band.short) else line, left, if (figure == null && size.height > 70.dp.toPx()) 2 else 1)
+    val main = figure?.high ?: days.size.height.toFloat()
+    val named = main + label.size.height <= size.height
+    val last = figure != null && main + label.size.height + days.size.height <= size.height
+    var y = ((size.height - main - (if (named) label.size.height else 0) - if (last) days.size.height else 0) / 2).coerceAtLeast(0f)
+    if (named) { drawText(label, topLeft = Offset(side, y)); y += label.size.height }
+    if (figure == null) return drawText(days, topLeft = Offset(side, y))
+    figure.draw(this, Offset(side, y))
+    if (last) drawText(days, topLeft = Offset(side, y + main))
 }
 
 private fun DrawScope.plus(at: Offset, colour: Color) {
@@ -302,10 +324,10 @@ private fun DrawScope.plus(at: Offset, colour: Color) {
 }
 
 /** An amount as [MoneyFigure] has it: its sign small, on one line with the digits. */
-private class Figure(text: String, size: Float, wide: Float, measurer: TextMeasurer) {
+private class Figure(text: String, size: Float, wide: Float, measurer: TextMeasurer, sign: Float = 24f) {
     private val at = text.indexOfFirst { it.isDigit() || it == '•' }
-    private val unit = measurer.measure(text.take(at).trim(), Type.headlineSmall.copy(fontWeight = FontWeight.Normal, color = Band.ink2, lineHeightStyle = Tight), maxLines = 1)
-    private val gap = unit.size.width * 0.35f
+    private val unit = measurer.measure(text.take(at).trim(), Type.headlineSmall.copy(fontSize = sign.sp, fontWeight = FontWeight.Normal, color = Band.ink2, lineHeightStyle = Tight), maxLines = 1)
+    private val gap = unit.size.width * 0.3f
     // The reading's own font draws the dots at the top of the line
     private val digits = measurer.fit(text.drop(at), (if ('•' in text) Type.headlineSmall.copy(fontSize = (size * 0.7f).sp) else Reading.copy(fontSize = size.sp)).copy(lineHeight = size.sp, lineHeightStyle = Tight, color = Band.ink), wide - unit.size.width - gap, least = 0.4f) // an amount is never cut
     val high = digits.size.height.toFloat()
