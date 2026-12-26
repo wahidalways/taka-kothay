@@ -71,16 +71,19 @@ jobs:
           apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           ks="$RUNNER_TEMP/release.p12"
           echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
-          out="taka-kothay-$NAME.apk"
-          "$apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out "$out" \
-            app/build/outputs/apk/release/app-release-unsigned.apk
+          # One for every phone, and one for each kind of processor
+          python3 tools/apks.py app/build/outputs/apk/release/app-release-unsigned.apk "$NAME" unsigned
+          for apk in unsigned/*.apk; do
+            out=$(basename "$apk")
+            "$apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out "$out" "$apk"
+            actual=$("$apksigner" verify --print-certs "$out" | sed -nE 's/^Signer #1 certificate SHA-256 digest: //p')
+            [ "$actual" = "$expected" ] || { echo "$out signed with $actual, expected $expected"; exit 1; }
+          done
           rm -f "$ks"
-          actual=$("$apksigner" verify --print-certs "$out" | sed -nE 's/^Signer #1 certificate SHA-256 digest: //p')
-          [ "$actual" = "$expected" ] || { echo "Signed with $actual, expected $expected"; exit 1; }
           echo "FINGERPRINT=$actual" >> "$GITHUB_ENV"
 
       - name: 6. SHA256SUMS
-        run: sha256sum "taka-kothay-$NAME.apk" > SHA256SUMS
+        run: sha256sum taka-kothay-"$NAME"*.apk > SHA256SUMS
 
       - name: 7. Draft release
         env:
@@ -89,9 +92,11 @@ jobs:
           {
             echo "What's new"; cat "fastlane/metadata/android/en-US/changelogs/$CODE.txt"; echo
             echo "নতুন কী"; cat "fastlane/metadata/android/bn-BD/changelogs/$CODE.txt"; echo
+            echo "Which file? taka-kothay-$NAME.apk works on every phone. The others leave out a little code that only other processors need: arm64-v8a is for most phones now, armeabi-v7a for older ones, x86_64 and x86 for emulators."; echo
+            echo "কোনটা নামাবেন? taka-kothay-$NAME.apk সব ফোনে চলে। বুঝতে না পারলে এটাই নিন।"; echo
             echo "How to install: see Download in the README. Already installed? Install this over it; your data stays."
             echo "Signing certificate SHA-256: $FINGERPRINT"
           } > notes.txt
           pre=""; [ "${NAME%%.*}" = "0" ] && pre="--prerelease"
           gh release create "$GITHUB_REF_NAME" --draft $pre --title "$NAME" --notes-file notes.txt \
-            "taka-kothay-$NAME.apk" SHA256SUMS
+            taka-kothay-"$NAME"*.apk SHA256SUMS

@@ -38,7 +38,7 @@ When F-Droid ships our own signed APK (section 7), all three free ways carry the
 ## 2. Version numbers and changelog
 
 - **versionName** is `MAJOR.MINOR.PATCH`, such as `1.2.0`. The git tag is the same with a `v` in front: `v1.2.0`.
-- **versionCode** is the whole number Android compares: an update must have a higher one. It's MAJOR × 10000 + MINOR × 100 + PATCH *(my call)*: 1.2.0 is 10200, 1.2.3 is 10203, 0.1.0 is 100. MINOR and PATCH stay under 100. There's one APK for every phone (07 §10), so no per-processor numbers.
+- **versionCode** is the whole number Android compares: an update must have a higher one. It's MAJOR × 10000 + MINOR × 100 + PATCH *(my call)*: 1.2.0 is 10200, 1.2.3 is 10203, 0.1.0 is 100. MINOR and PATCH stay under 100. The APKs for one kind of processor (section 4) carry the same number.
 - Both are typed as plain values in `app/build.gradle.kts`, never worked out by code, because F-Droid's update check reads them from that file at each tag ([F-Droid quick start](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/)).
 
 | Change | Number that goes up *(my call)* | Example |
@@ -47,7 +47,7 @@ When F-Droid ships our own signed APK (section 7), all three free ways carry the
 | New features, new banks | MINOR | 1.2.1 → 1.3.0 |
 | Something older versions can't read, such as a new backup format | MAJOR | 1.9.0 → 2.0.0 |
 
-- **Before v1.0** *(my call)*: one release per stage, 0.1.0 at M1, 0.2.0 at M2, 0.3.0 at M3 and 1.0.0 at M4 (02 §13), plus 0.x.y fixes, marked Pre-release on GitHub (owner decision 6). The owner's OnePlus runs these signed builds from M1, so the owner's data carries on into 1.0 (Q6). A build from the owner's PC is signed with a different key (Android's debug key) and can't install over them; `10-build-plan.md` gives it its own app ID so both fit on one phone.
+- **Before v1.0**: 0.9.0 is the first release anyone can try (owner, 27 Dec 2026), then 0.9.x fixes, and 1.0.0 at M4 (02 §13). All before 1.0.0 are marked Pre-release on GitHub (owner decision 6). The owner's OnePlus runs these signed builds from M1, so the owner's data carries on into 1.0 (Q6). A build from the owner's PC is signed with a different key (Android's debug key) and can't install over them; `10-build-plan.md` gives it its own app ID so both fit on one phone.
 - **A tag and a versionCode are used once.** If a draft release fails its checks, the fix goes out under the next PATCH number *(my call)*, because F-Droid and Obtainium may already have seen the tag.
 - **Changelog:** `CHANGELOG.md` in English for contributors, newest first. For users, one file per version in English and Bangla: `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`, at most 500 characters ([F-Droid](https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/)). F-Droid shows these files, and the GitHub Release copies them. Plain words: what's new, what's fixed, which banks.
 
@@ -104,7 +104,7 @@ So rotation is only for a leak, never planned. **If the key leaks**, someone cou
 | 3 | Release build, unsigned, from the clean tagged commit, JDK 17 | The build fails |
 | 4 | On that APK: only the rates client may go online (Q1, 07 §8), under 10 MB (Q3), no Google dependency-info block (section 7) | Any fails |
 | 5 | Sign with `apksigner` from build tools 34, then `apksigner verify --print-certs` | The fingerprint isn't the one written in the repo |
-| 6 | SHA-256 of the APK into `SHA256SUMS` | |
+| 6 | SHA-256 of each APK into `SHA256SUMS` | |
 | 7 | A draft GitHub Release with the APK, `SHA256SUMS` and the text below | |
 
 - **Why build tools 34 for signing:** F-Droid's docs say APKs signed by `apksigner` 35 and newer can't be checked by its signature-copying tool, which reproducible builds need ([F-Droid](https://f-droid.org/docs/Reproducible_Builds/)). Compiling still uses build tools 36 (07 §11). Recheck at M4.
@@ -115,8 +115,9 @@ So rotation is only for a leak, never planned. **If the key leaks**, someone cou
 
 | File | What |
 | --- | --- |
-| `taka-kothay-1.2.0.apk` | The signed app, one APK for every phone |
-| `SHA256SUMS` | The APK's SHA-256 and name on one line, the format `sha256sum -c` reads |
+| `taka-kothay-1.2.0.apk` | The signed app, for every phone |
+| `taka-kothay-1.2.0-arm64-v8a.apk`, and the same for `armeabi-v7a`, `x86_64` and `x86` | The same app without the other processors' code, about 80 KB smaller (owner, 27 Dec 2026). `tools/apks.py` makes them |
+| `SHA256SUMS` | Each APK's SHA-256 and name on a line, the format `sha256sum -c` reads |
 
 Release text, in this order *(my call)*:
 
@@ -147,7 +148,7 @@ The fingerprint matters more than the checksum. It's the same for every release,
 
 Obtainium (GPL-3.0) installs and updates apps straight from their GitHub Releases ([Obtainium](https://github.com/ImranR98/Obtainium)). It needs nothing beyond what sections 2 and 4 already do:
 
-- one APK per release, so it never asks which file;
+- the APK for every phone, beside four named by their processor, which Obtainium can tell apart;
 - tag = `v` + versionName, so the version it sees on GitHub matches the installed app;
 - 0.x pre-releases reach only people who turn on pre-releases in Obtainium.
 
