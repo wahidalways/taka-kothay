@@ -148,6 +148,7 @@ import io.github.wahidalways.takakothay.ui.isDark
 import io.github.wahidalways.takakothay.ui.likelySalary
 import io.github.wahidalways.takakothay.ui.name
 import io.github.wahidalways.takakothay.ui.planNote
+import io.github.wahidalways.takakothay.ui.redrawWidgets
 import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
 import io.github.wahidalways.takakothay.ui.waiting
@@ -560,7 +561,10 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         // Not when the screen only turned: with Right away that would lock it
-        if (!isChangingConfigurations) box?.lock?.let { it.left(); it.reports = false; it.accounts = false }
+        if (isChangingConfigurations) return
+        box?.lock?.let { it.left(); it.reports = false; it.accounts = false }
+        // Whatever you changed here, its colour and language too
+        box?.scope?.launch { applicationContext.redrawWidgets() }
     }
 
     override fun onStart() {
@@ -608,7 +612,7 @@ class MainActivity : AppCompatActivity() {
             }
             else -> {
                 if (step !in AFTER_IMPORT) step = if (c.settings.setupDone()) Step.MAIN else Step.ACCOUNTS
-                c.scope.launch { c.sync.catchUp(c.alerts::fake) }
+                c.scope.launch { c.sync.catchUp(c.alerts::fake); applicationContext.redrawWidgets() }
             }
         }
     }

@@ -492,6 +492,15 @@
     <string name="all_placed">All %1$s has a place</string>
     <string name="plan_over">That\'s %1$s more than came in this month</string>
     <string name="use_plan">Use this plan</string>
+    <string name="quick_add">Write a spend</string>
+    <string name="quick_ask">How much did you spend?</string>
+    <string name="quick_saved">%1$s, saved</string>
+    <string name="widget_a_day">%1$s a day</string>
+    <string name="widget_over">Over your plan</string>
+    <string name="widget_short">May run short by month end</string>
+    <string name="widget_late">No salary yet</string>
+    <string name="widget_open">Tap to open</string>
+    <string name="widget_begin">Open the app to begin</string>
     <string name="cat_snacks">Tea, snacks</string>
     <string name="cat_fuel">Fuel, car</string>
     <string name="cat_rent">Rent</string>
@@ -1427,5 +1436,10 @@
     <plurals name="daily_ahead">
         <item quantity="one">%1$s more day this month, %2$s kept</item>
         <item quantity="other">%1$s more days this month, %2$s kept</item>
+    </plurals>
+    <string name="widget_about">What\'s left to spend, and a quick add button</string>
+    <plurals name="widget_more">
+        <item quantity="one">%1$s more day</item>
+        <item quantity="other">%1$s more days</item>
     </plurals>
 </resources>

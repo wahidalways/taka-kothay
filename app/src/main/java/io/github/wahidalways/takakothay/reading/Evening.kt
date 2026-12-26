@@ -16,6 +16,7 @@ import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.answerDaily
 import io.github.wahidalways.takakothay.data.daily
 import io.github.wahidalways.takakothay.data.unpaid
+import io.github.wahidalways.takakothay.ui.redrawWidgets
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +52,7 @@ class Evening : BroadcastReceiver() {
                         c.alerts.answeredDaily(it)
                     }
                 }
+                app.redrawWidgets()
             } catch (e: Exception) {
                 Log.w("TakaKothay", "evening: ${e.javaClass.name}")
             } finally {

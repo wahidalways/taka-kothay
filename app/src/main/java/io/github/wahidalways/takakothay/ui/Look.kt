@@ -170,7 +170,7 @@ val Tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Tr
 /** `.rd`: big readings in the narrow width of the same family. */
 val Reading = TextStyle(fontFamily = FontFamily(Font(R.font.anek_narrow, FontWeight.Medium)), fontWeight = FontWeight.Medium, fontSize = 40.sp, lineHeight = 48.sp, fontFeatureSettings = "tnum")
 
-private val Type = Typography(
+internal val Type = Typography(
     displaySmall = style(48, 64, FontWeight.Medium),
     headlineLarge = style(28, 36, FontWeight.Medium),
     headlineSmall = style(22, 28, FontWeight.Medium),

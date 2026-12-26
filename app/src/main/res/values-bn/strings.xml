@@ -476,6 +476,15 @@
     <string name="all_placed">পুরো %1$s ভাগ করা হয়েছে</string>
     <string name="plan_over">এ মাসে যা এসেছে তার চেয়ে %1$s বেশি</string>
     <string name="use_plan">এই প্ল্যান রাখুন</string>
+    <string name="quick_add">খরচ লিখুন</string>
+    <string name="quick_ask">কত খরচ হলো?</string>
+    <string name="quick_saved">%1$s, সেভ হয়েছে</string>
+    <string name="widget_a_day">দিনে %1$s</string>
+    <string name="widget_over">প্ল্যানের চেয়ে বেশি</string>
+    <string name="widget_short">মাস শেষে কম পড়তে পারে</string>
+    <string name="widget_late">বেতন আসেনি</string>
+    <string name="widget_open">খুলতে ট্যাপ করুন</string>
+    <string name="widget_begin">অ্যাপ খুলে শুরু করুন</string>
     <string name="cat_snacks">চা-নাস্তা</string>
     <string name="cat_fuel">তেল, গাড়ি</string>
     <string name="cat_rent">বাসা ভাড়া</string>
@@ -1409,5 +1418,10 @@
     <plurals name="daily_ahead">
         <item quantity="one">এ মাসে আরও %1$s দিন, %2$s আলাদা রাখা</item>
         <item quantity="other">এ মাসে আরও %1$s দিন, %2$s আলাদা রাখা</item>
+    </plurals>
+    <string name="widget_about">আর কত খরচ করা যাবে, আর খরচ লেখার বাটন</string>
+    <plurals name="widget_more">
+        <item quantity="one">আরও %1$s দিন</item>
+        <item quantity="other">আরও %1$s দিন</item>
     </plurals>
 </resources>

@@ -5,4 +5,10 @@
     <style name="App" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/page</item>
     </style>
+    <!-- The quick sheet, with the home screen or another app still behind it. -->
+    <style name="Quick" parent="App">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

@@ -177,7 +177,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `photoFile` | The receipt photo's file name in the app's own folder (R41) | empty |
 | `trxId` | The transaction ID (R7, R11) | BLK8M2Q7RX |
 | `smsId` | The SMS it came from (R7); empty for entries you add | the Shwapno SMS |
-| `source` | How it was made: sms, hand (+ Cash), quick add (the tile or the widget, R53), daily cost (R64) or count | sms |
+| `source` | How it was made: sms, hand (Add, and the tile or the widget, R53), daily cost (R64) or count | sms |
 | `isSalary` | 1 for the salary, or with no fixed day, for money you confirmed as arrived; Hide salary turns these to dots (R42) | 0 (DBBL credit, Wed 25 Nov: 1) |
 | `salaryFor` | The month you said this salary is for. Empty text when you said it's no salary, so the app doesn't mark it again; null when neither (R28) | null |
 | `amountCheck` | R60: confirmed when you chose "Leave it" for the gap before this entry; otherwise empty. Gaps are worked out, not stored | empty |
