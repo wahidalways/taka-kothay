@@ -757,7 +757,7 @@
     <string name="start_title">How do you want to start?</string>
     <string name="start_best">Recommended</string>
     <string name="start_sms">Automatic, from your SMS</string>
-    <string name="start_sms_body">When you pay, your bank or bKash sends an SMS. The app reads it and adds the entry for you.</string>
+    <string name="start_sms_body">When you pay, your bank or bKash sends an SMS. The app reads it and adds the entry.</string>
     <string name="start_sms_safe">Reads money SMS only, on this phone</string>
     <string name="start_hand">I\'ll type it myself</string>
     <string name="start_hand_body">You add each cost when you spend</string>
