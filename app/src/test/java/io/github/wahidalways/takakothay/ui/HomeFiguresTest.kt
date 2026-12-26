@@ -32,6 +32,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class HomeFiguresTest {
@@ -86,6 +87,14 @@ class HomeFiguresTest {
         assertEquals("saved, so in no Spent", listOf(home.spent, Money(300_000)), (lines + dps).totals(december, Months(), categories).let { listOf(it.spent, it.saved) })
         assertEquals(home.spent, (lines + dps).filter { it.hiddenAt == null && Filter().counts(it, today, Months()) }.sums().out)
         assertEquals("the donut's parts are all of it", home.spent.minor, home.byCategory.values.sumOf { it.minor } + home.notItemised.minor)
+    }
+
+    @Test fun `Q3 a sum is worked out once, and afresh when anything changed`() {
+        val data = EntriesData(lines, emptyList(), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR)
+        assertSame(data.monthMoney(december, today), data.monthMoney(december, today))
+        assertEquals("another month is another sum", 7_000_00L, data.monthMoney(december.minusMonths(1), today).spent)
+        val more = data.copy(lines = lines + line("2026-12-20", 100, "Tea stall", food))
+        assertEquals(data.monthMoney(december, today).spent + 100_00, more.monthMoney(december, today).spent)
     }
 
     @Test fun `R28 a salary moves to the month it is for and stays on its day in the list`() {

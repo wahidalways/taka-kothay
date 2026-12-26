@@ -35,6 +35,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -54,9 +55,11 @@ class AppContainer(context: Context) {
         // Only the error's kind is logged: its message could quote an SMS
         SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Log.w("TakaKothay", "stopped: ${e.javaClass.name}") },
     )
-    val files = SmsReader.bundled()
+    // Read beside the database, not before it: that's a third of the wait for Home
+    private val reads = scope.async { SmsReader.bundled() }
+    val files by lazy { runBlocking { reads.await() } }
     /** The senders by their rule file's name, as `account.senderId` keeps it. */
-    val senders = files.entries.mapNotNull { (file, rules) -> rules.sender?.let { file.removeSuffix(".toml") to it } }.toMap()
+    val senders by lazy { files.entries.mapNotNull { (file, rules) -> rules.sender?.let { file.removeSuffix(".toml") to it } }.toMap() }
     val settings = Settings(context)
 
     // A restored backup first: nothing has the database open yet
@@ -76,8 +79,8 @@ class AppContainer(context: Context) {
 
     private val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     val updates = Updates(settings, version)
-    val writer = EntryWriter(db, version, files, off = { settings.banksOff.first() })
-    val sync = SmsSync(Inbox(context.contentResolver), db, writer, settings, files)
+    val writer by lazy { EntryWriter(db, version, files, off = { settings.banksOff.first() }) }
+    val sync by lazy { SmsSync(Inbox(context.contentResolver), db, writer, settings, files) }
     val alerts by lazy { Alerts(context) }
     val undo = UndoBar(scope)
     val lock = Lock()

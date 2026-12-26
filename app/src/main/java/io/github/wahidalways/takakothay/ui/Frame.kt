@@ -2,12 +2,19 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +62,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -73,6 +81,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import io.github.wahidalways.takakothay.R
@@ -95,6 +104,26 @@ private enum class Tab(val place: NavKey, @param:StringRes val title: Int, @para
 }
 
 internal fun fade() = ContentTransform(fadeIn(tween(200)), fadeOut(tween(200)))
+
+/** Marks a tab's first page. */
+private val FIRST = mapOf<String, Any>("first" to true)
+
+/** The first page of the tab this is in. */
+private fun Scene<NavKey>.tab() = (previousEntries + entries).lastOrNull { "first" in it.metadata }?.contentKey
+
+private typealias Going = AnimatedContentTransitionScope<Scene<NavKey>>
+
+// Only the page on top moves, over one that stays as it is: half the drawing of two that fade, and nothing shines through.
+// Quick at first and slow at the end, so it's there almost at once. A tab only fades: it's beside, not further in.
+private fun Going.further() = ContentTransform(
+    if (initialState.tab() == targetState.tab()) slideInHorizontally(tween(240, easing = LinearOutSlowInEasing)) { it / 10 } + fadeIn(tween(160, easing = LinearOutSlowInEasing)) else fadeIn(tween(200, easing = LinearOutSlowInEasing)),
+    ExitTransition.KeepUntilTransitionsFinished,
+)
+
+private fun Going.backAgain() = ContentTransform(
+    EnterTransition.None,
+    if (initialState.tab() == targetState.tab()) slideOutHorizontally(tween(200, easing = FastOutLinearInEasing)) { it / 10 } + fadeOut(tween(200)) else fadeOut(tween(200, easing = LinearOutSlowInEasing)),
+)
 
 /**
  * What a page can ask of the frame: open another page, go back, leave because what it showed is [gone], go to the tab's
@@ -163,7 +192,12 @@ fun Modifier.settled(key: Any, moving: () -> Boolean): Modifier = pointerInput(k
 @Composable
 internal fun justChanged(what: Any?): State<Boolean> = produceState(true, what) { value = true; delay(300); value = false }
 
-private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(LocalNavAnimatedContentScope.current)) { page.Content() } }
+private val Settled = NavEntryDecorator<NavKey> { page ->
+    val fading = LocalNavAnimatedContentScope.current
+    val paper = colours.page
+    // Its own paper only while it moves: a still page has the app's behind it
+    Box(Modifier.settled(fading).drawBehind { if (fading.transition.isRunning) drawRect(paper) }) { page.Content() }
+}
 
 /** The app frame: 4 tabs, each with its own stack, and Settings behind the gear on top (07 section 5). Back from a tab goes Home. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -203,10 +237,10 @@ fun Frame(
     LaunchedEffect(asked) { if (asked != null) { show(asked); onAsked() } }
 
     val places = entryProvider<NavKey> {
-        entry<HomePlace> { home(nav) }
+        entry<HomePlace>(metadata = FIRST) { home(nav) }
         entry<CategoryPlace> { category(it, nav) }
         entry<WentPlace> { went(it, nav) }
-        entry<EntriesPlace> { entries(view, { view = it }, nav) }
+        entry<EntriesPlace>(metadata = FIRST) { entries(view, { view = it }, nav) }
         entry<EntryPlace> { entry(it, nav) }
         entry<LookPlace> { look(it, nav) }
         entry<SearchPlace> { search(it, nav) }
@@ -219,7 +253,7 @@ fun Frame(
         entry<YearPlace> { report(it, nav) }
         entry<NextPlanPlace> { report(it, nav) }
         entry<WeekPlace> { report(it, nav) }
-        entry<PlanPlace> { plan(nav) }
+        entry<PlanPlace>(metadata = FIRST) { plan(nav) }
         entry<SplitPlace> { split(it, nav) }
         entry<BillPlace> { bill(it, nav) }
         entry<BillFormPlace> { billForm(it, nav) }
@@ -228,7 +262,7 @@ fun Frame(
         entry<GoalPlace> { goal(it, nav) }
         entry<GoalFormPlace> { goalForm(it, nav) }
         entry<PhotoPlace> { photo(it, nav) }
-        entry<PeoplePlace> { people(nav) }
+        entry<PeoplePlace>(metadata = FIRST) { people(nav) }
         entry<LoanPlace> { loan(it, nav) }
         entry<SettingsPlace> { settings(it, nav) }
     }
@@ -242,7 +276,7 @@ fun Frame(
         Box(Modifier.weight(1f)) {
             NavDisplay(
                 entries = (if (tab == Tab.HOME) emptyList() else shown.getValue(Tab.HOME)) + shown.getValue(tab),
-                transitionSpec = { fade() }, popTransitionSpec = { fade() }, predictivePopTransitionSpec = { fade() },
+                transitionSpec = { further() }, popTransitionSpec = { backAgain() }, predictivePopTransitionSpec = { backAgain() },
                 onBack = { back() },
             )
             // Without the tabs it stands as high, clear of a selection's bar and of a form's Save

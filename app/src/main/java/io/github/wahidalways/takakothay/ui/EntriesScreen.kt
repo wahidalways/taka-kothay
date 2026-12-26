@@ -129,6 +129,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -161,6 +162,12 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     /** What you save for (R36). */
     val goals: List<Goal> = emptyList(),
 ) {
+    private val kept = ConcurrentHashMap<Any, Lazy<*>>()
+
+    /** What [make] works out of all this, kept as long as this is: going back to a tab adds nothing up again. [key] names it and all else it goes by. */
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T> once(vararg key: Any?, make: () -> T): T = kept.getOrPut(key.asList()) { lazy(make) }.value as T
+
     /** Whether an entry is savings you can take out when you like. */
     internal val pot: (EntryLine) -> Boolean get() {
         val pot = categories.firstOrNull { it.builtInKey == "saved" }?.id
@@ -210,8 +217,9 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val cardsToAsk: List<CardRow> get() = checks.cards.filter { c -> !c.settled && accounts.count { it.senderId == c.senderId && it.kind == "bank" } > 1 }
 
     /** What looks like a monthly bill and isn't one of yours yet (R32). */
-    fun likelyBills(today: LocalDate): List<LikelyBill> = lines.mapNotNull { it.paying() }.likelyBills(today)
-        .filter { l -> l.receiverId !in noBills && bills.none { it.receiverId == l.receiverId || sameName(it.name, l.name) } }
+    fun likelyBills(today: LocalDate): List<LikelyBill> = once("likelyBills", today) {
+        lines.mapNotNull { it.paying() }.likelyBills(today).filter { l -> l.receiverId !in noBills && bills.none { it.receiverId == l.receiverId || sameName(it.name, l.name) } }
+    }
 }
 
 /** Hidden entries, narrowed by what the filter sheet had picked. */
@@ -255,8 +263,8 @@ fun EntriesScreen(
     var choosing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selecting) { if (!selecting) choosing = false }
 
-    val counted = remember(data, filter, today) { data.lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } }
-    val rows = remember(data, filter, today) { listRows(data.lines, filter, today, months) }
+    val counted = remember(data, filter, today) { data.once("counted", filter, today) { data.lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } } }
+    val rows = remember(data, filter, today) { data.once("rows", filter, today) { listRows(data.lines, filter, today, months) } }
     val looks = remember(data, tagging, today, month) { if (month == null) emptyList() else data.looks(today, tagging, month) }
     // A day's sum would tell a hidden account's payment
     val away = remember(data, texts) { data.lines.filter { texts.away(it) && it.hiddenAt == null && listOf(it).dayOut().minor != 0L }.map { it.day }.toSet() }

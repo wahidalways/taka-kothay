@@ -149,7 +149,7 @@ fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow
 data class ToTag(val key: String, val name: String, val money: Money, val count: Int, val newest: EntryLine?)
 
 /** Who to tag first: from this month and the last one, as somebody you paid long ago is no help (owner, 26 Dec). */
-fun EntriesData.toTag(today: LocalDate): List<ToTag> = months.of(today).let { now -> lines.filter { months.of(it) >= months.before(now) }.biggest() }
+fun EntriesData.toTag(today: LocalDate): List<ToTag> = once("toTag", today) { months.before(months.of(today)).let { last -> lines.filter { months.of(it) >= last }.biggest() } }
 
 /** The 5 who got the most, tagged or not, so the card can count down (R14, flow A1 step 10). */
 fun List<EntryLine>.biggest(): List<ToTag> = filter { it.hiddenAt == null && it.currency == Money.BDT && it.receiverKey != null && !it.refund && hasCategory(it.countAs, it.type) }
@@ -173,7 +173,9 @@ fun EntriesData.held(): List<Held> = accounts.filter { it.isOwn && it.kind in HO
  * What [month] earned and where that went (R29, owner 23 Dec). In the month of [today], until its salary comes, the last
  * one is expected again. A deposit you made that no bill knows is most likely the one that's due, so it isn't kept twice.
  */
-fun EntriesData.monthMoney(month: YearMonth, today: LocalDate): MonthMoney {
+fun EntriesData.monthMoney(month: YearMonth, today: LocalDate): MonthMoney = once("monthMoney", month, today) { workMonthMoney(month, today) }
+
+private fun EntriesData.workMonthMoney(month: YearMonth, today: LocalDate): MonthMoney {
     val totals = lines.ofMonth().totals(month, months, categories.toCore())
     val pays = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT }
     val open = month == months.of(today)
@@ -220,9 +222,9 @@ fun EntriesData.lasts(minor: Long, today: LocalDate): Long? {
 }
 
 /** Your last full months, 3 at most. */
-internal fun EntriesData.lastFull(today: LocalDate): List<YearMonth> {
+internal fun EntriesData.lastFull(today: LocalDate): List<YearMonth> = once("lastFull", today) {
     val now = months.of(today)
-    return lines.filter { it.hiddenAt == null }.map { months.of(it.day) }.filter { it < now }.distinct().sortedDescending().dropLast(1).take(3)
+    lines.filter { it.hiddenAt == null }.map { months.of(it.day) }.filter { it < now }.distinct().sortedDescending().dropLast(1).take(3)
 }
 
 /** What a month usually leaves you to put by, over your last full ones: deposits are gone already. 0 with none to go by. */
@@ -279,7 +281,9 @@ private fun EntriesData.duesBy(today: LocalDate): List<Due> = months.start(month
  * people that isn't sorted yet is most likely family's, so it isn't taken off twice. Tea counts in Food when only that is a part. The same goes for Bills and the bills still due, and for a daily cost of the same category.
  * A bill counts in the part it comes out of, whatever category its payment has.
  */
-fun EntriesData.parts(month: YearMonth, today: LocalDate): List<Part> {
+fun EntriesData.parts(month: YearMonth, today: LocalDate): List<Part> = once("parts", month, today) { workParts(month, today) }
+
+private fun EntriesData.workParts(month: YearMonth, today: LocalDate): List<Part> {
     val planned = plan?.parts.orEmpty()
     if (planned.isEmpty()) return emptyList()
     val totals = lines.ofMonth().totals(month, months, categories.toCore())
@@ -297,7 +301,9 @@ fun EntriesData.parts(month: YearMonth, today: LocalDate): List<Part> {
 }
 
 /** What's left to spend this month (R29), your own spending once the plan has parts, or null with nothing to start from: no income, and no limit you set. */
-fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? {
+fun EntriesData.monthAnswer(today: LocalDate): PaydayAnswer? = once("monthAnswer", today) { workMonthAnswer(today) }
+
+private fun EntriesData.workMonthAnswer(today: LocalDate): PaydayAnswer? {
     val month = months.of(today)
     val m = monthMoney(month, today)
     if (m.income == 0L && plan?.save != false) return null
@@ -345,7 +351,9 @@ fun EntriesData.over(today: LocalDate): List<YearMonth> = months.of(today).let {
  * Whether your accounts and cash hold less than the plan still counts on, a tenth or more (owner, 25 Dec): the salary is
  * late, or something was never written down. Not when an account's balance isn't known. No sum is said, as it would tell the total.
  */
-fun EntriesData.shortNow(today: LocalDate): Boolean {
+fun EntriesData.shortNow(today: LocalDate): Boolean = once("shortNow", today) { workShortNow(today) }
+
+private fun EntriesData.workShortNow(today: LocalDate): Boolean {
     val answer = monthAnswer(today) ?: return false
     val held = if (own) emptyList() else held()
     // Typed by yourself, what you have to spend is all in the wallet, once you said it
@@ -433,7 +441,9 @@ sealed class Look(val key: String) {
  * money that may be your own (R24), SMS no rule could read (R9), balances that don't follow (R60). [tagging] adds the
  * first-time card. Nothing older is asked about, until you open [past], the earlier month it's in (owner, 26 Dec).
  */
-fun EntriesData.looks(today: LocalDate, tagging: Boolean = false, past: YearMonth = months.of(today)): List<Look> = buildList {
+fun EntriesData.looks(today: LocalDate, tagging: Boolean = false, past: YearMonth = months.of(today)): List<Look> = once("looks", today, tagging, past) { workLooks(today, tagging, past) }
+
+private fun EntriesData.workLooks(today: LocalDate, tagging: Boolean, past: YearMonth): List<Look> = buildList {
     fun asked(at: Instant) = months.of(at.dhakaDate()) == past
     val sent = lines.counted(past, months).filter { it.waits && it.direction == Direction.OUT }.map(Look::Sent)
     val rest = lines.filter { it.hiddenAt == null && it.currency != Money.BDT && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && asked(Instant.ofEpochMilli(it.occurredAt)) && abroadNote(it.id) !in noted }.map(Look::Abroad) +
