@@ -147,7 +147,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
 }
 
 @Composable
-private fun ReportsRow(onTap: () -> Unit) = PlainRow(stringResource(R.string.reports), stringResource(R.string.reports_yours), null, true, lead = { Glyph(R.drawable.ic_lock, null, Modifier.padding(end = 10.dp).size(22.dp), colours.accText) }, onTap = onTap)
+private fun ReportsRow(onTap: () -> Unit) = PlainRow(stringResource(R.string.reports), stringResource(R.string.reports_yours).takeIf { LocalHasPin.current }, null, true, lead = { Glyph(R.drawable.ic_lock, null, Modifier.padding(end = 10.dp).size(22.dp), colours.accText) }, onTap = onTap)
 
 /** "About 2 months at what you spend", or in days when it's less than one. */
 @Composable
