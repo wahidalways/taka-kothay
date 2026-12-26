@@ -230,18 +230,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
             }
         }
         is Look.Tag -> {
-            var tag by rememberSaveable { mutableStateOf<String?>(null) }
-            TagBiggest(look.biggest, onTagged) { r ->
-                val e = r.newest ?: return@TagBiggest
-                // Money sent to a number can be your own or for family, which the entry's page asks (flow E1)
-                if (e.type == EntryKind.SEND_MONEY || e.type == EntryKind.TRANSFER) nav.open(EntryPlace(e.id)) else tag = r.key
-            }
-            tag?.let { key ->
-                CategorySheet(data, texts, db, null, onClose = { tag = null }) { category ->
-                    tag = null
-                    scope.launch { db.dao().receiverId(key)?.let { db.tag(it, category, alsoEarlier = true) } }
-                }
-            }
+            TagBiggest(look.biggest, onTagged) { nav.open(ReceiverPlace(it.key)) }
         }
         is Look.Card -> CardPanel(look.card, data, texts, db, nav)
         is Look.Moved -> MovePanel(look.move, texts, db, nav)

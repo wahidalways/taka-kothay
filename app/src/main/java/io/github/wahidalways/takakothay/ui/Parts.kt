@@ -85,6 +85,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -410,7 +411,7 @@ internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awa
 
 /** An SMS as it came, with dots for what you hide. */
 @Composable
-internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
+internal fun SmsText(body: String, salary: Money?, style: TextStyle, lines: Int = Int.MAX_VALUE) {
     val secrets = LocalSecrets.current
     // Only one that has something to hide takes a tap
     val hidden = remember(body, salary, secrets) {
@@ -420,5 +421,5 @@ internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
     }
     val veil = veil(*(if (hidden == body) emptyArray() else (secrets - Secret.ACCOUNT).toTypedArray()))
     val text = if (veil.on) hidden else body
-    Text(text, veil.over(text), color = colours.ink2, style = style)
+    Text(text, veil.over(text), color = colours.ink2, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
 }

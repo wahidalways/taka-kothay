@@ -145,13 +145,13 @@ private fun days(lines: List<EntryLine>): List<ListRow> = lines.groupBy { it.day
 }
 
 /**
- * Search (R21): [title] as the list shows it, the receiver's name or number, the note, or the amount. An amount matches
+ * Search (R21): [title] as the list shows it, the receiver's name or number, the note, its [events], or the amount. An amount matches
  * as typed, "640" or "1,320.50", so 50 doesn't find every 500. Not at all when it's hidden, or a guess would tell it.
  */
-fun EntryLine.matches(query: String, title: String, amount: Boolean = true): Boolean {
+fun EntryLine.matches(query: String, title: String, amount: Boolean = true, events: String? = null): Boolean {
     val q = query.trim().toAsciiDigits()
     if (q.isEmpty()) return false
-    if (listOfNotNull(title, who, receiverKey, note).any { it.toAsciiDigits().contains(q, ignoreCase = true) }) return true
+    if (listOfNotNull(title, who, receiverKey, note, events).any { it.toAsciiDigits().contains(q, ignoreCase = true) }) return true
     val digits = q.replace(NOT_IN_A_NUMBER, "").removePrefix("+").removePrefix("88")
     if (digits.length >= 3 && digits.all(Char::isDigit) && receiverKey?.contains(digits) == true) return true
     if (!amount) return false

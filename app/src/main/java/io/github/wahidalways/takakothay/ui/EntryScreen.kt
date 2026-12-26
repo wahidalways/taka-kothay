@@ -48,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -133,7 +134,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SMS, SHARE, DELETE, TAKA, PHOTO }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SHARE, DELETE, TAKA, PHOTO, EVENT, WHOM }
 
 /** The ones that ask what the money was: closed when it turns out to be something else. */
 private val ABOUT = setOf(Ask.CATEGORY, Ask.WHICH, Ask.EARLIER)
@@ -143,7 +144,8 @@ class EntryStep(val moves: Moves, val onDone: () -> Unit)
 
 /**
  * design/mockups/entry-note (owner, 25 Dec): the slip on the note's green, up to three things to do under it, and the
- * rest in the menu. A receipt's photo stands under them (R41). A later step adds the Event tag (M3).
+ * rest in the menu. For whom it was, its event (R55), a receipt's photo (R41) and its SMS stand under them, not in
+ * the menu (design/mockups/entry-details-note; owner, 26 Dec).
  */
 @Composable
 fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, step: EntryStep? = null) = Column(Modifier.fillMaxSize().background(colours.nav)) {
@@ -284,18 +286,14 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val smsId = main.entry.smsId
             edit { if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id)) }
         }
-        if (photo == null && !e.type.fromCount) add(R.drawable.ic_camera, R.string.receipt_photo) { ask = Ask.PHOTO }
         if (e.paidMinor != null && !splitOn) add(R.drawable.ic_edit, R.string.abroad_change) { guard { ask = Ask.TAKA } }
-        if (asking) add(R.drawable.ic_message, R.string.note) { ask = Ask.NOTE }
         // Naming the loan names its number too
         if (number && (asking || debt == null || debt.who != null)) add(R.drawable.ic_tag, R.string.name_number) { ask = Ask.NAME }
         if (!asking && personal && spent && !splitOn) add(R.drawable.ic_bag, R.string.what_was_this) { guard { again = true } }
         if (!asking && personal && e.countAs == CountAs.IN) if (e.isSalary) add(R.drawable.ic_in, R.string.not_salary) { guard { answer(salaryOff) { db.notSalary(e.id) } } } else add(R.drawable.ic_in, R.string.is_salary) { salary() }
         if (!asking && personal && salaryFor != null && data.way != MonthWay.CALENDAR) add(R.drawable.ic_plan, R.string.counts_for) { ask = Ask.SALARY }
-        if (e.type in BOUGHT && !e.paired && (spent || theirLoan) && !splitOn) if (theirLoan) add(R.drawable.ic_people, R.string.my_spending) { answer(mineAgain) { db.notLoan(e.id) } } else add(R.drawable.ic_people, R.string.for_someone) { loan(LoanSide.LENT) }
         if (!asking && !personal && !theirLoan && canSwitch(e) && !splitOn) if (between) add(R.drawable.ic_wallet, R.string.not_between_own) { scope.launch { db.setTransfer(e.id, false) } } else add(R.drawable.ic_wallet, R.string.between_own) { own() }
         if (between && canRemember) add(R.drawable.ic_check, if (receiver.own == true) R.string.own_off else R.string.own_on) { always(receiver.id, receiver.own != true) }
-        if (sms.isNotEmpty()) add(R.drawable.ic_message, R.string.see_sms) { seeing { ask = Ask.SMS } }
         if (!e.type.fromCount) if (sms.isNotEmpty()) add(R.drawable.ic_hide, R.string.hide_entry) {
             splitting = false
             nav.undoable(hidden, { db.setHidden(setOf(e.id), System.currentTimeMillis()) }) { db.setHidden(setOf(e.id), null) }
@@ -318,6 +316,8 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 Slip(remember(e, sides, texts, today, owedNow) { texts.slip(e, sides.map { it.entry }, today, owedNow) }, faded = !shown)
             }
         }
+        // What it says is most of what helps you remember, so here it's open (owner, 26 Dec)
+        if (step != null) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(it, texts, away, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }
         if (!shown) Box(Modifier.padding(horizontal = 20.dp)) { HiddenBanner { scope.launch { db.setHidden(setOf(e.id), null) } } }
 
         val tiles = listOfNotNull(
@@ -353,7 +353,31 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                         Reply(R.drawable.ic_tag, R.string.something_else, stringResource(R.string.something_else_small)) { guard { answer(uncounted) { db.setUncounted(e.id) } } },
                     ), if (step == null) R.string.what_was_this else R.string.why_sent)
                 } else if (step == null) Tiles(tiles)
-                if (step == null && photo != null && shown) PhotoRow(photo, away) { seeing { nav.open(PhotoPlace(main.entry.id)) } }
+            }
+        }
+        val events = data.eventsOf(e)
+        if (step != null) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            Chip(stringResource(R.string.note), e.note.isNotEmpty(), before = R.drawable.ic_message) { ask = Ask.NOTE }
+            Chip(events ?: stringResource(R.string.event), events != null, before = R.drawable.ic_tag) { ask = Ask.EVENT }
+            Chip(stringResource(R.string.photo_short), photo != null, before = R.drawable.ic_camera) { if (photo == null) ask = Ask.PHOTO else seeing { nav.open(PhotoPlace(main.entry.id)) } }
+        } else if (shown && !splitting) {
+            var reading by rememberSaveable(e.id) { mutableStateOf(asking) }
+            // Money you sent says it with its answer above
+            val whom = !e.paired && !splitOn && e.direction == Direction.OUT && !asking && (spent && !e.saved || theirLoan && e.type in BOUGHT)
+            Column(Modifier.padding(top = 8.dp)) {
+                if (whom) DetailRow(R.drawable.ic_people, stringResource(R.string.whom), first = true, small = { DetailSmall(if (theirLoan) debt?.who ?: stringResource(R.string.for_someone) else stringResource(R.string.whom_me)) }) { ask = Ask.WHOM }
+                if (asking) DetailRow(R.drawable.ic_message, stringResource(R.string.note), first = !whom, small = if (e.note.isEmpty()) null else ({ DetailSmall(e.note) }), end = if (e.note.isEmpty()) ({ AddMark() }) else null) { ask = Ask.NOTE }
+                if (!e.type.fromCount) {
+                    DetailRow(R.drawable.ic_tag, stringResource(R.string.event), first = !whom && !asking, small = events?.let { { DetailSmall(it) } }, end = if (events == null) ({ AddMark() }) else null) { ask = Ask.EVENT }
+                    if (photo == null) DetailRow(R.drawable.ic_camera, stringResource(R.string.receipt_photo), end = { AddMark() }) { ask = Ask.PHOTO }
+                }
+                if (sms.isNotEmpty()) DetailRow(
+                    R.drawable.ic_message, stringResource(if (sms.size == 1) R.string.sms_source else R.string.sms_source_2),
+                    small = if (reading || away) null else ({ SmsText(sms.first().body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }, MaterialTheme.typography.bodyMedium, lines = 1) }),
+                    end = { Glyph(R.drawable.ic_down, stringResource(if (reading) R.string.sms_less else R.string.sms_more), Modifier.size(18.dp).rotate(if (reading) 180f else 0f), colours.ink3) },
+                ) { if (reading) reading = false else seeing { reading = true } }
+                if (reading) Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(it, texts, away, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }
+                if (photo != null) PhotoRow(photo, away) { seeing { nav.open(PhotoPlace(main.entry.id)) } }
             }
         }
 
@@ -437,9 +461,13 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             // Emptied, it goes
             MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 20.dp)) { close { ask = null; scope.launch { db.dao().setNote(e.id, typed.trim()) } } }
         }
-        Ask.SMS -> Sheet({ ask = null }) {
-            SheetTitle(stringResource(if (sms.size == 1) R.string.sms_source else R.string.sms_source_2), Modifier.padding(bottom = 12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sms.forEach { SmsBubble(it, texts, away, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }
+        Ask.EVENT -> EventSheet(data, listOf(e), db, scope, onOpen = { nav.open(EventPlace(it)) }) { ask = null }
+        Ask.WHOM -> Sheet({ if (ask == Ask.WHOM) ask = null }) { close ->
+            SheetTitle(stringResource(R.string.whom))
+            Column(Modifier.selectableGroup()) {
+                Answer(stringResource(R.string.whom_me), stringResource(R.string.whom_me_small), !theirLoan) { close { ask = null; if (theirLoan) answer(mineAgain) { db.notLoan(e.id) } } }
+                Answer(stringResource(R.string.for_someone), stringResource(R.string.whom_other_small), theirLoan) { close { ask = null; if (!theirLoan) loan(LoanSide.LENT) } }
+            }
         }
         Ask.ALWAYS -> Question(
             stringResource(R.string.own_ask), { ask = null; scope.launch { db.setAlwaysOwn(asked, false) } }, stringResource(R.string.own_ask_body), R.string.own_always, R.string.own_once,
@@ -526,7 +554,7 @@ internal fun More(options: List<Triple<Int, Int, () -> Unit>>) {
 private fun MutableList<Triple<Int, Int, () -> Unit>>.add(@DrawableRes icon: Int, @StringRes text: Int, act: () -> Unit) = add(Triple(icon, text, act))
 
 /** The menu while looking through what waits, in this order: the question itself is on the page. */
-private val LOOKING = listOf(R.string.see_sms, R.string.name_number, R.string.hide_entry)
+private val LOOKING = listOf(R.string.name_number, R.string.hide_entry)
 
 private class Do(@param:DrawableRes val icon: Int, val text: String, val on: Boolean = false, val act: () -> Unit)
 

@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
@@ -8,7 +9,10 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.defaultCountAs
+import io.github.wahidalways.takakothay.data.CategoryRow
+import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
+import io.github.wahidalways.takakothay.data.EventRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,11 +66,36 @@ class EntryListTest {
         assertEquals(listOf(5L), lines.map { it.copy(known = true) }.filter { Filter(kinds = setOf(CountAs.IN)).shows(it, today, Months()) }.map { it.amountMinor / 100 })
     }
 
+    @Test fun `R55 an event's total is its spending, by category, without loans and hidden ones`() {
+        val rows = Category.STARTER.mapIndexed { i, key -> CategoryRow(i + 1L, key, colour = "other") }
+        val food = rows.first { it.builtInKey == "food" }.id
+        val bus = line("2026-12-12", 1200)
+        val data = EntriesData(listOf(
+            bus.copy(events = "7"), line("2026-11-30", 640).copy(events = "7,8", categoryId = food), line("2026-12-13", 500).copy(events = "7", countAs = CountAs.LOAN),
+            line("2026-12-13", 90, hidden = true).copy(events = "7"), line("2026-12-13", 55).copy(events = "17"),
+        ), emptyList(), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, events = listOf(EventRow(7, "Trip"), EventRow(8, "Eid")))
+        val totals = data.eventTotals(7)
+        assertEquals(1840_00L, totals.spent.minor)
+        assertEquals(mapOf<Long?, Long>(null to 1200_00L, food to 640_00L), totals.byCategory.mapValues { it.value.minor })
+        assertEquals(3, data.inEvent(7).size)
+        assertEquals("the loan", 1, data.outsideTotal(7))
+        assertEquals("Trip, Eid", data.eventsOf(data.lines[1]))
+    }
+
+    @Test fun `a receiver's page has this month and the last, with a refund, and not your own transfers`() {
+        val data = EntriesData(listOf(
+            line("2026-12-20", 1), line("2026-11-01", 2), line("2026-10-31", 3), line("2026-12-19", 4, who = "Other"),
+            line("2026-12-18", 5).copy(countAs = CountAs.TRANSFER), line("2026-12-17", 6, hidden = true), line("2026-12-16", 7).copy(countAs = CountAs.LOAN),
+        ), emptyList(), emptyList(), emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR)
+        assertEquals(listOf(1L, 2L, 7L), data.toReceiver("SHWAPNO", today).map { it.amountMinor / 100 })
+    }
+
     @Test fun `R21 search finds by name, number, amount and note`() {
         val shop = line("2026-12-20", 1320, note = "Eid বাজার")
         val number = line("2026-12-19", 500, who = "Ammu", key = "01711222482")
         assertTrue(shop.matches("shwap", "Shwapno"))
         assertTrue(shop.matches("eid", "Shwapno"))
+        assertTrue(shop.matches("cox", "Shwapno", events = "Cox's Bazar trip"))
         assertTrue(shop.matches("বাজার", "Shwapno"))
         for (typed in listOf("1320", "1,320", "Tk 1,320", "৳১,৩২০", "1320.00")) assertTrue(typed, shop.matches(typed, "Shwapno"))
         assertFalse("a guess tells no hidden amount", shop.matches("1320", "Shwapno", amount = false))

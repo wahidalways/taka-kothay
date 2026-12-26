@@ -1024,6 +1024,32 @@ class EntryWriterTest {
         assertTrue(dao.bills().first().isEmpty())
     }
 
+    @Test fun `R55 an event holds entries, Undo brings it back whole, and an entry gone for good leaves it`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        suspend fun put(deleted: Long? = null) = dao.insertEntry(EntryRow(accountId = 1, direction = Direction.OUT, type = EntryKind.CARD_PURCHASE, amountMinor = 900_00, currency = Money.BDT, occurredAt = sat19, source = "hand", deletedAt = deleted))
+        suspend fun events() = dao.entryLines().first().sortedBy { it.id }.map { it.eventIds }
+        val (bus, hotel) = put() to put()
+        val trip = db.makeEvent("Cox")
+        assertEquals("the same name is the same event", trip, db.makeEvent("cox"))
+        val eid = db.makeEvent("Eid")
+        dao.putInEvent(setOf(bus, hotel), trip)
+        dao.putInEvent(setOf(bus), trip)
+        dao.putInEvent(setOf(bus), eid)
+        assertEquals(listOf(setOf(trip, eid), setOf(trip)), events())
+        dao.takeOutOfEvent(setOf(bus), eid)
+        assertEquals(listOf(setOf(trip), setOf(trip)), events())
+
+        val row = dao.events().first().first { it.id == trip }
+        val had = db.removeEvent(row)
+        assertEquals(listOf(emptySet<Long>(), emptySet()), events())
+        db.bringBack(row, had)
+        assertEquals(listOf(setOf(trip), setOf(trip)), events())
+
+        dao.putInEvent(setOf(put(deleted = 1)), trip)
+        db.cleanUp()
+        assertEquals(setOf(bus, hotel), dao.entriesInEvent(trip).toSet())
+    }
+
     @Test fun `one buy written twice becomes one, and Undo makes it two again`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
         val food = dao.builtInCategory("food")!!

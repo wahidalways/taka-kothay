@@ -215,6 +215,8 @@ Serves R3, R7, R11, R14, R15, R17, R20–R25, R37–R42, R53, R55, R60, R63, R64
 
 **Index:** `entry_tag.tagId`: a tag's page, with its total split by category (R55, flow G2).
 
+- Built in version 19 (26 Dec). An entry deleted for good leaves its events at the midnight clean up.
+
 Serves R21, R55, R57.
 
 ## Who and what

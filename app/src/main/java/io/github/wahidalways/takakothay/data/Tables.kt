@@ -206,6 +206,14 @@ data class GoalMonthRow(
     }
 }
 
+/** Something several entries were for, whatever their category: a trip, Eid or a wedding (R55). */
+@Entity(tableName = "event_tag", indices = [Index(value = ["name"], unique = true)])
+data class EventRow(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String)
+
+/** One entry in one event. */
+@Entity(tableName = "entry_tag", primaryKeys = ["entryId", "tagId"], indices = [Index("tagId")])
+data class EntryEventRow(val entryId: Long, val tagId: Long)
+
 /** A goal you took away, with all that was in it. */
 data class GoalGone(val row: GoalRow, val puts: List<GoalPutRow>, val months: List<GoalMonthRow>)
 

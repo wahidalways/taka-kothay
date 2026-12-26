@@ -163,11 +163,11 @@ private fun Places(places: List<Kept>) {
     val shades = listOf(colours.first, colours.second, colours.third)
     // The rows say it, so TalkBack skips this. One place alone needs no bar
     if (places.count { (it.minor ?: 0) > 0 } > 1) Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp).fillMaxWidth().height(16.dp), Arrangement.spacedBy(2.dp)) {
-        places.forEachIndexed { i, p -> if ((p.minor ?: 0) > 0) Box(Modifier.weight(p.minor!!.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(shades.getOrElse(i) { colours.axis }).engraved()) }
+        places.forEachIndexed { i, p -> if ((p.minor ?: 0) > 0) Box(Modifier.weight(p.minor!!.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(shades.getOrElse(i) { colours.rest }).engraved()) }
     }
     places.forEachIndexed { i, p ->
         PlainRow(p.name, p.small, p.minor, i == 0, Secret.BALANCE, if (p.old) colours.short else colours.ink3, lead = {
-            Box(Modifier.align(Alignment.Top).padding(top = 6.dp, end = 12.dp).size(10.dp).background(shades.getOrElse(i) { colours.axis }))
+            Box(Modifier.align(Alignment.Top).padding(top = 6.dp, end = 12.dp).size(10.dp).background(shades.getOrElse(i) { colours.rest }))
         }) { p.open() }
     }
 }

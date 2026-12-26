@@ -291,8 +291,8 @@ Branches:
 
 ### G2. An event: a trip, Eid or a wedding
 
-1. Entries → long-press to select several entries → **Add tag** → "#CoxsBazarTrip" (R55) *(my call: selecting many entries at once, since tagging a trip one entry at a time is tedious)*.
-2. The tag's page shows its total and the split by category.
+1. Entries → long-press to select several entries → **Event** → "Cox's Bazar trip", or a new one (R55) *(my call: selecting many entries at once, since tagging a trip one entry at a time is tedious)*.
+2. The arrow beside an event, or Search, opens its page: its total, the split by category and its entries. Its menu changes the name or deletes it, with Undo.
 
 ### G3. The year
 

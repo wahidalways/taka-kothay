@@ -72,6 +72,7 @@ class AppContainer(context: Context) {
         .let { combine(it, settings.ownWay, settings.savedMoney) { data, own, saved -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> data(way, bills, no, plan).copy(own = own, savedMoney = saved) } } }
         .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), db.daily(), settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
         .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans, combine(db.dao().goals(), db.dao().goalPuts(), db.dao().goalMonths(), ::goals)) { data, loans, notes, plans, goals -> data.copy(debts = debts(loans, data.lines, notes), plans = plans, goals = goals).freed(LocalDate.now(DHAKA)) } }
+        .let { combine(it, db.dao().events()) { data, events -> data.copy(events = events) } }
     val entries = reading.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The same read afresh, for work with no screen: [entries] keeps what the last screen saw. */

@@ -116,6 +116,7 @@ import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryRow
+import io.github.wahidalways.takakothay.data.EventRow
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.categorise
@@ -161,6 +162,8 @@ data class EntriesData(val lines: List<EntryLine>, val accounts: List<AccountRow
     val savedMoney: Pair<Long, Long>? = null,
     /** What you save for (R36). */
     val goals: List<Goal> = emptyList(),
+    /** What you gather entries under, like a trip (R55). */
+    val events: List<EventRow> = emptyList(),
 ) {
     private val kept = ConcurrentHashMap<Any, Lazy<*>>()
 
@@ -261,7 +264,8 @@ fun EntriesScreen(
     val stop = { picked = emptySet() }
     BackHandler(selecting, stop)
     var choosing by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(selecting) { if (!selecting) choosing = false }
+    var gathering by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selecting) { if (!selecting) { choosing = false; gathering = false } }
 
     val counted = remember(data, filter, today) { data.once("counted", filter, today) { data.lines.filter { it.hiddenAt == null && filter.counts(it, today, months) } } }
     val rows = remember(data, filter, today) { data.once("rows", filter, today) { listRows(data.lines, filter, today, months) } }
@@ -351,6 +355,7 @@ fun EntriesScreen(
     val hidden = stringResource(R.string.hidden_done)
     if (selecting) ActionBar(nav) {
         if (ticked.any { hasCategory(it.countAs, it.type) }) Action(R.drawable.ic_folder, stringResource(R.string.category)) { choosing = true }
+        Action(R.drawable.ic_tag, stringResource(R.string.event)) { gathering = true }
         Action(R.drawable.ic_hide, stringResource(R.string.hide)) {
             val ids = ticked.map { it.id }.toSet()
             stop()
@@ -364,6 +369,7 @@ fun EntriesScreen(
         var before = emptyList<EntryRow>()
         nav.undoable(texts.tagged(ids.size, category), { before = db.categorise(ids, category) }) { db.uncategorise(before, category) }
     }
+    if (gathering && selecting) EventSheet(data, ticked, db, scope, onOpen = { nav.open(EventPlace(it)) }) { gathering = false; stop() }
     if (sheet) FilterSheet(filter, data, texts, today, onClose = { sheet = false }) { chosen, hidden ->
         sheet = false
         if (hidden) nav.open(HiddenPlace(chosen)) else onView(view.copy(filter = chosen))
@@ -661,7 +667,7 @@ fun HiddenScreen(data: EntriesData, place: HiddenPlace, senders: Map<String, Sen
 fun SearchScreen(data: EntriesData, place: SearchPlace, senders: Map<String, Sender>, nav: Nav) = Column(Modifier.fillMaxSize()) {
     var query by rememberSaveable { mutableStateOf(place.query) }
     SearchField(query, place.query.isEmpty(), { query = it }, nav.top)
-    SearchResults(data.lines, data.months, query, rememberTexts(data, senders), Instant.now().dhakaDate()) { nav.open(EntryPlace(it)) }
+    SearchResults(data, query, rememberTexts(data, senders), Instant.now().dhakaDate(), { nav.open(EventPlace(it)) }) { nav.open(EntryPlace(it)) }
 }
 
 /** [typing] opens it ready to type. */
@@ -682,8 +688,11 @@ private fun SearchField(query: String, typing: Boolean, onChange: (String) -> Un
 
 /** Across all cycles (R21), grouped by cycle; each group shows 3 and opens in place, and Earlier starts closed. */
 @Composable
-private fun SearchResults(lines: List<EntryLine>, months: Months, query: String, texts: EntryTexts, today: LocalDate, onOpen: (Long) -> Unit) {
-    val found = remember(lines, query, texts) { lines.filter { it.hiddenAt == null && it.matches(query, texts.title(it), amount = !texts.away(it)) } }
+private fun SearchResults(data: EntriesData, query: String, texts: EntryTexts, today: LocalDate, onEvent: (Long) -> Unit, onOpen: (Long) -> Unit) {
+    val (lines, months) = data.lines to data.months
+    // With nothing typed, all of them: this is the way back to one
+    val events = data.events.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    val found = remember(data, query, texts) { lines.filter { it.hiddenAt == null && it.matches(query, texts.title(it), amount = !texts.away(it), events = data.eventsOf(it)) } }
     var opened by rememberSaveable(query) { mutableStateOf<Set<String>>(emptySet()) }
     val now = months.of(today)
     val last = months.before(now)
@@ -705,6 +714,8 @@ private fun SearchResults(lines: List<EntryLine>, months: Months, query: String,
                 Modifier.padding(horizontal = 4.dp, vertical = 4.dp), colours.ink2, style = MaterialTheme.typography.labelMedium,
             )
         }
+        if (events.isNotEmpty()) item("events") { GroupHead(stringResource(R.string.events), "") }
+        itemsIndexed(events, key = { _, it -> "event ${it.id}" }) { i, event -> CardRow(i == 0, i == events.lastIndex) { DetailRow(R.drawable.ic_tag, event.name, first = true) { onEvent(event.id) } } }
         groups.forEach { (name, on) ->
             val shown = if (name in opened) on else on.take(if (name == earlier) 0 else 3)
             item(name) { GroupHead(name, on.sums().let { stringResource(R.string.found_group, it.count.toLong().lakh(lang), it.out.text(lang)) }.of(on)) }
