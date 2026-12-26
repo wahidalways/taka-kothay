@@ -1544,14 +1544,14 @@
     <string name="looking">দেখা হচ্ছে…</string>
     <string name="not_checked">দেখা যায়নি। ইন্টারনেট আছে?</string>
     <string name="not_yet_checked">এখনো দেখা হয়নি</string>
-    <string name="newest_version">সবচেয়ে নতুন ভার্সন</string>
+    <string name="version_newest">ভার্সন %1$s, সবচেয়ে নতুন</string>
     <string name="check">দেখুন</string>
     <string name="whats_new">এই ভার্সনে কী আছে</string>
     <string name="look_for_updates">আপডেট খোঁজা</string>
     <string name="look_for_updates_note">অ্যাপ খুললে দিনে একবার গিটহাবে দেখে। আপনার কোনো তথ্য পাঠায় না। আপডেট চাপলে ব্রাউজার খোলে।</string>
-    <string name="more_apps">আমার আরও অ্যাপ</string>
-    <string name="muse_does">আপনার নিজের গান বাজায়</string>
-    <string name="shono_does">ইয়ারবাড চালান</string>
+    <string name="made_by">বানিয়েছেন</string>
+    <string name="muse_does">আপনার গান বাজায়</string>
+    <string name="shono_does">ইয়ারবাড চালায়</string>
     <string name="get_app">নিন</string>
     <string name="help_more">সাহায্য আর অন্যান্য</string>
     <string name="your_privacy">আপনার গোপনীয়তা</string>
@@ -1574,7 +1574,6 @@
     <string name="not_part">বিকাশ, নগদ বা কোনো ব্যাংকের অংশ নয়</string>
     <string name="goes_online">কখন অনলাইনে যায়</string>
     <string name="online_rates">মুদ্রার রেট আনতে</string>
-    <string name="online_updates">আপডেট খুঁজতে</string>
     <string name="goes_online_note">আপনার বা আপনার টাকার কোনো তথ্য পাঠায় না। যেকোনো ওয়েবসাইটের মতো, আপডেট খোঁজার সময় গিটহাব আপনার ইন্টারনেট ঠিকানা দেখতে পায়।</string>
     <plurals name="recovered">
         <item quantity="one">%1$sটি ফেরত আনা হয়েছে</item>

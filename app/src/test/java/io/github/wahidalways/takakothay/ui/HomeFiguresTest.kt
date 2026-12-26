@@ -126,11 +126,17 @@ class HomeFiguresTest {
         assertEquals(listOf("Foodpanda 92000 2", "Star Kabab 90000 1"), where.map { "${it.name} ${it.money.minor} ${it.count}" })
     }
 
-    @Test fun `flow A1 step 10 counts down the 5 biggest over every cycle`() {
+    @Test fun `flow A1 step 10 counts down the 5 biggest`() {
         val five = lines.biggest()
         assertEquals(listOf("Shwapno", "Ammu", "Foodpanda", "Star Kabab", "Gift shop"), five.map { it.name })
         assertEquals("Shwapno's December one isn't tagged yet", listOf("Shwapno"), five.filter { it.newest != null }.map { it.name })
         assertEquals(Money(764_000), five[0].money)
+    }
+
+    @Test fun `R14 asks for tags only from this month and the last one`() {
+        val on = listOf(line("2026-12-02", 100, "Now"), line("2026-11-01", 200, "Last month"), line("2026-10-31", 9_000, "Long ago"))
+        val data = EntriesData(on, listOf(AccountRow(1, "bank", "dbbl", currency = Money.BDT)), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR)
+        assertEquals(listOf("Last month", "Now"), data.toTag(today).map { it.name })
     }
 
     @Test fun `R29 the month's answer goes by what you earned, not by your balances`() {

@@ -27,15 +27,15 @@ Starts when: the app is opened for the first time.
 *(Redrawn 25 Dec, owner; `design/mockups/first-open-note`.)* A coin rolls along a line at the top, one stop for each of the five steps: which way, accounts, salary, cash and lock. The bar stays still while the page under it slides in, so nothing blinks in between.
 
 1. **Welcome.** The icon's ৳, big, with its coin dropping in once, the name (Taka Kothay? in English), the motto "Know where every taka went." (প্রতিটা টাকার খবর রাখুন।, also in About; owner, 25 Dec) and what the app does. বাংলা / English, with the phone's language picked by default (R47). "Restore from a backup" leads to H3.
-2. **How do you want to start?** *(Owner, 26 Dec; `design/mockups/own-way-note`.)* **Automatic, from your SMS** comes first, marked Recommended, with what happens in plain words and a small example. Under it, quieter, **I'll type it myself**, which goes to A1b. Settings can switch later.
+2. **How do you want to start?** *(Owner, 26 Dec; `design/mockups/own-way-note`.)* **Automatic, from your SMS** comes first, marked Recommended, with what happens in plain words and a small example. Under it, quieter, **I'll type it myself**, which goes to A1b. A tap only picks one, SMS at first, and **Next** goes on, as on the other pages *(owner, 26 Dec; `start-credit-note`)*. Settings can switch later.
 2b. **Automatic, from your SMS.** A made-up SMS turning into an entry, and three lines: it reads only money SMS, never sends one, and they stay on this phone. It also warns that Android's own popup will say "send and view SMS" (spike finding). **Allow SMS**, or **Not now**, back to the choice.
 3. **Android's permission popup.** Allow goes to step 4; Don't allow goes to A2. On Android 15 and newer, a downloaded APK gets "Restricted setting" instead of the SMS popup; the screen then shows the App info › ⋮ › Allow restricted settings steps (07 section 9). Notifications aren't asked for here any more, but from Home (step 9).
 4. **Reading.** The number of money SMS found so far, counting up, with a bar for each of the last 6 months (R2).
 5. **Your accounts.** "15 found. Which are yours?", all ticked. Untick any that isn't yours, for example a parent's bank SMS that comes to your phone. Unticked accounts are left out of every total *(my call)*. No balance or total shows here: whose they are doesn't need it, and there's no PIN yet *(owner, 25 Dec)*. If none are found it says "No money SMS yet", and goes on.
 6. **Is this your salary?** What was found, with its amounts as dots; a tap shows one for 5 seconds *(owner, 25 Dec)*. "Hide my salary in the app" is off (R42), and "Your month" has the ways of R28. With no salary found, the ways are the question.
 7. **Cash on you now** (optional). The starting amount for the Cash wallet (R22). It can be skipped.
-8. **Choose a PIN.** Typed twice, or Not now (R43). Its recovery code comes on a slip that a tap copies, then the fingerprint is offered. Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
-9. **Home**, with **Make it yours** until all is done, or its X: tag your 5 biggest receivers (R14), plan your month, keep a backup (R56, R62). A line shows how many are done, and those sit small at the end. Once, a sheet asks **"Want to know in time?"** with what the app would tell you, and Turn on opens Android's popup (owner, 26 Dec). With nothing on Home yet it says "Start with one entry" instead.
+8. **Choose a PIN.** Typed twice, or Not now (R43). Its recovery code comes on a slip that a tap copies, then the fingerprint is offered, and one touch on the sensor turns it on *(owner, 26 Dec; the switch in Settings too)*. Closing the app before the cash step is done starts setup from the first page the next time; just switching to another app and back keeps your place *(owner, 23 Dec; the second part is my call)*.
+9. **Home**, with **Make it yours** until all is done, or its X: tag the 5 biggest receivers of this month and the last one (R14; owner, 26 Dec), plan your month, keep a backup (R56, R62). A line shows how many are done, and those sit small at the end. Once, a sheet asks **"Want to know in time?"** with what the app would tell you, and Turn on opens Android's popup (owner, 26 Dec). With nothing on Home yet it says "Start with one entry" instead.
 
 Ends at: Home, with both answers showing.
 
@@ -57,7 +57,7 @@ No SMS is read, and nobody asks about your salary.
 
 ### A3. Unlocking
 
-1. The app opens to the lock screen: the ৳, the name, the motto and the pad. The fingerprint has its own key on it, and Android's box comes only when that's tapped. Once open, the page stays until the app under it is all there, then fades in 0.2 seconds, as Android's own lock does *(owner, 26 Dec)*.
+1. The app opens to the lock screen: the ৳, the name, the motto and the pad. With the fingerprint on, Android's box for it comes by itself over the pad, once each time; Use PIN closes it, and the fingerprint's own key brings it back *(owner, 26 Dec)*. Once open, the page stays until the app under it is all there, then fades in 0.2 seconds, as Android's own lock does *(owner, 26 Dec)*.
 2. "Forgot PIN?" leads to H4.
 3. Locking happens after 5 minutes away, or as you choose (R43). The recent-apps screen shows a plain cover, not the content.
 

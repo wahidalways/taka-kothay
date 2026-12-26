@@ -757,7 +757,7 @@
     <string name="start_title">How do you want to start?</string>
     <string name="start_best">Recommended</string>
     <string name="start_sms">Automatic, from your SMS</string>
-    <string name="start_sms_body">When you pay, your bank or bKash sends an SMS. The app reads it and adds the entry for you.</string>
+    <string name="start_sms_body">When you pay, your bank or bKash sends an SMS. The app reads it and adds the entry.</string>
     <string name="start_sms_safe">Reads money SMS only, on this phone</string>
     <string name="start_hand">I\'ll type it myself</string>
     <string name="start_hand_body">You add each cost when you spend</string>
@@ -1562,14 +1562,14 @@
     <string name="looking">Looking…</string>
     <string name="not_checked">Couldn\'t check. Are you online?</string>
     <string name="not_yet_checked">Not checked yet</string>
-    <string name="newest_version">Newest version</string>
+    <string name="version_newest">Version %1$s, the newest</string>
     <string name="check">Check</string>
     <string name="whats_new">What\'s in this version</string>
     <string name="look_for_updates">Look for updates</string>
     <string name="look_for_updates_note">Asks GitHub once a day, when you open the app. It sends nothing about you. Update opens your browser.</string>
-    <string name="more_apps">More apps by me</string>
-    <string name="muse_does">Plays your own songs</string>
-    <string name="shono_does">Control your earbuds</string>
+    <string name="made_by">Made by</string>
+    <string name="muse_does">Plays your songs</string>
+    <string name="shono_does">Runs your earbuds</string>
     <string name="get_app">Get</string>
     <string name="help_more">Help and more</string>
     <string name="your_privacy">Your privacy</string>
@@ -1592,7 +1592,6 @@
     <string name="not_part">Not part of bKash, Nagad or any bank</string>
     <string name="goes_online">When it goes online</string>
     <string name="online_rates">For exchange rates</string>
-    <string name="online_updates">To look for updates</string>
     <string name="goes_online_note">It sends nothing about you or your money. Like any website, GitHub sees your internet address when the app looks for updates.</string>
     <plurals name="recovered">
         <item quantity="one">%1$s recovered</item>

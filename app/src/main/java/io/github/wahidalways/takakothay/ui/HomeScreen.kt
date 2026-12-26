@@ -168,7 +168,7 @@ fun HomeScreen(
             }
             if (banner != null) item("sms") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { banner() } }
             if (open && asked != null) item("daily") { Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) { AskDaily(asked.first, asked.second, today, data, db, nav) } }
-            if (yours != null && open) item("yours") { MakeYours(yours, data, plan, nav) }
+            if (yours != null && open) item("yours") { MakeYours(yours, data, today, plan, nav) }
             if (totals.spent.minor > 0) item("went") {
                 Went(totals, texts, { nav.open(WentPlace(month.toString())) }, { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }) { nav.open(CategoryPlace(it, month.toString())) }
             }
@@ -334,8 +334,8 @@ class Yours(val own: Boolean, val tagging: Boolean, val backedUp: Boolean, val o
 
 /** What setup left for later (flow A1 step 8): what's still to do, and under it, small, what's done. It goes once all are done, or with its X. */
 @Composable
-private fun MakeYours(yours: Yours, data: EntriesData, onPlan: () -> Unit, nav: Nav) {
-    val biggest = remember(data) { data.lines.biggest() }
+private fun MakeYours(yours: Yours, data: EntriesData, today: LocalDate, onPlan: () -> Unit, nav: Nav) {
+    val biggest = remember(data, today) { data.toTag(today) }
     val plan = YoursRow(R.drawable.ic_plan, stringResource(R.string.plan_month), R.string.yours_plan, data.said != null, onPlan)
     val rows = if (yours.own) listOf(plan, YoursRow(R.drawable.ic_cat_bills, stringResource(R.string.yours_bills), R.string.yours_bills_why, data.bills.isNotEmpty()) { nav.open(BillFormPlace()) }, backup(yours, nav))
     else listOfNotNull(

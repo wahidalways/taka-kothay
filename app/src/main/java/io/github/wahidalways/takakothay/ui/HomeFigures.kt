@@ -148,7 +148,10 @@ fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow
 /** A receiver on Home's first-time card. [newest] is its newest entry that isn't tagged, empty once all are. */
 data class ToTag(val key: String, val name: String, val money: Money, val count: Int, val newest: EntryLine?)
 
-/** The 5 who got the most in every cycle together, tagged or not, so the card can count down (R14, flow A1 step 10). */
+/** Who to tag first: from this month and the last one, as somebody you paid long ago is no help (owner, 26 Dec). */
+fun EntriesData.toTag(today: LocalDate): List<ToTag> = months.of(today).let { now -> lines.filter { months.of(it) >= months.before(now) }.biggest() }
+
+/** The 5 who got the most, tagged or not, so the card can count down (R14, flow A1 step 10). */
 fun List<EntryLine>.biggest(): List<ToTag> = filter { it.hiddenAt == null && it.currency == Money.BDT && it.receiverKey != null && !it.refund && hasCategory(it.countAs, it.type) }
     .groupBy { it.receiverKey.orEmpty() }
     .map { (key, on) -> ToTag(key, on.first().who ?: key, Money(on.sumOf { it.spentMinor }), on.size, on.firstOrNull { it.categoryId == null }) }
@@ -446,7 +449,7 @@ fun EntriesData.looks(today: LocalDate, tagging: Boolean = false, past: YearMont
     cashOut(today)?.let { add(Look.CashLeft(it)) }
     billToPlace(today)?.let { add(Look.PlaceBill(it)) }
     twice(today)?.let { (hand, told) -> add(Look.Twice(hand, told)) }
-    if (tagging) lines.biggest().takeIf { all -> all.any { it.newest != null } }?.let { add(Look.Tag(it)) }
+    if (tagging) toTag(today).takeIf { all -> all.any { it.newest != null } }?.let { add(Look.Tag(it)) }
     cardsToAsk.forEach { add(Look.Card(it)) }
     addAll(rest)
 }

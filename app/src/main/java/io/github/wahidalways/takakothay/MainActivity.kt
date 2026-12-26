@@ -17,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.annotation.StringRes
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.Animatable
@@ -107,6 +108,7 @@ import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.LocalAway
 import io.github.wahidalways.takakothay.ui.LocalCoin
 import io.github.wahidalways.takakothay.ui.LocalDeep
+import io.github.wahidalways.takakothay.ui.LocalFinger
 import io.github.wahidalways.takakothay.ui.LocalFull
 import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
@@ -201,10 +203,13 @@ class MainActivity : AppCompatActivity() {
     /** What waits for "Show anyway" while there's no PIN (R65). */
     private var warning by mutableStateOf<(() -> Unit)?>(null)
 
-    /** What waits for the phone's own lock, for the accounts you hide while the app has no PIN. */
+    /** What waits for the phone's own lock, for the accounts you hide while the app has no PIN, or for the finger that turns the fingerprint on. */
     private var phoneAsked: (() -> Unit)? = null
 
     private fun proved() = proving.let { proving = null; box?.lock?.prove(); it?.invoke() }
+
+    /** Typing it yourself was picked, so going back shows it so. */
+    private var byHand = false
 
     /** The setup page that's up. When it's Home's turn this stays behind until Home is all there. */
     private var page by mutableStateOf<Step?>(null)
@@ -310,14 +315,14 @@ class MainActivity : AppCompatActivity() {
             val onDeep = deep.intValue > 0
             LaunchedEffect(dark, onBand, onDeep) { bars(dark || onBand, dark || onDeep) }
             LaunchedEffect(full) { window.hideBars(full, onBackPressedDispatcher::onBackPressed) }
-            Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full, LocalDeep provides deep, LocalCoin provides coin) {
+            Look(dark, accent, black) { CompositionLocalProvider(LocalFull provides full, LocalFinger provides { then -> phoneAsked = then; askFingerprint(R.string.not_now) }, LocalDeep provides deep, LocalCoin provides coin) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         if (locked) {
                             SideEffect { filled = true; proving = null; lifting = false }
                             // Read while you type, so Home is ready when the PIN is
                             LaunchedEffect(Unit) { c.entries.collect {} }
-                            LockScreen(lock, c.settings, ::askFingerprint, onOpen = ::opened)
+                            LockScreen(lock, c.settings, { askFingerprint() }, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
                             LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
@@ -339,7 +344,7 @@ class MainActivity : AppCompatActivity() {
                                 // The phone's own language stays "the phone's language" in Settings
                                 onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
                             ) { step = Step.START }
-                            Step.START -> Start(onBack = { step = Step.WELCOME }, onSms = { fromBanner = false; step = Step.ASK }) { step = Step.MINE }
+                            Step.START -> Start(byHand, onBack = { step = Step.WELCOME }, onSms = { byHand = false; fromBanner = false; step = Step.ASK }) { byHand = true; step = Step.MINE }
                             Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
                             Step.ASIDE -> c.entries.collectAsState().value?.let { data ->
                                 Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { step = Step.NOW }
@@ -391,7 +396,7 @@ class MainActivity : AppCompatActivity() {
                             val view = LocalView.current
                             SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false } } }
                             Surface(Modifier.fillMaxSize()) {
-                                LockScreen(lock, c.settings, ::askFingerprint, onCancel = { proving = null }, onOpen = ::proved)
+                                LockScreen(lock, c.settings, { askFingerprint() }, onCancel = { proving = null }, onOpen = ::proved)
                             }
                         }
                     }
@@ -569,9 +574,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var fingerprint: BiometricPrompt
 
-    private fun askFingerprint() = fingerprint.authenticate(
+    private fun askFingerprint(@StringRes otherwise: Int = R.string.pin_use) = fingerprint.authenticate(
         BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.app_name)).setSubtitle(getString(R.string.fingerprint_touch))
-            .setNegativeButtonText(getString(R.string.pin_use)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).setConfirmationRequired(false).build(),
+            .setNegativeButtonText(getString(otherwise)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).setConfirmationRequired(false).build(),
     )
 
     /** Shows the accounts you hide until you leave the app: after its PIN, or the phone's own lock while it has none. A phone with no lock warns first, as for your balances (R65). */
