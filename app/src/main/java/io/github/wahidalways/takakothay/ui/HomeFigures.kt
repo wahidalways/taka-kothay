@@ -1,9 +1,5 @@
 package io.github.wahidalways.takakothay.ui
 
-import io.github.wahidalways.takakothay.data.SmsRow
-import io.github.wahidalways.takakothay.data.CardRow
-import io.github.wahidalways.takakothay.core.Move
-import io.github.wahidalways.takakothay.core.Gap
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.core.Balance
 import io.github.wahidalways.takakothay.core.Bill
@@ -17,11 +13,14 @@ import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Due
 import io.github.wahidalways.takakothay.core.Entry
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthMoney
 import io.github.wahidalways.takakothay.core.Months
+import io.github.wahidalways.takakothay.core.Move
 import io.github.wahidalways.takakothay.core.Part
+import io.github.wahidalways.takakothay.core.Pay
 import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.WAITS
@@ -30,16 +29,19 @@ import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dues
 import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.hasCategory
+import io.github.wahidalways.takakothay.core.next
 import io.github.wahidalways.takakothay.core.nextPayday
 import io.github.wahidalways.takakothay.core.owed
 import io.github.wahidalways.takakothay.core.salaryMonth
 import io.github.wahidalways.takakothay.core.sameName
 import io.github.wahidalways.takakothay.core.totals
 import io.github.wahidalways.takakothay.data.AccountRow
+import io.github.wahidalways.takakothay.data.CardRow
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.LoanLine
 import io.github.wahidalways.takakothay.data.LoanNoteRow
+import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.WITH_PEOPLE
 import java.time.Instant
 import java.time.LocalDate
@@ -169,13 +171,33 @@ fun EntriesData.monthMoney(month: YearMonth, today: LocalDate): MonthMoney {
     val totals = lines.ofMonth().totals(month, months, categories.toCore())
     val pays = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT }
     val open = month == months.of(today)
-    val last = pays.maxByOrNull { it.occurredAt }?.takeIf { open && months.of(it) < month && ChronoUnit.DAYS.between(it.day, today) <= 45 && pays.none { p -> months.of(p) == month } }
+    val expected = if (open) stillToCome(pays, month, today) else 0
     val due = if (open) duesBy(today).filter { it.bill.saving }.sumOf { it.bill.amount.minor } else 0
     val unknown = lines.counted(month, months).filter { it.saved && it.id !in billed }.sumOf { it.spentMinor }
     return MonthMoney(
-        totals.inflow.minor, last?.amountMinor ?: 0, totals.spent.minor, totals.sentWaiting.minor, totals.saved.minor + (due - unknown).coerceAtLeast(0),
-        last != null || pays.any { months.of(it) == month },
+        totals.inflow.minor, expected, totals.spent.minor, totals.sentWaiting.minor, totals.saved.minor + (due - unknown).coerceAtLeast(0),
+        expected > 0 || pays.any { months.of(it) == month },
     )
+}
+
+/**
+ * What of the last month's [pays] hasn't come in [month] yet: each job is expected until its own comes. A second one from
+ * the same place may be a bonus, so it's expected only when it came the month before too (owner, 26 Dec).
+ */
+private fun EntriesData.stillToCome(pays: List<EntryLine>, month: YearMonth, today: LocalDate): Long {
+    val last = pays.map { months.of(it) }.filter { it < month }.maxOrNull() ?: return 0
+    fun pay(e: EntryLine) = Pay(e.id, e.accountId, e.receiverKey ?: e.who, e.day, e.amountMinor)
+    fun from(e: EntryLine) = pay(e).let { it.accountId to it.who }
+    val jobs = pays.filter { months.of(it) == last }.sortedByDescending { it.amountMinor }.fold(emptyList<EntryLine>()) { got, e ->
+        if (got.none { from(it) == from(e) } || pays.any { pay(it).next(pay(e)) }) got + e else got
+    }.toMutableList()
+    val places = jobs.map(::from).toSet()
+    pays.filter { months.of(it) == month }.forEach { came ->
+        // From somewhere new, it's most likely one of them all the same
+        jobs.filter { from(came) !in places || from(it) == from(came) }.minByOrNull { abs(it.amountMinor - came.amountMinor) }?.let(jobs::remove)
+    }
+    // Over 45 days on, that job may be over
+    return jobs.filter { ChronoUnit.DAYS.between(it.day, today) <= 45 }.sumOf { it.amountMinor }
 }
 
 /** What [month] left you, savings and all. A salary still expected isn't left over yet. */
@@ -240,8 +262,8 @@ fun EntriesData.billToPlace(today: LocalDate): Bill? {
 internal fun EntriesData.dailyLeft(today: LocalDate, of: Daily = daily): Map<LocalDate, Long> =
     of.ahead(maxOf(months.start(months.of(today)), today.minusDays(WAITS)), maxOf(today, until(today).minusDays(1)))
 
-/** The due dates left in this month, late ones too: those are still to pay (my call). */
-private fun EntriesData.duesBy(today: LocalDate): List<Due> = bills.dues(maxOf(today, until(today).minusDays(1)))
+/** The due dates left in this month, its late ones too: those are still to pay (my call). An older month's was most likely paid and never marked, so the Plan asks and nothing is kept for it (owner, 26 Dec). */
+private fun EntriesData.duesBy(today: LocalDate): List<Due> = months.start(months.of(today)).let { from -> bills.dues(maxOf(today, until(today).minusDays(1))).filter { it.on >= from } }
 
 /**
  * The plan's parts in [month]. What a part doesn't need any more stops being kept: what you used, and money sent to
@@ -326,13 +348,22 @@ fun EntriesData.shortNow(today: LocalDate): Boolean {
 
 /**
  * Cash you wrote down and a payment an SMS told, of the same amount within a day: most likely one buy, counted twice
- * (owner, 25 Dec). Looked for over the last 30 days, until you say. What a daily cost added too, never what a bill did.
+ * (owner, 25 Dec). Looked for over the last 30 days, until you say. So are the cash that paid a bill and an SMS about that
+ * bill, and what you wrote yourself and its daily cost added the same day (owner, 26 Dec).
  */
 fun EntriesData.twice(today: LocalDate): Pair<EntryLine, EntryLine>? {
     val spent = lines.filter { it.hiddenAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && it.currency == Money.BDT && ChronoUnit.DAYS.between(it.day, today) in 0..30 }
-    val told = spent.filter { it.type != EntryKind.CASH_SPEND && !it.type.fromCount && !it.paired }.groupBy { it.amountMinor }
-    return spent.filter { it.type == EntryKind.CASH_SPEND && it.id !in billed }.firstNotNullOfOrNull { hand ->
-        told[hand.amountMinor].orEmpty().firstOrNull { abs(ChronoUnit.DAYS.between(hand.day, it.day)) <= 1 && twiceNote(hand, it) !in noted }?.let { hand to it }
+    val (cash, rest) = spent.partition { it.type == EntryKind.CASH_SPEND }
+    val told = rest.filter { !it.type.fromCount && !it.paired }
+    val byAmount = told.groupBy { it.amountMinor }
+    val (paid, added) = paidBy to daily.added
+    return cash.firstNotNullOfOrNull { hand ->
+        val bill = paid[hand.id]
+        fun near(e: EntryLine, days: Int) = abs(ChronoUnit.DAYS.between(hand.day, e.day)) <= days
+        val same = if (bill != null) told.filter { it.id !in paid && near(it, 10) && (it.receiverId != null && it.receiverId == bill.receiverId || sameName(bill.name, it.who.orEmpty())) && bill.fits(it.amountMinor) }
+        else byAmount[hand.amountMinor].orEmpty().filter { near(it, 1) } +
+            if (hand.id in added) emptyList() else cash.filter { it.id in added && it.day == hand.day && it.amountMinor == hand.amountMinor && (it.categoryId == hand.categoryId || sameName(it.who.orEmpty(), hand.who.orEmpty())) }
+        same.firstOrNull { twiceNote(hand, it) !in noted }?.let { hand to it }
     }
 }
 
@@ -375,6 +406,8 @@ sealed class Look(val key: String) {
     data class CashLeft(val out: EntryLine) : Look("cash")
     data class PlaceBill(val bill: Bill) : Look("bill")
     data class Twice(val hand: EntryLine, val told: EntryLine) : Look("twice")
+    /** Spent in another currency, which counts once you say its taka (R63). */
+    data class Abroad(val entry: EntryLine) : Look("abroad ${entry.id}")
     data class Tag(val biggest: List<ToTag>) : Look("tag")
     data class Card(val card: CardRow) : Look("card ${card.id}")
     data class Moved(val move: Move) : Look("move ${move.into.id}")
@@ -394,7 +427,8 @@ sealed class Look(val key: String) {
 fun EntriesData.looks(today: LocalDate, tagging: Boolean = false, past: YearMonth = months.of(today)): List<Look> = buildList {
     fun asked(at: Instant) = months.of(at.dhakaDate()) == past
     val sent = lines.counted(past, months).filter { it.waits && it.direction == Direction.OUT }.map(Look::Sent)
-    val rest = checks.moves.filter { asked(it.into.occurredAt) }.map(Look::Moved) + unread.filter { asked(Instant.ofEpochMilli(it.sentAt)) }.map(Look::Sms) +
+    val rest = lines.filter { it.hiddenAt == null && it.currency != Money.BDT && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && asked(Instant.ofEpochMilli(it.occurredAt)) && abroadNote(it.id) !in noted }.map(Look::Abroad) +
+        checks.moves.filter { asked(it.into.occurredAt) }.map(Look::Moved) + unread.filter { asked(Instant.ofEpochMilli(it.sentAt)) }.map(Look::Sms) +
         checks.newGaps.filter { asked(it.to) }.map(Look::Missing)
     if (past != months.of(today)) {
         addAll(sent + rest)
@@ -419,11 +453,14 @@ fun EntriesData.lessPay(today: LocalDate): Pair<Money, Money>? {
     val month = months.of(today)
     if (plan == null || payNote(month) in noted) return null
     fun pay(m: YearMonth) = lines.filter { it.isSalary && it.hiddenAt == null && it.currency == Money.BDT && months.of(it) == m }.sumOf { it.amountMinor }
-    val (now, last) = pay(month) to pay(months.before(month))
+    // Another job's may still be on its way
+    val (now, last) = pay(month).let { if (it > 0) it + monthMoney(month, today).expected else 0 } to pay(months.before(month))
     return (Money(now) to Money(last)).takeIf { now > 0 && now * 20 < last * 19 }
 }
 
 fun payNote(month: YearMonth) = "pay $month"
+
+fun abroadNote(id: Long) = "abroad $id"
 
 /** Cash you took out of an account, which isn't spent yet. */
 val EntryLine.cashTaken: Boolean get() = hiddenAt == null && (type == EntryKind.CASH_OUT || type == EntryKind.ATM_WITHDRAWAL) && countAs == CountAs.TRANSFER && currency == Money.BDT

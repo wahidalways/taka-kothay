@@ -60,10 +60,12 @@ import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryWriter
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.sameSpend
 import io.github.wahidalways.takakothay.data.setSalaries
+import io.github.wahidalways.takakothay.data.setTaka
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.twoSpends
 import io.github.wahidalways.takakothay.sms.Sender
@@ -205,9 +207,26 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         is Look.Twice -> {
             val gone = stringResource(R.string.same_gone)
             val (hand, told) = look
-            Ask(stringResource(R.string.same_ask, Money(hand.amountMinor).text(lang)), stringResource(R.string.same_body, texts.day(hand.day), texts.accountShort(told.accountId), texts.title(told))) {
-                TonalButton(stringResource(R.string.same_yes)) { nav.undoable(gone, { db.sameSpend(hand, told) }) { db.twoSpends(hand, told) } }
+            val bill = data.bills.firstOrNull { b -> b.answers.values.any { it.entryId == hand.id } }
+            val body = when {
+                told.id in data.daily.added -> stringResource(R.string.same_daily, texts.day(hand.day), texts.title(told))
+                bill != null -> stringResource(R.string.same_bill, bill.name, texts.accountShort(told.accountId), Money(told.amountMinor).text(lang)).let { if (texts.away(told)) it.withoutMoney() else it }
+                else -> stringResource(R.string.same_body, texts.day(hand.day), texts.accountShort(told.accountId), texts.title(told))
+            }
+            Ask(stringResource(R.string.same_ask, Money(hand.amountMinor).text(lang)), body) {
+                TonalButton(stringResource(R.string.same_yes)) {
+                    var moved = false
+                    nav.undoable(gone, { moved = db.sameSpend(hand, told) }) { db.twoSpends(hand, told, moved) }
+                }
                 SecondButton(stringResource(R.string.same_no)) { onNoted(twiceNote(hand, told)) }
+            }
+        }
+        is Look.Abroad -> {
+            val e = look.entry
+            fun String.kept() = if (texts.away(e)) withoutMoney() else this
+            Ask(stringResource(R.string.abroad_ask, Money(e.amountMinor, e.currency).exact(lang)).kept(), stringResource(R.string.abroad_body, texts.title(e), texts.day(e.day))) {
+                TakaButton(e, db, nav)
+                SecondButton(stringResource(R.string.not_now)) { onNoted(abroadNote(e.id)) }
             }
         }
         is Look.Tag -> {
@@ -242,4 +261,22 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
             }
         }
     }
+}
+
+/** Opens the pad for what [e], in another currency, took in taka (R63). */
+@Composable
+internal fun TakaButton(e: EntryLine, db: AppDb, nav: Nav) {
+    val open = guard(Secret.ALL)
+    var pad by rememberSaveable(e.id) { mutableStateOf(false) }
+    TonalButton(stringResource(R.string.abroad_write)) { open { pad = true } }
+    if (pad) TakaPad(e, db, nav) { pad = false }
+}
+
+/** The pad itself. Only Done saves, and Undo puts back what was there. */
+@Composable
+internal fun TakaPad(e: EntryLine, db: AppDb, nav: Nav, onClose: () -> Unit) {
+    val saved = stringResource(R.string.abroad_saved)
+    val was = e.amountMinor.takeIf { e.paidMinor != null }
+    var typed by rememberSaveable(e.id) { mutableStateOf(was) }
+    PadSheet(typed, { typed = it }, onDone = { if (it > 0 && it != was) nav.undoable(saved, { db.setTaka(e.id, it) }) { db.setTaka(e.id, was) } }, onClose)
 }

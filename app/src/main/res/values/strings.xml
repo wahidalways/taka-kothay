@@ -575,7 +575,7 @@
     <string name="part_other">Something else</string>
     <string name="daily_untick">Untick what didn\'t happen</string>
     <string name="daily_add_these">Add</string>
-    <string name="daily_told">An SMS already has one like it</string>
+    <string name="daily_told">You already have one like it</string>
     <string name="accounts_typed">%1$s SMS costs aren\'t counted, as you typed those days yourself. They\'re in Hidden entries.</string>
     <string name="start_title">How do you want to start?</string>
     <string name="start_best">Recommended</string>
@@ -1264,6 +1264,14 @@
     <string name="afford_not_here_small">Buy it once more money comes in.</string>
     <string name="spent_abroad">Spent in %1$s</string>
     <string name="abroad_note">Your %1$s spending isn\'t in the total yet.</string>
+    <string name="same_daily">You wrote it on %1$s, and the daily cost %2$s added it too.</string>
+    <string name="same_bill">You marked %1$s paid with cash. There\'s a %2$s payment for it too, of %3$s.</string>
+    <string name="abroad_ask">How many taka did %1$s take?</string>
+    <string name="abroad_body">%1$s, %2$s. Your bank\'s app says it.</string>
+    <string name="abroad_write">Write the taka</string>
+    <string name="abroad_saved">Counted in your spending</string>
+    <string name="abroad_change">Change the taka</string>
+    <string name="abroad_paid">Paid</string>
     <string name="plan_of">%1$s plan</string>
     <string name="plan_make">Make a plan</string>
     <string name="plan_where">Where it stands</string>

@@ -147,6 +147,9 @@ data class EntryLine(
     val splitMinor: Long = 0,
     /** Paid out of what you put by. */
     val fromSaved: Boolean = false,
+    /** What was really paid, in its own currency, once you said the taka (R63). */
+    val paidMinor: Long? = null,
+    val paidCurrency: String? = null,
 ) {
     val paired: Boolean get() = otherType != null
 
@@ -238,7 +241,7 @@ interface MoneyDao {
      */
     @Query(
         """SELECT e.id, e.direction, e.type, e.countAs, COALESCE(o.amountMinor, e.amountMinor) AS amountMinor, e.currency,
-           COALESCE(e.feeMinor, 0) + COALESCE(o.feeMinor, 0) + e.amountMinor - COALESCE(o.amountMinor, e.amountMinor) AS feeMinor,
+           CASE WHEN e.paidMinor IS NULL THEN COALESCE(e.feeMinor, 0) ELSE 0 END + COALESCE(o.feeMinor, 0) + e.amountMinor - COALESCE(o.amountMinor, e.amountMinor) AS feeMinor,
            e.occurredAt, e.accountId, CASE WHEN e.countAs = 'transfer' THEN COALESCE(e.counterAccountId, o.accountId) END AS otherAccountId, o.type AS otherType,
            COALESCE(lp.name, p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) AS who, r.`key` AS receiverKey,
            CASE WHEN e.countAs = 'spent' THEN CASE WHEN c.deletedAt IS NULL THEN e.categoryId ELSE (SELECT id FROM category WHERE builtInKey = 'other') END END AS categoryId, e.note, e.hiddenAt,
@@ -246,7 +249,7 @@ interface MoneyDao {
            e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary,
            e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId,
            CASE WHEN l.id IS NOT NULL THEN COALESCE(NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) END AS shop,
-           CASE WHEN e.countAs = 'spent' THEN (SELECT COALESCE(SUM(n.amountMinor), 0) FROM loan_note n WHERE n.entryId = e.id) ELSE 0 END AS splitMinor, e.fromSaved
+           CASE WHEN e.countAs = 'spent' THEN (SELECT COALESCE(SUM(n.amountMinor), 0) FROM loan_note n WHERE n.entryId = e.id) ELSE 0 END AS splitMinor, e.fromSaved, e.paidMinor, e.paidCurrency
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId
@@ -664,6 +667,10 @@ interface MoneyDao {
 
     @Query("SELECT * FROM bill_payment WHERE billId = :billId AND dueOn = :dueOn")
     suspend fun billPayment(billId: Long, dueOn: String): BillPaymentRow?
+
+    /** The bill one entry paid is paid by another. */
+    @Query("UPDATE bill_payment SET entryId = :to WHERE entryId = :from")
+    suspend fun movePayment(from: Long, to: Long): Int
 
     @Query("DELETE FROM bill_payment WHERE billId = :billId AND dueOn = :dueOn")
     suspend fun removeBillPayment(billId: Long, dueOn: String)

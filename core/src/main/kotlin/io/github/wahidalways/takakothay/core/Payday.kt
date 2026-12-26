@@ -50,10 +50,15 @@ data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Lo
     /** "spend 2000000 2=1000000", as Settings keeps it. An older version of the app reads its first two words. */
     fun code(): String = (listOf(if (save) "save" else "spend", "$minor") + parts.map { (id, on) -> "$id=$on" } + listOfNotNull(since?.let { "since=$it" })).joinToString(" ")
 
-    /** What of it [month] has: the one it began in, only your own spending for the days that were left, to about Tk 50. The parts begin the month after. */
-    fun on(month: YearMonth): MonthPlan {
-        if (since == null || save || YearMonth.from(since) != month || since.dayOfMonth == 1) return this
-        val share = (minor - parts.values.sum()) * (month.lengthOfMonth() - since.dayOfMonth + 1) / month.lengthOfMonth()
+    /**
+     * What of it [month] has: the one it began in, only your own spending for the days that were left, to about Tk 50.
+     * The parts begin the month after. A month that waits for its payday is taken to be a whole one.
+     */
+    fun on(month: YearMonth, months: Months = Months()): MonthPlan {
+        val start = months.start(month)
+        if (since == null || save || months.of(since) != month || since <= start) return this
+        val end = months.end(month)?.plusDays(1) ?: maxOf(start.plusMonths(1), since.plusDays(1))
+        val share = (minor - parts.values.sum()) * ChronoUnit.DAYS.between(since, end) / ChronoUnit.DAYS.between(start, end)
         return MonthPlan(false, Money(share).about().minor.takeIf { it > 0 } ?: share)
     }
 

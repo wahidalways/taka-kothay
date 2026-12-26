@@ -489,6 +489,66 @@ class HomeFiguresTest {
         assertEquals("about as much, in the same category", listOf("Tea", "Bus", "Second lunch"), left(line("2026-12-20", 130, "KFC", food)))
         assertEquals("not a dinner, nor yesterday's", 4, left(line("2026-12-20", 900, "KFC", food), line("2026-12-19", 120, "KFC", food)).size)
         assertEquals("the exact sum when nobody said what it was", listOf("Lunch", "Tea", "Second lunch"), left(line("2026-12-20", 80, "01700")))
-        assertEquals("cash you wrote isn't an SMS", 4, left(line("2026-12-20", 120, "Shop", food, EntryKind.CASH_SPEND)).size)
+        fun wrote(taka: Long, who: String?, category: Long?) = left(line("2026-12-20", taka, who, category, EntryKind.CASH_SPEND))
+        assertEquals("cash you wrote yourself, as much for the same", listOf("Tea", "Bus", "Second lunch"), wrote(120, "KFC", food))
+        assertEquals("or by its name", listOf("Lunch", "Tea", "Second lunch"), wrote(100, "bus", null))
+        assertEquals("not other food, nor a far trip", listOf(4, 4), listOf(wrote(110, "Cake", food), wrote(800, "Bus to Cumilla", other)).map { it.size })
+        val made = line("2026-12-20", 120, "Lunch", food, EntryKind.CASH_SPEND)
+        assertEquals("nor what another daily cost or a bill added", 4, office.unpaid(today, listOf(made), more, setOf(made.id)).size)
+    }
+
+    @Test fun `R31 an older month's bill isn't taken off this month, and a late one of this month is`() {
+        val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val rent = Bill(1, "Rent", Money(8_000_00), false, LocalDate.of(2026, 10, 5))
+        val a = figures(listOf(pay), null).copy(bills = listOf(rent)).monthAnswer(today)!!
+        assertEquals(37_000_00L to listOf(LocalDate.of(2026, 12, 5)), a.free.minor to a.dues.map { it.on })
+        val dps = figures(listOf(pay), null).copy(bills = listOf(rent.copy(saving = true)))
+        assertEquals("a deposit too", 8_000_00L, dps.monthMoney(december, today).saved)
+    }
+
+    @Test fun `R26 two jobs are both expected, each until it comes, and a bonus isn't`() {
+        fun pay(on: String, taka: Long, who: String) = line(on, taka, who, kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val (job, tutor) = pay("2026-11-10", 30_000, "Office") to pay("2026-11-15", 15_000, "Coaching")
+        val plan = MonthPlan(false, 20_000_00)
+        fun money(vararg l: EntryLine) = figures(l.toList(), plan).let { d -> d.monthMoney(december, today).let { listOf(it.earned, it.expected).map { m -> m / 100_00 } } to (d.lessPay(today) != null) }
+        assertEquals(listOf(0L, 450L) to false, money(job, tutor))
+        assertEquals("the first came, and it's no smaller salary", listOf(300L, 150L) to false, money(job, tutor, pay("2026-12-12", 30_000, "Office")))
+        assertEquals("the other one first", listOf(150L, 300L) to false, money(job, tutor, pay("2026-12-12", 15_000, "Coaching")))
+        assertEquals(listOf(450L, 0L) to false, money(job, tutor, pay("2026-12-12", 30_000, "Office"), pay("2026-12-15", 15_000, "Coaching")))
+        assertEquals("the first job's last one is 48 days old, and it came", listOf(300L, 150L), money(pay("2026-11-02", 30_000, "Office"), tutor, pay("2026-12-02", 30_000, "Office")).first)
+        val bonus = pay("2026-11-20", 20_000, "Office")
+        assertEquals("the salary, not the bonus after it", listOf(0L, 300L), money(job, bonus).first)
+        assertEquals("a raise or a cut is still the same job", listOf(200L, 0L) to true, money(job, pay("2026-12-12", 20_000, "Office")))
+        val twice = arrayOf(pay("2026-10-10", 30_000, "Office"), pay("2026-10-20", 15_000, "Office"), job, pay("2026-11-19", 15_000, "Office"))
+        assertEquals("one office that pays twice each month", listOf(0L, 450L), money(*twice).first)
+    }
+
+    @Test fun `a buy written by hand and by its daily cost, or a bill's cash and its SMS, are asked about`() {
+        val hand = line("2026-12-20", 100, "Rickshaw", other, EntryKind.CASH_SPEND)
+        val auto = line("2026-12-20", 100, "Rickshaw", other, EntryKind.CASH_SPEND)
+        val cost = DailyCost(1, "Rickshaw", Money(100_00), other, DayOfWeek.entries.toSet(), false, today, answered = mapOf(today to listOf(auto.id)))
+        fun EntriesData.pair() = twice(today)?.let { it.first.id to it.second.id }
+        val d = figures(listOf(hand, auto), null).copy(daily = Daily(listOf(cost)))
+        assertEquals(hand.id to auto.id, d.pair())
+        assertNull("another day's", d.copy(lines = listOf(hand.copy(occurredAt = hand.occurredAt - 86_400_000L), auto)).pair())
+        assertNull("something else for as much", d.copy(lines = listOf(hand.copy(who = "Tea", categoryId = food), auto)).pair())
+
+        val cash = line("2026-12-18", 1_500, "DESCO", other, EntryKind.CASH_SPEND)
+        val told = line("2026-12-20", 1_480, "Desco prepaid", kind = EntryKind.BILL_PAY)
+        val bill = Bill(1, "DESCO", Money(1_500_00), true, LocalDate.of(2026, 12, 20), answers = mapOf(LocalDate.of(2026, 12, 20) to BillAnswer(BillStatus.PAID, Money(1_500_00), cash.id)))
+        val b = figures(listOf(cash, told), null).copy(bills = listOf(bill))
+        assertEquals(cash.id to told.id, b.pair())
+        assertNull("someone else's", b.copy(lines = listOf(cash, told.copy(who = "Wasa"))).pair())
+        assertNull("it paid another month", b.copy(bills = listOf(bill.copy(answers = bill.answers + (LocalDate.of(2026, 11, 20) to BillAnswer(BillStatus.PAID, Money(1_480_00), told.id))))).pair())
+    }
+
+    @Test fun `R63 spending in another currency asks for its taka, once`() {
+        val netflix = line("2026-12-09", 25, "Netflix", currency = "USD")
+        val d = figures(listOf(netflix), null)
+        fun EntriesData.asked() = looks(today).filterIsInstance<Look.Abroad>().map { it.entry.id }
+        assertEquals(listOf(netflix.id), d.asked())
+        assertEquals(emptyList<Long>(), d.copy(noted = setOf(abroadNote(netflix.id))).asked())
+        assertEquals("nor an older month's", emptyList<Long>(), d.copy(lines = listOf(netflix.copy(occurredAt = netflix.occurredAt - 30 * 86_400_000L))).asked())
+        assertEquals(emptyList<Long>(), d.copy(lines = listOf(netflix.copy(amountMinor = 3_060_00, currency = Money.BDT, paidMinor = 25_00, paidCurrency = "USD"))).asked())
     }
 }

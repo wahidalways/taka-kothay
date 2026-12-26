@@ -123,7 +123,7 @@ internal fun AskDaily(cost: DailyCost, day: LocalDate, today: LocalDate, data: E
     val skipped = stringResource(R.string.daily_skipped)
     fun say(did: List<DailyPart>) = nav.undoable(if (did.isEmpty()) skipped else added, { db.answerDaily(cost, day, did) }) { db.unanswerDaily(cost, day) }
     val title = if (day == today) stringResource(R.string.daily_ask, cost.name) else stringResource(R.string.daily_home, cost.name, day.shortText(lang))
-    val unpaid = remember(data, cost, day) { cost.unpaid(day, data.lines, data.categories) }
+    val unpaid = remember(data, cost, day) { cost.unpaid(day, data.lines, data.categories, data.daily.added + data.billed) }
     if (cost.parts.isEmpty()) {
         var pad by rememberSaveable(cost.id, day.toString()) { mutableStateOf(false) }
         var other by rememberSaveable(cost.id, day.toString()) { mutableStateOf<Long?>(cost.amount.minor) }
