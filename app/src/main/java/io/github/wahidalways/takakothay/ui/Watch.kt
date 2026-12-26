@@ -589,8 +589,10 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
         }
     }
     pad?.let { on ->
-        val minor = when (on) { GoalPad.ALL -> target; GoalPad.SO_FAR -> begin; GoalPad.EACH -> if (own > 0) own else pace?.each ?: 0 }
-        PadSheet(minor, { val to = it ?: 0; when (on) { GoalPad.ALL -> target = to; GoalPad.SO_FAR -> begin = to; GoalPad.EACH -> own = to } }) { pad = null }
+        // What you typed, even nothing: with none, the month's own sum would come back while you're still deleting
+        var each by rememberSaveable { mutableStateOf<Long?>(null) }
+        val minor = when (on) { GoalPad.ALL -> target; GoalPad.SO_FAR -> begin; GoalPad.EACH -> each ?: if (own > 0) own else pace?.each ?: 0 }
+        PadSheet(minor, { val to = it ?: 0; when (on) { GoalPad.ALL -> target = to; GoalPad.SO_FAR -> begin = to; GoalPad.EACH -> { each = to; own = to } } }) { pad = null }
     }
 }
 

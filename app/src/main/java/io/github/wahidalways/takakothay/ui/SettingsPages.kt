@@ -209,8 +209,8 @@ internal fun BanksPage(senders: Map<String, Sender>, off: Set<String>?, nav: Nav
 
 /** What you search a list by, as its first row. [info] is about the list. */
 @Composable
-private fun SearchLine(query: String, @StringRes hint: Int, @StringRes info: Int? = null, onChange: (String) -> Unit) = Row(Modifier.padding(horizontal = 24.dp).heightIn(min = 52.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-    Glyph(R.drawable.ic_search, null, Modifier.size(22.dp), colours.ink3)
+private fun SearchLine(query: String, @StringRes hint: Int, @StringRes info: Int? = null, onChange: (String) -> Unit) = Well(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+    Glyph(R.drawable.ic_search, null, Modifier.size(20.dp), colours.ink3)
     Typing(query, stringResource(hint), onChange, search = true)
     if (info != null) Info(stringResource(info))
 }
@@ -234,13 +234,19 @@ internal fun CategoriesPage(data: EntriesData, texts: EntryTexts, db: AppDb, sco
 private fun Categories(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav, sides: @Composable () -> Unit) {
     // The one whose sheet is open, or 0 for a new one
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
     Page(stringResource(R.string.categories_shops), nav, foot = { MainButton(stringResource(R.string.add_category), Modifier.fillMaxWidth()) { editing = 0 } }) {
+        // A built-in one is found by its English name too, whichever language you type
+        val found = { c: CategoryRow -> listOf(texts.category(c), c.builtInKey.orEmpty()).any { it.contains(query.trim(), ignoreCase = true) } }
+        val (on, off) = data.offered.filter(found) to data.categories.filter { it.deletedAt == null && it.offAt != null && found(it) }
         fun rows(list: List<CategoryRow>): List<@Composable () -> Unit> = list.map { c ->
             { Line(texts.category(c), onTap = if (c.builtInKey == "other") null else ({ editing = c.id }), icon = iconOf(c.builtInKey)) }
         }
         part("sides", sides)
-        rows("categories", rows(data.offered))
-        card("off", R.string.turned_off, rows = rows(data.categories.filter { it.deletedAt == null && it.offAt != null }))
+        item("search") { SearchLine(query, R.string.search) { query = it } }
+        if (on.isEmpty() && off.isEmpty()) item("none") { PageNote(R.string.found_nothing) }
+        rows("categories", rows(on))
+        card("off", R.string.turned_off, rows = rows(off))
     }
     val row = data.categories.firstOrNull { it.id == editing }
     if (editing == 0L) Sheet({ editing = null }) { answer ->
@@ -292,6 +298,7 @@ private fun Shops(data: EntriesData, texts: EntryTexts, db: AppDb, scope: Corout
         if (rules.isEmpty()) item("none") { PageNote(R.string.rules_none) } else {
             item("search") { SearchLine(query, R.string.search, R.string.rules_note) { query = it } }
             val found = rules.filter { r -> listOf(r.who, r.key, category(r)?.let(texts::category).orEmpty()).any { it.contains(query.trim(), ignoreCase = true) } }
+            if (found.isEmpty()) item("nothing") { PageNote(R.string.found_nothing) }
             rows("rules", found.map { r ->
                 {
                     val at = category(r)
