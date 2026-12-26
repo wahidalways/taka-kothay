@@ -71,12 +71,12 @@ class EntryListTest {
         val food = rows.first { it.builtInKey == "food" }.id
         val bus = line("2026-12-12", 1200)
         val data = EntriesData(listOf(
-            bus.copy(events = "7"), line("2026-11-30", 640).copy(events = "7,8", categoryId = food), line("2026-12-13", 500).copy(events = "7", countAs = CountAs.LOAN),
+            bus.copy(events = "7"), line("2026-11-30", 640).copy(events = "7,8", categoryId = food), line("2026-12-13", 500, fee = 10).copy(events = "7", countAs = CountAs.LOAN),
             line("2026-12-13", 90, hidden = true).copy(events = "7"), line("2026-12-13", 55).copy(events = "17"),
         ), emptyList(), rows, emptyList(), Checks(emptyList(), emptyList(), 0), MonthWay.CALENDAR, events = listOf(EventRow(7, "Trip"), EventRow(8, "Eid")))
         val totals = data.eventTotals(7)
-        assertEquals(1840_00L, totals.spent.minor)
-        assertEquals(mapOf<Long?, Long>(null to 1200_00L, food to 640_00L), totals.byCategory.mapValues { it.value.minor })
+        assertEquals("with the loan's fee", 1850_00L, totals.spent.minor)
+        assertEquals(mapOf<Long?, Long>(null to 1200_00L, food to 640_00L, rows.first { it.builtInKey == "fees" }.id to 10_00L), totals.byCategory.mapValues { it.value.minor })
         assertEquals(3, data.inEvent(7).size)
         assertEquals("the loan", 1, data.outsideTotal(7))
         assertEquals("Trip, Eid", data.eventsOf(data.lines[1]))

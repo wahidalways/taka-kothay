@@ -70,8 +70,8 @@ fun EntriesData.inEvent(id: Long): List<EntryLine> = lines.filter { it.hiddenAt 
 /** What an event took, by the same rules as a month's Spent: a loan or your own transfer in it adds nothing. shortcut: taka only, as in [counted]. */
 fun EntriesData.eventTotals(id: Long): Totals = inEvent(id).filter { it.currency == Money.BDT }.totals(categories.toCore())
 
-/** How many of an event's entries add nothing to its total, like savings, a loan, or money sent that isn't sorted yet. */
-fun EntriesData.outsideTotal(id: Long): Int = categories.toCore().let { all -> inEvent(id).count { it.currency != Money.BDT || listOf(it).totals(all).spent.minor == 0L } }
+/** How many of an event's entries add nothing but a fee to its total, like savings, a loan, or money sent that isn't sorted yet. */
+fun EntriesData.outsideTotal(id: Long): Int = categories.toCore().let { all -> inEvent(id).count { it.currency != Money.BDT || listOf(it).totals(all).spent.minor == it.feeMinor } }
 
 /** What went to one receiver this month and the last, the newest first: what [toTag] counts, and what you paid there for someone else. */
 fun EntriesData.toReceiver(key: String, today: LocalDate): List<EntryLine> = months.before(months.of(today)).let { last ->
