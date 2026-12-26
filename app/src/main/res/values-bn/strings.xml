@@ -91,7 +91,6 @@
     <string name="accounts_body">অন্য কারও হলে টিক তুলে দিন, যেমন মা-বাবার।</string>
     <string name="account_sms">%1$sটি এসএমএস</string>
     <string name="cash_title">হাতে কত ক্যাশ আছে?</string>
-    <string name="cash_body">মোটামুটি হলেও চলবে।</string>
     <string name="cash_spend_small">মানিব্যাগে যা আছে</string>
     <string name="cash_saved_small">ঘরে তুলে রাখা, খরচের জন্য না</string>
     <string name="cash_saved_note">জমানোটা \"আর খরচ করা যাবে\" অঙ্কে ধরা হবে না।</string>
@@ -237,7 +236,6 @@
     <string name="cat_saved">জমা বা বিনিয়োগ</string>
     <string name="entry_hidden">এই লেনদেন কোনো হিসাবে নেই</string>
     <string name="not_tagged_yet">এখনো ক্যাটাগরি নেই</string>
-    <string name="type">ধরন</string>
     <string name="fee_label">চার্জ</string>
     <string name="added">যোগ করেছেন</string>
     <string name="added_by_you">আপনি নিজে, এসএমএস নেই</string>

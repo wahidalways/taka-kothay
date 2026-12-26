@@ -102,7 +102,6 @@
     <string name="accounts_body">Untick any that aren\'t, like a parent\'s bank.</string>
     <string name="account_sms">%1$s SMS</string>
     <string name="cash_title">How much cash is on you?</string>
-    <string name="cash_body">A rough number is fine.</string>
     <string name="cash_spend_small">What\'s in your wallet</string>
     <string name="cash_saved_small">Kept at home, not to spend</string>
     <string name="cash_saved_note">Savings aren\'t counted in what you can still spend.</string>
@@ -267,7 +266,6 @@
     <!-- One entry (04-entry-detail) -->
     <string name="entry_hidden">This entry isn\'t in any total</string>
     <string name="not_tagged_yet">Not tagged yet</string>
-    <string name="type">Type</string>
     <string name="fee_label">Fee</string>
     <string name="added">Added</string>
     <string name="added_by_you">By you, no SMS</string>

@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -58,6 +59,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -217,20 +220,24 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
                 Came.entries.forEach { c -> Chip(stringResource(c.title), c == came) { came = c; name = lent.singleOrNull()?.who?.takeIf { c == Came.BACK }.orEmpty() } }
             }
         }
-        val named = !got || came != Came.PAY
-        if (got && named) {
-            Text(stringResource(if (came == Came.THEIRS) R.string.their_money else R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-            // Who gave you cash before, the latest first
-            val before = remember(data) { (lent.mapNotNull { it.who } to data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }) }.let { (owe, gave) -> (if (came == Came.BACK) owe else if (came == Came.THEIRS) data.theirs.mapNotNull { it.who } else owe + gave).distinct().take(3) }
-            FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { before.forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
-        } else if (!got) Kinds(tiles, category, texts, { category = it }) { choosing = true }
-        val line = colours.ink3.copy(alpha = 0.45f)
-        if (named) Row(
-            Modifier.padding(horizontal = 4.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) { Typing(name, stringResource(if (got) R.string.name_type else R.string.cash_what), { name = it }) }
-        if (debt != null && came == Came.EARNED) SwitchRow(stringResource(R.string.loan_back), stringResource(R.string.they_owe_you, debt.who.orEmpty(), debt.money.text(lang)), back) { back = it }
-        else if (got) Text(stringResource(if (old != null) R.string.got_help else came.small), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        // As tall as its tallest answer, so choosing another moves nothing
+        var tall by remember { mutableIntStateOf(0) }
+        Column(Modifier.heightIn(min = with(LocalDensity.current) { tall.toDp() }.coerceAtLeast(if (got && old == null) 200.dp else 0.dp)).onSizeChanged { if (got && old == null) tall = maxOf(tall, it.height) else tall = 0 }) {
+            val named = !got || came != Came.PAY
+            if (got && named) {
+                Text(stringResource(if (came == Came.THEIRS) R.string.their_money else R.string.who_gave), Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+                // Who gave you cash before, the latest first
+                val before = remember(data) { (lent.mapNotNull { it.who } to data.lines.filter { it.type == EntryKind.CASH_GOT && it.hiddenAt == null }.mapNotNull { it.who }) }.let { (owe, gave) -> (if (came == Came.BACK) owe else if (came == Came.THEIRS) data.theirs.mapNotNull { it.who } else owe + gave).distinct().take(3) }
+                FlowRow(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { before.forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
+            } else if (!got) Kinds(tiles, category, texts, { category = it }) { choosing = true }
+            val line = colours.ink3.copy(alpha = 0.45f)
+            if (named) Row(
+                Modifier.padding(horizontal = 4.dp).fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Typing(name, stringResource(if (got) R.string.name_type else R.string.cash_what), { name = it }) }
+            if (debt != null && came == Came.EARNED) SwitchRow(stringResource(R.string.loan_back), stringResource(R.string.they_owe_you, debt.who.orEmpty(), debt.money.text(lang)), back) { back = it }
+            else if (got) Text(stringResource(if (old != null) R.string.got_help else came.small), Modifier.padding(horizontal = 4.dp, vertical = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+        }
     }
     if (choosing) CategorySheet(data, texts, db, category, onClose = { choosing = false }) { choosing = false; category = it }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> old != null || d != today } }

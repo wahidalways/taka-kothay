@@ -271,7 +271,7 @@ internal fun Way(@DrawableRes icon: Int, @StringRes name: Int, modifier: Modifie
 @Composable
 private fun HomeHead(@StringRes text: Int, onAll: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(stringResource(text), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    LinkText(stringResource(R.string.see_all), colours.accText, onAll)
+    LinkText(stringResource(R.string.see_all), colours.accText, onTap = onAll)
 }
 
 /** Where it went at a glance: one bar, and the three biggest by name, each a tap from its own page. What's left of the bar is the rest. */
@@ -594,7 +594,7 @@ internal fun PartHead(text: String, after: String? = null) = FlowRow(Modifier.fi
 @Composable
 internal fun LinkHead(text: String, link: String, onTap: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(text, Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    LinkText(link, colours.accText, onTap)
+    LinkText(link, colours.accText, arrow = false, onTap)
 }
 
 /** Short facts on one line: "In 5 days, the amount changes". */
@@ -606,13 +606,13 @@ internal fun Gap() = Spacer(Modifier.fillMaxWidth().height(7.dp).background(colo
 
 // ---------- Small parts ----------
 
-/** `.link` */
+/** `.link`, without its arrow where a tap stays on the page. */
 @Composable
-internal fun LinkText(text: String, colour: Color, onTap: () -> Unit) = Row(
+internal fun LinkText(text: String, colour: Color, arrow: Boolean = true, onTap: () -> Unit) = Row(
     Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(start = 12.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically,
 ) {
     Text(text, color = colour, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colour)
+    if (arrow) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colour)
 }
 
 // ---------- The cycle switcher ----------

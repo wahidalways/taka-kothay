@@ -56,6 +56,7 @@ import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.bringBack
 import io.github.wahidalways.takakothay.data.makeEvent
 import io.github.wahidalways.takakothay.data.removeEvent
+import io.github.wahidalways.takakothay.data.categorise
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
@@ -224,14 +225,13 @@ fun ReceiverScreen(data: EntriesData, place: ReceiverPlace, senders: Map<String,
     val lines = remember(data, place) { data.toReceiver(place.key, today) }
     LaunchedEffect(lines.isEmpty()) { if (lines.isEmpty()) nav.gone(place) }
     if (lines.isEmpty()) return
-    // Money sent can be a loan or your own, which each one's page asks (flow E1)
-    val bought = remember(lines) { lines.filter { it.type in BOUGHT && hasCategory(it.countAs, it.type) } }
-    val receiver = lines.first().receiverId
-    val category = bought.map { it.categoryId }.distinct().singleOrNull()
+    // Money bought with follows its receiver from then on. Sent money can be for something else next time, so only these are said
+    val (bought, sent) = remember(lines) { lines.filter { hasCategory(it.countAs, it.type) }.partition { it.type in BOUGHT && it.receiverId != null } }
+    val category = (bought + sent).map { it.categoryId }.distinct().singleOrNull()
     var picking by rememberSaveable { mutableStateOf(false) }
     NotePage(lines.firstNotNullOfOrNull { texts.title(it).takeIf { _ -> texts.byWho(it) } } ?: place.key, null, nav, {}, top = {}) {
         item("sum") { PageSum(stringResource(R.string.receiver_span) + ", " + times(lines.size), Money(lines.sumOf { if (it.refund) -it.amountMinor else it.amountMinor }), Secret.ACCOUNT.takeIf { lines.any(texts::away) }) }
-        if (bought.isNotEmpty() && receiver != null) item("category") {
+        if (bought.isNotEmpty() || sent.isNotEmpty()) item("category") {
             DetailRow(R.drawable.ic_tag, stringResource(R.string.receiver_all), first = true, small = { DetailSmall(stringResource(if (category == null) R.string.receiver_pick else R.string.receiver_category)) }, end = {
                 if (category == null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3) else Chip(texts.category(category), true) { picking = true }
             }) { picking = true }
@@ -239,9 +239,13 @@ fun ReceiverScreen(data: EntriesData, place: ReceiverPlace, senders: Map<String,
         item("head") { Column { Gap(); PartHead(stringResource(if (lines.any(::asks)) R.string.receiver_each else R.string.receiver_entries)) } }
         itemsIndexed(lines, key = { _, e -> e.id }) { i, e -> SayRow(e, today, data.eventsOf(e), i == 0, texts) { nav.open(EntryPlace(e.id)) } }
     }
-    if (picking && receiver != null) CategorySheet(data, texts, db, category, onClose = { picking = false }) { to ->
+    if (picking) CategorySheet(data, texts, db, category, onClose = { picking = false }) { to ->
         picking = false
-        scope.launch { db.tag(receiver, to, alsoEarlier = true) }
+        scope.launch {
+            bought.firstOrNull()?.receiverId?.let { db.tag(it, to, alsoEarlier = true) }
+            // One you said before stays as it was, unless they all were
+            db.categorise(sent.filter { it.categoryId == null }.ifEmpty { sent }.map { it.id }.toSet(), to)
+        }
     }
 }
 

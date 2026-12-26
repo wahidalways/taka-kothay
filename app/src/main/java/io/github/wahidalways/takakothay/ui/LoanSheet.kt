@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -304,7 +305,7 @@ private fun Payments(
         }
     }
     if (!all && only == null && sum == null && maybe.size > FEW) QuietButton(stringResource(R.string.show_more)) { all = true }
-    QuietButton(stringResource(R.string.no_sms_type), onClick = onNone)
+    QuietButton(stringResource(R.string.no_sms_type), Modifier.offset(x = (-12).dp), onClick = onNone)
 }
 
 private const val FEW = 5
