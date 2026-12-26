@@ -303,7 +303,7 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun takeLanguage(): String? = prefs()[LANGUAGE]?.also { _ -> store.edit { it -= LANGUAGE } }
 
     /** R43. */
-    val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 60, it[RECOVERY] != null) }.distinctUntilChanged()
+    val lock: Flow<LockSetup> = store.data.map { LockSetup(it[PIN], it[FINGERPRINT] ?: false, it[LOCK_AFTER] ?: 300, it[RECOVERY] != null) }.distinctUntilChanged()
 
     /** A new PIN, or empty to turn the lock and its fingerprint off. */
     suspend fun setPin(pin: String?) {

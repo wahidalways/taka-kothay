@@ -59,7 +59,7 @@ No SMS is read, and nobody asks about your salary.
 
 1. The app opens to the lock screen: the ৳, the name, the motto and the pad. The fingerprint has its own key on it, and Android's box comes only when that's tapped. Once open, the page stays until the app under it is all there, then fades in 0.2 seconds, as Android's own lock does *(owner, 26 Dec)*.
 2. "Forgot PIN?" leads to H4.
-3. Locking happens after 1 minute away, or as you choose (R43). The recent-apps screen shows a plain cover, not the content.
+3. Locking happens after 5 minutes away, or as you choose (R43). The recent-apps screen shows a plain cover, not the content.
 
 ## B. Every day
 
@@ -176,7 +176,7 @@ Branches:
 
 ### C6. Your reports
 
-1. Home → **My money** → **Reports**, with a lock → PIN or fingerprint → every report (R72): a month's bar or row opens it, and this month's is an estimate.
+1. Home → **My money** → **Reports**, with a lock → PIN or fingerprint, once until the app locks → every report (R72): a month's bar or row opens it, and this month's is an estimate.
 2. Out of sight: Settings → **Reports** → Hide Reports. Then on Home, hold the small print under the green → PIN or fingerprint. Settings → Reports → **Open reports** always works.
 3. A month ends: Home says so once, with no amount → **Open with PIN** → its report → at the end **Plan** the new month, or **Keep the same plan**.
 
@@ -318,7 +318,7 @@ With no fixed income (C2), the same switch reads **Hide income** and hides the e
 ### H1a. Hide all money (R70)
 
 1. Home → the eye → every amount on every page shows as dots.
-2. The eye again → PIN or fingerprint, when the lock is on → they're back.
+2. The eye again → PIN or fingerprint, when the lock is on and you hid them since opening the app → they're back.
 
 ### H1b. Hide balances (R65)
 

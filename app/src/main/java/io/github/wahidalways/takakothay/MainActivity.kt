@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
     /** What waits for the phone's own lock, for the accounts you hide while the app has no PIN. */
     private var phoneAsked: (() -> Unit)? = null
 
-    private fun proved() = proving.let { proving = null; it?.invoke() }
+    private fun proved() = proving.let { proving = null; box?.lock?.prove(); it?.invoke() }
 
     /** The setup page that's up. When it's Home's turn this stays behind until Home is all there. */
     private var page by mutableStateOf<Step?>(null)
@@ -209,7 +209,7 @@ class MainActivity : AppCompatActivity() {
     private fun opened() {
         box?.lock?.open()
         lifting = true
-        if (toOpen is Private) box?.lock?.reports = true
+        if (toOpen is Private) box?.lock?.prove()
     }
 
     private val askSms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
@@ -289,7 +289,7 @@ class MainActivity : AppCompatActivity() {
             val shownAnyway = c.settings.shownAnyway.collectAsState(null).value ?: return@setContent
             val hiddenAccounts = c.settings.hiddenAccounts.collectAsState(null).value ?: return@setContent
             val away = remember(hiddenAccounts, c.lock.accounts, lock.pin, shownAnyway) {
-                AwayAccounts(hiddenAccounts, c.lock.accounts, { showAccounts(c.lock, lock.pin != null, shownAnyway, it) }) { c.lock.accounts = it }
+                AwayAccounts(hiddenAccounts, c.lock.accounts, { showAccounts(c.lock, lock.pin != null, shownAnyway, it) }) { if (it) c.lock.accounts = true else c.lock.handOver() }
             }
             val locked = lock.pin != null && !c.lock.isOpen(lock.afterSeconds)
             LaunchedEffect(lock.pin != null) { cover(lock.pin != null) }
@@ -311,7 +311,7 @@ class MainActivity : AppCompatActivity() {
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
                             LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
-                            LocalReveal provides { act -> if (lock.pin != null) proving = act else if (shownAnyway) act() else warning = act },
+                            LocalReveal provides { act -> if (lock.pin != null) { if (c.lock.yours) act() else proving = act } else if (shownAnyway) act() else warning = act },
                             LocalUnwarned provides (lock.pin == null && !shownAnyway),
                         ) { Box {
                         if (step == Step.MAIN) Main(c)
@@ -475,7 +475,8 @@ class MainActivity : AppCompatActivity() {
         }
         // With something hidden they always ask: a report would show it (R42, R65)
         val reveal = LocalReveal.current.takeIf { who.pin || LocalSecrets.current.isNotEmpty() }
-        val unlock = { then: () -> Unit -> if (reveal == null || c.lock.reports) then() else reveal { c.lock.reports = true; then() } }
+        val pinned = LocalHasPin.current
+        val unlock = { then: () -> Unit -> if (reveal == null || c.lock.proved) then() else if (pinned) proving = then else reveal { c.lock.prove(); then() } }
         val reports = { nav: Nav -> { unlock { nav.open(ReportsPlace) } } }
         val savePlan = { plan: MonthPlan? ->
             data.months.of(Instant.now().dhakaDate()).let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
@@ -487,9 +488,9 @@ class MainActivity : AppCompatActivity() {
             c.undo, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
             home = { nav ->
                 Green()
-                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
                 // As for the notice: not when you turned that off, or keep reports out of sight (R72)
-                if (who.tell && !who.away) MonthOver(data, c.senders, reveal != null && LocalHasPin.current, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
+                if (who.tell && !who.away) MonthOver(data, c.senders, reveal != null && pinned && !c.lock.proved, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
             went = { place, nav -> Green(); WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav) },
@@ -506,8 +507,8 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
-            report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.reports }) },
+            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.proved }) },
             plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav) },
             split = { nav -> Green(); SplitScreen(data, c.senders, c.db, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
@@ -522,7 +523,7 @@ class MainActivity : AppCompatActivity() {
                     if (on && readsSms) c.sync.catchUp(c.alerts::fake)
                 }
             } },
-            asked = toOpen, onAsked = { toOpen = null }, onReportsLeft = { c.lock.reports = false },
+            asked = toOpen, onAsked = { toOpen = null },
         )
         // Once, on the first Home, when the setup page has faded. Android's own box says enough. Before Android 13 they're on already
         val tellAsked = c.settings.tellAsked.collectAsState(true).value
@@ -551,7 +552,8 @@ class MainActivity : AppCompatActivity() {
     /** Shows the accounts you hide until you leave the app: after its PIN, or the phone's own lock while it has none. A phone with no lock warns first, as for your balances (R65). */
     private fun showAccounts(lock: Lock, pin: Boolean, shownAnyway: Boolean, then: () -> Unit) {
         val show = { lock.accounts = true; then() }
-        if (pin) proving = show
+        if (lock.proved) show()
+        else if (pin) proving = show
         else if (BiometricManager.from(this).canAuthenticate(PHONE_LOCK) == BiometricManager.BIOMETRIC_SUCCESS) {
             phoneAsked = show
             fingerprint.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.account_ask)).setAllowedAuthenticators(PHONE_LOCK).build())
@@ -562,7 +564,7 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
         // Not when the screen only turned: with Right away that would lock it
         if (isChangingConfigurations) return
-        box?.lock?.let { it.left(); it.reports = false; it.accounts = false }
+        box?.lock?.let { it.left(); it.accounts = false }
         // Whatever you changed here, its colour and language too
         box?.scope?.launch { applicationContext.redrawWidgets() }
     }

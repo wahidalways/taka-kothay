@@ -74,7 +74,7 @@ import kotlinx.serialization.Serializable
 
 // Your reports (R72, design/mockups/reports-note): only you open them, so nothing in them is hidden.
 
-/** A page the PIN opens each time. */
+/** A page that asks for the PIN, once until the app locks. */
 sealed interface Private : NavKey
 
 /** Every report in one place. */
@@ -109,7 +109,7 @@ fun ReportScreen(data: EntriesData, place: Private, senders: Map<String, Sender>
     }
 }
 
-/** From a notice, or back from another tab. */
+/** From a notice, or once the app locked meanwhile. */
 @Composable
 private fun Locked(nav: Nav, onUnlock: () -> Unit) = NotePage(stringResource(R.string.reports), null, nav, {}, top = { Spacer(Modifier.height(4.dp)) }) {
     item("locked") {

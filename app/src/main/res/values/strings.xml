@@ -1083,7 +1083,7 @@
     <string name="reports">Reports</string>
     <string name="reports_yours">Only you can open these</string>
     <string name="reports_locked">Your reports are locked</string>
-    <string name="reports_locked_body">They lock again each time you leave.</string>
+    <string name="reports_locked_body">They lock again when the app does.</string>
     <string name="reports_open">Open reports</string>
     <string name="reports_none">The first report comes after a month.</string>
     <string name="this_month_part">This month</string>
@@ -1119,8 +1119,8 @@
     <string name="report_ready">Your %1$s report is ready</string>
     <string name="report_ready_body">Tap to see it</string>
     <string name="reports_who_title">Who can see them</string>
-    <string name="reports_pin">Ask for the PIN each time</string>
-    <string name="reports_pin_detail">Even while the app is open</string>
+    <string name="reports_pin">Ask for the PIN</string>
+    <string name="reports_pin_detail">Once each time you open the app</string>
     <string name="reports_pin_hiding">Some of your amounts are hidden, so it still asks</string>
     <string name="reports_tell">Tell me when one is ready</string>
     <string name="reports_tell_detail">Without any amount</string>

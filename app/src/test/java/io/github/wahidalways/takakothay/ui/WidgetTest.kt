@@ -52,7 +52,7 @@ class WidgetTest {
     @Test fun `it says what Home says`() {
         val said = data(15_000, spent(3, 4_560), spent(26, 125)).widgetSays(words("en"), today, emptySet())
         assertEquals("Left to spend, Tk 10,315, Tk 1,719 a day, 6 more days", said.spoken)
-        assertEquals("6 days", said.days)
+        assertEquals("6 more days", said.days)
         assertEquals(4_685 / 15_000f, said.used!!, 0.001f)
         assertEquals(26 / 31f, said.gone!!, 0.001f)
         assertFalse(said.short)
@@ -104,25 +104,25 @@ class WidgetTest {
                 "dots" to data(15_000, spent(3, 4_560)).widgetSays(words, today, setOf(Secret.ALL)),
                 "begin" to WidgetSays("Taka Kothay", null, words.getString(R.string.widget_begin)),
             )
-            for ((state, says) in states) for ((name, size) in SIZES) {
-                val picture = drawWidget(words, says, paletteOf(Accent.GREEN, false), size)
+            for ((state, says) in states) for ((name, size) in SIZES) for (dark in listOf(false, true)) {
+                val picture = drawWidget(words, says, paletteOf(Accent.GREEN, dark), size)
                 assertEquals((size.width * 3).toInt() to (size.height * 3).toInt(), picture.width to picture.height)
                 assertEquals("its corner is cut", 0, picture.getPixel(0, 0) ushr 24)
                 assertEquals("and the rest is whole", 255, picture.getPixel(picture.width / 2, picture.height / 2) ushr 24)
-                File(to, "$language-$state-$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                File(to, "$language-$state-$name${if (dark) "-dark" else ""}.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
     }
 
     /** A launcher shows only the views Android lets into a widget, and "Can't load widget" for any other. */
     @Test fun `the layouts load on a home screen`() {
-        for (layout in listOf(R.layout.widget_wide, R.layout.widget_small)) {
+        for (layout in listOf(R.layout.widget_strip, R.layout.widget_corner)) {
             val app = RuntimeEnvironment.getApplication()
             assertNotNull(RemoteViews(app.packageName, layout).apply(app, FrameLayout(app)).findViewById(R.id.write))
         }
     }
 
     private companion object {
-        val SIZES = mapOf("wide" to SizeF(371f, 176f), "low" to SizeF(371f, 110f), "narrow" to SizeF(260f, 160f), "small" to SizeF(177f, 172f), "tiny" to SizeF(130f, 110f))
+        val SIZES = mapOf("phone" to SizeF(385f, 200f), "wide" to SizeF(371f, 176f), "low" to SizeF(371f, 110f), "narrow" to SizeF(260f, 160f), "small" to SizeF(177f, 172f), "tiny" to SizeF(130f, 110f))
     }
 }

@@ -47,6 +47,26 @@ class LockTest {
         assertFalse(lock.isOpen(0))
     }
 
+    @Test fun `opening it is enough for what's hidden, and once more for your reports, until it locks`() {
+        lock.open()
+        assertTrue(lock.yours)
+        assertFalse(lock.proved)
+        lock.prove()
+        lock.left(); now += 59_999; lock.back(60)
+        assertTrue("a short time away asks nothing", lock.proved)
+        lock.back(60)
+        assertTrue("nor does turning the phone", lock.proved)
+        lock.left(); now += 60_000; lock.back(60)
+        assertFalse(lock.yours || lock.proved)
+    }
+
+    @Test fun `hiding with the eye asks again`() {
+        lock.open(); lock.prove(); lock.accounts = true
+        lock.handOver()
+        assertFalse(lock.yours || lock.proved || lock.accounts)
+        assertTrue("the app itself stays open", lock.isOpen(60))
+    }
+
     @Test fun `a PIN saved the old way still opens it, and is known as old`() {
         val old = Pin.hash("1234", rounds = 120_000)
         assertTrue(Pin.isOld(old))

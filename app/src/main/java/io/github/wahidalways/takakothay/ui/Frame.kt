@@ -178,8 +178,6 @@ fun Frame(
     hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
-    /** Once no report is in the stack you're on: they ask who you are again (R72). */
-    onReportsLeft: () -> Unit = {},
     /** The tabs where something waits for you: a dot, instead of a card on Home (owner, 25 Dec). */
     waiting: Set<NavKey> = emptySet(),
 ) {
@@ -204,10 +202,6 @@ fun Frame(
     val undoText = stringResource(R.string.undo)
     val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
 
-    val reading = stack.any { it is Private }
-    // Only after one was open: a notice proves it's you just before it opens its report
-    var read by remember { mutableStateOf(false) }
-    LaunchedEffect(reading) { if (reading) read = true else if (read) onReportsLeft() }
     LaunchedEffect(asked) { if (asked != null) { stack.open(asked); onAsked() } }
 
     val places = entryProvider<NavKey> {

@@ -188,7 +188,7 @@ A script on the PC *(my call)* sends SMS with `adb -s emulator-5580 emu sms send
 
 Few, because they're slow *(my call)*:
 
-- **Lock (R43):** PIN, wrong PIN, locked after 1 minute away (on the test clock), and while locked the recents cover: `FLAG_SECURE` on Android 8–12, the recents screenshot off on 13 and newer (07 section 9).
+- **Lock (R43):** PIN, wrong PIN, locked after its time away (on the test clock), and while locked the recents cover: `FLAG_SECURE` on Android 8–12, the recents screenshot off on 13 and newer (07 section 9).
 - **Hidden figures (R42, R65; 07 decision 7):** a hidden figure's screen-reader text is "Hidden. Double-tap to show", and its Bangla string; a tap shows the figure for 5 seconds, then it hides again. With Hide balances on, no screen-reader text on Home holds a balance.
 - **Language (R47, flow H6):** Bangla at once, in the same app process.
 - **Permission banner (R1):** with SMS refused by `adb shell pm revoke`, Home shows the banner.
@@ -333,7 +333,7 @@ From M1's exit:
 | The password's wait | 600,000 rounds timed on `mt-26` and on the borrowed phone; over 5 seconds goes to the owner *(my call)* | Hand | M2, M4 |
 | A restore keeps this phone's lock (H4; 08) | Back up, change the PIN, restore: the current PIN still opens it; the file holds no `pinHash`, `backupKey` or `backupFolder` | Database | M2 |
 | Forgot PIN (H4) | With fingerprint (`adb emu finger touch 1` on the emulator), it opens and the PIN can be changed. Without: clear the app's data in Android's settings, restore, and the data is back with no lock. Emulator only | Hand | M2 |
-| The lock (R43) | Locks after 1 minute away; the tile's and widget's pad shows nothing but the pad; with the phone locked, the tile asks to unlock it first (07 section 9) | Screen; hand | M1, M2 |
+| The lock (R43) | Locks after 5 minutes away; opening it is enough for hidden figures until an eye hides them, and the reports ask once (R43); the tile's and widget's pad shows nothing but the pad; with the phone locked, the tile asks to unlock it first (07 section 9) | Screen; hand | M1, M2 |
 | Recents and screenshots (R43) | While locked, recents shows a plain cover on every version; screenshots and scrcpy show black on Android 8 and 12 and work on 13, 14 and 15. With no lock set, both are normal | Screen; hand | M1 |
 | The lock screen | Notifications show only their kind, never an amount; only the fake-SMS warning makes a sound (07 section 9) | Hand: `mt-26`, the OnePlus | M1 |
 | The PIN kept only as a hash | The settings file's bytes hold no PIN digits | Database | M1 |
