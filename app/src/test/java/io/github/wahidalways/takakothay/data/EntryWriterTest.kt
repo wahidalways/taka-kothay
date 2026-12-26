@@ -1496,4 +1496,44 @@ class EntryWriterTest {
         "Dear Sir, your A/C ***3752 debited ($what) by Tk$taka on 19-12-2026 04:15:20 PM C/B Tk$balance. NexusPay https://bit.ly/nexuspay",
         at,
     )
+
+    @Test fun `R33 a bill's cash and its SMS become one, the bill stays paid, and Undo makes it two again`() = runBlocking {
+        val bank = dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        dao.saveBill(BillRow(name = "DESCO", amountMinor = 1_500_00, firstDueOn = "2026-12-19", isAbout = true))
+        db.answerBill(db.bills().first().single(), LocalDate.of(2026, 12, 19), BillStatus.PAID, cash = true, now = sat19)
+        val sms = dao.insertEntry(EntryRow(accountId = bank, direction = Direction.OUT, type = EntryKind.BILL_PAY, amountMinor = 1_480_00, currency = Money.BDT, occurredAt = sat19 + day, name = "DESCO", source = "sms"))
+        suspend fun paid() = db.bills().first().single().answers.values.map { it.entryId to it.amount.minor }
+        val hand = paid().single()
+        val lines = dao.entryLines().first().associateBy { it.id }
+        val moved = db.sameSpend(lines.getValue(hand.first!!), lines.getValue(sms))
+        assertEquals(listOf(sms to 1_480_00L) to listOf(sms), paid() to dao.entryLines().first().map { it.id })
+        db.twoSpends(lines.getValue(hand.first!!), lines.getValue(sms), moved)
+        assertEquals(listOf(hand) to 2, paid() to dao.entryLines().first().size)
+    }
+
+    @Test fun `R64 a daily cost you wrote yourself isn't added again, and two of its kind both are`() = runBlocking {
+        val transport = dao.builtInCategory("transport")
+        fun row(name: String) = DailyCostRow(name = name, amountMinor = 100_00, categoryId = transport, weekdays = "SUNDAY", startsOn = "2026-12-20")
+        dao.saveDailyCost(row("Rickshaw there"))
+        dao.saveDailyCost(row("Rickshaw back").copy(startsOn = "2026-12-20"))
+        db.addCash(MadeEntry(CountAs.SPENT, 100_00, "Rickshaw there", transport, null, sat19 + day), sat19 + day)
+        db.addDaily(LocalDateTime.parse("2026-12-20T21:00"))
+        assertEquals(listOf("Rickshaw back", "Rickshaw there"), dao.entryLines().first().mapNotNull { it.who }.sorted())
+    }
+
+    @Test fun `R63 a buy in dollars counts once you say its taka, and Undo takes that back`() = runBlocking {
+        val card = dao.insertAccount(AccountRow(kind = "card", senderId = "dbbl", numberTail = "1111", currency = Money.BDT))
+        val id = dao.insertEntry(EntryRow(accountId = card, direction = Direction.OUT, type = EntryKind.CARD_PURCHASE, amountMinor = 25_00, currency = "USD", feeMinor = 50, occurredAt = sat19, name = "Netflix", source = "sms"))
+        suspend fun line() = dao.entryLines().first().single().let { listOf(it.amountMinor, it.currency, it.feeMinor, it.paidMinor, it.paidCurrency) }
+        val before = line()
+        assertEquals(0L, dao.entryLines().first().sums().out.minor)
+        db.setTaka(id, 3_060_00)
+        assertEquals(listOf(3_060_00L, Money.BDT, 0L, 25_00L, "USD"), line())
+        assertEquals(3_060_00L, dao.entryLines().first().sums().out.minor)
+        db.setTaka(id, 3_100_00)
+        assertEquals("changed later", listOf(3_100_00L, 25_00L), line().let { listOf(it[0], it[3]) })
+        assertEquals("the bank's own sums still go by dollars", Money(25_00, "USD"), dao.entry(id)!!.toCore().amount)
+        db.setTaka(id, null)
+        assertEquals(before, line())
+    }
 }

@@ -16,6 +16,7 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dailyDay
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.fromCount
+import io.github.wahidalways.takakothay.core.sameName
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -47,23 +48,39 @@ suspend fun AppDb.addDaily(now: LocalDateTime = LocalDateTime.now(DHAKA)) = with
     val open = daily.costs.filter { !it.asks }.associateWith { it.open(it.startsOn, dailyDay(now), daily.off) }.filterValues { it.isNotEmpty() }
     if (open.isEmpty()) return@withTransaction
     val (lines, categories) = dao().entryLines().first() to dao().categories().first()
-    open.forEach { (c, days) -> days.forEach { answerDaily(c, it, c.unpaid(it, lines, categories)) } }
+    val made = made(daily).toMutableSet()
+    open.forEach { (c, days) -> days.forEach { day ->
+        val found = c.found(day, lines, categories, made)
+        // One payment stands for one cost only: a rickshaw there and one back are two
+        made += found.mapNotNull { it.second?.id }
+        answerDaily(c, day, found.filter { it.second == null }.map { it.first })
+    } }
 }
 
-suspend fun AppDb.unpaid(cost: DailyCost, day: LocalDate) = cost.unpaid(day, dao().entryLines().first(), dao().categories().first())
+/** The entries [daily] costs and bills added, which are nothing you wrote. */
+private suspend fun AppDb.made(daily: Daily): Set<Long> = daily.added + bills().first().flatMap { b -> b.answers.values.mapNotNull { it.entryId } }
 
-/** Without the parts an SMS already told of that day (owner, 26 Dec): lunch paid by bKash isn't cash too. Each payment is for one part. */
-fun DailyCost.unpaid(day: LocalDate, lines: List<EntryLine>, categories: List<CategoryRow>): List<DailyPart> {
-    val told = lines.filter { Instant.ofEpochMilli(it.occurredAt).dhakaDate() == day && it.hiddenAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && it.type != EntryKind.CASH_SPEND && !it.type.fromCount && !it.paired && !it.saved && it.currency == Money.BDT }.toMutableList()
+suspend fun AppDb.unpaid(cost: DailyCost, day: LocalDate) = cost.unpaid(day, dao().entryLines().first(), dao().categories().first(), made(daily().first()))
+
+/**
+ * Without the parts an SMS already told of that day (owner, 26 Dec): lunch paid by bKash isn't cash too. Nor the ones you
+ * wrote down yourself, as much for the same or by its name. Each payment is for one part, and none is what the app [made].
+ */
+fun DailyCost.unpaid(day: LocalDate, lines: List<EntryLine>, categories: List<CategoryRow>, made: Set<Long> = emptySet()): List<DailyPart> = found(day, lines, categories, made).filter { it.second == null }.map { it.first }
+
+/** Each part with the payment that was it, if there's one. */
+private fun DailyCost.found(day: LocalDate, lines: List<EntryLine>, categories: List<CategoryRow>, made: Set<Long>): List<Pair<DailyPart, EntryLine?>> {
+    val told = lines.filter { Instant.ofEpochMilli(it.occurredAt).dhakaDate() == day && it.hiddenAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT && it.id !in made && !it.type.fromCount && !it.paired && !it.saved && it.currency == Money.BDT }.toMutableList()
     val key = categories.associate { it.id to it.builtInKey }
     // Tea is a closer look at food, so either names the other
     fun kind(id: Long?): Any? = key[id]?.let { Category.WITHIN[it] ?: it } ?: id
-    return each.filterNot { p ->
-        val paid = told.firstOrNull { e ->
-            if (e.categoryId == null || p.categoryId == null) e.amountMinor == p.amount.minor
-            else kind(e.categoryId) == kind(p.categoryId) && abs(e.amountMinor - p.amount.minor) * 4 <= p.amount.minor
-        }
-        paid?.let(told::remove) ?: false
+    return each.map { p ->
+        p to told.firstOrNull { e ->
+            val off = abs(e.amountMinor - p.amount.minor)
+            if (e.type == EntryKind.CASH_SPEND) off == 0L && kind(e.categoryId) == kind(p.categoryId) || off * 2 <= p.amount.minor && sameName(p.name, e.who.orEmpty())
+            else if (e.categoryId == null || p.categoryId == null) e.amountMinor == p.amount.minor
+            else kind(e.categoryId) == kind(p.categoryId) && off * 4 <= p.amount.minor
+        }?.also(told::remove)
     }
 }
 

@@ -276,11 +276,11 @@ class EntryWriter(
 }
 
 fun EntryRow.toCore(): Entry = Entry(
-    id = id, accountId = accountId, direction = direction, kind = type, amount = Money(amountMinor, currency),
+    id = id, accountId = accountId, direction = direction, kind = type, amount = Money(paidMinor ?: amountMinor, paidCurrency ?: currency),
     occurredAt = Instant.ofEpochMilli(occurredAt), countAs = countAs, counterAccountId = counterAccountId,
-    fee = feeMinor?.let { Money(it, currency) }, receiverId = receiverId, categoryId = categoryId, categoryOneOff = categoryOneOff,
+    fee = feeMinor?.let { Money(it, paidCurrency ?: currency) }, receiverId = receiverId, categoryId = categoryId, categoryOneOff = categoryOneOff,
     fromSms = smsId != null, pairEntryId = pairEntryId, hiddenAt = hiddenAt?.let(Instant::ofEpochMilli), deletedAt = deletedAt?.let(Instant::ofEpochMilli),
-    balanceAfter = balanceAfterMinor?.let { Money(it, currency) }, apart = apart, known = known,
+    balanceAfter = balanceAfterMinor?.let { Money(it, paidCurrency ?: currency) }, apart = apart, known = known,
 )
 
 /** This row with what joining and taking apart change. */
@@ -406,19 +406,28 @@ suspend fun AppDb.unjoin(before: List<EntryRow>) = refit(before.map { it.id }.to
     dao.updateEntries(before.mapNotNull { was -> dao.entry(was.id)?.joinedAs(was.toCore()) })
 }
 
+/** What a buy in another currency took in taka (R63), or with [minor] empty that nobody said. What was really paid stays with it. */
+suspend fun AppDb.setTaka(id: Long, minor: Long?) = withTransaction {
+    val e = dao().entry(id) ?: return@withTransaction
+    val (paid, currency) = (e.paidMinor ?: e.amountMinor) to (e.paidCurrency ?: e.currency)
+    if (currency != Money.BDT) dao().updateEntries(listOf(if (minor == null) e.copy(amountMinor = paid, currency = currency, paidMinor = null, paidCurrency = null) else e.copy(amountMinor = minor, currency = Money.BDT, paidMinor = paid, paidCurrency = currency)))
+}
+
 /** Hides entries (R20), or shows them again with [at] empty. */
 suspend fun AppDb.setHidden(ids: Set<Long>, at: Long?) = refit(ids) { dao().setHidden(ids, at) }
 
 /** Moves an entry you added to Recently deleted (R66), or back with [at] empty. */
 /** Cash you wrote down that an SMS told too: [written] goes to Recently deleted, and what you said it was for goes to [told]. */
-suspend fun AppDb.sameSpend(written: EntryLine, told: EntryLine) = withTransaction {
+suspend fun AppDb.sameSpend(written: EntryLine, told: EntryLine): Boolean = withTransaction {
     if (told.categoryId == null) written.categoryId?.let { categorise(setOf(told.id), it) }
     setDeleted(written.id, System.currentTimeMillis())
+    dao().movePayment(written.id, told.id) > 0
 }
 
-/** Undo for [sameSpend]. */
-suspend fun AppDb.twoSpends(written: EntryLine, told: EntryLine) = withTransaction {
+/** Undo for [sameSpend], with whether a bill had [moved]. */
+suspend fun AppDb.twoSpends(written: EntryLine, told: EntryLine, moved: Boolean = false) = withTransaction {
     setDeleted(written.id, null)
+    if (moved) dao().movePayment(told.id, written.id)
     if (told.categoryId == null && written.categoryId != null && dao().entry(told.id)?.categoryId == written.categoryId) dao().setCategory(told.id, null, false)
 }
 

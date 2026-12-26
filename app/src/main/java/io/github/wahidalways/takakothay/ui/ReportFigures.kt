@@ -15,7 +15,7 @@ import java.time.temporal.ChronoUnit
 // What a month's report says (R72, design/mockups/report-better-note), worked out without any Android, like HomeFigures.
 
 /** The plan [month] had, and whether that's known. Before the first one that was kept, it's the plan you have now. */
-fun EntriesData.planOf(month: YearMonth): Pair<MonthPlan?, Boolean> = plans.keys.filter { it <= month }.maxOrNull()?.let { plans[it]?.on(month) to true } ?: (said?.on(month) to false)
+fun EntriesData.planOf(month: YearMonth): Pair<MonthPlan?, Boolean> = plans.keys.filter { it <= month }.maxOrNull()?.let { plans[it]?.on(month, months) to true } ?: (said?.on(month, months) to false)
 
 /** The month that just ended, in the first week after it: later, an update would tell of one long past. */
 fun EntriesData.justOver(today: LocalDate): YearMonth? {

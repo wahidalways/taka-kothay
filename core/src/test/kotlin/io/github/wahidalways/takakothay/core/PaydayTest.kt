@@ -50,6 +50,9 @@ class PaydayTest {
         assertEquals(plan, plan.on(december.plusMonths(1)))
         assertEquals(plan, plan.on(december.minusMonths(1)))
         assertEquals(8_000_00, plan.copy(since = day("2026-12-01")).on(december).run { minor - parts.values.sum() }, "a whole month")
+        val months = Months(MonthWay.PAYDAY, listOf(day("2026-11-25") to december))
+        assertEquals(MonthPlan(false, 4_000_00), plan.copy(since = day("2026-12-10")).on(december, months), "25 Nov to 24 Dec: 15 of 30 days of 8,000")
+        assertEquals(MonthPlan(false, 7_200_00), plan.copy(since = day("2026-11-28")).on(december, months), "begun in the month's first days, before the 1st")
         assertEquals(16_12, MonthPlan(false, 500_00, since = day("2026-12-31")).on(december).minor, "too little to round")
     }
 

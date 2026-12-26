@@ -559,7 +559,7 @@
     <string name="part_other">অন্য কিছু</string>
     <string name="daily_untick">যা হয়নি, টিক তুলে দিন</string>
     <string name="daily_add_these">যোগ করুন</string>
-    <string name="daily_told">এসএমএসে এমন একটা খরচ আছে</string>
+    <string name="daily_told">এমন একটা খরচ আগেই আছে</string>
     <string name="accounts_typed">এসএমএসের %1$sটি খরচ ধরা হয়নি, ওই দিনগুলো আপনি নিজে লিখেছেন। এগুলো লুকানো লেনদেনে আছে।</string>
     <string name="start_title">কীভাবে শুরু করবেন?</string>
     <string name="start_best">আমাদের পরামর্শ</string>
@@ -1246,6 +1246,14 @@
     <string name="afford_not_here_small">আরও টাকা আসার পরে কিনলে টান পড়বে না।</string>
     <string name="spent_abroad">%1$s-এ খরচ</string>
     <string name="abroad_note">%1$s-এর খরচ এখনো মোট খরচে ধরা হয় না।</string>
+    <string name="same_daily">%1$s আপনি নিজে লিখেছেন, রোজকার খরচ %2$s থেকেও যোগ হয়েছে।</string>
+    <string name="same_bill">%1$s ক্যাশে দিয়েছেন লিখেছেন। একই বিলের %3$s-এর একটা %2$s লেনদেনও আছে।</string>
+    <string name="abroad_ask">%1$s-এ কত টাকা কেটেছে?</string>
+    <string name="abroad_body">%1$s, %2$s। ব্যাংকের অ্যাপে লেখা থাকে।</string>
+    <string name="abroad_write">টাকার অঙ্ক লিখুন</string>
+    <string name="abroad_saved">খরচে ধরা হলো</string>
+    <string name="abroad_change">টাকার অঙ্ক বদলান</string>
+    <string name="abroad_paid">দিয়েছেন</string>
     <string name="plan_of">%1$s মাসের প্ল্যান</string>
     <string name="plan_make">প্ল্যান করুন</string>
     <string name="plan_where">কোথায় কত</string>

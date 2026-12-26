@@ -128,7 +128,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SMS, SHARE, DELETE }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SMS, SHARE, DELETE, TAKA }
 
 /** The ones that ask what the money was: closed when it turns out to be something else. */
 private val ABOUT = setOf(Ask.CATEGORY, Ask.WHICH, Ask.EARLIER)
@@ -276,6 +276,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val smsId = main.entry.smsId
             edit { if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id)) }
         }
+        if (e.paidMinor != null && !splitOn) add(R.drawable.ic_edit, R.string.abroad_change) { guard { ask = Ask.TAKA } }
         if (asking) add(R.drawable.ic_message, R.string.note) { ask = Ask.NOTE }
         // Naming the loan names its number too
         if (number && (asking || debt == null || debt.who != null)) add(R.drawable.ic_tag, R.string.name_number) { ask = Ask.NAME }
@@ -353,7 +354,10 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             else LoanWhich(owed.filter { it.side.back == e.direction } + listOfNotNull(debt?.takeIf { !it.open }), e.loanId, texts, today) { scope.launch { db.setPaidBack(e.id, it) } }
         }
         else if (shown && !asking && spent && !e.saved && e.who != null && e.currency == Money.BDT && texts.byWho(e)) Visits(e, lines, data, texts, today, nav)
-        if (shown && spent && e.currency != Money.BDT) Text(stringResource(R.string.abroad_note, e.currency), Modifier.padding(horizontal = 24.dp, vertical = 16.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        if (shown && spent && e.currency != Money.BDT && e.direction == Direction.OUT) Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.abroad_note, e.currency), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+            TakaButton(e, db, nav)
+        }
         remember(data, e, today) { data.givenFrom(e, today) }?.let { cash ->
             val given = stringResource(R.string.given_saved)
             FromCash(cash, data, texts, nav, onOther = { giving = it }) { (category, minor) ->
@@ -372,6 +376,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
 
     giving?.let { CashSheet(data, texts, db, scope, category = it) { giving = null } }
     when (ask) {
+        Ask.TAKA -> TakaPad(e, db, nav) { ask = null }
         Ask.CATEGORY -> CategorySheet(data, texts, db, e.categoryId, onClose = { if (ask == Ask.CATEGORY) ask = null }, onPick = ::pick)
         Ask.WHICH, Ask.EARLIER -> if (receiver != null) {
             val others = produceState<Int?>(null, receiver.id, chosen) { value = db.earlierToTag(receiver.id, chosen).count { it.id != e.id } }.value

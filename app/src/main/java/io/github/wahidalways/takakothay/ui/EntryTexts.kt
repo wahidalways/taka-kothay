@@ -199,6 +199,7 @@ class EntryTexts(
                     add(res.getString(R.string.your_share) to money(e.amountMinor - split))
                     add(res.getString(R.string.comes_back) to money(split))
                 }
+                if (e.paidMinor != null && e.paidCurrency != null) add(res.getString(R.string.abroad_paid) to money(e.paidMinor, e.paidCurrency))
                 if (e.feeMinor > 0) add(res.getString(R.string.fee_label) to money(e.feeMinor))
                 add(res.getString(R.string.account) to accounts(e))
                 // The title already names everyone else
