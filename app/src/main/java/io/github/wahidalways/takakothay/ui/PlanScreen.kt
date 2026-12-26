@@ -73,7 +73,7 @@ internal fun untilText(on: LocalDate, today: LocalDate): String = when (val n = 
 /** The way to the month's plan. It hides a hidden salary itself, but a first guess is made of it, so then it's asked first. */
 @Composable
 internal fun toSplit(data: EntriesData, nav: Nav): () -> Unit {
-    val guard = guard(if (guesses(data)) Secret.SALARY else Secret.ALL)
+    val guard = if (guesses(data)) salaryGuard() else guard(Secret.ALL)
     return { guard { nav.open(SplitPlace()) } }
 }
 

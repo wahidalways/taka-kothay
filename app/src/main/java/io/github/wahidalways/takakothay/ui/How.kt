@@ -87,7 +87,7 @@ internal fun JobPage(job: Job, data: EntriesData, texts: EntryTexts, db: AppDb, 
     var still by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(at, still) { if (!still) { delay(2_600); at = (at + 1) % acts.size } }
     var adding by rememberSaveable { mutableStateOf(false) }
-    val salary = guard(Secret.SALARY)
+    val plan = toSplit(data, nav)
     val all = guard(Secret.ALL)
 
     Box(Modifier.weight(1f)) {
@@ -122,7 +122,7 @@ internal fun JobPage(job: Job, data: EntriesData, texts: EntryTexts, db: AppDb, 
             Job.CASH -> adding = true
             Job.SENT, Job.THEIRS -> nav.open(LookPlace())
             Job.LEND -> nav.open(PeoplePlace)
-            Job.PLAN -> salary { nav.open(SplitPlace()) }
+            Job.PLAN -> plan()
             Job.GOAL -> all { nav.open(GoalFormPlace()) }
             Job.HIDE -> nav.open(SettingsPlace(SettingsPage.ACCOUNTS))
             Job.BACKUP -> nav.open(SettingsPlace(SettingsPage.BACKUP))

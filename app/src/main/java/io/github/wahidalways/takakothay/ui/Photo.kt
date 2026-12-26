@@ -165,6 +165,7 @@ fun PhotoScreen(data: EntriesData, place: PhotoPlace, senders: Map<String, Sende
     val scope = rememberCoroutineScope()
     val e = data.lines.firstOrNull { it.id == place.entry }
     val texts = rememberTexts(data, senders)
+    val secrets = LocalSecrets.current
     val found = produceState<Pair<String, File?>?>(null, place, data) {
         val name = db.dao().entry(place.entry)?.takeIf { it.deletedAt == null }?.photoFile.orEmpty()
         value = name to withContext(Dispatchers.IO) { Photos(context.filesDir).file(name) }
@@ -174,7 +175,7 @@ fun PhotoScreen(data: EntriesData, place: PhotoPlace, senders: Map<String, Sende
     LaunchedEffect(gone) { if (gone) nav.gone(place) }
     val deleted = stringResource(R.string.photo_deleted)
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        NoteBar(e?.let { texts.title(it) + ", " + Money(it.amountMinor, it.currency).exact(lang) } ?: stringResource(R.string.receipt_photo), null, nav, false, {}) {
+        NoteBar(e?.let { texts.title(it) + ", " + Money(it.amountMinor, it.currency).exact(lang).let { m -> if (texts.hides(it, secrets)) m.dotted() else m } } ?: stringResource(R.string.receipt_photo), null, nav, false, {}) {
             val file = found?.second ?: return@NoteBar
             IconButton({
                 scope.launch {

@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.PersistableBundle
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -111,8 +112,8 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
     val scope = rememberCoroutineScope()
     val finger = setup.fingerprint && hasFingerprint()
     val until = store.pinWait.collectAsState(0L).value
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(until) { do { now = System.currentTimeMillis(); delay(500) } while (store.waiting(until, now)) }
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(until) { do { now = SystemClock.elapsedRealtime(); delay(500) } while (store.waiting(until, now)) }
     var typed by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
     val waiting = !checking && store.waiting(until, now)

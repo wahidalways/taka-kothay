@@ -200,7 +200,7 @@ fun HomeScreen(
 
 /** Who may ask Can I afford it?: when the month [tells] what came in, its answers would give away a hidden salary. */
 @Composable
-internal fun affordGuard(tells: Boolean): (() -> Unit) -> Unit = guard(if (tells) Secret.SALARY else Secret.ALL)
+internal fun affordGuard(tells: Boolean): (() -> Unit) -> Unit = if (tells) salaryGuard() else guard(Secret.ALL)
 
 /** Can I afford it?, over the page that asked: open it through [affordGuard]. [answer] is this month's. */
 @Composable

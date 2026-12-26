@@ -707,7 +707,7 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
 @Composable
 private fun RefundSheet(e: EntryLine, bought: List<EntryLine>, data: EntriesData, texts: EntryTexts, today: LocalDate, onClose: () -> Unit, onPick: (Long?) -> Unit) = Sheet(onClose) { answer ->
     SheetTitle(stringResource(R.string.refund_for))
-    Text(stringResource(R.string.refund_body, Money(e.amountMinor, e.currency).text(lang)).let { if (texts.away(e)) it.withoutMoney() else it }, Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    VeilText(texts.secret(e), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { stringResource(R.string.refund_body, it.of(Money(e.amountMinor, e.currency).text(lang))) }
     if (bought.isNotEmpty()) Rows(bought.map<EntryLine, @Composable () -> Unit> { b ->
         { Line(texts.title(b), listOfNotNull(b.categoryId?.let(texts::category), texts.day(b.day, today)).joinToString(", "), onTap = { answer { onPick(b.categoryId) } }) { MoneyText(Money(b.amountMinor, b.currency), secret = texts.secret(b)) } }
     })

@@ -22,4 +22,10 @@ class VeilTest {
         val theirs = File("src/main/java").walk().filter { it.extension == "kt" && Regex("""import androidx\.compose\.material3\.(Text|\*)\s""").containsMatchIn(it.readText()) }.map { it.name }.toList()
         assertEquals(emptyList<String>(), theirs)
     }
+
+    /** The month's plan opens with your salary on it when it's a first guess. Reports asked for the PIN already. */
+    @Test fun `every way to the month's plan asks first`() {
+        val ways = File("src/main/java").walk().filter { it.extension == "kt" && "nav.open(SplitPlace())" in it.readText() }.map { it.name }.sorted().toList()
+        assertEquals(listOf("PlanScreen.kt"), ways - "Reports.kt")
+    }
 }
