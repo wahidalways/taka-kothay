@@ -109,23 +109,31 @@ data class LoanMove(val at: Long, val direction: Direction, val minor: Long, val
 
 /**
  * Money between you and someone, on one [side] (R37). [who] is empty until you say. [given] is what was lent since
- * nothing was owed last, and [money] what's still owed of it. [moves] has the newest first.
+ * nothing was owed last, and [money] what's still owed of it. [moves] has the newest first. With [held] they gave it to
+ * you to send on (R77): once you sent more than that its [side] is lent, as they owe you the rest.
  */
-data class Debt(val id: Long, val who: String?, val side: LoanSide, val given: Long, val money: Money, val moves: List<LoanMove>) {
+data class Debt(val id: Long, val who: String?, val side: LoanSide, val given: Long, val money: Money, val moves: List<LoanMove>, val held: Boolean = false) {
+    /** The side it's kept on. */
+    val kept: LoanSide get() = if (held) LoanSide.HELD else side
     val back: Long get() = given - money.minor
     val open: Boolean get() = money.minor > 0
 }
 
-/** The payments through a bank or wallet that may be a part of [d] coming back: [d]'s own person's first, then the newest. */
-fun EntriesData.maybeBack(d: Debt, today: LocalDate): List<EntryLine> {
-    val since = minOf(today.minusDays(60), d.moves.last().day)
+/** Every payment through a bank or wallet that can be a part of [d] coming back: [d]'s own person's first, then the newest. */
+fun EntriesData.everBack(d: Debt): List<EntryLine> {
     val cash = accounts.filter { it.kind == "cash" }.map { it.id }.toSet()
     return lines.filter { e ->
-        e.hiddenAt == null && e.day >= since && e.direction == d.side.back && e.currency == Money.BDT && e.accountId !in cash && e.type in WITH_PEOPLE && !e.paired && !e.isSalary && !e.saysSalary && e.splitMinor == 0L &&
+        e.hiddenAt == null && e.direction == d.side.back && e.currency == Money.BDT && e.accountId !in cash && e.type in WITH_PEOPLE && !e.paired && !e.isSalary && !e.saysSalary && e.splitMinor == 0L &&
             // One that's back already, for a loan you never wrote down, can still be this one's
             (e.countAs == CountAs.LOAN && e.loanId == null || e.countAs == if (e.direction == Direction.IN) CountAs.IN else CountAs.SPENT)
     }.sortedWith(compareByDescending<EntryLine> { d.who != null && it.who.equals(d.who, ignoreCase = true) }.thenByDescending { it.occurredAt })
 }
+
+/** The ones it most likely is: of the last 60 days, or since the loan. */
+fun EntriesData.maybeBack(d: Debt, today: LocalDate): List<EntryLine> = minOf(today.minusDays(60), d.moves.last().day).let { since -> everBack(d).filter { it.day >= since } }
+
+/** What's in your accounts and isn't yours: others gave it to you to send on (R77). */
+val EntriesData.theirs: List<Debt> get() = owed.filter { it.side == LoanSide.HELD }
 
 /** Every loan with money in it, the most owed first and the settled ones last, the newest of those first. */
 fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow>): List<Debt> {
@@ -135,6 +143,7 @@ fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow
     return loans.mapNotNull { l ->
         val moves = (moved[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, line = it) } + noted[l.id].orEmpty().map { LoanMove(it.occurredAt, it.direction, it.amountMinor, line = paid[it.entryId], note = it) }).sortedBy { it.at }
         if (moves.isEmpty()) return@mapNotNull null
+        if (l.side == LoanSide.HELD) return@mapNotNull held(l, moves)
         var given = 0L
         var left = 0L
         moves.forEach { m ->
@@ -143,6 +152,16 @@ fun debts(loans: List<LoanLine>, lines: List<EntryLine>, notes: List<LoanNoteRow
         }
         Debt(l.id, l.who, l.side, given, Money(left), moves.reversed())
     }.sortedWith(compareByDescending<Debt> { it.money.minor }.thenByDescending { it.moves.first().at })
+}
+
+/** Someone's money you had to send on, by what came and went since it was even last (R77). */
+private fun held(l: LoanLine, moves: List<LoanMove>): Debt {
+    var (came, went) = 0L to 0L
+    moves.forEach { m ->
+        if (came == went) { came = 0; went = 0 }
+        if (m.direction == Direction.IN) came += m.minor else went += m.minor
+    }
+    return Debt(l.id, l.who, if (went > came) LoanSide.LENT else LoanSide.HELD, maxOf(came, went), Money(abs(came - went)), moves.reversed(), held = true)
 }
 
 /** A receiver on Home's first-time card. [newest] is its newest entry that isn't tagged, empty once all are. */
@@ -358,7 +377,8 @@ private fun EntriesData.workShortNow(today: LocalDate): Boolean {
     val held = if (own) emptyList() else held()
     // Typed by yourself, what you have to spend is all in the wallet, once you said it
     if (if (own) checks.countedAt == 0L else held.isEmpty() || held.any { it.balance == null }) return false
-    val have = held.sumOf { it.balance?.now?.minor ?: 0 } + checks.cashMinor.coerceAtLeast(0)
+    // What others gave you to send on buys you nothing (R77)
+    val have = held.sumOf { it.balance?.now?.minor ?: 0 } + checks.cashMinor.coerceAtLeast(0) - theirs.sumOf { it.money.minor }
     val needs = answer.free.minor.coerceAtLeast(0) + answer.dues.sumOf { it.bill.amount.minor } + answer.daily.values.sum() + parts(months.of(today), today).sumOf { it.kept }
     return have * 10 < needs * 9
 }

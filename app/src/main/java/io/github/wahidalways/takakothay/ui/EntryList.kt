@@ -102,7 +102,7 @@ fun List<EntryLine>.sums(): Sums = Sums(
     size,
     // shortcut: taka only, until other currencies come with their rates (R63, M3)
     Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits && !it.saved) it.spentMinor else 0 }),
-    Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.amountMinor else 0 }),
+    Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.amountMinor - it.splitMinor else 0 }),
 )
 
 sealed interface ListRow {

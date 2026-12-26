@@ -5,6 +5,7 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
+import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
@@ -136,5 +137,16 @@ class EntryListTest {
     @Test fun `the month a filter shows`() {
         val (november, december) = YearMonth.of(2026, 11) to YearMonth.of(2026, 12)
         assertEquals(listOf(december, november, november, null, null), listOf(Filter(), Filter(When.LAST), Filter(When.MONTH, month = november), Filter(When.WEEK), Filter(When.DATES)).map { it.month(today, Months()) })
+    }
+
+    @Test fun `R77 a name says whose the money is, in Bangla by its last letter`() {
+        assertEquals(listOf("রাফির", "আম্মুর", "করিমের", "জয়ের", "ভাইয়ের", "Rafi-এর"), listOf("রাফি", "আম্মু", "করিম", "জয়", "ভাই", "Rafi").map { whose(it, Lang.BN) })
+        assertEquals("Rafi's", whose("Rafi", Lang.EN))
+    }
+
+    @Test fun `R37 a day with no money offers the nearest that had some`() {
+        val days = listOf(3, 24, 20, 24).map { LocalDate.of(2026, 12, it) }
+        fun near(day: Int) = days.around(LocalDate.of(2026, 12, day)).map { it.dayOfMonth }
+        assertEquals(listOf(listOf(20, 24), listOf(3), listOf(24)), listOf(near(21), near(1), near(26)))
     }
 }

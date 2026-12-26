@@ -174,7 +174,9 @@ private fun MoneyLine(a: PaydayAnswer) {
  * [keeps] is what this month saves by it, and [room] what every month does for no goal. Buying it later is a goal, and [onGoal] opens its form with the price and the month (design/mockups/afford-goal-note).
  */
 @Composable
-fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, late: Boolean, usual: Long, notHere: Boolean, saved: Long?, hides: Boolean, goals: Boolean, keeps: Long, room: Long?, onPlan: (PlanIdea) -> Unit, onGoal: (GoalFormPlace) -> Unit, onClose: () -> Unit) {
+fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, late: Boolean, usual: Long, notHere: Boolean, theirs: String?, saved: Long?, hides: Boolean, goals: Boolean, keeps: Long, room: Long?, onPlan: (PlanIdea) -> Unit, onGoal: (GoalFormPlace) -> Unit, onClose: () -> Unit) {
+    // Why there's less than your accounts say: some of it is someone else's (R77). No sum, or it would tell the total
+    val waitFor = theirs ?: stringResource(R.string.afford_not_here_small)
     var minor by rememberSaveable { mutableStateOf(0L) }
     // The way you picked, by what it takes a month
     var picked by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -253,7 +255,7 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, la
                     minor == 0L -> Triple(stringResource(R.string.afford_price), stringResource(R.string.afford_type), colours.ink)
                     fromSaved && first -> Triple(stringResource(R.string.afford_saved), if (hides) stringResource(R.string.afford_saved_plan) else stringResource(R.string.afford_saved_left, Money(saved!! - minor).text(lang)), colours.short)
                     // The plan has room, and your accounts don't have the money yet
-                    yes && notHere -> Triple(stringResource(R.string.afford_not_here), stringResource(R.string.afford_not_here_small), colours.short)
+                    yes && notHere -> Triple(stringResource(R.string.afford_not_here), waitFor, colours.short)
                     yes -> Triple(stringResource(R.string.afford_yes), if (a.days > 0) stringResource(R.string.afford_yes_day, aDay) else stringResource(R.string.afford_yes_end, after.left.about().text(lang)), good)
                     first && best != null && best.take > 0 -> Triple(stringResource(if (best.from == PaidFrom.BOTH) R.string.afford_both else R.string.afford_from_month), sourceSmall(best, a, minor, saved, hides, goals, keeps).first, good)
                     !first && best == null -> Triple(
@@ -272,7 +274,7 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, la
             if (typing) return@Column
             if (which && best != null) {
                 val chosen = sources.firstOrNull { it.from == from && it.fits } ?: best
-                Sources(sources, chosen, { from = it }) { sourceSmall(it, a, minor, saved, hides, goals, keeps).let { (text, warn) -> if (notHere && it.fits && it.from != PaidFrom.SAVED) stringResource(R.string.afford_not_here_small) to true else text to warn } }
+                Sources(sources, chosen, { from = it }) { sourceSmall(it, a, minor, saved, hides, goals, keeps).let { (text, warn) -> if (notHere && it.fits && it.from != PaidFrom.SAVED) waitFor to true else text to warn } }
                 Text(if (chosen.take > 0) stringResource(R.string.afford_moves, Money(chosen.take).text(lang)) else stringResource(R.string.afford_same_plan), Modifier.padding(top = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
                 MainButton(stringResource(if (chosen.take > 0) R.string.afford_in_plan else R.string.ok), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer { if (chosen.take > 0) onPlan(PlanIdea(take = chosen.take)) else onClose() } }
                 if (!yes && up != null) Opens(stringResource(R.string.afford_when_title), null, R.drawable.ic_right) { which = false }

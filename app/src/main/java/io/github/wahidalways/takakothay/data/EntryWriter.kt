@@ -146,7 +146,7 @@ class EntryWriter(
             amountMinor = amount, currency = r.sender.currency, feeMinor = fee, balanceAfterMinor = balance,
             occurredAt = sms.sentAt, receiverId = receiverId, countAs = if (own) CountAs.TRANSFER else type.defaultCountAs(),
             // With a loan open between you, the next money may be it coming back, so the app asks instead
-            categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { !own && hasCategory(type.defaultCountAs(), type) && (type != EntryKind.SEND_MONEY && type != EntryKind.TRANSFER || dao.openLoan(who, LoanSide.BORROWED) == null) },
+            categoryId = listOfNotNull(rule).categoryFor(receiverId).takeIf { !own && hasCategory(type.defaultCountAs(), type) && (type != EntryKind.SEND_MONEY && type != EntryKind.TRANSFER || listOf(LoanSide.BORROWED, LoanSide.HELD).all { dao.openLoan(who, it) == null }) },
             known = type == EntryKind.RECEIVED && who?.income == true && dao.openLoan(who, LoanSide.LENT) == null,
             trxId = trxId, name = r.fields["what"].orEmpty(), source = "sms", cardId = card?.id,
         )
@@ -520,16 +520,22 @@ private suspend fun MoneyDao.left(loan: Long, side: LoanSide): Long =
     side.owed((loanEntries(loan).map { it.occurredAt to (it.direction to it.amountMinor) } + notesOf(loan).map { it.occurredAt to (it.direction to it.amountMinor) }).sortedBy { it.first }.map { it.second })
 
 /** The loan between you and [who] with money still owed, on that [side]. */
-private suspend fun MoneyDao.openLoan(who: ReceiverRow?, side: LoanSide): Long? =
-    who?.let { listOfNotNull(it.personId?.let { p -> loanId(p, side) }) + namelessLoans(it.id, side) }?.firstOrNull { left(it, side) > 0 }
+private suspend fun MoneyDao.openLoan(who: ReceiverRow?, side: LoanSide): Long? {
+    suspend fun with(side: LoanSide, open: (Long) -> Boolean) = who?.let { listOfNotNull(it.personId?.let { p -> loanId(p, side) }) + namelessLoans(it.id, side) }?.firstOrNull { open(left(it, side)) }
+    // Sent more for them than they gave, they owe you as if you lent it (R77)
+    return with(side) { it > 0 } ?: if (side == LoanSide.LENT) with(LoanSide.HELD) { it < 0 } else null
+}
 
 /** You've named them before, however you write it, or they're new. */
 private suspend fun MoneyDao.personNamed(name: String): Long = people().firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: insertPerson(PersonRow(name = name))
 
 private suspend fun MoneyDao.loanWith(personId: Long, side: LoanSide): Long = loanId(personId, side) ?: insertLoan(LoanRow(personId = personId, side = side))
 
-/** What an answer to "What was this?" changed, as it was, for [putBack]. */
-data class Answered(val rows: List<EntryRow>, val receiver: ReceiverRow? = null)
+/** What an answer to "What was this?" changed, as it was, for [putBack]. [shares] are what was theirs of money that came in (R77). */
+data class Answered(val rows: List<EntryRow>, val receiver: ReceiverRow? = null, val shares: List<LoanNoteRow> = emptyList())
+
+/** A new answer is about all of the money that came, so what was someone else's of it goes (R77). */
+private suspend fun MoneyDao.unshare(e: EntryRow): List<LoanNoteRow> = if (e.direction == Direction.IN) sharesOf(e.id).also { removeShares(e.id) } else emptyList()
 
 /**
  * "I lent it", "They paid me back" and their opposites (R37), saved with one tap: with [person], a name you gave, or
@@ -550,7 +556,45 @@ suspend fun AppDb.setLoan(id: Long, side: LoanSide, person: String? = null, on: 
         else -> receiver?.personId?.let { dao.loanWith(it, side) } ?: dao.insertLoan(LoanRow(side = side))
     }
     dao.updateEntries(listOf(e.copy(countAs = CountAs.LOAN, loanId = loan)))
-    Answered(listOf(e), receiver)
+    Answered(listOf(e), receiver, dao.unshare(e))
+}
+
+/** What [takeRest] changed, as it was. */
+class Taken(val loan: Long, val before: Answered, val notes: List<LoanNoteRow>)
+
+/**
+ * What's left of someone's money is yours after all (R77): what they gave too much of is earned, and what you sent too
+ * much of is spent, in [categoryId]. It's taken off the newest money first, and the rest of that stays theirs. Null with nothing left.
+ */
+suspend fun AppDb.takeRest(loan: Long, categoryId: Long? = null): Taken? = withTransaction {
+    val dao = dao()
+    if (dao.loan(loan)?.side != LoanSide.HELD) return@withTransaction null
+    val left = dao.left(loan, LoanSide.HELD).takeIf { it != 0L } ?: return@withTransaction null
+    val way = if (left > 0) Direction.IN else Direction.OUT
+    val notes = dao.notesOf(loan)
+    var rest = abs(left)
+    val rows = dao.loanEntries(loan).filter { it.direction == way }.asReversed().mapNotNull { e ->
+        val mine = minOf(rest, e.amountMinor).takeIf { it > 0 } ?: return@mapNotNull null
+        rest -= mine
+        dao.updateEntries(listOf(if (way == Direction.IN) e.copy(countAs = CountAs.IN, loanId = null, known = true) else e.copy(countAs = CountAs.SPENT, loanId = null, categoryId = categoryId, categoryOneOff = true)))
+        if (mine < e.amountMinor) dao.insertLoanNote(LoanNoteRow(loanId = loan, direction = way, amountMinor = e.amountMinor - mine, occurredAt = e.occurredAt, entryId = e.id))
+        e
+    }
+    // Some of it was taken before, or it went round your accounts
+    notes.filter { it.direction == way }.sortedByDescending { it.occurredAt }.forEach { n ->
+        val mine = minOf(rest, n.amountMinor).takeIf { it > 0 } ?: return@forEach
+        rest -= mine
+        dao.removeLoanNote(n.id)
+        if (mine < n.amountMinor) dao.insertLoanNote(n.copy(amountMinor = n.amountMinor - mine))
+    }
+    Taken(loan, Answered(rows), notes)
+}
+
+/** Undo for [takeRest]. */
+suspend fun AppDb.giveRestBack(t: Taken) = withTransaction {
+    dao().notesOf(t.loan).forEach { dao().removeLoanNote(it.id) }
+    putBack(t.before)
+    t.notes.forEach { dao().insertLoanNote(it) }
 }
 
 /** Which loan the money that's back is for, or none you wrote down. */
@@ -587,10 +631,12 @@ suspend fun AppDb.split(id: Long, shares: List<Pair<String?, Long>>): List<LoanN
     val e = dao.entry(id)?.takeIf { it.deletedAt == null && it.countAs == CountAs.SPENT && it.direction == Direction.OUT } ?: return@withTransaction before
     require(shares.all { it.second > 0 } && shares.sumOf { it.second } <= e.amountMinor) { "more than was paid" }
     // Someone with no name may have paid some back already, so they stay who they were
-    val nameless = before.map { it.loanId }.filter { dao.loan(it)?.personId == null }.toMutableList()
+    val loans = before.mapNotNull { dao.loan(it.loanId) }
+    val nameless = loans.filter { it.personId == null }.map { it.id }.toMutableList()
     dao.removeShares(id)
     shares.forEach { (who, minor) ->
-        val loan = who?.let { dao.loanWith(dao.personNamed(it), LoanSide.LENT) } ?: nameless.removeFirstOrNull() ?: dao.insertLoan(LoanRow(side = LoanSide.LENT))
+        // Paid with what they gave you for it, it stays off that (R77)
+        val loan = who?.let { dao.personNamed(it) }?.let { p -> loans.firstOrNull { it.personId == p }?.id ?: dao.loanWith(p, LoanSide.LENT) } ?: nameless.removeFirstOrNull() ?: dao.insertLoan(LoanRow(side = LoanSide.LENT))
         dao.insertLoanNote(LoanNoteRow(loanId = loan, direction = Direction.OUT, amountMinor = minor, occurredAt = e.occurredAt, entryId = id))
     }
     before
@@ -605,8 +651,8 @@ suspend fun AppDb.putSharesBack(id: Long, before: List<LoanNoteRow>) = withTrans
 /** "Settled": all that's owed is back, wherever it went. Returns its note, for Undo and [noteToCash], or null with nothing owed. */
 suspend fun AppDb.settleLoan(id: Long, now: Long): LoanNoteRow? = withTransaction {
     val side = dao().loan(id)?.side ?: return@withTransaction null
-    val left = dao().left(id, side).takeIf { it > 0 } ?: return@withTransaction null
-    val note = LoanNoteRow(loanId = id, direction = side.back, amountMinor = left, occurredAt = now)
+    val left = dao().left(id, side).takeIf { it != 0L } ?: return@withTransaction null
+    val note = LoanNoteRow(loanId = id, direction = if (left > 0) side.back else side.given, amountMinor = abs(left), occurredAt = now)
     note.copy(id = dao().insertLoanNote(note))
 }
 
@@ -634,7 +680,7 @@ suspend fun AppDb.setIncome(id: Long): Answered = withTransaction {
     val rows = listOf(e) + receiver?.let { r -> dao.entriesOf(r.id).filter { it.id != id && it.direction == Direction.IN && it.toCore().waits } }.orEmpty()
     dao.updateEntries(rows.map { it.copy(countAs = CountAs.IN, loanId = null, known = true) })
     if (receiver != null) dao.updateReceiver(receiver.copy(income = true, own = receiver.own?.let { false }))
-    Answered(rows, receiver)
+    Answered(rows, receiver, dao.unshare(e))
 }
 
 /** Kinds that can go to, or come from, an account of your own at someone's number. */
@@ -661,14 +707,14 @@ suspend fun AppDb.notLoan(id: Long): Answered = withTransaction {
 suspend fun AppDb.setRefund(id: Long, categoryId: Long?): Answered = withTransaction {
     val e = dao().entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null && it.direction == Direction.IN } ?: return@withTransaction Answered(emptyList())
     dao().updateEntries(listOf(e.copy(countAs = CountAs.SPENT, loanId = null, known = true, isSalary = false, categoryId = categoryId, categoryOneOff = true)))
-    Answered(listOf(e))
+    Answered(listOf(e), shares = dao().unshare(e))
 }
 
 /** "Something else": in no total, and nothing is remembered. */
 suspend fun AppDb.setUncounted(id: Long): Answered = withTransaction {
     val e = dao().entry(id)?.takeIf { it.deletedAt == null && it.pairEntryId == null } ?: return@withTransaction Answered(emptyList())
     dao().updateEntries(listOf(e.copy(countAs = CountAs.NONE, loanId = null)))
-    Answered(listOf(e))
+    Answered(listOf(e), shares = dao().unshare(e))
 }
 
 private suspend fun AppDb.pays(rows: List<EntryRow>): List<Pay> {
@@ -684,7 +730,7 @@ suspend fun AppDb.setSalary(id: Long): Answered = withTransaction {
     val pays = pays(rows.values.toList())
     val like = pays.like(pays.first { it.id == id }).map { rows.getValue(it.id) }.filter { it.id == id || !it.isSalary && it.salaryFor == null }
     dao.updateEntries(like.map { it.copy(countAs = CountAs.IN, loanId = null, known = true, isSalary = true, salaryFor = it.salaryFor?.ifEmpty { null }) })
-    Answered(like)
+    Answered(like, shares = dao.unshare(e))
 }
 
 /** Yes to "Is this your salary?", for exactly the ones it showed. */
@@ -718,6 +764,7 @@ suspend fun AppDb.findSalaries() = withTransaction {
 suspend fun AppDb.putBack(before: Answered) = withTransaction {
     val dao = dao()
     dao.updateEntries(before.rows.mapNotNull { was -> dao.entry(was.id)?.copy(countAs = was.countAs, loanId = was.loanId, known = was.known, isSalary = was.isSalary, salaryFor = was.salaryFor, categoryId = was.categoryId, categoryOneOff = was.categoryOneOff) })
+    before.shares.forEach { dao.insertLoanNote(it) }
     before.receiver?.let { was -> dao.receiver(was.id)?.let { dao.updateReceiver(it.copy(personId = was.personId, income = was.income, own = was.own)) } }
 }
 

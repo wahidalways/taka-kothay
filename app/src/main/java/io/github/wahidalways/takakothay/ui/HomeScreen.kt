@@ -217,6 +217,7 @@ internal fun Affording(data: EntriesData, answer: PaydayAnswer, today: LocalDate
         AffordSheet(
             answer, forPocket, if (told) (spare - held).coerceAtLeast(0) else 0, now, data.lateIn(today),
             room?.takeIf { it > 0 } ?: if (told) remember(data, today) { (data.usuallyLeft(today) - data.goalsEach(now)).coerceAtLeast(0) } else 0, remember(data, today) { data.shortNow(today) },
+            data.theirs.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.afford_theirs, Money(it.sumOf { d -> d.money.minor }).text(lang), whose(it)) },
             data.freeSavings?.coerceAtLeast(0), hides, data.goals.any { it.has > 0 },
             money.aside(data.plan) + minOf(answer.free.minor, 0), room, { onClose(); planGuard { nav.open(SplitPlace(it)) } }, { onClose(); planGuard { nav.open(it) } }, onClose,
         )

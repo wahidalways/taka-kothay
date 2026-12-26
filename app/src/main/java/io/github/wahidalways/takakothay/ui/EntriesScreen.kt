@@ -421,18 +421,22 @@ private fun LookBox(looks: List<Look>, onTap: () -> Unit) {
     }
 }
 
+/** The days' names over a month, from Saturday. */
+@Composable
+internal fun WeekNames() = Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(4.dp)) {
+    for (i in 0L..6L) Text(
+        // Thursday's name is too long for a seventh of the width
+        DayOfWeek.SATURDAY.plus(i).text(lang).let { if (it.length > 5) it.take(3) else it }, Modifier.weight(1f), colours.ink3, TextAutoSize.StepBased(8.sp, 13.sp),
+        textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.labelMedium,
+    )
+}
+
 /** The month a day at a time: the more a day took, the deeper its colour. The days in [away] keep their sums. */
 @Composable
 private fun Calendar(start: LocalDate, end: LocalDate, days: List<Long>, away: Set<LocalDate>, chosen: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit) = Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), Arrangement.spacedBy(4.dp)) {
     val weeks = remember(start, end) { weeks(start, end) }
     val most = days.max().coerceAtLeast(1)
-    Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(4.dp)) {
-        for (i in 0L..6L) Text(
-            // Thursday's name is too long for a seventh of the width
-            DayOfWeek.SATURDAY.plus(i).text(lang).let { if (it.length > 5) it.take(3) else it }, Modifier.weight(1f), colours.ink3, TextAutoSize.StepBased(8.sp, 13.sp),
-            textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.labelMedium,
-        )
-    }
+    WeekNames()
     weeks.forEach { week ->
         Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(4.dp)) {
             week.forEach { d ->
@@ -583,7 +587,7 @@ internal fun EntryRow(
         if (picked == null && icon == null && asks && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
             val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN || e.saved
-            val money = Money(if (e.countAs == CountAs.SPENT) -e.spentMinor else e.amountMinor, e.currency)
+            val money = Money(if (e.countAs == CountAs.SPENT) -e.spentMinor else e.amountMinor - e.splitMinor, e.currency)
             MoneyText(
                 money, plus = e.countAs == CountAs.IN || e.refund, color = if (e.countAs == CountAs.IN || e.refund) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
                 style = if (quiet || e.hiddenAt != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge,

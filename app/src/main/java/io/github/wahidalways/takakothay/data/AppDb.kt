@@ -155,7 +155,7 @@ data class EntryLine(
     val receiverId: Long? = null,
     /** What the entry itself names while it's part of a loan: the shop, when you paid there for someone else. */
     val shop: String? = null,
-    /** What the others owe you of it, when you split it (R73). */
+    /** What the others owe you of it, when you split it (R73). Of money that came in, what was never yours (R77). */
     val splitMinor: Long = 0,
     /** Paid out of what you put by. */
     val fromSaved: Boolean = false,
@@ -269,8 +269,8 @@ interface MoneyDao {
            e.known, l.id AS loanId, l.side AS loanSide, e.isSalary AND e.countAs = 'in' AS isSalary, e.salaryFor,
            e.direction = 'in' AND COALESCE(s.body LIKE '%salary%' OR s.body LIKE '%বেতন%', 0) AS saysSalary,
            e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId,
-           CASE WHEN l.id IS NOT NULL THEN COALESCE(NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) END AS shop,
-           CASE WHEN e.countAs = 'spent' THEN (SELECT COALESCE(SUM(n.amountMinor), 0) FROM loan_note n WHERE n.entryId = e.id) ELSE 0 END AS splitMinor, e.fromSaved, e.paidMinor, e.paidCurrency, e.photoFile,
+           CASE WHEN l.id IS NOT NULL THEN COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) END AS shop,
+           CASE WHEN e.countAs IN ('spent', 'in') THEN (SELECT COALESCE(SUM(n.amountMinor), 0) FROM loan_note n WHERE n.entryId = e.id) ELSE 0 END AS splitMinor, e.fromSaved, e.paidMinor, e.paidCurrency, e.photoFile,
            (SELECT GROUP_CONCAT(t.tagId) FROM entry_tag t WHERE t.entryId = e.id) AS events
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
@@ -861,10 +861,10 @@ interface MoneyDao {
     @Query("DELETE FROM loan WHERE id = :id")
     suspend fun removeLoan(id: Long)
 
-    @Query("SELECT * FROM loan_note n WHERE (entryId IS NULL OR EXISTS (SELECT 1 FROM entry e WHERE e.id = n.entryId AND e.countAs = 'spent' AND e.hiddenAt IS NULL AND e.deletedAt IS NULL))")
+    @Query("SELECT * FROM loan_note n WHERE (entryId IS NULL OR EXISTS (SELECT 1 FROM entry e WHERE e.id = n.entryId AND e.countAs IN ('spent', 'in') AND e.hiddenAt IS NULL AND e.deletedAt IS NULL))")
     fun loanNotes(): Flow<List<LoanNoteRow>>
 
-    @Query("SELECT * FROM loan_note n WHERE loanId = :loanId AND (entryId IS NULL OR EXISTS (SELECT 1 FROM entry e WHERE e.id = n.entryId AND e.countAs = 'spent' AND e.hiddenAt IS NULL AND e.deletedAt IS NULL))")
+    @Query("SELECT * FROM loan_note n WHERE loanId = :loanId AND (entryId IS NULL OR EXISTS (SELECT 1 FROM entry e WHERE e.id = n.entryId AND e.countAs IN ('spent', 'in') AND e.hiddenAt IS NULL AND e.deletedAt IS NULL))")
     suspend fun notesOf(loanId: Long): List<LoanNoteRow>
 
     @Insert

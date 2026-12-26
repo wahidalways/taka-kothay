@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
@@ -94,7 +95,7 @@ class EntryTexts(
         e.otherType == EntryKind.ADD_MONEY -> res.getString(R.string.add_money_from, accountShort(e.accountId))
         e.paired -> res.getString(R.string.transfer)
         // Paid for someone else: where it went, as before. Who owes it is on its page
-        else -> e.shop?.takeIf { e.type in BOUGHT } ?: e.who?.takeIf { byWho(e) } ?: kind(e)
+        else -> e.shop?.takeIf { e.type in BOUGHT || e.fromTheirs } ?: e.who?.takeIf { byWho(e) } ?: kind(e)
     }
 
     /** One in Recently deleted, which is in no list: what you typed, or what it was. */
@@ -116,7 +117,7 @@ class EntryTexts(
 
     /** "Sat 12 Dec, bKash", "by hand" for cash, and first the shop when you paid there for someone, or split it. */
     fun where(m: LoanMove, today: LocalDate): String = listOfNotNull(
-        if (m.note != null) m.line?.let(::title) else m.line?.shop?.takeIf { m.line.type in BOUGHT }, day(m.day, today),
+        if (m.note != null) m.line?.takeIf { it.direction == Direction.OUT }?.let(::title) else m.line?.shop?.takeIf { m.line.type in BOUGHT || m.line.fromTheirs }, day(m.day, today),
         m.line?.let { if (accountById[it.accountId]?.kind == "cash") res.getString(R.string.by_hand) else accountShort(it.accountId) },
     ).joinToString(", ")
 
@@ -179,9 +180,9 @@ class EntryTexts(
     /**
      * What [e]'s slip says (R20). [sides] is its entry, or both of a pair, whose fees are already added up in [e]. What
      * else its SMS gave, like the balance, is in the SMS itself, behind the page's menu. [split] is what the others owe
-     * while you're still choosing it.
+     * while you're still choosing it, and [theirs] when that part is out of money they gave you (R77).
      */
-    fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate, split: Long = e.splitMinor): SlipText {
+    fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate, split: Long = e.splitMinor, theirs: Boolean = false): SlipText {
         val spent = e.countAs == CountAs.SPENT
         fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang).of(e)
         val happened = if (e.paired) title(e) else happened(e)
@@ -197,7 +198,7 @@ class EntryTexts(
             rows = buildList {
                 if (split > 0) {
                     add(res.getString(R.string.your_share) to money(e.amountMinor - split))
-                    add(res.getString(R.string.comes_back) to money(split))
+                    add(res.getString(if (e.direction == Direction.IN) R.string.others_money else if (theirs) R.string.from_others else R.string.comes_back) to money(split))
                 }
                 if (e.paidMinor != null && e.paidCurrency != null) add(res.getString(R.string.abroad_paid) to money(e.paidMinor, e.paidCurrency))
                 if (e.feeMinor > 0) add(res.getString(R.string.fee_label) to money(e.feeMinor))
@@ -286,6 +287,21 @@ internal fun uncounted(e: EntryLine) = e.countAs == CountAs.NONE && !e.type.from
 @StringRes
 internal fun loanText(e: EntryLine): Int {
     val given = e.direction == e.loanSide?.given
-    return if (given && e.type in BOUGHT) R.string.for_someone
+    return if (e.loanSide == LoanSide.HELD) (if (given) R.string.others_money else R.string.from_others) else if (given && e.type in BOUGHT) R.string.for_someone
     else if (e.direction == Direction.OUT) (if (given) R.string.you_lent else R.string.you_repaid) else if (given) R.string.you_borrowed else R.string.they_repaid
 }
+
+/** You sent it out of what someone gave you for it (R77): it goes by who got it, not by whose it was. */
+private val EntryLine.fromTheirs: Boolean get() = loanSide == LoanSide.HELD && direction == Direction.OUT
+
+/** "Rafi's" or "রাফির": Bangla's ending goes by the name's last letter. */
+internal fun whose(name: String, lang: Lang): String = if (lang == Lang.EN) "$name's" else name + when (name.last()) {
+    in 'ক'..'হ', 'ৎ', '\u09DC', '\u09DD', '\u09DF', '\u09BC' -> "ের"
+    in 'া'..'ৌ', 'অ', 'আ' -> "র"
+    in 'ই'..'ঔ' -> "য়ের"
+    else -> "-এর"
+}
+
+/** Whose money you hold: one person's by name, or other people's. */
+@Composable
+internal fun whose(debts: List<Debt>): String = debts.singleOrNull().let { d -> if (debts.size > 1) stringResource(R.string.of_others) else d?.who?.let { whose(it, lang) } ?: stringResource(R.string.of_someone) }

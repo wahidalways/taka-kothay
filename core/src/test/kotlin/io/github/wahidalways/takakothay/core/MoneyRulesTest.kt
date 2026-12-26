@@ -448,6 +448,7 @@ class MoneyRulesTest {
         assertEquals(0L, LoanSide.LENT.owed(listOf(out to 10_000L, back to 9_000L, back to 1_000L)))
         assertEquals(2_000L, LoanSide.LENT.owed(listOf(back to 5_000L, out to 2_000L)), "5,000 back was for a loan from before the app")
         assertEquals(3_000L, LoanSide.BORROWED.owed(listOf(back to 4_000L, out to 1_000L)))
+        assertEquals(-500L, LoanSide.HELD.owed(listOf(back to 6_000L, out to 6_500L)), "sent more of theirs than they gave (R77)")
     }
 
     @Test

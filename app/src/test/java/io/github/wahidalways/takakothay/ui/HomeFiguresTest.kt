@@ -294,8 +294,10 @@ class HomeFiguresTest {
     @Test fun `R29 says when the plan's money isn't in your accounts`() {
         val pay = line("2026-12-01", 45_000, "Office", kind = EntryKind.RECEIVED).copy(known = true, isSalary = true)
         val d = figures(listOf(pay), MonthPlan(save = false, 20_000_00))
-        fun held(vararg taka: Long?) = d.copy(checks = d.checks.copy(balances = taka.mapIndexedNotNull { i, t -> t?.let { i + 1L to Balance(Money(it * 100), Instant.EPOCH, Money(it * 100), Instant.EPOCH) } }.toMap()), accounts = taka.indices.map { AccountRow(it + 1L, "bank", "dbbl", currency = Money.BDT) }).shortNow(today)
+        fun held(vararg taka: Long?, debts: List<Debt> = emptyList()) = d.copy(debts = debts, checks = d.checks.copy(balances = taka.mapIndexedNotNull { i, t -> t?.let { i + 1L to Balance(Money(it * 100), Instant.EPOCH, Money(it * 100), Instant.EPOCH) } }.toMap()), accounts = taka.indices.map { AccountRow(it + 1L, "bank", "dbbl", currency = Money.BDT) }).shortNow(today)
         assertEquals("enough, nearly, far less, one not known, no account", listOf(false, false, true, false, false), listOf(held(20_000), held(18_500), held(3_000), held(3_000, null), held()))
+        fun rafis(side: LoanSide) = listOf(Debt(1, "Rafi", side, 6_000_00, Money(6_000_00), emptyList(), held = true))
+        assertEquals("R77 Rafi's 6,000 isn't yours to spend, and what he owes you isn't there", listOf(true, false), listOf(held(20_000, debts = rafis(LoanSide.HELD)), held(20_000, debts = rafis(LoanSide.LENT))))
     }
 
     @Test fun `one buy written twice and a second salary are asked about`() {

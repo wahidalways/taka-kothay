@@ -67,7 +67,10 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
     val cash = data.checks.cashMinor.coerceAtLeast(0)
     val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash + (data.saved ?: 0)
     val owed = data.owed
-    val lasts = remember(data, today) { data.lasts(total, today) }
+    // Some of it others gave you to send on (R77)
+    val theirs = data.theirs
+    val theirsMinor = theirs.sumOf { it.money.minor }
+    val lasts = remember(data, today) { data.lasts(total - theirsMinor, today) }
     val secrets = LocalSecrets.current
     val dots = Secret.BALANCE in secrets || LocalUnwarned.current
     val spend = data.checks.countedAt > 0
@@ -107,6 +110,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(R.string.in_all), Modifier.padding(top = 4.dp), Band.ink2)
                 MoneyFigure(Money(total), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false, secret = Secret.BALANCE)
+                if (theirs.isNotEmpty() && !dots) Text(stringResource(R.string.among_theirs, Money(theirsMinor).text(lang), whose(theirs)), Modifier.padding(top = 4.dp), Band.ink)
                 // It would tell the total, so it's away with it
                 if (show == null && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
             }
@@ -122,10 +126,11 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
             if (owed.isNotEmpty()) item("owed") {
                 Column {
                     Gap()
-                    PartHead(stringResource(R.string.loans), stringResource(R.string.not_in_all))
+                    // What you hold for someone is in the total, and only a loan isn't
+                    PartHead(stringResource(if (theirs.isEmpty()) R.string.loans else R.string.give_take), if (theirs.isEmpty()) stringResource(R.string.not_in_all) else null)
                     owed.forEachIndexed { i, o ->
                         val lent = o.side == LoanSide.LENT
-                        PlainRow(o.who ?: stringResource(R.string.no_name), stringResource(if (lent) R.string.owed_to_you else R.string.you_owe), o.money.minor, i == 0, lead = {
+                        PlainRow(o.who ?: stringResource(R.string.no_name), stringResource(if (lent) R.string.owed_to_you else if (o.side == LoanSide.HELD) R.string.held_you else R.string.you_owe), o.money.minor, i == 0, lead = {
                             Glyph(if (lent) R.drawable.ic_in else R.drawable.ic_out, null, Modifier.padding(end = 4.dp).size(18.dp), colours.accText)
                         }) { nav.open(LoanPlace(o.id)) }
                     }

@@ -263,7 +263,7 @@ data class LoanNoteRow(
     val direction: Direction,
     val amountMinor: Long,
     val occurredAt: Long,
-    /** The payment this is someone's share of (R73). It's owed only while that still counts as spent. */
+    /** The payment this is someone's share of (R73), or the money that came with some of theirs in it (R77). It's owed only while that still counts as spent, or as earned. */
     val entryId: Long? = null,
 )
 

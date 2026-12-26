@@ -50,14 +50,15 @@ fun waits(kind: EntryKind, countAs: CountAs, sorted: Boolean): Boolean = !sorted
     else -> false
 }
 
-/** Whose money a loan was: yours that you lent, or theirs that you borrowed (R37). */
-enum class LoanSide(val given: Direction, val back: Direction) { LENT(Direction.OUT, Direction.IN), BORROWED(Direction.IN, Direction.OUT) }
+/** Whose money a loan was: yours that you lent, or theirs that you borrowed (R37). [HELD] is no loan: someone gave it to you to send on (R77). */
+enum class LoanSide(val given: Direction, val back: Direction) { LENT(Direction.OUT, Direction.IN), BORROWED(Direction.IN, Direction.OUT), HELD(Direction.IN, Direction.OUT) }
 
 /**
  * What's still owed after a loan's [moves], the oldest first: given minus paid back. More back than was given, as with a
- * loan from before the app, leaves nothing owed and never turns the loan round.
+ * loan from before the app, leaves nothing owed and never turns the loan round. Money you [LoanSide.HELD] does turn: below
+ * zero you sent more than they gave, and they owe you that.
  */
-fun LoanSide.owed(moves: List<Pair<Direction, Long>>): Long = moves.fold(0L) { left, (way, minor) -> if (way == given) left + minor else maxOf(0L, left - minor) }
+fun LoanSide.owed(moves: List<Pair<Direction, Long>>): Long = moves.fold(0L) { left, (way, minor) -> if (way == given) left + minor else if (this == LoanSide.HELD) left - minor else maxOf(0L, left - minor) }
 
 /** What each of [others] owes of [minor] when you all pay the same (R73), in whole taka. What doesn't divide is yours. */
 fun evenShare(minor: Long, others: Int): Long = (minor / (others + 1)).let { if (it >= 100) it / 100 * 100 else it }

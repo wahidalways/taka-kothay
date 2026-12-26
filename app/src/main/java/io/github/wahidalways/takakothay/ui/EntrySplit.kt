@@ -132,7 +132,7 @@ internal fun SplitForm(total: Long, was: List<Share>, known: List<String>, db: A
             onSave(shares)
         }
     }
-    if (naming) WhoSheet(db, "", { naming = false }) { naming = false; add(it) }
+    if (naming) WhoSheet(db, "", onClose = { naming = false }) { naming = false; add(it) }
 }
 
 /** One person: their first letter, name, and [end], with a switch. The whole row is the switch. */

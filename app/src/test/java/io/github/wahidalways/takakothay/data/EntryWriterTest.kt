@@ -1340,6 +1340,57 @@ class EntryWriterTest {
         assertEquals(0, dao.sharesOf(dinner).size)
     }
 
+    @Test fun `R77 someone's money you send on is neither earned nor spent, whether you send less or more`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val (rafis, other) = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000")) to dao.insertReceiver(ReceiverRow(kind = "number", key = "01800000000"))
+        suspend fun moved(taka: Long, at: Long, out: Boolean = true) = dao.insertEntry(EntryRow(
+            accountId = 1, direction = if (out) Direction.OUT else Direction.IN, type = if (out) EntryKind.SEND_MONEY else EntryKind.RECEIVED, countAs = if (out) CountAs.SPENT else CountAs.IN,
+            amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = if (out) other else rafis,
+        ))
+        // As the app adds it up, from the list's own lines
+        suspend fun figures() = dao.entryLines().first().totals(YearMonth.of(2026, 12), MonthWay.CALENDAR.months(emptyList()), dao.categories().first().toCore()).let { listOf(it.inflow, it.spent, it.gotWaiting, it.sentWaiting).map { m -> m.minor / 100 } }
+        suspend fun rafi() = debts().single().let { Triple(it.who, it.side, it.money.minor / 100) }
+        val nothing = listOf(0L, 0L, 0L, 0L)
+
+        val came = moved(6_000, sat19, out = false)
+        db.setLoan(came, LoanSide.HELD)
+        val loan = db.nameLoan(debts().single().id, "Rafi")
+        assertEquals("the number it came from is Rafi's", "Rafi", dao.people().single { it.id == dao.receiver(rafis)!!.personId }.name)
+        val sent = moved(5_500, sat19 + minute)
+        db.setLoan(sent, LoanSide.HELD, on = loan)
+        assertEquals("less: the rest is still his", nothing to Triple("Rafi", LoanSide.HELD, 500L), figures() to rafi())
+        assertNull("and who it went to isn't Rafi", dao.receiver(other)!!.personId)
+
+        // "It's mine now"
+        val kept = db.takeRest(loan)!!
+        assertEquals(listOf(500L, 0L, 0L, 0L) to 0L, figures() to rafi().third)
+        assertEquals("both moves are still on his page", listOf(5_500L, 5_500L), debts().single().moves.map { it.minor / 100 })
+        assertNull("nothing left to take", db.takeRest(loan))
+        val again = db.setIncome(came)
+        assertEquals("all of it was yours after all", 6_000L, figures()[0])
+        db.putBack(again)
+        assertEquals("undone", 500L, figures()[0])
+        db.giveRestBack(kept)
+        assertEquals(nothing to Triple("Rafi", LoanSide.HELD, 500L), figures() to rafi())
+
+        // More than he gave, he owes you
+        val more = moved(1_000, sat19 + 2 * minute)
+        db.setLoan(more, LoanSide.HELD, on = loan)
+        assertEquals(nothing to Triple("Rafi", LoanSide.LENT, 500L), figures() to rafi())
+        val spent = db.takeRest(loan, 1)!!
+        assertEquals("your own spending", listOf(0L, 500L, 0L, 0L) to 0L, figures() to rafi().third)
+        val shares = db.split(more, listOf("Rafi" to 40_000L, "Sadia" to 10_000L))
+        assertEquals("changed later, his part stays on his money", listOf(LoanSide.HELD to 100L, LoanSide.LENT to 100L), debts().map { it.side to it.money.minor / 100 })
+        db.putSharesBack(more, shares)
+        db.giveRestBack(spent)
+        val back = moved(500, sat19 + 3 * minute, out = false)
+        db.setLoan(back, LoanSide.LENT)
+        assertEquals("what comes back from him evens it", nothing to 0L, figures() to debts().first { it.held }.money.minor)
+        db.setPaidBack(back, null)
+        val note = db.settleLoan(loan, sat19 + day)!!
+        assertEquals("and so does one tap", Direction.IN to 0L, note.direction to debts().first { it.held }.money.minor)
+    }
+
     @Test fun `R68 paid for someone else, a refund and a loan back in cash`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
         db.startCashWallet(0)

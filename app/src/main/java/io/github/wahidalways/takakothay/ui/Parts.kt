@@ -368,16 +368,16 @@ fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, role: Ro
 
 /** Text you type, inside a [Well], with [hint] while it's empty. */
 @Composable
-fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false, password: Boolean = false, digits: Boolean = false) {
+fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false, password: Boolean = false, digits: Boolean = false, lines: Int = 1) {
     // Given only a String, the cursor would start before it, and go back there when the phone turns
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     BasicTextField(
-        field.copy(text = value), { field = it; onChange(it.text) }, modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true,
+        field.copy(text = value), { field = it; onChange(it.text) }, modifier.weight(1f).padding(vertical = if (lines > 1) 12.dp else 0.dp).semantics { contentDescription = hint }, singleLine = lines == 1, maxLines = lines,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colours.ink), cursorBrush = SolidColor(colours.accText),
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else if (digits) KeyboardType.Number else KeyboardType.Text, imeAction = if (search) ImeAction.Search else ImeAction.Done),
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
     ) { text ->
-        Box(contentAlignment = Alignment.CenterStart) {
+        Box(contentAlignment = if (lines > 1) Alignment.TopStart else Alignment.CenterStart) {
             if (value.isEmpty()) Text(hint, color = colours.ink3)
             text()
         }
@@ -386,10 +386,10 @@ fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, mod
 
 private val BubbleShape = RoundedCornerShape(4.dp, 12.dp, 12.dp, 12.dp)
 
-/** The SMS an entry came from, as the message it was, but for the balance and the [salary] you hide (R42, R65). */
+/** The SMS an entry came from, as the message it was, but for the balance and the [salary] you hide (R42, R65). A [bare] one stands on something of its own. */
 @Composable
-fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = Column(
-    Modifier.fillMaxWidth().background(colours.raised, BubbleShape).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
+fun SmsBubble(from: String, at: String, body: String, salary: Money? = null, bare: Boolean = false) = Column(
+    Modifier.fillMaxWidth().then(if (bare) Modifier else Modifier.background(colours.raised, BubbleShape)).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
     Arrangement.spacedBy(4.dp),
 ) {
     // Large text puts the time on its own line instead of squeezing the sender
@@ -402,16 +402,16 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = C
 
 /** An SMS the app keeps. While its account is [away] only when it came, and a tap shows the rest. */
 @Composable
-internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awaySender(sms.senderId), salary: Money? = null) {
+internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awaySender(sms.senderId), salary: Money? = null, bare: Boolean = false) {
     val reveal = LocalAway.current.reveal
     val at = texts.at(sms.sentAt)
-    if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary)
-    else Box(Modifier.clip(BubbleShape).clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap)) }
+    if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary, bare)
+    else Box(Modifier.clip(BubbleShape).clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap), bare = bare) }
 }
 
 /** An SMS as it came, with dots for what you hide. */
 @Composable
-internal fun SmsText(body: String, salary: Money?, style: TextStyle, lines: Int = Int.MAX_VALUE) {
+internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
     val secrets = LocalSecrets.current
     // Only one that has something to hide takes a tap
     val hidden = remember(body, salary, secrets) {
@@ -421,5 +421,5 @@ internal fun SmsText(body: String, salary: Money?, style: TextStyle, lines: Int 
     }
     val veil = veil(*(if (hidden == body) emptyArray() else (secrets - Secret.ACCOUNT).toTypedArray()))
     val text = if (veil.on) hidden else body
-    Text(text, veil.over(text), color = colours.ink2, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
+    Text(text, veil.over(text), color = colours.ink2, style = style)
 }

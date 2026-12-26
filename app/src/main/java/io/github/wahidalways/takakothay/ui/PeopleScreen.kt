@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
@@ -51,9 +52,12 @@ import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.LoanNoteRow
+import io.github.wahidalways.takakothay.data.Taken
+import io.github.wahidalways.takakothay.data.giveRestBack
 import io.github.wahidalways.takakothay.data.nameLoan
 import io.github.wahidalways.takakothay.data.noteToCash
 import io.github.wahidalways.takakothay.data.settleLoan
+import io.github.wahidalways.takakothay.data.takeRest
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.LocalDate
@@ -71,7 +75,7 @@ data class LoanPlace(val id: Long) : NavKey
 fun PeopleScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Box(Modifier.fillMaxSize()) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
-    val sides = listOf(LoanSide.LENT to R.string.owed_to_you, LoanSide.BORROWED to R.string.you_owe).map { (side, title) -> title to data.owed.filter { it.side == side } }.filter { it.second.isNotEmpty() }
+    val sides = listOf(LoanSide.LENT to R.string.owed_to_you, LoanSide.BORROWED to R.string.you_owe, LoanSide.HELD to R.string.others_money).map { (side, title) -> title to data.owed.filter { it.side == side } }.filter { it.second.isNotEmpty() }
     val settled = data.debts.filter { !it.open }
     val settle = settling(db, nav)
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -104,12 +108,12 @@ fun PeopleScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sco
     if (adding) LoanSheet(data, texts, db, scope, nav, null, more = true) { adding = false }
 }
 
-/** Both sides' sums beside each other, or the one there is as the page's big figure. */
+/** The sides' sums beside each other, or the one there is as the page's big figure. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColumnScope.Totals(sides: List<Pair<Int, List<Debt>>>) {
     fun sum(debts: List<Debt>) = Money(debts.sumOf { it.money.minor })
-    if (sides.size == 2) FlowRow(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(32.dp), Arrangement.spacedBy(8.dp)) {
+    if (sides.size >= 2) FlowRow(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(32.dp), Arrangement.spacedBy(8.dp)) {
         sides.forEach { (title, debts) ->
             Column {
                 Text(stringResource(title), color = Band.ink2)
@@ -138,7 +142,8 @@ private fun DebtRow(d: Debt, texts: EntryTexts, today: LocalDate, first: Boolean
     fun what(modifier: Modifier) = Column(modifier, Arrangement.spacedBy(2.dp)) {
         Text(name, style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
         Text(
-            if (d.back > 0) stringResource(if (d.side == LoanSide.LENT) R.string.repaid_so_far else R.string.repaid_you_so_far, Money(d.back).text(lang)) else texts.where(d.moves.first { it.direction == d.side.given }, today),
+            if (d.held && d.back > 0) (if (d.side == LoanSide.HELD) stringResource(R.string.held_sent_so_far, Money(d.back).text(lang)) else stringResource(R.string.held_over, Money(d.back).text(lang), Money(d.given).text(lang)))
+            else if (d.back > 0) stringResource(if (d.side == LoanSide.LENT) R.string.repaid_so_far else R.string.repaid_you_so_far, Money(d.back).text(lang)) else texts.where(d.moves.first { it.direction == d.side.given }, today),
             color = colours.ink3, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight),
         )
     }
@@ -180,11 +185,18 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
     // More was lent, or a part is back
     var typing by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    var sorting by rememberSaveable { mutableStateOf(false) }
+    val earned = stringResource(R.string.income_saved_one)
+    val spent = stringResource(R.string.spent_saved)
+    fun take(done: String, category: Long?) {
+        var taken: Taken? = null
+        nav.undoable(done, { taken = db.takeRest(d.id, category) }) { taken?.let { db.giveRestBack(it) } }
+    }
     var note by rememberSaveable { mutableStateOf<Long?>(null) }
     Box(Modifier.fillMaxSize()) {
         NotePage(d.name(), null, nav, { if (d.who == null) NoteLink(stringResource(R.string.give_name), under = true) { naming = true } }, top = {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
-                Text(stringResource(if (!d.open) R.string.settled else if (lent) R.string.owed_to_you else R.string.you_owe), Modifier.padding(top = 4.dp), Band.ink2)
+                Text(stringResource(if (!d.open) R.string.settled else if (lent) R.string.owed_to_you else if (d.held) R.string.held_you else R.string.you_owe), Modifier.padding(top = 4.dp), Band.ink2)
                 MoneyFigure(d.money, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = SmallFigure, exact = false)
             }
         }) {
@@ -192,11 +204,20 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                     if (d.back > 0) {
                         PaidBar(d, 16.dp)
-                        Text(stringResource(if (lent) R.string.repaid_of else R.string.repaid_you_of, Money(d.given).text(lang), Money(d.back).text(lang)), Modifier.padding(top = 8.dp, bottom = 16.dp), colours.ink3)
+                        Text(
+                            if (d.held && lent) stringResource(R.string.held_over, Money(d.back).text(lang), Money(d.given).text(lang))
+                            else stringResource(if (d.held) R.string.held_sent_of else if (lent) R.string.repaid_of else R.string.repaid_you_of, Money(d.given).text(lang), Money(d.back).text(lang)),
+                            Modifier.padding(top = 8.dp, bottom = 16.dp), colours.ink3)
                     }
                     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (largeText) 1 else 2) {
-                        Act(R.drawable.ic_check, R.string.settle_all, true, Modifier.weight(1f)) { settle(d) }
-                        Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, if (lent) R.string.got_some else R.string.paid_some, false, Modifier.weight(1f)) { typing = false }
+                        if (d.held) {
+                            // What's left goes back, or it's yours after all (R77)
+                            Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, if (lent) R.string.get_back else R.string.give_back, true, Modifier.weight(1f)) { typing = false }
+                            Act(if (lent) R.drawable.ic_bag else R.drawable.ic_check, if (lent) R.string.my_spending else R.string.keep_rest, false, Modifier.weight(1f)) { if (lent) sorting = true else take(earned, null) }
+                        } else {
+                            Act(R.drawable.ic_check, R.string.settle_all, true, Modifier.weight(1f)) { settle(d) }
+                            Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, if (lent) R.string.got_some else R.string.paid_some, false, Modifier.weight(1f)) { typing = false }
+                        }
                     }
                 }
             }
@@ -206,23 +227,36 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
                     PartHead(stringResource(R.string.when_what))
                     d.moves.forEachIndexed { i, m ->
                         val given = m.direction == d.side.given
-                        PlainRow(stringResource(if (lent) (if (given) R.string.you_lent else R.string.they_repaid) else if (given) R.string.you_borrowed else R.string.you_repaid), texts.where(m, today), m.minor, i == 0, lead = {
-                            Glyph(if (m.direction == d.side.given == lent) R.drawable.ic_out else R.drawable.ic_in, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText)
+                        PlainRow(if (d.held) d.said(i) else stringResource(if (lent) (if (given) R.string.you_lent else R.string.they_repaid) else if (given) R.string.you_borrowed else R.string.you_repaid), texts.where(m, today), m.minor, i == 0, lead = {
+                            Glyph(if (m.direction == Direction.OUT) R.drawable.ic_out else R.drawable.ic_in, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText)
                         }) { if (m.line != null) nav.open(EntryPlace(m.line.id)) else note = m.note?.id }
                     }
                 }
             }
             item("room") { Spacer(Modifier.navigationBarsPadding().height(84.dp)) }
         }
-        AddButton(nav, Modifier.align(Alignment.BottomEnd).navigationBarsPadding(), if (lent) R.string.lend_more else R.string.borrow_more, if (lent) R.string.lend_more else R.string.borrow_more) { typing = true }
+        // More of someone's money comes with its SMS
+        if (!d.held) AddButton(nav, Modifier.align(Alignment.BottomEnd).navigationBarsPadding(), if (lent) R.string.lend_more else R.string.borrow_more, if (lent) R.string.lend_more else R.string.borrow_more) { typing = true }
     }
     typing?.let { LoanSheet(data, texts, db, scope, nav, d, more = it) { typing = null } }
-    if (naming) WhoSheet(db, "", { naming = false }) { name ->
+    if (sorting) CategorySheet(data, texts, db, null, { sorting = false }) { sorting = false; take(spent, it) }
+    if (naming) WhoSheet(db, "", if (d.held) R.string.their_money else R.string.loan_who, onClose = { naming = false }) { name ->
         naming = false
         // It may go into a loan that person has already
         page.launch { db.nameLoan(d.id, name).let { if (it != d.id) { nav.open(LoanPlace(it)); nav.gone(place) } } }
     }
     d.moves.firstOrNull { it.note != null && it.note.id == note }?.note?.let { n -> NoteSheet(n, db, nav) { note = null } }
+}
+
+/** What the [i]th of [Debt.moves] was, with someone's money (R77): it came from them, went on, or went back either way. */
+@Composable
+private fun Debt.said(i: Int): String {
+    val m = moves[i]
+    // Below zero you had sent more than they gave
+    val had = moves.drop(i + 1).sumOf { if (it.direction == Direction.IN) it.minor else -it.minor }
+    return if (m.direction == Direction.IN) (if (had < 0) stringResource(R.string.they_repaid) else who?.let { stringResource(R.string.they_gave, it) } ?: stringResource(R.string.they_gave_one))
+    // A part of a payment has both
+    else stringResource(if (m.line == null || m.note == null && (m.line.shop == null || m.line.shop == who)) R.string.you_repaid else R.string.sent_for_them)
 }
 
 /** `.bb`: one of a loan's two buttons, the [main] one filled. */
@@ -251,11 +285,12 @@ private fun NoteSheet(n: LoanNoteRow, db: AppDb, nav: Nav, onClose: () -> Unit) 
 @Composable
 private fun settling(db: AppDb, nav: Nav): (Debt) -> Unit {
     val done = stringResource(R.string.settled_done)
+    val even = stringResource(R.string.settled)
     val into = stringResource(R.string.into_cash)
     val out = stringResource(R.string.out_of_cash)
     return { d ->
         var note: LoanNoteRow? = null
-        nav.undoableOr(done, (if (d.side == LoanSide.LENT) into else out) to { note?.let { db.noteToCash(it, System.currentTimeMillis()) } }, { note = db.settleLoan(d.id, System.currentTimeMillis()) }) { note?.let { db.dao().removeLoanNote(it.id) } }
+        nav.undoableOr(if (d.held) even else done, (if (d.side == LoanSide.LENT) into else out) to { note?.let { db.noteToCash(it, System.currentTimeMillis()) } }, { note = db.settleLoan(d.id, System.currentTimeMillis()) }) { note?.let { db.dao().removeLoanNote(it.id) } }
     }
 }
 

@@ -239,10 +239,11 @@ Branches:
 4. Borrowing works the same way from a received entry, with **I borrowed it**, and back with **I paid back a loan**. The payday answer subtracts what's due before payday.
 5. A reminder comes on the due date (R39).
 6. A payment you made for someone: its page → **For someone else** → who. It leaves Spent, and they owe you. Cash they give back: Add → Got → their name, with **Paying you back** on.
-7. My money lists who owes you and whom you owe.
+7. My money lists who owes you, whom you owe, and whose money you hold.
 8. People → **Settled** beside a loan closes it with one tap. The bar offers **Add to cash** and Undo.
 9. A loan's page → **Got some back** → the amount, and whether it goes to Cash. **Lent more** adds to the same loan.
 10. A loan that no SMS shows: People → **Add a loan** → the amount, and a name if you like.
+11. Money to send on for someone (R77): its page → **Not my money** → whose. Then the payment → **From Rafi's money**. Their page shows what's left, or what they owe you.
 
 ### E5. Family support
 

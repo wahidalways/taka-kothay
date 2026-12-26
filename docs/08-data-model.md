@@ -290,12 +290,12 @@ Serves R13, R15, R17, R19, R35, R40, R66.
 | --- | --- | --- |
 | `id` | Key | |
 | `personId` | Empty for a loan without a name *(owner, 25 Dec)* | Rafi |
-| `side` | lent or borrowed | lent |
+| `side` | lent, borrowed, or held: theirs, to send on (R77) | lent |
 | `dueOn` | *(M3)* The optional due date (R37) | 2026-12-31 |
 | `remind` | *(M3)* The due-date reminder (R39); on unless switched off | 1 |
 
 - A loan's money is its entries (`entry.loanId`, counted as loan): what was given or taken, and every repayment, whole or partial (R37). What's owed is given minus paid back. Settled writes the rest as paid back in a `loan_note`, not an entry, so it's in no total and no account; **Add to cash** turns that note into a Cash entry *(owner, 25 Dec)*. Sumi's loan in the People mockup: Tk 3,000 sent Mon 2 Nov, Tk 1,000 back Fri 20 Nov, so she owes Tk 2,000.
-- Built early, in M1 *(owner, 23 Dec)*: one running loan each way for a person, in the order the money moved. More back than was given, as for a loan from before the app, leaves nothing owed and never turns the loan round *(my call)*.
+- Built early, in M1 *(owner, 23 Dec)*: one running loan each way for a person, in the order the money moved. More back than was given, as for a loan from before the app, leaves nothing owed and never turns the loan round *(my call)*. Held money does turn: once you sent more than they gave, they owe you the rest (R77).
 - A loan without a name stands by itself. Naming it moves its money into the loan that person already has on that side, if there is one *(my call)*.
 - An entry counted as loan with no `loanId` is money back for a loan never written down: out of every total, and on nobody's page.
 - **Index:** `loan.personId`: a person's page and the People totals.
@@ -311,12 +311,13 @@ Since version 11.
 | `direction` | in or out, as for an entry | in |
 | `amountMinor` | | 300000 |
 | `occurredAt` | When | 25 Dec |
-| `entryId` | The payment this is someone's share of (R73), since version 12 | empty |
+| `entryId` | The payment this is someone's share of (R73), since version 12, or money that came and was partly theirs (R77) | empty |
 
 - **A share:** the payment's spent amount is its `amountMinor` less its shares. The shares of a hidden or deleted payment, or one no longer counted as spent, count for nothing.
+- **It's mine now** and **My spending** (R77) take what's left off the newest money first: it counts as earned or spent, and the part that's still theirs stays as a share.
 - **Indexes:** `loanId`; `entryId`.
 
-Serves R16, R37–R40, R73.
+Serves R16, R37–R40, R73, R77.
 
 ## Bills
 
