@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
@@ -91,6 +94,9 @@ private fun hasFingerprint(): Boolean {
     return remember { BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS }
 }
 
+/** Runs what it's given once a finger on the sensor matches one saved on the phone. */
+internal val LocalFinger = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
+
 /** What stands in for the app until the PIN or a fingerprint opens it. With [onCancel] it's asked inside the open app, before something hidden shows. */
 @Composable
 fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onCancel: (() -> Unit)? = null, onOpen: () -> Unit) {
@@ -105,6 +111,13 @@ fun LockScreen(setup: LockSetup, store: Settings, onFingerprint: () -> Unit, onC
     var wrong by remember { mutableStateOf(false) }
     var forgot by rememberSaveable { mutableStateOf(false) }
     var recovering by rememberSaveable { mutableStateOf(false) }
+    // The fingerprint's box comes by itself, once each time you come here. Without it the pad is there (owner, 26 Dec)
+    var asked by remember { mutableStateOf(false) }
+    LifecycleStartEffect(Unit) { onStopOrDispose { asked = false } }
+    LifecycleResumeEffect(finger, recovering) {
+        if (finger && !recovering && !asked) { asked = true; onFingerprint() }
+        onPauseOrDispose {}
+    }
     if (recovering) return Recover(store, { recovering = false }, onOpen)
 
     val enter = stringResource(R.string.pin_enter)
@@ -298,6 +311,7 @@ private fun NewPin(store: Settings, onOpen: () -> Unit, onDone: () -> Unit, head
     var asking by rememberSaveable { mutableStateOf(false) }
     var code by remember { mutableStateOf<String?>(null) }
     val finger = hasFingerprint()
+    val touch = LocalFinger.current
     val made = code
     if (made != null) CodePage(made) { if (finger) asking = true else onDone() }
     else PinFace(
@@ -322,7 +336,7 @@ private fun NewPin(store: Settings, onOpen: () -> Unit, onDone: () -> Unit, head
         Glyph(R.drawable.ic_fingerprint, null, Modifier.size(40.dp), colours.accText)
         SheetTitle(stringResource(R.string.fingerprint_ask), Modifier.padding(top = 12.dp))
         Text(stringResource(R.string.fingerprint_ask_body), Modifier.padding(top = 4.dp, bottom = 20.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-        MainButton(stringResource(R.string.fingerprint_yes), Modifier.fillMaxWidth()) { answer { scope.launch { store.setFingerprint(true); onDone() } } }
+        MainButton(stringResource(R.string.fingerprint_yes), Modifier.fillMaxWidth()) { touch { answer { scope.launch { store.setFingerprint(true); onDone() } } } }
         QuietButton(stringResource(R.string.not_now), Modifier.fillMaxWidth()) { answer(onDone) }
     }
 }
@@ -348,6 +362,7 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
     val setup = store.lock.collectAsState(null).value ?: return
     val reports = store.reports.collectAsState(null).value
     val finger = hasFingerprint()
+    val touch = LocalFinger.current
     val on = setup.pin != null
     val secrets = LocalSecrets.current
     val reveal = LocalReveal.current
@@ -379,7 +394,7 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
         if (!on && (secrets - Secret.ACCOUNT).isNotEmpty()) item("warning") { PageNote(R.string.hide_needs_pin, colours.short) }
         card("lock", R.string.lock_head, R.string.lock_page_note, rows = listOfNotNull(
             { SwitchRow(stringResource(R.string.pin_lock), null, on) { if (it) newPin() else scope.launch { store.setPin(null) } } },
-            if (on && finger) ({ SwitchRow(stringResource(R.string.fingerprint), null, setup.fingerprint) { scope.launch { store.setFingerprint(it) } } }) else null,
+            if (on && finger) ({ SwitchRow(stringResource(R.string.fingerprint), null, setup.fingerprint) { if (it) touch { scope.launch { store.setFingerprint(true) } } else scope.launch { store.setFingerprint(false) } } }) else null,
             if (on) ({ Line(stringResource(R.string.lock_after), onTap = { after = true }) { TIMES.firstOrNull { it.first == setup.afterSeconds }?.let { Value(stringResource(it.second)) } } }) else null,
             if (on) ({ Line(stringResource(R.string.pin_change), onTap = newPin) }) else null,
             if (on) ({ Line(stringResource(R.string.recovery_code), onTap = { if (setup.hasCode) renew = true else makeCode() }) { if (!setup.hasCode) Value(stringResource(R.string.recovery_none)) } }) else null,
