@@ -660,9 +660,10 @@ interface MoneyDao {
 
     /** With what of your savings goes in at once, or 0. */
     @Transaction
-    suspend fun addGoal(row: GoalRow, begin: Long, at: Long) {
+    suspend fun addGoal(row: GoalRow, begin: Long, at: Long): Long {
         val id = saveGoal(row).takeIf { it > 0 } ?: row.id
         if (begin > 0) insertPut(GoalPutRow(goalId = id, amountMinor = begin, at = at))
+        return id
     }
 
     @Insert

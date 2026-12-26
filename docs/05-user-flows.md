@@ -208,7 +208,7 @@ Branches:
 
 ### D5. Saving for a goal
 
-1. Plan → Goals → **Add a goal**: what for, how much, by which month and from which. The app says how much to keep a month (R36). "Can I buy it?" makes one too, with the price and the month filled in.
+1. Plan → Goals → **Add a goal**: what for, how much, by which month and from which. The app says how much to keep a month (R36). "Can I afford it?" makes one too: pick how much a month and name it, and the month's plan opens with it as a part of the savings. Keep the plan, and the goal is there.
 2. The goal's page has **Put money in** and **Take out**, and when you did each.
 3. Once a month the Plan asks which goals you kept for. A goal you're not sure of is held, and asked about again at the month's end; left out then, its money can go to My spending.
 4. Bought: **I bought it** asks the price, or which entry paid, and the goal ends.

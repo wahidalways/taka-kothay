@@ -192,7 +192,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         is Look.LessPay -> {
             val veil = veil(Secret.SALARY)
             Ask(stringResource(R.string.less_pay, veil.of(Money(look.last.minor - look.now.minor).text(lang))), stringResource(R.string.less_pay_body)) {
-                TonalButton(stringResource(R.string.less_pay_plan)) { nav.open(SplitPlace) }
+                TonalButton(stringResource(R.string.less_pay_plan)) { nav.open(SplitPlace()) }
                 SecondButton(stringResource(R.string.less_pay_ok)) { onNoted(payNote(data.months.of(today))) }
             }
         }

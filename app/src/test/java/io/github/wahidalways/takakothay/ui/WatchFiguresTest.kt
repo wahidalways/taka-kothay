@@ -7,6 +7,7 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.defaultCountAs
+import io.github.wahidalways.takakothay.core.share
 import io.github.wahidalways.takakothay.data.CategoryRow
 import io.github.wahidalways.takakothay.data.Checks
 import io.github.wahidalways.takakothay.data.EntryLine
@@ -75,6 +76,8 @@ class WatchFiguresTest {
         assertEquals("Tk 18,000 by May: five months are left", Pace(3_600_00, YearMonth.of(2027, 1), 5, 3_000_00), goal(18_000, "2027-05", said = said(GoalMonthRow.SKIP)).pace())
         assertEquals("answered with less, it isn't asked again", 0L, goal(18_000, "2027-05", "2026-12-05" to 500, said = said(GoalMonthRow.DONE)).pace()?.still)
         assertEquals("its own amount for this month", 1_000_00L, goal(18_000, "2027-05", said = said(GoalMonthRow.KEEP, 1_000)).pace()?.still)
+        assertEquals("much of it now leaves less for each month after", 5_500_00L to 27_000_00L, goal(60_000, "2027-06", said = said(GoalMonthRow.KEEP, 27_000)).pace()?.let { it.each to it.still })
+        assertEquals("all of it now leaves no month after", 1_000_00L, goal(1_000, "2026-12", said = said(GoalMonthRow.KEEP, 1_000)).pace()?.still)
     }
 
     @Test fun `R36 it asks once a month, one card for them all, and once more at the end`() {

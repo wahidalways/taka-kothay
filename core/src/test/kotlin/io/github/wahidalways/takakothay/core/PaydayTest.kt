@@ -1,6 +1,7 @@
 package io.github.wahidalways.takakothay.core
 
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -133,5 +134,39 @@ class PaydayTest {
         assertEquals(MonthPlan(true, 8_000_00), MonthPlan.of("save 800000"))
         assertEquals(null, MonthPlan.of("save"))
         assertEquals(MonthPlan(false, 5), MonthPlan.of("spend 5 x=1 2="))
+    }
+
+    @Test fun `R29 one month's own plan is only that month's`() {
+        val (january, february) = YearMonth.of(2027, 1) to YearMonth.of(2027, 2)
+        val plan = MonthPlan(false, 32_000_00, mapOf(2L to 14_000_00L), only = OneMonth(january, 35_000_00, mapOf(2L to 14_000_00L)))
+        assertEquals(plan, MonthPlan.of(plan.code()))
+        assertEquals(MonthPlan(false, 32_000_00, mapOf(2L to 14_000_00L)), MonthPlan.of(plan.code().substringBefore(" only=")), "what an older version reads")
+        assertEquals(listOf(35_000_00L, 32_000_00L), listOf(january, february).map { plan.on(it).minor })
+        val begun = MonthPlan(false, 13_000_00, mapOf(2L to 5_000_00L), day("2026-12-26"), OneMonth(YearMonth.of(2026, 12), 14_000_00, mapOf(2L to 5_000_00L)))
+        assertEquals(2_550_00, begun.on(YearMonth.of(2026, 12)).minor, "begun halfway: 1,550 for the days left, and the 1,000 on top")
+    }
+
+    @Test fun `R51 it says which money pays, the best first`() {
+        // Tk 12,100 for 22 days at Tk 440 a day, Tk 3,000 of the month's savings for nothing else
+        val a = PaydayAnswer(Money(12_100_00), Money(440_00), day("2027-01-10"), day("2027-02-01"))
+        fun ways(price: Long, spare: Long = 3_000_00, saved: Long? = null, on: PaydayAnswer = a) = on.sources(price * 100, spare, saved).map { Triple(it.from, it.take / 100, it.short / 100) }
+        assertEquals(listOf(Triple(PaidFrom.OWN, 0L, 0L), Triple(PaidFrom.MONTH, 2_200L, 0L), Triple(PaidFrom.SAVED, 0L, 0L)), ways(2_200, saved = 24_000_00), "all three")
+        assertEquals(listOf(Triple(PaidFrom.BOTH, 3_000L, 0L), Triple(PaidFrom.OWN, 0L, 0L), Triple(PaidFrom.MONTH, 5_200L, 2_200L)), ways(5_200), "tight on its own")
+        assertEquals(listOf(true, false), listOf(15_100L, 15_101L).map { ways(it).first().third == 0L }, "to the taka")
+        assertEquals(listOf(PaidFrom.OWN), ways(500, spare = 0).map { it.first }, "with nothing else there's nothing to choose")
+        val over = a.copy(money = Money(-2_000_00))
+        assertEquals(listOf(Triple(PaidFrom.MONTH, 1_000L, 0L), Triple(PaidFrom.OWN, 0L, 1_000L)), ways(1_000, on = over), "what you're over by comes out of the savings first")
+        assertEquals(1_000L, ways(2_000, on = over).first { it.first == PaidFrom.MONTH }.third)
+    }
+
+    @Test fun `R51 a price becomes a goal that's there when the page says`() {
+        assertEquals(PriceGoal(0, 3_000_00, 3_000_00, 7), priceGoal(SaveUp(24_000_00, 3_000_00, 3_000_00), 0, 3_000_00, 0), "January to August")
+        assertEquals(PriceGoal(0, 0, 30_000_00, 1), priceGoal(SaveUp(30_000_00, 21_600_00, 35_000_00), 0, 21_600_00, 0), "next month has it all")
+        assertEquals(PriceGoal(5_000_00, 3_000_00, 4_000_00, 2), priceGoal(SaveUp(16_000_00, 8_000_00, 4_000_00), 0, 3_000_00, 20_000_00), "what the month hasn't comes from old savings")
+        assertEquals(PriceGoal(4_000_00, 7_000_00, 4_000_00, 2), priceGoal(SaveUp(15_000_00, 7_000_00, 4_000_00), 4_000_00, 3_000_00, 4_000_00), "that you have for it already isn't taken twice")
+        listOf(24_000_00L to 3_500_00L, 9_999_00L to 1_000_00L, 45_000_00L to 7_500_00L).forEach { (price, each) ->
+            val g = priceGoal(SaveUp(price, 2_950_00, each), 0, 2_950_00, 0)
+            assertTrue(g.has + g.first + g.each * g.months >= price && g.each <= each, "$price")
+        }
     }
 }

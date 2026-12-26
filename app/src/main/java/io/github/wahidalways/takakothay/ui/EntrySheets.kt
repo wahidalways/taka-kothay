@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -109,7 +110,7 @@ internal fun Sheet(
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true, shouldDismissOnClickOutside = !held && !fresh),
     ) {
         StayFull()
-        Column(Modifier.settled(Unit) { fresh }.then(if (head == null) Modifier else Modifier.background(colours.nav))) {
+        Column(Modifier.settled(Unit) { fresh }.then(if (head == null) Modifier else Modifier.background(colours.nav).imePadding())) {
             if (held && head == null) BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics {})
             if (!tight) head?.invoke(this, answer)
             Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {

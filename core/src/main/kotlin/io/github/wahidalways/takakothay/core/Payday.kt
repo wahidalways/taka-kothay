@@ -44,17 +44,23 @@ fun nextPayday(salaries: List<LocalDate>, today: LocalDate): LocalDate? {
 /**
  * What you plan for every month (R29, owner 25 Dec): to use no more than [minor], of which [parts] are kept for their
  * categories, like family, and the rest is your own spending. What came in above it is saved. An older plan says how
- * much to [save] instead. [since] is the day you began with it, when that wasn't the start of a month.
+ * much to [save] instead. [since] is the day you began with it, when that wasn't the start of a month. [only] is what
+ * one month has in its place.
  */
-data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Long> = emptyMap(), val since: LocalDate? = null) {
+data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Long> = emptyMap(), val since: LocalDate? = null, val only: OneMonth? = null) {
     /** "spend 2000000 2=1000000", as Settings keeps it. An older version of the app reads its first two words. */
-    fun code(): String = (listOf(if (save) "save" else "spend", "$minor") + parts.map { (id, on) -> "$id=$on" } + listOfNotNull(since?.let { "since=$it" })).joinToString(" ")
+    fun code(): String = (listOf(if (save) "save" else "spend", "$minor") + parts.map { (id, on) -> "$id=$on" } + listOfNotNull(since?.let { "since=$it" }, only?.let { o -> (listOf("only=${o.month}", "${o.minor}") + o.parts.map { (id, on) -> "$id:$on" }).joinToString("/") })).joinToString(" ")
 
     /**
      * What of it [month] has: the one it began in, only your own spending for the days that were left, to about Tk 50.
      * The parts begin the month after. A month that waits for its payday is taken to be a whole one.
      */
     fun on(month: YearMonth, months: Months = Months()): MonthPlan {
+        if (only?.month == month) {
+            // A month begun halfway has only a share of the plan, so there it's what the change adds
+            val usual = copy(only = null).on(month, months)
+            return if (!save && usual.minor != minor) usual.freed(only.minor - minor) else MonthPlan(false, only.minor, only.parts)
+        }
         val start = months.start(month)
         if (since == null || save || months.of(since) != month || since <= start) return this
         val end = months.end(month)?.plusDays(1) ?: maxOf(start.plusMonths(1), since.plusDays(1))
@@ -70,7 +76,17 @@ data class MonthPlan(val save: Boolean, val minor: Long, val parts: Map<Long, Lo
             val words = code.split(' ')
             val minor = words.getOrNull(1)?.toLongOrNull() ?: return null
             val parts = words.drop(2).mapNotNull { w -> w.split('=').mapNotNull(String::toLongOrNull).takeIf { it.size == 2 } }
-            return MonthPlan(words[0] == "save", minor, parts.associate { (id, on) -> id to on }, words.firstNotNullOfOrNull { it.removePrefix("since=").takeIf { d -> d != it }?.let(LocalDate::parse) })
+            return MonthPlan(words[0] == "save", minor, parts.associate { (id, on) -> id to on }, words.firstNotNullOfOrNull { it.removePrefix("since=").takeIf { d -> d != it }?.let(LocalDate::parse) }, words.firstNotNullOfOrNull(OneMonth::of))
+        }
+    }
+}
+
+/** The whole plan of one [month] that isn't like the others: how much to use, and for which parts. */
+data class OneMonth(val month: YearMonth, val minor: Long, val parts: Map<Long, Long> = emptyMap()) {
+    companion object {
+        fun of(word: String): OneMonth? {
+            val on = word.removePrefix("only=").takeIf { it != word }?.split('/') ?: return null
+            return OneMonth(YearMonth.parse(on[0]), on.getOrNull(1)?.toLongOrNull() ?: return null, on.drop(2).associate { p -> p.split(':').let { it[0].toLong() to it[1].toLong() } })
         }
     }
 }
@@ -136,6 +152,45 @@ data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate,
     /** As if you'd spent [money] today (R51). */
     fun after(money: Money) = copy(money = Money(this.money.minor - money.minor, money.currency))
 }
+
+/** Which of your money pays: your own spending, what this month saves, both of them, or what you put by before. */
+enum class PaidFrom { OWN, MONTH, BOTH, SAVED }
+
+/** One way to pay a price (R51). [take] comes out of this month's savings, and [short] is what's missing. */
+data class Source(val from: PaidFrom, val take: Long = 0, val short: Long = 0) {
+    val fits: Boolean get() = short == 0L
+}
+
+/** Every way there is to pay [price], the best that fits first. [spare] is what this month still saves for nothing else, and [saved] what you put by, null when it isn't known. */
+fun PaydayAnswer.sources(price: Long, spare: Long, saved: Long?): List<Source> {
+    val own = free.minor.coerceAtLeast(0)
+    // What you're over by already comes out of the savings first
+    val room = (spare + minOf(free.minor, 0)).coerceAtLeast(0)
+    val alone = Source(PaidFrom.OWN, short = (price - own).coerceAtLeast(0))
+    val easy = alone.fits && after(Money(price)).shortOn == null
+    return listOfNotNull(
+        alone.takeIf { easy },
+        Source(PaidFrom.MONTH, take = price, short = (price - room).coerceAtLeast(0)).takeIf { room > 0 },
+        saved?.takeIf { it > 0 }?.let { Source(PaidFrom.SAVED, short = (price - it).coerceAtLeast(0)) },
+        Source(PaidFrom.BOTH, take = room).takeIf { !easy && room in 1..<price && price <= room + own },
+        alone.takeIf { !easy },
+    ).sortedByDescending { it.fits }
+}
+
+/** A price as a goal: what to put in now from old savings, [first] this month, and [each] month after it, [months] of them. */
+data class PriceGoal(val has: Long, val first: Long, val each: Long, val months: Int)
+
+/** [up] made a goal. What the months ahead don't reach is this month's, and what [room] it hasn't comes from [old] savings while there are any. */
+fun priceGoal(up: SaveUp, had: Long, room: Long, old: Long): PriceGoal {
+    val months = up.ready ?: 0
+    val now = (up.price - up.each * months).coerceAtLeast(0)
+    val put = minOf((now - room).coerceAtLeast(0), (old - had).coerceAtLeast(0))
+    val left = up.price - now
+    return PriceGoal(had + put, now - put, if (months == 0) 0 else share(left, months), months)
+}
+
+/** A month's share of [left], up to a whole Tk 100: it's a promise, so never far above what it takes. */
+fun share(left: Long, months: Int): Long = minOf(((left + months - 1) / months + 99_99) / 100_00 * 100_00, left)
 
 /** When what's put by reaches a [price] (R51, owner 25 Dec): this month's end leaves [start] for it, and each month after adds [each]. */
 data class SaveUp(val price: Long, val start: Long, val each: Long) {

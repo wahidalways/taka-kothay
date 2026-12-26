@@ -127,7 +127,7 @@ fun HomeScreen(
     // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
     val planGuard = guard(Secret.SALARY)
     val affordGuard = guard(if (tells) Secret.SALARY else Secret.ALL)
-    val plan = { planGuard { nav.open(SplitPlace) } }
+    val plan = { planGuard { nav.open(SplitPlace()) } }
     // Nothing at all yet: one thing to do, in place of an empty list
     val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null && !it.type.fromCount } }
     val adding = rememberSaveable { mutableStateOf(false) }
@@ -196,9 +196,12 @@ fun HomeScreen(
         // What your goals have, or this month still gives them, buys nothing else
         val (held, monthly) = remember(data, today) { data.goalsHold(now) to data.goals.filter { it.row.inPlan }.sumOf { data.pace(it, now)?.each ?: 0 } }
         val spare = money.spare(data.plan)
+        // What each month of the plan saves for no goal
+        val room = data.said?.takeIf { told && money.income > 0 }?.let { p -> ((if (p.save) p.minor else money.income - p.minor) - monthly).coerceAtLeast(0) }
         AffordSheet(
             answer, forPocket, if (told) (spare - held).coerceAtLeast(0) else 0, now, if (told) remember(data, today) { ((spare.takeIf { it > 0 } ?: data.usuallyLeft(today)) - monthly).coerceAtLeast(0) } else 0, notHere,
-            data.freeSavings?.coerceAtLeast(0), hides, data.goals.any { it.has > 0 }, { target, by, has -> affording = false; nav.open(GoalFormPlace(target = target, by = by.toString(), has = has)) },
+            data.freeSavings?.coerceAtLeast(0), hides, data.goals.any { it.has > 0 },
+            money.aside(data.plan) + minOf(answer.free.minor, 0), room, { affording = false; planGuard { nav.open(SplitPlace(it)) } },
         ) { affording = false }
     }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }

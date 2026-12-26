@@ -90,7 +90,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     // As on Home: what would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { plan == null || hidden && money.tellsIncome(plan) }
     val planGuard = guard(Secret.SALARY)
-    val split = { planGuard { nav.open(SplitPlace) } }
+    val split = { planGuard { nav.open(SplitPlace()) } }
     val form = guard(Secret.ALL)
 
     NotePage(if (data.way == MonthWay.PAYDAY) stringResource(R.string.plan_month) else stringResource(R.string.plan_of, texts.month(month, today)), null, nav, {}, tab = true, top = {

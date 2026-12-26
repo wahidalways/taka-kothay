@@ -175,7 +175,7 @@ private val Settled = NavEntryDecorator<NavKey> { page -> Box(Modifier.settled(L
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, look: @Composable (LookPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, goal: @Composable (GoalPlace, Nav) -> Unit, goalForm: @Composable (GoalFormPlace, Nav) -> Unit, photo: @Composable (PhotoPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (SplitPlace, Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, goal: @Composable (GoalPlace, Nav) -> Unit, goalForm: @Composable (GoalFormPlace, Nav) -> Unit, photo: @Composable (PhotoPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
     /** The tabs where something waits for you: a dot, instead of a card on Home (owner, 25 Dec). */
@@ -200,9 +200,11 @@ fun Frame(
     // How far the bar stands above the bottom of a page without the tabs
     var rise by remember { mutableIntStateOf(0) }
     val undoText = stringResource(R.string.undo)
-    val nav = Nav({ stack.open(it) }, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
+    // The Plan is a tab of its own, wherever it's asked for
+    val show = { p: NavKey -> if (p == PlanPlace) { stacks.getValue(Tab.PLAN).toTop(); tab = Tab.PLAN } else stack.open(p) }
+    val nav = Nav(show, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
 
-    LaunchedEffect(asked) { if (asked != null) { if (asked == PlanPlace) { stacks.getValue(Tab.PLAN).toTop(); tab = Tab.PLAN } else stack.open(asked); onAsked() } }
+    LaunchedEffect(asked) { if (asked != null) { show(asked); onAsked() } }
 
     val places = entryProvider<NavKey> {
         entry<HomePlace> { home(nav) }
@@ -222,7 +224,7 @@ fun Frame(
         entry<NextPlanPlace> { report(it, nav) }
         entry<WeekPlace> { report(it, nav) }
         entry<PlanPlace> { plan(nav) }
-        entry<SplitPlace> { split(nav) }
+        entry<SplitPlace> { split(it, nav) }
         entry<BillPlace> { bill(it, nav) }
         entry<BillFormPlace> { billForm(it, nav) }
         entry<DailyPlace> { daily(it, nav) }

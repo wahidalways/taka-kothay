@@ -105,7 +105,7 @@ data class GoalPlace(val id: Long) : NavKey
 
 /** A new goal, or with [id] a change to one. From "Can I buy it?" it knows the price, the month and what you have. */
 @Serializable
-data class GoalFormPlace(val id: Long? = null, val target: Long = 0, val by: String? = null, val has: Long = 0) : NavKey
+data class GoalFormPlace(val id: Long? = null) : NavKey
 
 /** The Plan's limits, a bar each. */
 @Composable
@@ -499,12 +499,12 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
     val now = data.months.of(today)
     TopBar(stringResource(if (was == null) R.string.goal_new else R.string.goal_change), nav.back)
     var name by rememberSaveable { mutableStateOf(was?.row?.name.orEmpty()) }
-    var target by rememberSaveable { mutableStateOf(was?.row?.targetMinor ?: place.target) }
-    var by by rememberSaveable { mutableStateOf(was?.row?.byMonth ?: place.by ?: now.plusMonths(6).toString()) }
+    var target by rememberSaveable { mutableStateOf(was?.row?.targetMinor ?: 0) }
+    var by by rememberSaveable { mutableStateOf(was?.row?.byMonth ?: now.plusMonths(6).toString()) }
     // The month is nearly over, so it's most likely the next one
     var next by rememberSaveable { mutableStateOf(if (was == null) data.daysLeft(today) <= 7 else was.from != null && was.from > now) }
-    var already by rememberSaveable { mutableStateOf(place.has > 0) }
-    var begin by rememberSaveable { mutableStateOf(place.has) }
+    var already by rememberSaveable { mutableStateOf(false) }
+    var begin by rememberSaveable { mutableStateOf(0L) }
     var thisIn by rememberSaveable { mutableStateOf(true) }
     var inPlan by rememberSaveable { mutableStateOf(was?.row?.inPlan ?: true) }
     // Which amount the pad is for: true is the goal's

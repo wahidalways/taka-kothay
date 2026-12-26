@@ -56,14 +56,18 @@ import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthPlan
+import io.github.wahidalways.takakothay.core.OneMonth
 import io.github.wahidalways.takakothay.core.about
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.GoalMonthRow
+import io.github.wahidalways.takakothay.data.GoalPutRow
+import io.github.wahidalways.takakothay.data.GoalRow
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -72,9 +76,17 @@ import kotlinx.serialization.Serializable
 // Splitting what came in (design/mockups/salary-plan, owner 25 Dec): savings, a part for family and others you add, and
 // your own spending. Savings is whatever the others leave, so every taka always has a place.
 
-/** Plan my month. Whoever opens it has proved it's them: it shows what came in. */
+/** Plan my month, with [idea] already in it. Whoever opens it has proved it's them: it shows what came in. */
 @Serializable
-data object SplitPlace : NavKey
+data class SplitPlace(val idea: PlanIdea? = null) : NavKey
+
+/**
+ * What "Can I afford it?" would change (design/mockups/afford-plan-note), which nothing is until you keep it: [take] moves
+ * from this month's savings to your own spending, or [name] is a new goal of [target] by the month [by], with [has] in it,
+ * [first] this month and [each] month after. From old savings came [old] of what it has.
+ */
+@Serializable
+data class PlanIdea(val take: Long = 0, val name: String = "", val target: Long = 0, val by: String = "", val has: Long = 0, val old: Long = 0, val first: Long = 0, val each: Long = 0)
 
 /** What the page has while you change it, and how one amount moves the others. */
 data class Split(val income: Long, val pocket: Long, val parts: Map<Long, Long>) {
@@ -106,7 +118,7 @@ data class Split(val income: Long, val pocket: Long, val parts: Map<Long, Long>)
 }
 
 @Composable
-fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan?) -> Unit) = CompositionLocalProvider(LocalSecrets provides emptySet()) {
+fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan?) -> Unit) = CompositionLocalProvider(LocalSecrets provides emptySet()) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     val month = data.months.of(today)
@@ -117,10 +129,15 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
         val family = data.categories.firstOrNull { it.builtInKey == "family" && it.deletedAt == null }?.let { c ->
             c.id to listOf(month, month.minusMonths(1)).maxOf { data.lines.totals(it, data.months, data.categories.toCore()).byCategory[c.id]?.minor ?: 0 }
         }
-        Split.of(data.said, income, family)
+        // A month with a plan of its own shows that one
+        Split.of(data.said?.let { p -> p.only?.takeIf { it.month == month }?.let { MonthPlan(false, it.minor, it.parts) } ?: p }, income, family)
     }
+    val idea = place.idea
+    // Changed for one thing you buy, or for a goal's bigger beginning, so next month is as it was
+    val oneMonth = data.said != null && (idea != null && (idea.take > 0 || idea.first > idea.each) || data.said.only?.month == month)
+    var once by rememberSaveable { mutableStateOf(oneMonth) }
     // As text, which outlives the phone turning
-    var kept by rememberSaveable { mutableStateOf(MonthPlan(false, start.pocket, start.parts).code()) }
+    var kept by rememberSaveable { mutableStateOf(MonthPlan(false, start.pocket + (idea?.take ?: 0), start.parts).code()) }
     val split = MonthPlan.of(kept)?.let { Split(income, it.minor, it.parts) } ?: start
     val change = { to: Split -> kept = MonthPlan(false, to.pocket, to.parts).code() }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -129,7 +146,15 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
     val amount = { what: String -> if (what == SAVINGS) split.savings.coerceAtLeast(0) else what.toLongOrNull()?.let { split.parts[it] ?: 0 } ?: split.pocket }
     val set = { from: Split, what: String, minor: Long -> change(what.toLongOrNull()?.let { from.part(it, minor) } ?: if (what == SAVINGS) from.save(minor) else from.copy(pocket = minor)) }
     // What this month has for each goal, kept with the plan (R36). Without a salary there's no savings line to be a part of
-    val goals = remember(data, today) { data.goals.filter { it.row.inPlan && (it.from == null || it.from <= month) }.mapNotNull { g -> data.pace(g, month)?.let { g to it } } }
+    val new = remember {
+        idea?.takeIf { it.name.isNotEmpty() }?.let { i ->
+            Goal(
+                GoalRow(0, i.name, i.target, i.by, 0, fromMonth = (if (i.first > 0) month else month.plusMonths(1)).toString(), eachMinor = i.each), listOf(GoalPutRow(goalId = 0, amountMinor = i.has, at = 0)),
+                if (i.first > 0) mapOf(month to GoalMonthRow(0, month.toString(), GoalMonthRow.KEEP, i.first)) else emptyMap(),
+            )
+        }
+    }
+    val goals = remember(data, today) { (data.goals + listOfNotNull(new)).filter { it.row.inPlan && (it.from == null || it.from <= month) }.mapNotNull { g -> data.pace(g, month)?.let { g to it } } }
     var chosen by rememberSaveable { mutableStateOf(goalsCode(goals.associate { (g, _) -> g.row.id to (g.said[month]?.let { it.way to it.amountMinor } ?: (GoalMonthRow.KEEP to null)) })) }
     val picks = goalsOf(chosen)
     val pick = { id: Long, way: String, minor: Long? -> chosen = goalsCode(picks + (id to (way to minor))) }
@@ -139,6 +164,9 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
         else minOf(picks[g.row.id]?.second ?: data.usualShare(g, month), g.left + data.put(g, month))
     }
     val forGoals = goals.sumOf { it.want() }
+    // What a goal you left out gave your own spending isn't saved, unless you take that back here
+    val freed = goals.sumOf { (g, _) -> g.said[month]?.takeIf { picks[g.row.id] == it.way to it.amountMinor }?.freedMinor ?: 0 }
+    val saves = (split.savings - freed).coerceAtLeast(0)
     var goalOpen by rememberSaveable { mutableStateOf<Long?>(null) }
     val lately = remember(data, today) { data.savedLately(today) }
     val before = remember(data, month) { data.lines.totals(month.minusMonths(1), data.months, data.categories.toCore()).byCategory }
@@ -169,24 +197,29 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
                     if (income == 0L) Text(stringResource(R.string.plan_no_income), Modifier.padding(top = 4.dp), Band.ink)
                 }
             }
+            if (idea != null) IdeaNote(idea, month)
             PartHead(stringResource(R.string.plan_share))
             if (income > 0) PartRow(
                 stringResource(R.string.savings),
-                if (forGoals > 0) (split.savings.coerceAtLeast(0) - forGoals).let { rest -> stringResource(if (rest < 0) R.string.goal_short else if (rest > 0) R.string.goal_free_rest else R.string.goal_all_theirs, Money(abs(rest)).text(lang)) }
+                if (forGoals > 0) (saves - forGoals).let { rest -> stringResource(if (rest < 0) R.string.goal_short else if (rest > 0) R.string.goal_free_rest else R.string.goal_all_theirs, Money(abs(rest)).text(lang)) }
                 else lately?.takeIf { it.first >= 100_00 }?.let { (sum, n) -> days(R.plurals.saved_lately, n.toLong(), Money(sum).text(lang)) } ?: depositNote(data, month, texts) ?: stringResource(R.string.savings_small),
-                amount(SAVINGS), true, { editing = SAVINGS }, short = forGoals > split.savings.coerceAtLeast(0),
+                amount(SAVINGS), true, { editing = SAVINGS }, short = forGoals > saves, was = start.savings.takeIf { idea != null },
             ) { set(split, SAVINGS, it) }
-            if (income > 0 && goals.isNotEmpty()) {
+            if (income > 0 && (goals.isNotEmpty() || new != null)) {
                 val line = colours.axis
                 Column(Modifier.padding(start = 28.dp, end = 24.dp, bottom = 8.dp).drawBehind { drawLine(line, Offset(0f, 0f), Offset(0f, size.height), 2.dp.toPx()) }.padding(start = 12.dp)) {
                     goals.forEach { on ->
                         val (g, pace) = on
                         val (way, own) = picks[g.row.id] ?: (GoalMonthRow.KEEP to null)
-                        GoalLine(g.row.name, on.want(), way, pace.settled(g, month), { if (it) pick(g.row.id, GoalMonthRow.KEEP, own) else pick(g.row.id, GoalMonthRow.SKIP, own) }) { goalOpen = g.row.id }
+                        GoalLine(g.row.name, on.want(), way, pace.settled(g, month), g.row.id == 0L, { if (it) pick(g.row.id, GoalMonthRow.KEEP, own) else pick(g.row.id, GoalMonthRow.SKIP, own) }) { goalOpen = g.row.id }
+                    }
+                    if (new != null && idea?.first == 0L) Row(Modifier.fillMaxWidth().background(colours.acc.copy(alpha = 0.11f)).heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        Text(new.row.name, Modifier.weight(1f))
+                        Text(stringResource(R.string.plan_from_month, texts.month(month.plusMonths(1), today)), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                val more = forGoals - split.savings.coerceAtLeast(0)
-                if (more in 1..split.pocket) Box(Modifier.padding(start = 16.dp, bottom = 4.dp)) { LinkText(stringResource(R.string.goal_from_pocket, Money(more).text(lang)), colours.accText) { set(split, SAVINGS, forGoals) } }
+                val more = forGoals - saves
+                if (more in 1..split.pocket) Box(Modifier.padding(start = 16.dp, bottom = 4.dp)) { LinkText(stringResource(R.string.goal_from_pocket, Money(more).text(lang)), colours.accText) { set(split, SAVINGS, forGoals + freed) } }
             }
             split.parts.entries.forEachIndexed { i, (id, minor) ->
                 val family = data.categories.any { it.id == id && it.builtInKey == "family" }
@@ -196,10 +229,10 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
                     minor, income == 0L && i == 0, { editing = "$id" },
                 ) { set(split, "$id", it) }
             }
-            PartRow(stringResource(R.string.pocket), stringResource(R.string.pocket_a_day, Money(split.pocket / month.lengthOfMonth()).about().text(lang)), split.pocket, income == 0L && split.parts.isEmpty(), { editing = POCKET }) { set(split, POCKET, it) }
+            PartRow(stringResource(R.string.pocket), stringResource(R.string.pocket_a_day, Money(split.pocket / month.lengthOfMonth()).about().text(lang)), split.pocket, income == 0L && split.parts.isEmpty(), { editing = POCKET }, was = start.pocket.takeIf { idea != null }) { set(split, POCKET, it) }
             HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
             AddRow(R.string.add_part) { adding = true }
-            if (data.said != null) Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) { QuietButton(stringResource(R.string.plan_remove)) { onPlan(null); nav.gone(SplitPlace) } }
+            if (data.said != null) Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) { QuietButton(stringResource(R.string.plan_remove)) { onPlan(null); nav.gone(place) } }
         }
         Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             val over = income > 0 && split.savings < 0
@@ -207,19 +240,46 @@ fun SplitScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
                 if (over) stringResource(R.string.plan_over, Money(-split.savings).text(lang)) else stringResource(R.string.all_placed, Money(income).text(lang)),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, if (over) colours.short else colours.ink2, textAlign = TextAlign.Center,
             )
+            if (oneMonth) SwitchRow(stringResource(R.string.goal_this_month), stringResource(R.string.plan_once_small), once, side = 0.dp) { once = it }
+            val (changed, added) = stringResource(R.string.plan_changed) to stringResource(R.string.plan_goal_added, idea?.name.orEmpty())
             MainButton(stringResource(R.string.use_plan), R.drawable.ic_check, Modifier.fillMaxWidth()) {
-                val plan = split.plan()
+                val was = data.said
+                val plan = split.plan().let { p ->
+                    if (oneMonth && once && was != null) was.copy(only = OneMonth(month, p.minor, p.parts).takeIf { was.save || p.minor != was.minor || p.parts != was.parts.filterValues { on -> on > 0 } })
+                    else p.copy(since = was?.since)
+                }
                 // Nothing said is no plan
-                onPlan(plan.copy(since = data.said?.since).takeIf { it.minor > 0 || income > 0 })
-                val said = goals.filter { (g, pace) -> !pace.settled(g, month) }.mapNotNull { (g, _) ->
+                val keep = { onPlan(plan.takeIf { it.minor > 0 || income > 0 }) }
+                val said = goals.filter { (g, pace) -> g.row.id != 0L && !pace.settled(g, month) }.mapNotNull { (g, _) ->
                     val (way, own) = picks[g.row.id] ?: return@mapNotNull null
                     val was = g.said[month]
                     GoalMonthRow(g.row.id, month.toString(), way, own).takeIf { was == null && (way != GoalMonthRow.KEEP || own != null) || was != null && (was.way != way || was.amountMinor != own) }
                 }
-                if (said.isNotEmpty()) scope.launch { db.dao().saveGoalMonths(said) }
-                nav.gone(SplitPlace)
+                nav.gone(place)
+                if (idea == null) {
+                    keep()
+                    if (said.isNotEmpty()) scope.launch { db.dao().saveGoalMonths(said) }
+                    return@MainButton
+                }
+                var made: Long? = null
+                nav.undoable(if (new != null) added else changed, {
+                    keep()
+                    db.dao().saveGoalMonths(said)
+                    if (new != null) {
+                        val at = System.currentTimeMillis()
+                        val id = db.dao().addGoal(new.row.copy(createdAt = at), idea.has, at)
+                        made = id
+                        picks[0L]?.takeIf { idea.first > 0 }?.let { (way, own) -> db.dao().saveGoalMonths(listOf(GoalMonthRow(id, month.toString(), way, own))) }
+                    }
+                }) {
+                    onPlan(was)
+                    made?.let { db.dao().removeGoal(new!!.row.copy(id = it)) }
+                    said.forEach { db.dao().removeGoalMonth(it.goalId, it.month) }
+                    db.dao().saveGoalMonths(data.goals.mapNotNull { g -> g.said[month]?.takeIf { on -> said.any { it.goalId == on.goalId } } })
+                }
+                nav.open(PlanPlace)
             }
-            Text(stringResource(if (data.said == null) R.string.plan_guess else R.string.plan_carries), color = colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+            if (!oneMonth || !once) Text(stringResource(if (idea != null) R.string.plan_not_yet else if (data.said == null) R.string.plan_guess else R.string.plan_carries), color = colours.ink2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
         }
     }
 
@@ -260,9 +320,26 @@ private const val STEP = 500_00L
 /** The step after [minor], or before it, on whole steps: 1,200 goes to 1,500 or 1,000. */
 internal fun stepped(minor: Long, up: Boolean): Long = if (up) (minor / STEP + 1) * STEP else ((minor + STEP - 1) / STEP - 1).coerceAtLeast(0) * STEP
 
-/** One part with − and +, and its amount between them opens the pad. */
+/** What was changed for you, above what it changed. */
 @Composable
-private fun PartRow(name: String, small: String, minor: Long, first: Boolean, onType: () -> Unit, short: Boolean = false, onStep: (Long) -> Unit) = Column(Modifier.padding(horizontal = 24.dp)) {
+private fun IdeaNote(idea: PlanIdea, month: YearMonth) = Row(Modifier.fillMaxWidth().background(colours.page).padding(horizontal = 24.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
+    Glyph(R.drawable.ic_plan, null, Modifier.padding(top = 2.dp).size(22.dp), colours.accText)
+    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+        val by = if (idea.by.isEmpty()) null else YearMonth.parse(idea.by)
+        val end = by?.let { monthEnd(month, ChronoUnit.MONTHS.between(month, it).toInt()) }.orEmpty()
+        Text(
+            if (by == null) stringResource(R.string.plan_taken, Money(idea.take).text(lang)) else if (by == month) stringResource(R.string.plan_goal_now, idea.name, Money(idea.first).text(lang)) else stringResource(R.string.plan_goal_new, idea.name, Money(idea.each).text(lang)),
+            fontWeight = FontWeight.Medium,
+        )
+        Text(if (by == null) stringResource(R.string.plan_taken_small) else if (by != month && idea.first > 0 && idea.first != idea.each) stringResource(R.string.plan_goal_first_by, Money(idea.first).text(lang), end, Money(idea.target).text(lang))
+            else stringResource(R.string.plan_goal_by, end, Money(idea.target).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        if (idea.old > 0) Text(stringResource(R.string.plan_goal_old, Money(idea.old).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** One part with − and +, and its amount between them opens the pad. Above it stands what it [was], once that's something else. */
+@Composable
+private fun PartRow(name: String, small: String, minor: Long, first: Boolean, onType: () -> Unit, short: Boolean = false, was: Long? = null, onStep: (Long) -> Unit) = Column(Modifier.padding(horizontal = 24.dp)) {
     if (!first) HorizontalDivider(color = colours.rule)
     val words = @Composable { m: Modifier ->
         Column(m, Arrangement.spacedBy(2.dp)) {
@@ -274,10 +351,13 @@ private fun PartRow(name: String, small: String, minor: Long, first: Boolean, on
         Row(verticalAlignment = Alignment.CenterVertically) {
             Step(R.drawable.ic_minus, stringResource(R.string.part_less, name), minor > 0) { onStep(stepped(minor, up = false)) }
             // Underlined, as it can be typed too
-            Text(
-                Money(minor).text(lang), Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.part_type), role = Role.Button, onClick = onType).widthIn(min = 80.dp).heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 6.dp),
-                fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(textDecoration = TextDecoration.Underline),
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (was != null && was != minor) Text(Money(was).text(lang), color = colours.ink3, style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.LineThrough))
+                Text(
+                    Money(minor).text(lang), Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.part_type), role = Role.Button, onClick = onType).widthIn(min = 80.dp).heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 6.dp),
+                    fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(textDecoration = TextDecoration.Underline),
+                )
+            }
             Step(R.drawable.ic_plus, stringResource(R.string.part_more, name), true) { onStep(stepped(minor, up = true)) }
         }
     }
@@ -302,12 +382,13 @@ private fun goalsOf(code: String): Map<Long, Pair<String, Long?>> = code.split('
 
 /** One goal under the savings it's a part of: its tick is this month, and the rest of it opens [GoalMonthSheet]. */
 @Composable
-private fun GoalLine(name: String, minor: Long, way: String, done: Boolean, onTick: (Boolean) -> Unit, onOpen: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun GoalLine(name: String, minor: Long, way: String, done: Boolean, new: Boolean, onTick: (Boolean) -> Unit, onOpen: () -> Unit) = Row(Modifier.fillMaxWidth().then(if (new) Modifier.background(colours.acc.copy(alpha = 0.11f)) else Modifier).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
     val on = if (way == GoalMonthRow.UNSURE) null else way != GoalMonthRow.SKIP
     Box(Modifier.triStateToggleable(if (on == null) ToggleableState.Indeterminate else ToggleableState(on), !done, Role.Checkbox) { onTick(on == false) }.semantics { contentDescription = name }.size(48.dp), Alignment.Center) { Tick(on) }
     Row(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(enabled = !done, role = Role.Button, onClick = onOpen).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(name, color = if (on == false) colours.ink3 else colours.ink)
+            if (new) Text(stringResource(R.string.plan_new), color = colours.accText, style = MaterialTheme.typography.bodySmall)
             if (on == null) Text(stringResource(R.string.goal_undecided), color = colours.short, style = MaterialTheme.typography.bodySmall)
             else if (done) Text(stringResource(R.string.goal_in_already), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
         }

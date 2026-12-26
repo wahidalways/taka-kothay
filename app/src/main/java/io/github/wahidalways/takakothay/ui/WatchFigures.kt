@@ -4,6 +4,7 @@ import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.locksAway
+import io.github.wahidalways.takakothay.core.share
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.GoalMonthRow
 import io.github.wahidalways.takakothay.data.GoalPutRow
@@ -49,9 +50,6 @@ data class Goal(val row: GoalRow, val puts: List<GoalPutRow>, val said: Map<Year
  */
 data class Pace(val each: Long, val from: YearMonth, val months: Int, val want: Long = 0, val still: Long = 0)
 
-/** A month's share of [left], up to a whole Tk 100: it's a promise, so never far above what it takes. */
-fun share(left: Long, months: Int): Long = minOf(((left + months - 1) / months + 99_99) / 100_00 * 100_00, left)
-
 private fun YearMonth.upTo(to: YearMonth): Int = (ChronoUnit.MONTHS.between(this, to) + 1).toInt()
 
 /** For a goal that isn't there yet: [left] to keep from [from] on, by the end of [by]. */
@@ -72,7 +70,9 @@ fun EntriesData.pace(g: Goal, month: YearMonth): Pace? {
     val whole = pace(g.row.targetMinor - (g.has - put), g.by, month) ?: return null
     val want = minOf(said?.amountMinor ?: whole.each, g.left + put)
     val settled = said?.way == GoalMonthRow.SKIP || said?.way == GoalMonthRow.DONE || put > 0 && put >= want
-    if (!settled) return whole.copy(want = want, still = want - put)
+    // With an amount of its own this month, the months after it share what that leaves
+    val later = if (said?.amountMinor == null) null else pace(g.left + put - want, g.by, month.plusMonths(1))
+    if (!settled) return whole.copy(each = later?.each ?: whole.each, want = want, still = want - put)
     return (if (g.by > month) pace(g.left, g.by, month.plusMonths(1)) else pace(g.left, g.by, month))?.copy(want = want)
 }
 

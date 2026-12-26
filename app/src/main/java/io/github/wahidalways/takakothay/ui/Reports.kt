@@ -479,7 +479,7 @@ private fun Days(each: List<Long>, start: LocalDate) = Column {
 private fun Next(data: EntriesData, went: WentTo, name: String, done: Boolean, nav: Nav, onKeep: () -> Unit) = Column {
     val plan = data.said
     // Split at once when there's nothing to choose from: no plan, or one from an older version
-    val open = { nav.open(if (plan == null || plan.save) SplitPlace else NextPlanPlace) }
+    val open = { nav.open(if (plan == null || plan.save) SplitPlace() else NextPlanPlace) }
     Gap()
     PartHead(stringResource(R.string.report_next, name))
     Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -538,7 +538,7 @@ private fun NextPlans(data: EntriesData, texts: EntryTexts, today: LocalDate, na
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
                 // Back from there is the report, not this page
-                AddRow(R.string.next_own) { nav.gone(NextPlanPlace); nav.open(SplitPlace) }
+                AddRow(R.string.next_own) { nav.gone(NextPlanPlace); nav.open(SplitPlace()) }
             }
         }
         if (byIncome) item("from") {

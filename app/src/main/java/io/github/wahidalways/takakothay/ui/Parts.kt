@@ -269,7 +269,7 @@ fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, ready: Boolean = t
             Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
             Glyph(saveIcon, null, Modifier.size(28.dp), colours.onAcc)
-            Text(save ?: stringResource(R.string.save_short), color = colours.onAcc, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            Text(save ?: stringResource(R.string.save_short), color = colours.onAcc, fontSize = 18.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         }
     }
 }

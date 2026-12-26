@@ -532,7 +532,7 @@ class MainActivity : AppCompatActivity() {
             money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
             report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.proved }) },
             plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav, limit) },
-            split = { nav -> Green(); SplitScreen(data, c.senders, c.db, c.scope, nav, savePlan) },
+            split = { place, nav -> Green(); SplitScreen(data, place, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
             billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
             daily = { place, nav -> Green(); DailyForm(data, place, c.senders, c.db, c.scope, nav) },
