@@ -22,9 +22,37 @@ See where your money went and how much you can still spend this month. Everythin
 </div>
 
 > [!NOTE]
-> **Not released yet.** The app works, and version 1.0 is being prepared. It will be on the [Releases page](https://github.com/wahidalways/taka-kothay/releases). Until then you can [build it yourself](#build-it-yourself).
+> **Version 0.9.0 is a trial version.** It works, but it's new, so please keep a backup. If something looks wrong, [tell us](https://github.com/wahidalways/taka-kothay/issues/new/choose).
 
-**On this page:** [How it works](#how-it-works) · [Features](#features) · [Colours](#six-colours-and-a-dark-side) · [Guide](#the-guide) · [Banks](#banks-and-wallets-it-reads) · [Safety](#is-it-safe) · [Questions](#questions-people-ask) · [For developers](#for-developers)
+**On this page:** [Download](#download) · [How it works](#how-it-works) · [Features](#features) · [Colours](#six-colours-and-a-dark-side) · [Guide](#the-guide) · [Banks](#banks-and-wallets-it-reads) · [Safety](#is-it-safe) · [Questions](#questions-people-ask) · [For developers](#for-developers)
+
+## Download
+
+**[Get the newest version](https://github.com/wahidalways/taka-kothay/releases)**, for Android 8.0 or newer.
+
+1. Open that page on your phone and tap **taka-kothay-0.9.0.apk**. It works on every phone.
+2. Open the file. If Android asks, let your browser install apps.
+3. On Android 15 or newer, the phone may block SMS for apps from outside the Play Store. Open the app's **App info**, tap the three dots, and choose **Allow restricted settings**.
+
+<details>
+<summary>What are the other files?</summary>
+
+They are the same app without a little code that only other processors need. They are about 2% smaller, so there is no harm in picking the first one.
+
+| File ends in | For |
+| --- | --- |
+| `arm64-v8a` | Most phones from the last few years |
+| `armeabi-v7a` | Older or cheaper phones |
+| `x86_64`, `x86` | Emulators on a computer |
+
+Every file is signed with the same key. Its SHA-256 fingerprint, for apps like AppVerifier:
+
+```
+io.github.wahidalways.takakothay
+DD:71:DF:AE:AF:B9:BE:72:C3:D8:E2:AF:14:20:93:9C:91:B5:39:37:03:EC:76:D7:31:5A:5F:30:8C:A0:43:30
+```
+
+</details>
 
 ## How it works
 

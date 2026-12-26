@@ -1,0 +1,1 @@
+The first version you can try. It reads SMS from bKash, Nagad, Upay, gpay, BRAC Bank, Dutch-Bangla Bank and ONE Bank. Seven more banks and wallets are still being checked. It can't read bKash Send Money and Cash Out SMS yet, so add those by hand. This is a trial version: keep a backup, and tell us what looks wrong.
