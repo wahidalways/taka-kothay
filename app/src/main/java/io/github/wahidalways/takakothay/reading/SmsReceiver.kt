@@ -41,6 +41,7 @@ class SmsReceiver : BroadcastReceiver() {
                 if (c.writer.write(sms, c.alerts::fake) == Written.ENTRY) {
                     c.db.knowShops()
                     app.redrawWidgets()
+                    c.tellLimits(c.entriesNow())
                 }
             } catch (e: Exception) {
                 Log.w("TakaKothay", "live SMS not saved: ${e.javaClass.name}") // the catch-up reads it again

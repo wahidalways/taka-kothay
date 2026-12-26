@@ -107,4 +107,44 @@ class BackupTest {
         assertFalse(File(app.filesDir, "restore").exists())
         db.close()
     }
+
+    @Test
+    fun `R56 without a password anyone's phone opens it, and your receipt photos come along if you chose so`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val settings = ownSettings()
+        val photos = Photos(app.filesDir)
+        val name = "0f8fad5b-d9cb-469f-a165-70867728950e.jpg"
+        photos.place(name)!!.writeText("a receipt")
+        var db = AppDb.open(app)
+        val backups = Backups(app, db, settings) { SecretKeySpec(ByteArray(32) { 3 }, "AES") }
+        val cash = db.dao().insertAccount(AccountRow(kind = "cash", senderId = "", currency = "BDT"))
+        db.dao().insertEntry(EntryRow(accountId = cash, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 6_000, currency = "BDT", occurredAt = 1, source = "hand", photoFile = name))
+        backups.setPassword("rickshaw 60")
+        assertFalse(BackupFile.isOpen(ByteArrayInputStream(ByteArrayOutputStream().also { backups.make(backups.key()!!, it, "bn") }.toByteArray())))
+        backups.dropPassword()
+        assertNull("the old one is gone from this phone", settings.backupKey.first())
+        suspend fun file() = ByteArrayOutputStream().also { backups.make(backups.key()!!, it, "bn") }.toByteArray()
+        val without = file()
+        settings.setBackupPhotos(true)
+        val with = file()
+        assertTrue(BackupFile.isOpen(ByteArrayInputStream(with)))
+        assertEquals("a cut one is still caught", Why.DAMAGED, assertThrows(BackupProblem::class.java) { runBlocking { backups.open(ByteArrayInputStream(with.copyOf(with.size - 1)), "") } }.why)
+
+        // On a new phone
+        val fresh = ownSettings()
+        for ((made, came) in listOf(without to false, with to true)) {
+            photos.file(name)?.delete()
+            val there = Backups(app, db, fresh) { SecretKeySpec(ByteArray(32) { 4 }, "AES") }
+            there.open(ByteArrayInputStream(made), "")
+            there.restore(null)
+            db.close()
+            Backups.takeRestored(app, fresh)
+            db = AppDb.open(app)
+            assertEquals(listOf(6_000L), db.dao().byHand().map { it.amountMinor })
+            assertEquals(came, photos.file(name)?.readText() == "a receipt")
+            assertTrue("it goes on without one", fresh.backupOpen.first())
+        }
+        assertNull("no name of ours", photos.place("../settings.jpg"))
+        db.close()
+    }
 }

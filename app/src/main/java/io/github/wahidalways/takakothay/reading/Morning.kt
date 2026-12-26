@@ -14,9 +14,15 @@ import io.github.wahidalways.takakothay.core.reminders
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.bills
+import io.github.wahidalways.takakothay.ui.EntriesData
+import io.github.wahidalways.takakothay.ui.daysLeft
+import io.github.wahidalways.takakothay.ui.goalAsks
 import io.github.wahidalways.takakothay.ui.justOver
+import io.github.wahidalways.takakothay.ui.limits
 import io.github.wahidalways.takakothay.ui.monthMoney
 import io.github.wahidalways.takakothay.ui.overBy
+import io.github.wahidalways.takakothay.ui.week
+import io.github.wahidalways.takakothay.ui.weekOf
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -72,11 +78,28 @@ private suspend fun AppContainer.remind() {
         alerts.reportReady(done)
         settings.setReportToldFor(done)
     }
+    // One the phone was off for comes with the next morning
+    if (settings.weekly.first() && !reports.away && last != null && last < weekOf(today)) weekOf(today).minusDays(7).let { if (data.week(it, today).minor > 0) alerts.weekReady(it) }
+    tellLimits(data)
+    // Kept as a limit's are, with 0 where a category's number is
+    data.goalAsks(today).forEach { if (settings.limitTold(data.months.of(today), 0, if (it.end) 2 else 1)) alerts.goals(it.end) }
     // Without a plan you didn't ask whether it lasts
     if (data.plan != null) data.overBy(today, settings.overToldIn())?.let {
         val tells = Secret.ALL in hides || Secret.SALARY in hides && data.monthMoney(data.months.of(today), today).tellsIncome(data.plan)
         alerts.goingOver(it.takeIf { !tells })
         settings.setOverToldIn(data.months.of(today))
+    }
+}
+
+/** The limits that reached 80% or all of it since they were last looked at, each part once a month (R35). */
+suspend fun AppContainer.tellLimits(data: EntriesData) {
+    val today = Instant.now().dhakaDate()
+    val month = data.months.of(today)
+    data.limits(month).filter { it.tells && it.part > 0 }.forEach { l ->
+        val row = data.categories.first { it.id == l.category }
+        val near = settings.limitTold(month, l.category, 80)
+        val gone = l.part == 100 && settings.limitTold(month, l.category, 100)
+        if (near || gone) alerts.limit(l.category, row.builtInKey, row.name, month, l.part == 100, data.daysLeft(today))
     }
 }
 

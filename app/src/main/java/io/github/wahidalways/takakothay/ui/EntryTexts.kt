@@ -231,8 +231,8 @@ class EntryTexts(
 
     private fun year(year: Int, today: LocalDate) = if (year == today.year) "" else " " + year.toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }
 
-    private companion object {
-        val NAMED_BY_KIND = setOf(
+    internal companion object {
+        private val NAMED_BY_KIND = setOf(
             EntryKind.CASH_OUT, EntryKind.ATM_WITHDRAWAL, EntryKind.CASH_IN, EntryKind.ADD_MONEY, EntryKind.CARD_BILL_PAYMENT,
             EntryKind.CASH_NOT_ITEMISED, EntryKind.CASH_FROM_ELSEWHERE,
         )

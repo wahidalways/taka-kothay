@@ -65,8 +65,11 @@ fun List<EntryLine>.saving(categories: List<CategoryRow>): List<EntryLine> {
 }
 
 /** [month]'s Spent, In and categories (R18), by `:core`'s rules. */
-fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categories): Totals {
-    val entries = counted(month, months).map {
+fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categories): Totals = counted(month, months).totals(categories)
+
+/** The same for lines that are all counted. */
+fun List<EntryLine>.totals(categories: Categories): Totals {
+    val entries = map {
         Entry(
             it.id, it.accountId, it.direction, it.type, Money(it.amountMinor - it.splitMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
             fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, known = it.known,
@@ -232,6 +235,9 @@ private fun EntriesData.until(today: LocalDate): LocalDate = months.of(today).le
     months.end(m)?.plusDays(1) ?: nextPayday(lines.filter { it.isSalary && it.hiddenAt == null }.map { it.day }, today) ?: YearMonth.from(today).plusMonths(1).atDay(1)
 }
 
+/** The days left in this month, today too. */
+fun EntriesData.daysLeft(today: LocalDate): Int = ChronoUnit.DAYS.between(today, until(today)).toInt().coerceAtLeast(1)
+
 /** What paid a bill, and which. */
 private val EntriesData.paidBy: Map<Long, Bill> get() = bills.flatMap { b -> b.answers.values.mapNotNull { a -> a.entryId?.let { it to b } } }.toMap()
 internal val EntriesData.billed: Set<Long> get() = paidBy.keys
@@ -394,7 +400,7 @@ fun List<EntryLine>.pace(start: LocalDate, today: LocalDate, apart: Set<Long>, p
 /** Where something waits for you, which its tab shows with a dot. */
 fun EntriesData.waiting(today: LocalDate): Set<NavKey> = setOfNotNull(
     EntriesPlace.takeIf { looks(today).isNotEmpty() },
-    PlanPlace.takeIf { bills.dues(today.minusDays(1)).isNotEmpty() || daily.waiting(LocalDateTime.now(DHAKA)).isNotEmpty() },
+    PlanPlace.takeIf { bills.dues(today.minusDays(1)).isNotEmpty() || daily.waiting(LocalDateTime.now(DHAKA)).isNotEmpty() || goalAsks(today).isNotEmpty() },
 )
 
 /** One thing to take a look at. [key] stays the same while it waits. */

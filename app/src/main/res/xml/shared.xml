@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only this folder can be handed to another app: the receipt you chose to send, never a backup. -->
+<!-- Only these can be handed to another app: the receipt you chose to send, never a backup, and an empty place for the camera to put a photo in. -->
 <paths>
     <cache-path name="receipt" path="receipt/" />
+    <cache-path name="camera" path="camera/" />
 </paths>

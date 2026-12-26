@@ -80,6 +80,7 @@ import io.github.wahidalways.takakothay.reading.canReadSms
 import io.github.wahidalways.takakothay.reading.planEvening
 import io.github.wahidalways.takakothay.reading.planMidnight
 import io.github.wahidalways.takakothay.reading.planMorning
+import io.github.wahidalways.takakothay.reading.tellLimits
 import io.github.wahidalways.takakothay.ui.Accounts
 import io.github.wahidalways.takakothay.ui.Aside
 import io.github.wahidalways.takakothay.ui.Ask
@@ -89,6 +90,7 @@ import io.github.wahidalways.takakothay.ui.BillPlace
 import io.github.wahidalways.takakothay.ui.BillScreen
 import io.github.wahidalways.takakothay.ui.Blocked
 import io.github.wahidalways.takakothay.ui.CashNow
+import io.github.wahidalways.takakothay.ui.CategoryPlace
 import io.github.wahidalways.takakothay.ui.CategoryScreen
 import io.github.wahidalways.takakothay.ui.CountScreen
 import io.github.wahidalways.takakothay.ui.DailyForm
@@ -96,8 +98,11 @@ import io.github.wahidalways.takakothay.ui.DaysOffPage
 import io.github.wahidalways.takakothay.ui.EntriesScreen
 import io.github.wahidalways.takakothay.ui.EntryScreen
 import io.github.wahidalways.takakothay.ui.Frame
+import io.github.wahidalways.takakothay.ui.GoalForm
+import io.github.wahidalways.takakothay.ui.GoalScreen
 import io.github.wahidalways.takakothay.ui.HiddenScreen
 import io.github.wahidalways.takakothay.ui.HomeScreen
+import io.github.wahidalways.takakothay.ui.Limit
 import io.github.wahidalways.takakothay.ui.LoanScreen
 import io.github.wahidalways.takakothay.ui.LocalAway
 import io.github.wahidalways.takakothay.ui.LocalCoin
@@ -123,12 +128,15 @@ import io.github.wahidalways.takakothay.ui.Now
 import io.github.wahidalways.takakothay.ui.Opened
 import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
+import io.github.wahidalways.takakothay.ui.PhotoScreen
+import io.github.wahidalways.takakothay.ui.PlanPlace
 import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Private
 import io.github.wahidalways.takakothay.ui.Reading
 import io.github.wahidalways.takakothay.ui.ReportPlace
 import io.github.wahidalways.takakothay.ui.ReportScreen
 import io.github.wahidalways.takakothay.ui.ReportsPlace
+import io.github.wahidalways.takakothay.ui.SaveLimit
 import io.github.wahidalways.takakothay.ui.SearchScreen
 import io.github.wahidalways.takakothay.ui.SettingsPage
 import io.github.wahidalways.takakothay.ui.SettingsPlace
@@ -139,6 +147,7 @@ import io.github.wahidalways.takakothay.ui.Start
 import io.github.wahidalways.takakothay.ui.StayFull
 import io.github.wahidalways.takakothay.ui.Stopped
 import io.github.wahidalways.takakothay.ui.Text
+import io.github.wahidalways.takakothay.ui.WeekPlace
 import io.github.wahidalways.takakothay.ui.Welcome
 import io.github.wahidalways.takakothay.ui.WentScreen
 import io.github.wahidalways.takakothay.ui.Yours
@@ -151,6 +160,7 @@ import io.github.wahidalways.takakothay.ui.planNote
 import io.github.wahidalways.takakothay.ui.redrawWidgets
 import io.github.wahidalways.takakothay.ui.rememberTexts
 import io.github.wahidalways.takakothay.ui.restorePicker
+import io.github.wahidalways.takakothay.ui.used
 import io.github.wahidalways.takakothay.ui.waiting
 import java.time.Instant
 import java.time.YearMonth
@@ -399,7 +409,10 @@ class MainActivity : AppCompatActivity() {
     /** The page a notification asks for. */
     private fun placeIn(intent: Intent): NavKey? = when {
         intent.getBooleanExtra(OPEN_BACKUP, false) -> SettingsPlace(SettingsPage.BACKUP)
+        intent.getBooleanExtra(OPEN_PLAN, false) -> PlanPlace
         intent.hasExtra(OPEN_REPORT) -> intent.getStringExtra(OPEN_REPORT)?.let(::ReportPlace)
+        intent.hasExtra(OPEN_WEEK) -> intent.getStringExtra(OPEN_WEEK)?.let(::WeekPlace)
+        intent.hasExtra(OPEN_LIMIT) -> intent.getStringExtra(OPEN_MONTH)?.let { CategoryPlace(intent.getLongExtra(OPEN_LIMIT, 0), it, limited = true) }
         intent.hasExtra(OPEN_BILL) -> BillPlace(intent.getLongExtra(OPEN_BILL, 0))
         else -> null
     }
@@ -483,6 +496,15 @@ class MainActivity : AppCompatActivity() {
             Unit
         }
         val noted = { note: String -> c.scope.launch { c.settings.setNoted(note) }; Unit }
+        // What's gone already when you set it is on the page in front of you, so only what comes after is told
+        val limit: SaveLimit = { id, minor, tells ->
+            val today = Instant.now().dhakaDate()
+            val month = data.months.of(today)
+            c.settings.forgetLimit(id)
+            if (minor != null) Limit(id, minor, data.used(id, month), tells).part.let { part -> listOf(80, 100).filter { it <= part }.forEach { c.settings.limitTold(month, id, it) } }
+            c.db.dao().setLimit(id, minor, tells)
+        }
+        LaunchedEffect(data) { c.tellLimits(data) }
         SideEffect { filled = true }
         Frame(
             c.undo, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
@@ -493,7 +515,7 @@ class MainActivity : AppCompatActivity() {
                 if (who.tell && !who.away) MonthOver(data, c.senders, reveal != null && pinned && !c.lock.proved, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
             went = { place, nav -> Green(); WentScreen(data, place, c.senders, nav) },
-            category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav) },
+            category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav, limit) },
             entries = { view, onView, nav -> Green(); EntriesScreen(data, view, onView, c.senders, c.db, c.scope, nav, banner, asking) },
             look = { place, nav -> Green(); LookScreen(data, place, c.senders, c.db, c.scope, nav, asking, { c.scope.launch { c.settings.closeTagCard() } }, noted) },
             entry = { place, nav -> Green(); EntryScreen(data, place, c.senders, c.db, c.scope, nav) },
@@ -509,12 +531,15 @@ class MainActivity : AppCompatActivity() {
             count = { nav -> CountScreen(data, c.senders, c.db, c.scope, nav) },
             money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
             report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.proved }) },
-            plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav) },
-            split = { nav -> Green(); SplitScreen(data, c.senders, c.db, nav, savePlan) },
+            plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav, limit) },
+            split = { place, nav -> Green(); SplitScreen(data, place, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
             billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
             daily = { place, nav -> Green(); DailyForm(data, place, c.senders, c.db, c.scope, nav) },
             daysOff = { nav -> Green(); DaysOffPage(data, c.db, c.scope, nav) },
+            goal = { place, nav -> Green(); GoalScreen(data, place, c.db, nav) },
+            goalForm = { place, nav -> GoalForm(data, place, c.db, c.scope, nav) },
+            photo = { place, nav -> Green(); PhotoScreen(data, place, c.senders, c.db, nav) },
             people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
             loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
             settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
@@ -636,6 +661,10 @@ class MainActivity : AppCompatActivity() {
         const val OPEN_BACKUP = "openBackup"
         const val OPEN_REPORT = "openReport"
         const val OPEN_BILL = "openBill"
+        const val OPEN_WEEK = "openWeek"
+        const val OPEN_PLAN = "openPlan"
+        const val OPEN_LIMIT = "openLimit"
+        const val OPEN_MONTH = "openMonth"
         private const val STEP = "step"
         /** A fingerprint or face, or the phone's own PIN, pattern or password. */
         private const val PHONE_LOCK = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL

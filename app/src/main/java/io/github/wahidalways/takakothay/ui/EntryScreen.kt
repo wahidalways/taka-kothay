@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -84,17 +85,18 @@ import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EntryParts
 import io.github.wahidalways.takakothay.data.EntryRow
 import io.github.wahidalways.takakothay.data.LoanNoteRow
+import io.github.wahidalways.takakothay.data.MadeEntry
 import io.github.wahidalways.takakothay.data.PersonRow
+import io.github.wahidalways.takakothay.data.Photos
 import io.github.wahidalways.takakothay.data.Secret
+import io.github.wahidalways.takakothay.data.WITH_PEOPLE
+import io.github.wahidalways.takakothay.data.addCash
 import io.github.wahidalways.takakothay.data.earlierToTag
 import io.github.wahidalways.takakothay.data.joinOwn
 import io.github.wahidalways.takakothay.data.maybeSalary
 import io.github.wahidalways.takakothay.data.nameLoan
 import io.github.wahidalways.takakothay.data.nameNumber
 import io.github.wahidalways.takakothay.data.notLoan
-import io.github.wahidalways.takakothay.data.MadeEntry
-import io.github.wahidalways.takakothay.data.WITH_PEOPLE
-import io.github.wahidalways.takakothay.data.addCash
 import io.github.wahidalways.takakothay.data.notSalary
 import io.github.wahidalways.takakothay.data.ownMatches
 import io.github.wahidalways.takakothay.data.pick
@@ -114,21 +116,24 @@ import io.github.wahidalways.takakothay.data.split
 import io.github.wahidalways.takakothay.data.tag
 import io.github.wahidalways.takakothay.data.unjoin
 import io.github.wahidalways.takakothay.sms.Sender
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /** One entry's page (R20). */
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SMS, SHARE, DELETE, TAKA }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SMS, SHARE, DELETE, TAKA, PHOTO }
 
 /** The ones that ask what the money was: closed when it turns out to be something else. */
 private val ABOUT = setOf(Ask.CATEGORY, Ask.WHICH, Ask.EARLIER)
@@ -138,7 +143,7 @@ class EntryStep(val moves: Moves, val onDone: () -> Unit)
 
 /**
  * design/mockups/entry-note (owner, 25 Dec): the slip on the note's green, up to three things to do under it, and the
- * rest in the menu. Later steps add the Event tag and Receipt photo (M3).
+ * rest in the menu. A receipt's photo stands under them (R41). A later step adds the Event tag (M3).
  */
 @Composable
 fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, step: EntryStep? = null) = Column(Modifier.fillMaxSize().background(colours.nav)) {
@@ -270,12 +275,16 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val between = e.countAs == CountAs.TRANSFER
     val salaryFor = e.salaryMonth
     val hidden = stringResource(R.string.hidden_done)
+    val context = LocalContext.current
+    val photo = produceState<File?>(null, main.entry.photoFile) { value = withContext(Dispatchers.IO) { Photos(context.filesDir).file(main.entry.photoFile) } }.value
+    val addPhoto = photoAdder(db, main.entry.id, nav)
     val more = if (!shown) emptyList() else buildList<Triple<Int, Int, () -> Unit>> {
         // A pair comes apart first, or its two sides would differ. So does a split, as its shares are of this amount
         if (main.entry.source == "hand" && !e.paired && !theirLoan && !e.refund && !uncounted(e) && !splitOn) add(R.drawable.ic_edit, R.string.edit_entry) {
             val smsId = main.entry.smsId
             edit { if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id)) }
         }
+        if (photo == null && !e.type.fromCount) add(R.drawable.ic_camera, R.string.receipt_photo) { ask = Ask.PHOTO }
         if (e.paidMinor != null && !splitOn) add(R.drawable.ic_edit, R.string.abroad_change) { guard { ask = Ask.TAKA } }
         if (asking) add(R.drawable.ic_message, R.string.note) { ask = Ask.NOTE }
         // Naming the loan names its number too
@@ -344,6 +353,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                         Reply(R.drawable.ic_tag, R.string.something_else, stringResource(R.string.something_else_small)) { guard { answer(uncounted) { db.setUncounted(e.id) } } },
                     ), if (step == null) R.string.what_was_this else R.string.why_sent)
                 } else if (step == null) Tiles(tiles)
+                if (step == null && photo != null && shown) PhotoRow(photo, away) { seeing { nav.open(PhotoPlace(main.entry.id)) } }
             }
         }
 
@@ -417,6 +427,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         Ask.OWN -> produceState<List<EntryRow>?>(null, e.id) { value = db.ownMatches(e.id) }.value?.let { matches ->
             OwnSheet(e, matches, texts, today, onClose = { if (ask == Ask.OWN) ask = null }) { ask = null; join(it) }
         }
+        Ask.PHOTO -> PhotoSheet(addPhoto) { ask = null }
         Ask.NOTE -> Sheet({ if (ask == Ask.NOTE) ask = null }) { close ->
             var typed by rememberSaveable { mutableStateOf(e.note) }
             val focus = remember { FocusRequester() }
@@ -501,7 +512,7 @@ private fun GiveRow(@DrawableRes icon: Int, name: String, small: String, tap: Mo
 
 /** The menu: what's asked for less often, so the page stays calm. */
 @Composable
-private fun More(options: List<Triple<Int, Int, () -> Unit>>) {
+internal fun More(options: List<Triple<Int, Int, () -> Unit>>) {
     var open by rememberSaveable { mutableStateOf(false) }
     if (options.isNotEmpty()) Box {
         IconButton({ open = true }) { Glyph(R.drawable.ic_more, stringResource(R.string.more_to_do), Modifier.size(24.dp), Band.ink) }

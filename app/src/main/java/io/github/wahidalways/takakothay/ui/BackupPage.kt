@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.MainActivity
 import io.github.wahidalways.takakothay.R
@@ -46,6 +47,7 @@ import io.github.wahidalways.takakothay.data.BackupProblem
 import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.Copy
 import io.github.wahidalways.takakothay.data.Nightly
+import io.github.wahidalways.takakothay.data.Photos
 import io.github.wahidalways.takakothay.data.Settings
 import java.io.File
 import java.io.IOException
@@ -68,16 +70,24 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     val folder = store.backupFolder.collectAsState(null).value
     val daily = store.backupDaily.collectAsState(null).value
     val google = store.googleCopy.collectAsState(null).value
-    val on = produceState<Boolean?>(null, locked, folder, daily) { value = nightly.isOn() }.value
+    // Backed up without a password, which you chose
+    val bare = store.backupOpen.collectAsState(null).value
+    val withPhotos = store.backupPhotos.collectAsState(false).value
+    val on = produceState<Boolean?>(null, locked, folder, daily, bare) { value = nightly.isOn() }.value
     val copies = produceState(emptyList<Copy>(), last, on) { value = nightly.copies() }.value
-    // What goes on once there's a password
+    // What goes on once you chose whether there's a password, and then once it's typed
+    var choosing by rememberSaveable { mutableStateOf<After?>(null) }
+    var dropping by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf<After?>(null) }
     // Whoever sets the password can open the copy on another phone, with everything in it
     val prove = LocalProve.current
+    // A file anyone can open has what's hidden here too, so it takes you, as showing that does
+    val reveal = LocalReveal.current.takeIf { bare == true && LocalHasPin.current && LocalSecrets.current.isNotEmpty() }
     var saving by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val (saved, failed, nightFailed) = Triple(stringResource(R.string.backup_saved), stringResource(R.string.backup_failed), stringResource(R.string.night_failed))
-    val (changed, renewed) = stringResource(R.string.password_changed) to stringResource(R.string.password_renewed)
+    val (changed, renewed, dropped) = Triple(stringResource(R.string.password_changed), stringResource(R.string.password_renewed), stringResource(R.string.password_dropped))
+    val photos = produceState<Pair<Int, Long>?>(null) { value = withContext(Dispatchers.IO) { backups.photos().let { all -> all.size to all.sumOf { it.length() } } } }.value
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { to ->
         if (to != null) {
             saving = true
@@ -101,7 +111,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
     val chooseFolder = folderPicker(store, scope) { copyNow(saved) }
     fun turnOn() = page.launch {
         store.setBackupDaily(true)
-        if (backups.key() == null) prove { asking = After.NIGHT } else if (!nightly.hasFolder()) chooseFolder() else copyNow(saved)
+        if (backups.key() == null) prove { choosing = After.NIGHT } else if (!nightly.hasFolder()) chooseFolder() else copyNow(saved)
     }
 
     Page(stringResource(R.string.backup), nav) {
@@ -115,7 +125,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
             }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)) {
                 MainButton(stringResource(R.string.backup_now), Modifier.fillMaxWidth()) {
-                    if (!saving) page.launch { if (backups.key() == null) prove { asking = After.SAVE } else save.launch(Backups.fileName()) }
+                    if (!saving) page.launch { if (backups.key() == null) prove { choosing = After.SAVE } else if (reveal == null) save.launch(Backups.fileName()) else reveal { save.launch(Backups.fileName()) } }
                 }
                 QuietButton(stringResource(R.string.restore_title), Modifier.fillMaxWidth(), restore)
             }
@@ -126,30 +136,60 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
             rows("automatic", listOfNotNull(
                 // The Google copy is the night's latest, so it stops with it (my call)
                 { SwitchRow(stringResource(R.string.night), null, on) { if (it) turnOn() else scope.launch { store.setBackupDaily(false); nightly.setGoogleCopy(false) } } },
-                if (canGoogle) ({ SwitchRow(stringResource(R.string.google), null, google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } } }) else null,
+                if (canGoogle && bare == true) ({ SwitchRow(stringResource(R.string.google), stringResource(R.string.google_needs), false) { prove { asking = After.GOOGLE } } })
+                else if (canGoogle) ({ SwitchRow(stringResource(R.string.google), null, google == true) { scope.launch { nightly.setGoogleCopy(it); if (it) copyNow(saved) } } }) else null,
+                photos?.takeIf { it.first > 0 }?.let { (n, size) ->
+                    { SwitchRow(stringResource(R.string.photos_too), pluralStringResource(R.plurals.photos_size, n, n.toLong().lakh(lang), (size / 1_000_000).coerceAtLeast(1).lakh(lang)), withPhotos) { scope.launch { store.setBackupPhotos(it) } } }
+                },
             ))
         }
+        if (bare == true) card("password", R.string.password_head, rows = listOf { Line(stringResource(R.string.password_set), stringResource(R.string.password_none), onTap = { prove { asking = After.CHANGE } }, icon = R.drawable.ic_lock) })
         // Losing it loses the backups, so this is never behind an "i"
         if (!locked.isNullOrEmpty()) {
-            card("password", R.string.password_head, R.string.password_older, rows = listOf { Line(stringResource(R.string.password_change), onTap = { prove { asking = After.CHANGE } }, icon = R.drawable.ic_lock) })
+            card("password", R.string.password_head, R.string.password_older, rows = listOf(
+                { Line(stringResource(R.string.password_change), onTap = { prove { asking = After.CHANGE } }, icon = R.drawable.ic_lock) },
+                { Line(stringResource(R.string.password_drop), onTap = { prove { dropping = true } }, icon = R.drawable.ic_close) },
+            ))
             item("warning") { PageNote(R.string.password_warning, colours.short) }
+        }
+    }
+    fun goOn(after: After) {
+        when (after) {
+            After.SAVE -> save.launch(Backups.fileName())
+            After.NIGHT -> page.launch { if (nightly.hasFolder()) copyNow(saved) else chooseFolder() }
+            // Older copies need the old password, so one with the new starts at once
+            After.CHANGE -> page.launch { if (nightly.isOn()) copyNow(renewed) else nav.undoable(changed, {}, null) }
+            After.GOOGLE -> page.launch { nightly.setGoogleCopy(true); copyNow(saved) }
+        }
+    }
+    choosing?.let { after ->
+        Sheet({ choosing = null }) { answer ->
+            SheetTitle(stringResource(R.string.password_ask))
+            Text(stringResource(R.string.password_ask_body), Modifier.padding(top = 4.dp, bottom = 16.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
+            MainButton(stringResource(R.string.password_without), Modifier.fillMaxWidth()) { answer { choosing = null; page.launch { backups.dropPassword(); goOn(after) } } }
+            SecondButton(stringResource(R.string.password_set), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { choosing = null; asking = after } }
+            Text(stringResource(R.string.password_later), Modifier.fillMaxWidth().padding(top = 12.dp), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (dropping) Question(stringResource(R.string.password_drop_ask), { dropping = false }, stringResource(R.string.password_drop_body), R.string.password_drop_yes, R.string.cancel) {
+        dropping = false
+        scope.launch {
+            nightly.setGoogleCopy(false)
+            backups.dropPassword()
+            // Said in one place, whether or not a copy could be made
+            if (nightly.isOn()) copyNow(dropped) else nav.undoable(dropped, {}, null)
         }
     }
     asking?.let { after ->
         PasswordSheet(stringResource(if (locked.isNullOrEmpty()) R.string.password_choose else R.string.password_change), onClose = { asking = null }) { password ->
             backups.setPassword(password)
             asking = null
-            when (after) {
-                After.SAVE -> save.launch(Backups.fileName())
-                After.NIGHT -> if (nightly.hasFolder()) copyNow(saved) else chooseFolder()
-                // Older copies need the old password, so one with the new starts at once
-                After.CHANGE -> if (nightly.isOn()) copyNow(renewed) else nav.undoable(changed, {}, null)
-            }
+            goOn(after)
         }
     }
 }
 
-private enum class After { SAVE, NIGHT, CHANGE }
+private enum class After { SAVE, NIGHT, CHANGE, GOOGLE }
 
 /** Android 10 and newer let the app write to Documents/Taka Kothay by itself. */
 private val ASKS_FOLDER = Build.VERSION.SDK_INT < 29
@@ -265,8 +305,9 @@ private fun RestoreSheet(backups: Backups, from: Uri, fromGoogle: Boolean, onClo
             null
         }
     }
+    val open = produceState<Boolean?>(null) { value = file { BackupFile.isOpen(it) } }.value
     suspend fun restore() = try {
-        backups.restore(password)
+        backups.restore(password.takeIf { open == false })
         context.startAgain()
     } catch (e: IOException) {
         problem = R.string.restore_unread
@@ -286,11 +327,11 @@ private fun RestoreSheet(backups: Backups, from: Uri, fromGoogle: Boolean, onClo
     if (madeAt != null) {
         Text(stringResource(R.string.restore_from, Instant.ofEpochMilli(madeAt).let { it.dhakaDate().dayMonth(lang) + " " + (if (lang == Lang.BN) it.dhakaDate().year.toString().toBanglaDigits() else it.dhakaDate().year) + ", " + it.dhakaTime().text(lang) }), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(if (fromGoogle) R.string.restore_found_body else R.string.restore_body), Modifier.padding(top = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
-        Field(R.string.password) { Well { Typing(password, "", { password = it; problem = null }, password = true) } }
+        if (open == false) Field(R.string.password) { Well { Typing(password, "", { password = it; problem = null }, password = true) } }
     }
     Problem(problem)
     if (madeAt != null) MainButton(stringResource(if (busy) R.string.wait else R.string.restore), Modifier.fillMaxWidth().padding(top = 20.dp)) {
-        if (password.isNotEmpty() && !busy) {
+        if ((open == true || password.isNotEmpty()) && !busy) {
             busy = true
             scope.launch {
                 val missing = file { backups.open(it, password) }

@@ -12,7 +12,7 @@ Four tabs along the bottom, plus Settings behind a gear icon at the top of Home.
 | --- | --- |
 | **Home** | Left to spend on top, or Spent so far with no plan (R71). Then Where it went, the latest entries, and **+ Add**. |
 | **Entries** | Every entry, newest first, or the month as a calendar, with search and filters (R21, R74). What needs a look, unread SMS too, opens from here one at a time. |
-| **Plan** | Bills and installments, daily costs, budgets, savings goals. |
+| **Plan** | Bills and installments, daily costs, limits, savings goals. |
 | **People** | Lending and borrowing, family. |
 | Settings (gear) | Language (first), accounts, categories, receivers and rules, payday and cycle, currency, lock, Hide salary, Hide balances, backup and restore, Recently deleted, notifications, Ignored SMS, export, About. |
 
@@ -170,7 +170,7 @@ Branches:
 
 ### C5. Can I afford it?
 
-1. Home → **Can I afford it?** → type a price (R51). When it isn't an easy yes: **When?** → pick what to put by a month, or type your own; what you have for it already; the sum.
+1. Home → **Can I afford it?** → type a price (R51). When it isn't an easy yes: **When?** → pick what to put by a month → **Make it a goal** → its form, filled in → the month's plan; the sum.
 2. One answer: yes with what a day still has, yes but tight, or not now with the month it would be.
 3. Close. Nothing is saved.
 
@@ -201,16 +201,18 @@ Branches:
 2. A matching payment SMS marks it paid by itself (R33). An installment moves on to "8 of 12 paid" (R52).
 3. If the due date passes unpaid, an overdue card on Home offers **Mark paid** or **Skip this time**.
 
-### D4. Setting a budget
+### D4. Setting a limit
 
-1. Plan → Budgets → pick a category → an amount per cycle (R35).
-2. A progress bar appears on the category. Notifications come at 80% and 100%.
+1. Plan → Limits → **Add a limit** → a category → the most for a month (R35). What it took last month stands beside the pad.
+2. A bar on the Plan and on the category's page shows what's left. Notices come at 80% and 100%.
 
 ### D5. Saving for a goal
 
-1. Plan → Goals → **+**: name, target amount and date. The app shows the amount needed per cycle (R36).
-2. Optional: "Set aside Tk 3,000 before each payday", which the payday answer subtracts.
-3. Money saved is added by hand, or by marking a transfer to a savings account as "for this goal".
+1. Plan → Goals → **Add a goal**: what for, how much, by which month and from which. The app says how much to keep a month (R36). "Can I afford it?" makes one too: pick how much a month, and this form opens with the price and the month in it. Then the month's plan opens with it as a part of the savings. Keep the plan, and the goal is there.
+2. The goal's page has **Put money in** and **Take out**, and when you did each.
+3. Once a month the Plan asks which goals you kept for. A goal you're not sure of is held, and asked about again at the month's end; left out then, its money can go to My spending.
+4. Bought: **I bought it** asks the price, or which entry paid, and the goal ends.
+5. Writing a saving asks "Which goal is it for?", with "None of them" too. Delete that entry and it leaves the goal as well.
 
 ## E. Money that isn't spending
 
@@ -300,10 +302,10 @@ Branches:
 
 1. Entries → search box: receiver, number, amount, note or tag (R21). It looks in every cycle. An amount has to match exactly: 500 finds Tk 500 and Tk 500.50, not Tk 1,500 *(my call)*.
 
-### G5. Weekly summary
+### G5. A week's spending
 
-1. Friday morning: "Last week Tk 4,300, most on Food (Tk 1,900)." (R58)
-2. Tapping it opens Entries filtered to the last 7 days.
+1. Friday 9 am, if you turned it on: "Last week's spending. Tap to see it" (R58), without an amount.
+2. Tapping it opens that week in Reports, where every week with spending can be opened too.
 
 ## H. Your data and privacy
 
@@ -329,20 +331,20 @@ With no fixed income (C2), the same switch reads **Hide income** and hides the e
 
 Automatic (R62, offered in A1 step 9 or set up here):
 
-1. Settings → Backup shows "Every day to Documents/Taka Kothay, last: today 00:14", plus a switch for "Locked copy in my Google account".
+1. Settings → Backup shows "Every day to Documents/Taka Kothay, last: today 00:14", plus a switch for "Locked copy in my Google account", which needs a password.
 2. Nothing else to do: the daily backup runs with the midnight update (Q4), and the last 7 are kept.
 
 By hand:
 
-1. Settings → Backup → **Back up now** → choose whether to include photos.
-2. The first time: set the backup password twice, with the warning that it can't be recovered (R56).
+1. Settings → Backup → **Back up now**. "Receipt photos too" is a switch above it, there once you have any.
+2. The first time: "Set a password?" Back up without one, or set one, typed twice, with the warning that it can't be recovered (R56). It can be changed or dropped later.
 3. Android's file picker: Drive, Downloads or anywhere.
 4. "Last backup: today" shows in Settings. With no backup for 30 days, a monthly reminder asks (R61).
 
 ### H3. Restoring on a new phone
 
 1. If the Google account copy was on (R62): after Taka Kothay is installed on the new phone, first open says "Found a backup from 19 Dec. Restore it?" → enter the backup password.
-2. Otherwise: first open → Welcome → **Restore from a backup** → pick the file (from `Documents/Taka Kothay`, Drive or wherever it was saved) → enter the password (R48, R56).
+2. Otherwise: first open → Welcome → **Restore from a backup** → pick the file (from `Documents/Taka Kothay`, Drive or wherever it was saved) → enter the password, if it has one (R48, R56).
 3. Everything comes back. Then the SMS permission step, and a catch-up import of SMS received since the backup. Duplicates can't happen (R11).
 
 ### H4. Forgot the PIN
@@ -396,10 +398,10 @@ From one entry or one bill (21 Dec):
 
 **Entries:** Entries list (search, filters, multi-select) · Entry detail (Share and a menu at the top right) · Send the receipt sheet (picture or PDF, with or without the SMS) · Category picker sheet · Add cash sheet (also opened from the tile and the widget) · More than your cash · Count your cash · Unread SMS · Help add this preview
 
-**Plan:** Bills and installments list · One bill (payment history, Share, Download) · Bill edit · Daily costs list · Daily cost edit · Days off (government holidays, own days off) · Budgets · Goals list · Goal edit
+**Plan:** Bills and installments list · One bill (payment history, Share, Download) · Bill edit · Daily costs list · Daily cost edit · Days off (government holidays, own days off) · Limit sheet · Goal page · Goal edit
 
 **People:** People list · Person page (loans, family)
 
 **Settings:** Settings · Accounts · Categories · Receivers and rules · Payday and cycle · Currency · Notifications · Language · Lock · Backup and restore · Export · Recently deleted · Ignored SMS · About (licence, "not affiliated", source link)
 
-**Outside the app:** Widget · Quick settings tile · Notifications: payment, daily cost question, bill due, budget, loan due, running short, weekly summary, fake SMS warning, backup reminder
+**Outside the app:** Widget · Quick settings tile · Notifications: payment, daily cost question, bill due, limit, loan due, running short, a week's spending, fake SMS warning, backup reminder

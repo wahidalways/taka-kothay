@@ -420,6 +420,8 @@ suspend fun AppDb.setHidden(ids: Set<Long>, at: Long?) = refit(ids) { dao().setH
 /** Cash you wrote down that an SMS told too: [written] goes to Recently deleted, and what you said it was for goes to [told]. */
 suspend fun AppDb.sameSpend(written: EntryLine, told: EntryLine): Boolean = withTransaction {
     if (told.categoryId == null) written.categoryId?.let { categorise(setOf(told.id), it) }
+    // Its photo is of the same spend
+    dao().entry(written.id)?.photoFile?.takeIf { it.isNotEmpty() && dao().entry(told.id)?.photoFile == "" }?.let { dao().setPhoto(told.id, it) }
     setDeleted(written.id, System.currentTimeMillis())
     dao().movePayment(written.id, told.id) > 0
 }
@@ -428,6 +430,7 @@ suspend fun AppDb.sameSpend(written: EntryLine, told: EntryLine): Boolean = with
 suspend fun AppDb.twoSpends(written: EntryLine, told: EntryLine, moved: Boolean = false) = withTransaction {
     setDeleted(written.id, null)
     if (moved) dao().movePayment(told.id, written.id)
+    dao().entry(written.id)?.photoFile?.takeIf { it.isNotEmpty() && dao().entry(told.id)?.photoFile == it }?.let { dao().setPhoto(told.id, "") }
     if (told.categoryId == null && written.categoryId != null && dao().entry(told.id)?.categoryId == written.categoryId) dao().setCategory(told.id, null, false)
 }
 

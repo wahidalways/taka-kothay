@@ -68,7 +68,7 @@ internal fun untilText(on: LocalDate, today: LocalDate): String = when (val n = 
 }
 
 @Composable
-fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) {
+fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onLimit: SaveLimit) {
     var comes by rememberSaveable { mutableStateOf(false) }
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
@@ -84,12 +84,13 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     val parts = remember(data, today) { data.parts(month, today) }
     val money = remember(data, today) { data.monthMoney(month, today) }
     val answer = remember(data, today) { data.monthAnswer(today) }
+    val asks = remember(data, today) { data.goalAsks(today) }
     val totals = remember(data, today) { data.lines.totals(month, data.months, data.categories.toCore()) }
     val hidden = Secret.SALARY in LocalSecrets.current
     // As on Home: what would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { plan == null || hidden && money.tellsIncome(plan) }
     val planGuard = guard(Secret.SALARY)
-    val split = { planGuard { nav.open(SplitPlace) } }
+    val split = { planGuard { nav.open(SplitPlace()) } }
     val form = guard(Secret.ALL)
 
     NotePage(if (data.way == MonthWay.PAYDAY) stringResource(R.string.plan_month) else stringResource(R.string.plan_of, texts.month(month, today)), null, nav, {}, tab = true, top = {
@@ -118,10 +119,11 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         }
     }) {
         // What waits for an answer comes first
-        if (daily.isNotEmpty() || late.isNotEmpty() || likely.isNotEmpty()) item("asks") {
+        if (daily.isNotEmpty() || late.isNotEmpty() || likely.isNotEmpty() || asks.isNotEmpty()) item("asks") {
             Column(Modifier.background(colours.page).padding(12.dp), Arrangement.spacedBy(12.dp)) {
                 daily.forEach { (c, day) -> AskDaily(c, day, today, data, db, nav) }
                 late.forEach { LateBill(it, data, texts, db, nav) }
+                asks.forEach { AskGoals(it, data, today, db, nav) }
                 likely.forEach { MaybeBill(it, db, nav) }
             }
         }
@@ -163,7 +165,8 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                 if (money.income > 0 && !money.limitOnly(plan)) {
                     // Going over takes from it
                     val keep = (money.aside(plan) + minOf(answer?.free?.minor ?: 0, 0)).coerceAtLeast(0)
-                    val put = money.saved
+                    // What a goal was given this month is saved too, written down or not
+                    val put = maxOf(money.saved, minOf(money.saved + data.keptUnwritten(month), keep))
                     // Its bar and words would tell a hidden salary, so they go with it (R42)
                     PlanRow(stringResource(R.string.savings), if (put > 0) put else keep, if (put > 0 && keep > 0 && !hidden) put.toFloat() / keep else null, pocket == null && parts.isEmpty(), secret = Secret.SALARY, small = if (hidden) null else ({
                         if (put > 0) stringResource(R.string.savings_goal, it.of(Money(keep).text(lang))) else stringResource(R.string.savings_small)
@@ -171,9 +174,11 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                 }
             }
         }
+        item("goals") { GoalsPart(data, texts, today, plan != null, nav) }
+        item("limits") { LimitsPart(data, texts, db, today, nav, onLimit) }
         item("coming") {
             Column {
-                if (plan != null) Gap()
+                Gap()
                 val still = answer?.dues.orEmpty().sumOf { it.bill.amount.minor }
                 val veil = veil()
                 PartHead(stringResource(R.string.coming_bills), if (still > 0) stringResource(R.string.due_this_month, veil.of(Money(still).text(lang))) else null)
@@ -213,7 +218,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
 
 /** One part of the plan: what it took, and a bar of how much that is of it. [today] marks how much of the month is gone, and past the part the bar is amber. The words say it too. */
 @Composable
-private fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
+internal fun PlanRow(name: String, minor: Long, share: Float?, first: Boolean, today: Float? = null, over: Boolean = false, secret: Secret? = null, small: (@Composable (Veil) -> String)?, onTap: () -> Unit) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

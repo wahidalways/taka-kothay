@@ -30,6 +30,9 @@ class BackupKey(val secret: ByteArray, val salt: ByteArray, val rounds: Int)
  */
 object BackupFile {
     const val ROUNDS = 600_000
+    /** Of a file without a password. It's locked all the same, with a word everyone knows, so one that's changed or cut is still refused. */
+    private const val OPEN_ROUNDS = 1
+    private const val OPEN_WORD = "open"
     private const val FORMAT = 1
     private const val PIECE = 1 shl 20
     private const val TAG = 16
@@ -44,6 +47,9 @@ object BackupFile {
         return BackupKey(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(same, salt, rounds, 256)).encoded, salt, rounds)
     }
 
+    /** For a file that anyone can open (owner, 26 Dec). */
+    fun openKey(): BackupKey = key(OPEN_WORD, rounds = OPEN_ROUNDS)
+
     /** [random] is only given by the test that checks every byte. */
     fun write(from: InputStream, to: OutputStream, key: BackupKey, madeAt: Long, random: (Int) -> ByteArray = ::random) {
         val fileKey = random(32)
@@ -57,13 +63,16 @@ object BackupFile {
     /** When it was made, which needs no password. */
     fun madeAt(from: InputStream): Long = head(from).getLong(4)
 
+    /** Whether it opens without a password. */
+    fun isOpen(from: InputStream): Boolean = head(from).getInt(12) == OPEN_ROUNDS
+
     /** Throws [BackupProblem]. What's written to [to] can be used only once this returns, as the last piece may be the bad one. */
     fun read(from: InputStream, password: String, to: OutputStream) {
         val head = head(from)
         val rounds = head.getInt(12)
         if (rounds !in 1..MOST_ROUNDS) throw BackupProblem(BackupProblem.Why.DAMAGED)
         val all = head.array()
-        val key = key(password, all.copyOfRange(16, 32), rounds)
+        val key = key(if (rounds == OPEN_ROUNDS) OPEN_WORD else password, all.copyOfRange(16, 32), rounds)
         val fileKey = try {
             cipher(Cipher.DECRYPT_MODE, key.secret, all.copyOfRange(32, OPEN), all.copyOf(OPEN)).doFinal(all, OPEN, HEAD - OPEN)
         } catch (e: GeneralSecurityException) {
