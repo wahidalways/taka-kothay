@@ -208,6 +208,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun proved() = proving.let { proving = null; box?.lock?.prove(); it?.invoke() }
 
+    /** Typing it yourself was picked, so going back shows it so. */
+    private var byHand = false
+
     /** The setup page that's up. When it's Home's turn this stays behind until Home is all there. */
     private var page by mutableStateOf<Step?>(null)
 
@@ -341,7 +344,7 @@ class MainActivity : AppCompatActivity() {
                                 // The phone's own language stays "the phone's language" in Settings
                                 onLanguage = { chosen -> if (chosen != shownLanguage()) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(chosen)) },
                             ) { step = Step.START }
-                            Step.START -> Start(onBack = { step = Step.WELCOME }, onSms = { fromBanner = false; step = Step.ASK }) { step = Step.MINE }
+                            Step.START -> Start(byHand, onBack = { step = Step.WELCOME }, onSms = { byHand = false; fromBanner = false; step = Step.ASK }) { byHand = true; step = Step.MINE }
                             Step.MINE -> Mine(draft.minor / 100 - draft.parts.values.sum() / 100, today(), { draft = draft.copy(minor = it * 100 + draft.parts.values.sum()) }, onBack = { step = Step.START }, onSkip = { draft = MonthPlan(false, 0); step = Step.NOW }) { step = Step.ASIDE }
                             Step.ASIDE -> c.entries.collectAsState().value?.let { data ->
                                 Aside(draft, data, c.senders, c.db, today(), { draft = it }, onBack = { step = Step.MINE }) { step = Step.NOW }

@@ -47,6 +47,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +66,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -280,44 +283,67 @@ internal fun Asked(@StringRes title: Int, @StringRes small: Int?, content: @Comp
     content()
 }
 
-/** From your SMS, which is less work and comes first, or typed by you (owner, 26 Dec). */
+/** From your SMS, which is less work and picked at first, or typed by you. A tap only picks; Next goes on, as on every other page (owner, 26 Dec). [byHand] is what you picked before, on coming back. */
 @Composable
-fun Start(onBack: () -> Unit, onSms: () -> Unit, onHand: () -> Unit) = SetupPage(1f, null, null, onBack, art = { Asked(R.string.start_title, null) }, foot = {
-    Text(stringResource(R.string.start_switch), Modifier.fillMaxWidth().padding(bottom = 8.dp), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-}) {
-    val shape = RoundedCornerShape(16.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).border(2.dp, colours.accText, shape).clickable(role = Role.Button, onClick = onSms).padding(20.dp)) {
-        Text(
-            stringResource(R.string.start_best), Modifier.background(colours.accCtr, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 4.dp), colours.onAccCtr,
-            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
-        )
-        WayHead(R.drawable.ic_message, R.string.start_sms, Modifier.padding(top = 12.dp))
-        Text(stringResource(R.string.start_sms_body), Modifier.padding(top = 8.dp), colours.ink2)
-        // One made-up SMS and what it becomes. The words over it say the same
-        Row(Modifier.padding(top = 14.dp).fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Text(stringResource(R.string.sample_from), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
-            Glyph(R.drawable.ic_right, null, Modifier.size(14.dp), colours.ink3)
-            Glyph(R.drawable.ic_cat_food, null, Modifier.size(20.dp), colours.accText)
-            Text(stringResource(R.string.sample_food), Modifier.weight(1f))
-            Text("−" + Money(32_000).text(lang), fontWeight = FontWeight.Medium)
+fun Start(byHand: Boolean, onBack: () -> Unit, onSms: () -> Unit, onHand: () -> Unit) {
+    var hand by rememberSaveable { mutableStateOf(byHand) }
+    SetupPage(1f, null, null, onBack, art = { Asked(R.string.start_title, null) }, foot = {
+        Text(stringResource(R.string.start_switch), Modifier.fillMaxWidth(), colours.ink3, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+        MainButton(stringResource(R.string.next), Modifier.fillMaxWidth(), if (hand) onHand else onSms)
+    }) {
+        Column(Modifier.selectableGroup(), Arrangement.spacedBy(12.dp)) {
+            Way(!hand, { hand = false }) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.start_best), Modifier.background(colours.accCtr, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 4.dp), colours.onAccCtr,
+                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
+                    )
+                    Picked(!hand)
+                }
+                WayHead(R.drawable.ic_message, R.string.start_sms)
+                Text(stringResource(R.string.start_sms_body), Modifier.padding(top = 8.dp), colours.ink2)
+                // One made-up SMS and what it becomes. The words over it say the same
+                Row(Modifier.padding(top = 14.dp).fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Text(stringResource(R.string.sample_from), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                    Glyph(R.drawable.ic_right, null, Modifier.size(14.dp), colours.ink3)
+                    Glyph(R.drawable.ic_cat_food, null, Modifier.size(20.dp), colours.accText)
+                    Text(stringResource(R.string.sample_food), Modifier.weight(1f))
+                    Text("−" + Money(32_000).text(lang), fontWeight = FontWeight.Medium)
+                }
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = colours.rule)
+                Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Glyph(R.drawable.ic_lock, null, Modifier.size(16.dp), colours.ink3)
+                    Text(stringResource(R.string.start_sms_safe), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Way(hand, { hand = true }) {
+                WayHead(R.drawable.ic_edit, R.string.start_hand) { Picked(hand) }
+                Text(stringResource(R.string.start_hand_body), Modifier.padding(top = 4.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            }
         }
-        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = colours.rule)
-        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Glyph(R.drawable.ic_lock, null, Modifier.size(16.dp), colours.ink3)
-            Text(stringResource(R.string.start_sms_safe), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(shape).border(1.dp, colours.rule2, shape).clickable(role = Role.Button, onClick = onHand).padding(20.dp)) {
-        WayHead(R.drawable.ic_edit, R.string.start_hand)
-        Text(stringResource(R.string.start_hand_body), Modifier.padding(top = 4.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
+/** One way to start, with a green edge once it's [on]. */
 @Composable
-private fun WayHead(@DrawableRes icon: Int, @StringRes title: Int, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun Way(on: Boolean, onPick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(if (on) colours.acc.copy(alpha = 0.07f) else Color.Transparent).border(if (on) 2.dp else 1.dp, if (on) colours.accText else colours.rule2, shape)
+            .selectable(on, role = Role.RadioButton, onClick = onPick).padding(20.dp),
+        content = content,
+    )
+}
+
+/** The card is what you tap, so its circle takes no room of its own to tap. */
+@Composable
+private fun Picked(on: Boolean) = RadioButton(on, null, colors = RadioButtonDefaults.colors(selectedColor = colours.accText, unselectedColor = colours.ink3))
+
+@Composable
+private fun WayHead(@DrawableRes icon: Int, @StringRes title: Int, end: @Composable () -> Unit = {}) = Row(Modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Glyph(icon, null, Modifier.size(22.dp), colours.accText)
     Text(stringResource(title), Modifier.weight(1f), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
+    end()
 }
 
 /** The most you want to spend on yourself in a month, typed on the app's own pad. Partway into a month it says what that leaves for its last days. Nothing typed is the same as Skip. */
