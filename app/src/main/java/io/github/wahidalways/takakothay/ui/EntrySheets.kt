@@ -184,7 +184,7 @@ private val GROUPS = listOf(
 
 @Composable
 private fun SheetRow(@DrawableRes icon: Int, @StringRes text: Int, colour: Color, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 52.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
     Glyph(icon, null, Modifier.size(20.dp), colours.accText)
     Text(stringResource(text), Modifier.weight(1f), colour, fontWeight = FontWeight.Medium)
@@ -248,7 +248,7 @@ internal fun NameForm(name: String, wrong: (String) -> Int? = { null }, typing: 
 /** `.ch`: one answer of a question. Without [on] a tap acts at once, so it's a button with the ring only drawn; [opens] says it leads on to a sheet. */
 @Composable
 fun Answer(text: String, small: String, on: Boolean?, opens: Boolean = false, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().then(if (on == null) Modifier.clickable(role = Role.Button, onClick = onTap) else Modifier.selectable(on, role = Role.RadioButton, onClick = onTap))
+    Modifier.fillMaxWidth().rowTap(if (on == null) Modifier.clickable(role = Role.Button, onClick = onTap) else Modifier.selectable(on, role = Role.RadioButton, onClick = onTap))
         .heightIn(min = 64.dp).padding(vertical = 10.dp),
     Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
 ) {

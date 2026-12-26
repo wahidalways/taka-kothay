@@ -255,9 +255,9 @@ fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sende
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
         Panel {
             Field(R.string.bill_name) { Well { Typing(name, stringResource(R.string.bill_name_hint), { name = it }) } }
-            Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
+            Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }) { pad = true } }
             Field(R.string.next_due) {
-                Well(Modifier.clickable(role = Role.Button) { dates = true }) {
+                Well(onTap = { dates = true }) {
                     Text(due?.shortText(lang) ?: stringResource(R.string.pick_day), Modifier.weight(1f), if (due == null) colours.ink3 else colours.ink)
                     Glyph(R.drawable.ic_plan, null, Modifier.size(20.dp), colours.ink3)
                 }
@@ -265,7 +265,7 @@ fun BillForm(data: EntriesData, place: BillFormPlace, senders: Map<String, Sende
             Field(R.string.repeats) { Choice(everyText(every), R.string.repeats, listOf(1, 2, 3, 6, 12).map { it to everyText(it) }) { every = it } }
             val bills = data.categories.firstOrNull { it.builtInKey == "bills" }?.id
             if (!(saving ?: soundsLikeSaving(name))) Field(R.string.category) {
-                Well(Modifier.clickable(role = Role.Button) { kinds = true }) {
+                Well(onTap = { kinds = true }) {
                     Glyph(iconOf(data.categories.firstOrNull { it.id == (kind ?: bills) }?.builtInKey), null, Modifier.size(20.dp), colours.accText)
                     Text((kind ?: bills)?.let(texts::category).orEmpty(), Modifier.weight(1f))
                     Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)

@@ -2,16 +2,16 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +47,7 @@ private fun NowRows(spend: Long, saved: Long, second: Boolean, onSecond: (Boolea
 @Composable
 private fun NowRow(@DrawableRes icon: Int, @StringRes name: Int, @StringRes small: Int, minor: Long, on: Boolean, onTap: () -> Unit) = Column(Modifier.alpha(if (on) 1f else 0.7f)) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 64.dp).padding(vertical = 8.dp).semantics(mergeDescendants = true) { if (on) liveRegion = LiveRegionMode.Polite },
+        Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 64.dp).padding(vertical = 8.dp).semantics(mergeDescendants = true) { if (on) liveRegion = LiveRegionMode.Polite },
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
         Glyph(icon, null, Modifier.size(22.dp), Band.ink)

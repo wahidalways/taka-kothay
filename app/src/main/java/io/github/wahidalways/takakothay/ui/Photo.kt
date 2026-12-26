@@ -128,7 +128,7 @@ internal fun PhotoSheet(add: PhotoAdder, onClose: () -> Unit) = Sheet(onClose) {
     Text(stringResource(R.string.photo_note), Modifier.padding(top = 4.dp, bottom = 8.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     listOf(Triple(R.drawable.ic_camera, R.string.photo_take, add.camera), Triple(R.drawable.ic_picture, R.string.photo_pick, add.gallery)).forEachIndexed { i, (icon, text, act) ->
         if (i > 0) HorizontalDivider(color = colours.rule)
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { answer { onClose(); act() } }.heightIn(min = 56.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { answer { onClose(); act() } }).heightIn(min = 56.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Glyph(icon, null, Modifier.size(24.dp), colours.accText)
             Text(stringResource(text))
         }

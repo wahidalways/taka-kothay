@@ -1,6 +1,5 @@
 package io.github.wahidalways.takakothay.ui
 
-import androidx.compose.ui.semantics.selected
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -59,10 +58,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -85,6 +86,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Lang
@@ -159,6 +161,13 @@ fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(
 fun GroupCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.fillMaxWidth().background(colours.card, RoundedCornerShape(4.dp)).padding(padding), content = content)
 
+/** A row in a sheet or on a page you can [tap]: its shade is rounded and reaches a little past the words, which stay in line with the rest. */
+fun Modifier.rowTap(tap: Modifier) = layout { row, c ->
+    val more = 8.dp.roundToPx()
+    val placed = row.measure(c.offset(horizontal = 2 * more))
+    layout(placed.width - 2 * more, placed.height) { placed.place(-more, 0) }
+}.clip(RoundedCornerShape(12.dp)).then(tap).padding(horizontal = 8.dp)
+
 /** `.btn.fill` */
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
@@ -200,13 +209,15 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, full: Boolean = fals
     ) {
         options.forEach { (value, label) ->
             val on = value == chosen
+            // A tap shades the choice as it's drawn, not the taller part you can tap
+            val taps = remember { MutableInteractionSource() }
             Box(
-                Modifier.then(if (full) Modifier.weight(1f) else Modifier).selectable(on, role = Role.RadioButton) { onChoose(value) }
+                Modifier.then(if (full) Modifier.weight(1f) else Modifier).selectable(on, taps, null, role = Role.RadioButton) { onChoose(value) }
                     .heightIn(min = 48.dp).padding(vertical = if (full) 6.dp else 10.dp),
                 Alignment.Center,
             ) {
                 Row(
-                    Modifier.then(if (full) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(8.dp)).background(if (!on) Color.Transparent else if (solid) colours.acc else colours.accCtr).heightIn(min = if (full) 36.dp else 28.dp).padding(horizontal = 12.dp),
+                    Modifier.then(if (full) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(8.dp)).background(if (!on) Color.Transparent else if (solid) colours.acc else colours.accCtr).indication(taps, LocalIndication.current).heightIn(min = if (full) 36.dp else 28.dp).padding(horizontal = 12.dp),
                     Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
                 ) {
                     Text(
@@ -330,11 +341,11 @@ fun Dot(colour: Color) = Box(Modifier.size(8.dp).background(colour, CircleShape)
 
 /** `.well`: a field's body. Its line shows where to tap, and turns your colour while you type in it. */
 @Composable
-fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, content: @Composable RowScope.() -> Unit) {
+fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, role: Role = Role.Button, onTap: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
     var typing by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Row(
-        modifier.fillMaxWidth().onFocusChanged { typing = it.hasFocus }.clip(shape).background(colour)
+        modifier.fillMaxWidth().onFocusChanged { typing = it.hasFocus }.clip(shape).background(colour).then(if (onTap == null) Modifier else Modifier.clickable(role = role, onClick = onTap))
             .border(if (typing) 2.dp else 1.dp, if (typing) colours.accText else colours.ink3, shape).heightIn(min = 48.dp).padding(horizontal = 14.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content,
     )
@@ -358,10 +369,12 @@ fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, mod
     }
 }
 
+private val BubbleShape = RoundedCornerShape(4.dp, 12.dp, 12.dp, 12.dp)
+
 /** The SMS an entry came from, as the message it was, but for the balance and the [salary] you hide (R42, R65). */
 @Composable
 fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = Column(
-    Modifier.fillMaxWidth().background(colours.raised, RoundedCornerShape(4.dp, 12.dp, 12.dp, 12.dp)).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
+    Modifier.fillMaxWidth().background(colours.raised, BubbleShape).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
     Arrangement.spacedBy(4.dp),
 ) {
     // Large text puts the time on its own line instead of squeezing the sender
@@ -378,7 +391,7 @@ internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awa
     val reveal = LocalAway.current.reveal
     val at = texts.at(sms.sentAt)
     if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary)
-    else Box(Modifier.clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap)) }
+    else Box(Modifier.clip(BubbleShape).clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap)) }
 }
 
 /** An SMS as it came, with dots for what you hide. */

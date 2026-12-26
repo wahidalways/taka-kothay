@@ -1,10 +1,13 @@
 package io.github.wahidalways.takakothay.ui
 
 import androidx.compose.animation.EnterExitState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -296,12 +299,15 @@ private fun Kinds(all: List<CategoryRow>, chosen: Long?, texts: EntryTexts, onCh
 
 /** Someone who gave you cash before. */
 @Composable
-internal fun Giver(name: String, on: Boolean, onTap: () -> Unit) = Box(Modifier.toggleable(on, role = Role.Checkbox) { onTap() }.heightIn(min = 52.dp), Alignment.Center) {
+internal fun Giver(name: String, on: Boolean, onTap: () -> Unit) {
+    val taps = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(10.dp)
-    Text(
-        name, Modifier.clip(shape).then(if (on) Modifier.background(colours.acc) else Modifier.border(1.dp, colours.rule2, shape)).padding(horizontal = 16.dp, vertical = 9.dp), if (on) colours.onAcc else colours.ink,
-        fontWeight = if (on) FontWeight.Medium else null, maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
+    Box(Modifier.toggleable(on, taps, null, role = Role.Checkbox) { onTap() }.heightIn(min = 52.dp), Alignment.Center) {
+        Text(
+            name, Modifier.clip(shape).then(if (on) Modifier.background(colours.acc) else Modifier.border(1.dp, colours.rule2, shape)).indication(taps, LocalIndication.current).padding(horizontal = 16.dp, vertical = 9.dp), if (on) colours.onAcc else colours.ink,
+            fontWeight = if (on) FontWeight.Medium else null, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** Whether cash you write now most likely went before the last count, this month's: it's more than you have, or for a part of the plan that count could have hit (R22, owner 25 Dec). */
@@ -399,7 +405,7 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
         Panel { Ledger(to, lines, data.accounts.firstOrNull { it.kind == "cash" }?.id ?: -1, texts) }
         Column(Modifier.clip(RoundedCornerShape(16.dp)), Arrangement.spacedBy(4.dp)) {
             GroupCard(padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                Field(if (data.own) R.string.own_count_now else R.string.count_now) { AmountWell(counted, Modifier.clickable(role = Role.Button) { pad = true }) }
+                Field(if (data.own) R.string.own_count_now else R.string.count_now) { AmountWell(counted) { pad = true } }
             }
             val parts = remember(data, gone) { data.cashParts(today, gone) }
             if (parts.isNotEmpty()) GroupCard {
@@ -408,7 +414,7 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
                     val on = given[id]
                     val room = gone - (given - id).values.sum()
                     SwitchRow(texts.category(id), stringResource(R.string.kept_in_plan, Money(kept).text(lang)), on != null, side = 0.dp) { if (!it) given -= id else if (room > 0) given += id to minOf(kept, room) }
-                    if (on != null) AmountWell(on, Modifier.padding(bottom = 8.dp).clickable(role = Role.Button) { typing = id })
+                    if (on != null) AmountWell(on, Modifier.padding(bottom = 8.dp)) { typing = id }
                 }
             }
             // All of it told, there's nothing more to say

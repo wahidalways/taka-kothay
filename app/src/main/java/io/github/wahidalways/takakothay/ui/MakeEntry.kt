@@ -111,7 +111,7 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
             // Which way a gap's money went is known
             val kinds = listOf(CountAs.SPENT to stringResource(R.string.spent), CountAs.IN to stringResource(R.string.money_in), CountAs.TRANSFER to stringResource(R.string.transfer))
             Segments(kinds.filter { gap == null || it.first != if (cameIn) CountAs.SPENT else CountAs.IN }, counts, full = true) { counts = it }
-            Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
+            Field(R.string.amount) { AmountWell(minor.takeIf { it > 0 }) { pad = true } }
             Field(R.string.name) { Well { Typing(name, stringResource(if (counts == CountAs.IN) R.string.name_in else R.string.name_out), { name = it }) } }
             if (counts == CountAs.SPENT) Field(R.string.category) {
                 Choice(category?.let(texts::category), R.string.pick_category, data.offered.map { it.id to texts.category(it) }) { category = it }
@@ -123,7 +123,7 @@ fun MakeEntryScreen(data: EntriesData, place: MakePlace, senders: Map<String, Se
                 Choice(options.firstOrNull { it.first == account }?.second, R.string.pick_account, options) { account = it }
             }
             Field(R.string.date) {
-                Well(Modifier.clickable(role = Role.Button) { dates = true }) {
+                Well(onTap = { dates = true }) {
                     Text(day.shortText(lang), Modifier.weight(1f))
                     Glyph(R.drawable.ic_plan, null, Modifier.size(20.dp), colours.ink3)
                 }
@@ -150,7 +150,7 @@ private const val NEW = -1L
 
 /** An amount in a well, grey while nothing's typed. */
 @Composable
-internal fun AmountWell(minor: Long?, modifier: Modifier = Modifier) = Well(modifier) {
+internal fun AmountWell(minor: Long?, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) = Well(modifier, onTap = onTap) {
     Text(stringResource(R.string.cash_unit), color = colours.ink3)
     Text(amountText(minor ?: 0L), style = Reading, fontSize = 22.sp, lineHeight = 28.sp, color = if (minor == null) colours.ink3 else colours.ink)
 }
@@ -201,7 +201,7 @@ internal fun Field(@StringRes label: Int, content: @Composable () -> Unit) = Col
 internal fun <T> Choice(shown: String?, @StringRes hint: Int, options: List<Pair<T, String>>, onChoose: (T) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
-        Well(Modifier.clickable(role = Role.DropdownList) { open = true }) {
+        Well(role = Role.DropdownList, onTap = { open = true }) {
             Text(shown ?: stringResource(hint), Modifier.weight(1f), if (shown == null) colours.ink3 else colours.ink)
             Glyph(R.drawable.ic_down, null, Modifier.size(20.dp), colours.ink3)
         }

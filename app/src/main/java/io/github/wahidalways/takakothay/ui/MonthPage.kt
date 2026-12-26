@@ -115,7 +115,7 @@ fun MonthStep(salary: List<EntryLine>, texts: EntryTexts, onBack: () -> Unit, on
         Spacer(Modifier.height(8.dp))
         hiding()
         HorizontalDivider(color = colours.rule)
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { changing = true }.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { changing = true }).heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.your_month))
                 Text(stringResource(way.title()), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)

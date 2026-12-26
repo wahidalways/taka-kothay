@@ -487,7 +487,7 @@ private fun ActionBar(nav: Nav, actions: @Composable RowScope.() -> Unit) = Colu
 
 @Composable
 private fun RowScope.Action(@DrawableRes icon: Int, text: String, onTap: () -> Unit) = Column(
-    Modifier.weight(1f).clickable(role = Role.Button, onClick = onTap).heightIn(min = 64.dp),
+    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 64.dp),
     Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
 ) {
     Glyph(icon, null, Modifier.size(20.dp), colours.ink)

@@ -377,7 +377,7 @@ private fun Paces(ways: List<SaveUp>, chosen: SaveUp, usual: Long, room: Long?, 
 /** A row that opens something, or with [open] folds it out under itself. */
 @Composable
 private fun Opens(name: String, value: String?, icon: Int, open: Boolean = false, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = 54.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 54.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Text(name, Modifier.weight(1f))
     if (value != null) Text(value, fontWeight = FontWeight.Medium)
@@ -460,7 +460,7 @@ fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, parts: List<Pair<
 
 @Composable
 internal fun Sum(name: String, money: Money?, small: String? = null, strong: Boolean = false, onTap: (() -> Unit)? = null) = Row(
-    Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 48.dp).padding(vertical = 6.dp),
+    Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.rowTap(Modifier.clickable(role = Role.Button, onClick = onTap))).heightIn(min = 48.dp).padding(vertical = 6.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     val weight = if (strong) FontWeight.Medium else null
