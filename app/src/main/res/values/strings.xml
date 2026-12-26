@@ -497,8 +497,6 @@
     <string name="plan_goal_new">%1$s added, %2$s a month</string>
     <string name="plan_goal_now">%1$s added, %2$s this month</string>
     <string name="plan_goal_by">%2$s by the end of %1$s</string>
-    <string name="plan_goal_first_by">%1$s this month, %3$s by %2$s</string>
-    <string name="plan_goal_old">%1$s of it from your savings</string>
     <string name="plan_new">New</string>
     <string name="plan_from_month">From %1$s</string>
     <string name="plan_once_small">Next month goes back to your plan</string>
@@ -572,7 +570,7 @@
     <string name="goal_since">Keep from</string>
     <string name="goal_this">This month</string>
     <string name="goal_next">Next month</string>
-    <string name="goal_already">Already am</string>
+    <string name="goal_already">Already</string>
     <string name="goal_so_far">How much you have so far</string>
     <string name="goal_this_in">This month\'s is in it</string>
     <string name="goal_in_plan">Add to the month\'s plan</string>
@@ -832,27 +830,18 @@
     <string name="afford_yes">Yes, you can</string>
     <string name="afford_yes_end">You\'d still have about %1$s at month\'s end.</string>
     <string name="afford_tight">You can, but it would be tight</string>
-    <string name="afford_no">Not with this month\'s money</string>
     <string name="afford_no_short">You\'d be %1$s short.</string>
     <string name="afford_this">If you buy this</string>
     <string name="afford_when">When?</string>
     <string name="afford_change">Change the price</string>
     <string name="afford_each_first">How much can you save a month?</string>
-    <string name="afford_far">That would take over 3 years</string>
-    <string name="afford_year">To buy it in a year, save about %1$s a month.</string>
-    <string name="afford_after">You\'d still have about %1$s after buying it.</string>
+    <string name="afford_far">Not even in 3 years</string>
     <string name="afford_sum">See the sum</string>
-    <string name="afford_had">Already saved for this</string>
-    <string name="afford_exact">You\'d have just the price, nothing over.</string>
-    <string name="afford_over_saved">With this month\'s savings, at your pace</string>
-    <string name="afford_over">Left at the end of this month</string>
-    <string name="afford_over_small">At the pace you spend, about</string>
     <string name="afford_the_price">Price</string>
     <string name="afford_stays">Left after you buy it</string>
     <string name="month_of_year">%1$s %2$s</string>
     <plurals name="afford_months"><item quantity="one">%2$s for %1$s month</item><item quantity="other">%2$s for %1$s months</item></plurals>
     <string name="afford_yes_day">You\'d still have %1$s a day to spend.</string>
-    <string name="afford_have">What you\'ve saved for it is enough.</string>
     <string name="afford_tight_day">Only %1$s a day would be left.</string>
     <string name="afford_easier">The end of %1$s would be easier.</string>
     <string name="afford_not_now">Not now, at the end of %1$s</string>
@@ -861,9 +850,6 @@
     <string name="afford_buy">Buy it at the end of %1$s</string>
     <string name="afford_a_month">%1$s a month</string>
     <string name="afford_usual">What you usually have left</string>
-    <string name="afford_over_years">Over 3 years</string>
-    <string name="afford_own">Type my own</string>
-    <string name="afford_had_ask">Already saved some for it?</string>
     <string name="afford_price_line">Price %1$s</string>
     <string name="afford_which_short">Which money?</string>
     <string name="afford_which">Which money pays?</string>
@@ -883,6 +869,7 @@
     <string name="afford_same_plan">Your plan stays the same.</string>
     <string name="afford_moves">%1$s moves from savings to My spending.</string>
     <string name="afford_in_plan">See it in the plan</string>
+    <string name="afford_goal">Make it a goal</string>
     <string name="afford_room">Your savings have room for it</string>
     <string name="afford_from_own">%1$s of it from My spending</string>
     <string name="afford_all_short">%1$s short this month, all in all.</string>

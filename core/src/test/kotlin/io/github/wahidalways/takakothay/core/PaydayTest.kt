@@ -59,14 +59,20 @@ class PaydayTest {
 
     @Test
     fun `R51 three ways to put by for a price`() {
+        fun of(price: Int, usual: Int, can: Int, late: Boolean = false) = ways(price * 100L, usual * 100L, can * 100L, late).map { it.each.toInt() / 100 to it.ready }
+        // design/mockups/afford-goal-note: January to August, June or April
+        assertEquals(listOf(3_000 to 7, 4_000 to 5, 6_000 to 3), of(24_000, 3_000, 15_100))
+        assertEquals(listOf(3_000 to 8, 4_000 to 6, 6_000 to 4), of(24_000, 3_000, 15_100, late = true), "a month later when this one is nearly over")
+        assertEquals(listOf(3_000 to 7, 4_000 to 6, 6_000 to 4), of(24_000, 3_000, 3_500), "or when it can't pay the share")
         // Half a year, 9 months and 3, when nothing says what a month leaves
-        assertEquals(listOf(7_500_00L, 5_000_00L, 15_000_00L), paces(45_000_00, 2_950_00, 0))
-        // Your own usual one first: 11 months, with 17 and 5 beside it
-        assertEquals(listOf(4_000_00L, 2_500_00L, 8_500_00L), paces(45_000_00, 2_950_00, 4_100_00))
-        // What a usual month can't reach in three years goes by half a year
-        assertEquals(500_000_00L, paces(3_000_000_00, 0, 500_00).first())
-        assertEquals(listOf(500_00L, 1_000_00L), paces(3_950_00, 2_950_00, 0))
-        assertEquals(emptyList<Long>(), paces(1_000_00, 2_950_00, 500_00))
+        assertEquals(listOf(7_500 to 6, 5_000 to 9, 15_000 to 3), of(45_000, 0, 0))
+        assertEquals(36, of(3_000_000, 500, 0).first().second, "three years is the most it looks ahead")
+        assertEquals(listOf(1_000 to 1, 500 to 2), of(1_000, 1_500, 0))
+        assertEquals(0, of(0, 1_500, 0).size)
+        for (price in listOf(23_990, 9_999, 45_050)) for (usual in listOf(2_999, 1_534)) ways(price * 100L, usual * 100L, 0, false).let { all ->
+            assertTrue(all.first().each <= usual * 100L, "the first never takes more than there is")
+            assertTrue(all.all { it.at(it.ready!!) >= it.price }, "$price")
+        }
     }
 
     @Test
@@ -157,16 +163,5 @@ class PaydayTest {
         val over = a.copy(money = Money(-2_000_00))
         assertEquals(listOf(Triple(PaidFrom.MONTH, 1_000L, 0L), Triple(PaidFrom.OWN, 0L, 1_000L)), ways(1_000, on = over), "what you're over by comes out of the savings first")
         assertEquals(1_000L, ways(2_000, on = over).first { it.first == PaidFrom.MONTH }.third)
-    }
-
-    @Test fun `R51 a price becomes a goal that's there when the page says`() {
-        assertEquals(PriceGoal(0, 3_000_00, 3_000_00, 7), priceGoal(SaveUp(24_000_00, 3_000_00, 3_000_00), 0, 3_000_00, 0), "January to August")
-        assertEquals(PriceGoal(0, 0, 30_000_00, 1), priceGoal(SaveUp(30_000_00, 21_600_00, 35_000_00), 0, 21_600_00, 0), "next month has it all")
-        assertEquals(PriceGoal(5_000_00, 3_000_00, 4_000_00, 2), priceGoal(SaveUp(16_000_00, 8_000_00, 4_000_00), 0, 3_000_00, 20_000_00), "what the month hasn't comes from old savings")
-        assertEquals(PriceGoal(4_000_00, 7_000_00, 4_000_00, 2), priceGoal(SaveUp(15_000_00, 7_000_00, 4_000_00), 4_000_00, 3_000_00, 4_000_00), "that you have for it already isn't taken twice")
-        listOf(24_000_00L to 3_500_00L, 9_999_00L to 1_000_00L, 45_000_00L to 7_500_00L).forEach { (price, each) ->
-            val g = priceGoal(SaveUp(price, 2_950_00, each), 0, 2_950_00, 0)
-            assertTrue(g.has + g.first + g.each * g.months >= price && g.each <= each, "$price")
-        }
     }
 }

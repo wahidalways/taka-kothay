@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
@@ -95,6 +96,15 @@ class WatchFiguresTest {
         val (office, coaching) = pay("2026-11-28", "Office") to pay("2026-11-27", "Coaching")
         assertEquals("not in yet, until the last 3 days", listOf(0, 1), listOf(asks(5, office), asks(29, office)))
         assertEquals("one of two is in", 1, asks(10, office, coaching, pay("2026-12-09", "Office")))
+    }
+
+    @Test fun `R51 what a month saves for no goal is the same before and after you keep a goal's share`() {
+        val pay = line("2026-12-01", 40_000, null, EntryKind.RECEIVED).copy(direction = Direction.IN, countAs = CountAs.IN, isSalary = true, known = true, who = "Office", receiverKey = "Office")
+        fun room(vararg on: Goal) = data(pay).copy(said = MonthPlan(false, 32_000_00), goals = on.toList()).goalRoom(LocalDate.of(2026, 12, 10))
+        assertEquals("Tk 8,000 less the phone's 3,000", 5_000_00L, room(goal(18_000, "2027-05")))
+        assertEquals("not taken off twice once it's kept", 5_000_00L, room(goal(18_000, "2027-05", "2026-12-05" to 3_000)))
+        assertEquals("never below nothing", 0L, room(goal(156_000, "2027-12")))
+        assertNull("no plan says nothing", data(pay).goalRoom(LocalDate.of(2026, 12, 10)))
     }
 
     @Test fun `R36 what a goal holds buys nothing else, and is never counted twice`() {

@@ -103,9 +103,9 @@ typealias SaveLimit = suspend (category: Long, minor: Long?, tells: Boolean) -> 
 @Serializable
 data class GoalPlace(val id: Long) : NavKey
 
-/** A new goal, or with [id] a change to one. From "Can I buy it?" it knows the price, the month and what you have. */
+/** A new goal, or with [id] a change to one. "When can I buy it?" knows the [target], the month [by] and whether it begins [next] month, and then the month's plan opens with it before it's saved. */
 @Serializable
-data class GoalFormPlace(val id: Long? = null) : NavKey
+data class GoalFormPlace(val id: Long? = null, val target: Long = 0, val by: String? = null, val next: Boolean? = null) : NavKey
 
 /** The Plan's limits, a bar each. */
 @Composable
@@ -499,14 +499,16 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
     val now = data.months.of(today)
     TopBar(stringResource(if (was == null) R.string.goal_new else R.string.goal_change), nav.back)
     var name by rememberSaveable { mutableStateOf(was?.row?.name.orEmpty()) }
-    var target by rememberSaveable { mutableStateOf(was?.row?.targetMinor ?: 0) }
-    var by by rememberSaveable { mutableStateOf(was?.row?.byMonth ?: now.plusMonths(6).toString()) }
-    // The month is nearly over, so it's most likely the next one
-    var next by rememberSaveable { mutableStateOf(if (was == null) data.daysLeft(today) <= 7 else was.from != null && was.from > now) }
+    var target by rememberSaveable { mutableStateOf(was?.row?.targetMinor ?: place.target) }
+    var by by rememberSaveable { mutableStateOf(was?.row?.byMonth ?: place.by ?: now.plusMonths(6).toString()) }
+    var next by rememberSaveable { mutableStateOf(if (was == null) place.next ?: data.lateIn(today) else was.from != null && was.from > now) }
     var already by rememberSaveable { mutableStateOf(false) }
     var begin by rememberSaveable { mutableStateOf(0L) }
     var thisIn by rememberSaveable { mutableStateOf(true) }
     var inPlan by rememberSaveable { mutableStateOf(was?.row?.inPlan ?: true) }
+    // Its next page is the plan, so it's in there
+    val toPlan = place.by != null
+    val room = remember(data, today) { if (toPlan) data.goalRoom(today) else null }
     // Which amount the pad is for: true is the goal's
     var pad by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var missing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -540,16 +542,17 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
                 }
                 SwitchRow(stringResource(R.string.goal_this_in), null, thisIn, side = 0.dp) { thisIn = it }
             }
-            SwitchRow(stringResource(R.string.goal_in_plan), stringResource(R.string.goal_in_plan_small), inPlan, side = 0.dp) { inPlan = it }
+            if (!toPlan) SwitchRow(stringResource(R.string.goal_in_plan), stringResource(R.string.goal_in_plan_small), inPlan, side = 0.dp) { inPlan = it }
         }
         if (target > 0 && pace != null) Column(Modifier.padding(horizontal = 16.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.goal_enough, Money(pace.each).text(lang)), color = colours.accText, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(if (pace.months == 1) texts.month(pace.from, today) else pluralStringResource(R.plurals.goal_months, pace.months, pace.months.toLong().lakh(lang), pace.from.month.text(lang, long = true), until.month.text(lang, long = true)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+            if (room != null && pace.each > room) Text(stringResource(R.string.afford_from_own, Money(pace.each - room).text(lang)), color = colours.short, style = MaterialTheme.typography.bodyMedium)
         }
     }
     Column(Modifier.navigationBarsPadding().imePadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
         missing?.let { Text(stringResource(it), Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium) }
-        MainButton(stringResource(R.string.save), Modifier.fillMaxWidth()) {
+        MainButton(stringResource(if (toPlan) R.string.afford_in_plan else R.string.save), Modifier.fillMaxWidth()) {
             missing = when {
                 name.isBlank() -> R.string.goal_no_name
                 target == 0L -> R.string.amount_missing
@@ -557,7 +560,8 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
                 free != null && has > free.coerceAtLeast(0) -> R.string.goal_too_much
                 else -> null
             }
-            if (missing == null && !saved) {
+            if (missing == null && toPlan) nav.open(SplitPlace(PlanIdea(name = name.trim(), target = target, by = until.toString(), from = (from ?: now).toString(), has = has, each = pace?.each ?: 0)))
+            else if (missing == null && !saved) {
                 saved = true
                 val at = System.currentTimeMillis()
                 scope.launch { db.dao().addGoal(row(at).copy(eachMinor = pace?.each ?: 0), has, at) }

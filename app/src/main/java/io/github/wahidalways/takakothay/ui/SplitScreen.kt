@@ -82,11 +82,11 @@ data class SplitPlace(val idea: PlanIdea? = null) : NavKey
 
 /**
  * What "Can I afford it?" would change (design/mockups/afford-plan-note), which nothing is until you keep it: [take] moves
- * from this month's savings to your own spending, or [name] is a new goal of [target] by the month [by], with [has] in it,
- * [first] this month and [each] month after. From old savings came [old] of what it has.
+ * from this month's savings to your own spending, or [name] is a new goal of [target] by the month [by], with [has] in it
+ * already and [each] a month [from] then on (design/mockups/afford-goal-note).
  */
 @Serializable
-data class PlanIdea(val take: Long = 0, val name: String = "", val target: Long = 0, val by: String = "", val has: Long = 0, val old: Long = 0, val first: Long = 0, val each: Long = 0)
+data class PlanIdea(val take: Long = 0, val name: String = "", val target: Long = 0, val by: String = "", val from: String = "", val has: Long = 0, val each: Long = 0)
 
 /** What the page has while you change it, and how one amount moves the others. */
 data class Split(val income: Long, val pocket: Long, val parts: Map<Long, Long>) {
@@ -133,8 +133,8 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
         Split.of(data.said?.let { p -> p.only?.takeIf { it.month == month }?.let { MonthPlan(false, it.minor, it.parts) } ?: p }, income, family)
     }
     val idea = place.idea
-    // Changed for one thing you buy, or for a goal's bigger beginning, so next month is as it was
-    val oneMonth = data.said != null && (idea != null && (idea.take > 0 || idea.first > idea.each) || data.said.only?.month == month)
+    // Changed for one thing you buy, or for a goal that's done this month, so next month is as it was
+    val oneMonth = data.said != null && (idea != null && (idea.take > 0 || idea.by == month.toString()) || data.said.only?.month == month)
     var once by rememberSaveable { mutableStateOf(oneMonth) }
     // As text, which outlives the phone turning
     var kept by rememberSaveable { mutableStateOf(MonthPlan(false, start.pocket + (idea?.take ?: 0), start.parts).code()) }
@@ -148,10 +148,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
     // What this month has for each goal, kept with the plan (R36). Without a salary there's no savings line to be a part of
     val new = remember {
         idea?.takeIf { it.name.isNotEmpty() }?.let { i ->
-            Goal(
-                GoalRow(0, i.name, i.target, i.by, 0, fromMonth = (if (i.first > 0) month else month.plusMonths(1)).toString(), eachMinor = i.each), listOf(GoalPutRow(goalId = 0, amountMinor = i.has, at = 0)),
-                if (i.first > 0) mapOf(month to GoalMonthRow(0, month.toString(), GoalMonthRow.KEEP, i.first)) else emptyMap(),
-            )
+            Goal(GoalRow(0, i.name, i.target, i.by, 0, fromMonth = i.from, eachMinor = i.each), listOf(GoalPutRow(goalId = 0, amountMinor = i.has, at = 0)))
         }
     }
     val goals = remember(data, today) { (data.goals + listOfNotNull(new)).filter { it.row.inPlan && (it.from == null || it.from <= month) }.mapNotNull { g -> data.pace(g, month)?.let { g to it } } }
@@ -213,7 +210,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
                         val (way, own) = picks[g.row.id] ?: (GoalMonthRow.KEEP to null)
                         GoalLine(g.row.name, on.want(), way, pace.settled(g, month), g.row.id == 0L, { if (it) pick(g.row.id, GoalMonthRow.KEEP, own) else pick(g.row.id, GoalMonthRow.SKIP, own) }) { goalOpen = g.row.id }
                     }
-                    if (new != null && idea?.first == 0L) Row(Modifier.fillMaxWidth().background(colours.acc.copy(alpha = 0.11f)).heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    if (new != null && new.from != month) Row(Modifier.fillMaxWidth().background(colours.acc.copy(alpha = 0.11f)).heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         Text(new.row.name, Modifier.weight(1f))
                         Text(stringResource(R.string.plan_from_month, texts.month(month.plusMonths(1), today)), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -255,7 +252,8 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
                     val was = g.said[month]
                     GoalMonthRow(g.row.id, month.toString(), way, own).takeIf { was == null && (way != GoalMonthRow.KEEP || own != null) || was != null && (was.way != way || was.amountMinor != own) }
                 }
-                nav.gone(place)
+                // The goal's form is under it, and it's done too
+                if (new != null) nav.top() else nav.gone(place)
                 if (idea == null) {
                     keep()
                     if (said.isNotEmpty()) scope.launch { db.dao().saveGoalMonths(said) }
@@ -269,7 +267,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
                         val at = System.currentTimeMillis()
                         val id = db.dao().addGoal(new.row.copy(createdAt = at), idea.has, at)
                         made = id
-                        picks[0L]?.takeIf { idea.first > 0 }?.let { (way, own) -> db.dao().saveGoalMonths(listOf(GoalMonthRow(id, month.toString(), way, own))) }
+                        picks[0L]?.takeIf { (way, own) -> way != GoalMonthRow.KEEP || own != null }?.let { (way, own) -> db.dao().saveGoalMonths(listOf(GoalMonthRow(id, month.toString(), way, own))) }
                     }
                 }) {
                     onPlan(was)
@@ -326,14 +324,11 @@ private fun IdeaNote(idea: PlanIdea, month: YearMonth) = Row(Modifier.fillMaxWid
     Glyph(R.drawable.ic_plan, null, Modifier.padding(top = 2.dp).size(22.dp), colours.accText)
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
         val by = if (idea.by.isEmpty()) null else YearMonth.parse(idea.by)
-        val end = by?.let { monthEnd(month, ChronoUnit.MONTHS.between(month, it).toInt()) }.orEmpty()
         Text(
-            if (by == null) stringResource(R.string.plan_taken, Money(idea.take).text(lang)) else if (by == month) stringResource(R.string.plan_goal_now, idea.name, Money(idea.first).text(lang)) else stringResource(R.string.plan_goal_new, idea.name, Money(idea.each).text(lang)),
+            if (by == null) stringResource(R.string.plan_taken, Money(idea.take).text(lang)) else if (by == month) stringResource(R.string.plan_goal_now, idea.name, Money(idea.each).text(lang)) else stringResource(R.string.plan_goal_new, idea.name, Money(idea.each).text(lang)),
             fontWeight = FontWeight.Medium,
         )
-        Text(if (by == null) stringResource(R.string.plan_taken_small) else if (by != month && idea.first > 0 && idea.first != idea.each) stringResource(R.string.plan_goal_first_by, Money(idea.first).text(lang), end, Money(idea.target).text(lang))
-            else stringResource(R.string.plan_goal_by, end, Money(idea.target).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
-        if (idea.old > 0) Text(stringResource(R.string.plan_goal_old, Money(idea.old).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+        Text(if (by == null) stringResource(R.string.plan_taken_small) else stringResource(R.string.plan_goal_by, monthEnd(month, ChronoUnit.MONTHS.between(month, by).toInt()), Money(idea.target).text(lang)), color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

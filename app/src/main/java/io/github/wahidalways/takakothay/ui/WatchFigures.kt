@@ -76,6 +76,18 @@ fun EntriesData.pace(g: Goal, month: YearMonth): Pace? {
     return (if (g.by > month) pace(g.left, g.by, month.plusMonths(1)) else pace(g.left, g.by, month))?.copy(want = want)
 }
 
+/** What the goals of the plan take a month, all together. */
+fun EntriesData.goalsEach(month: YearMonth): Long = goals.filter { it.row.inPlan }.sumOf { pace(it, month)?.each ?: 0 }
+
+/** What each month of the plan saves for no goal. Null without a plan, or an income to save from. */
+fun EntriesData.goalRoom(today: LocalDate): Long? = months.of(today).let { m ->
+    val income = monthMoney(m, today).income
+    said?.takeIf { income > 0 }?.let { p -> ((if (p.save) p.minor else income - p.minor) - goalsEach(m)).coerceAtLeast(0) }
+}
+
+/** The month is nearly over, so what you save for most likely begins with the next one. */
+fun EntriesData.lateIn(today: LocalDate): Boolean = daysLeft(today) <= 7
+
 /** Its share of [month] before you changed anything about it. */
 fun EntriesData.usualShare(g: Goal, month: YearMonth): Long = pace(g.left + put(g, month), g.by, month)?.each ?: 0
 

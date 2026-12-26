@@ -481,8 +481,6 @@
     <string name="plan_goal_new">%1$s যোগ হয়েছে, মাসে %2$s</string>
     <string name="plan_goal_now">%1$s যোগ হয়েছে, এ মাসে %2$s</string>
     <string name="plan_goal_by">%1$s মাসের শেষে %2$s হয়ে যাবে</string>
-    <string name="plan_goal_first_by">এ মাসে %1$s, %2$s মাসের শেষে %3$s</string>
-    <string name="plan_goal_old">জমানো টাকা থেকে %1$s এতে ধরা হয়েছে</string>
     <string name="plan_new">নতুন</string>
     <string name="plan_from_month">%1$s থেকে</string>
     <string name="plan_once_small">পরের মাসে আগের প্ল্যানই থাকবে</string>
@@ -816,27 +814,18 @@
     <string name="afford_yes">হ্যাঁ, পারবেন</string>
     <string name="afford_yes_end">মাসের শেষেও প্রায় %1$s বেঁচে যাবে।</string>
     <string name="afford_tight">পারবেন, তবে টানাটানি হবে</string>
-    <string name="afford_no">এ মাসের খরচের টাকায় হবে না</string>
     <string name="afford_no_short">%1$s কম পড়বে।</string>
     <string name="afford_this">এটা কিনলে</string>
     <string name="afford_when">কবে?</string>
     <string name="afford_change">দাম বদলান</string>
     <string name="afford_each_first">মাসে কত রাখতে পারবেন?</string>
-    <string name="afford_far">এভাবে ৩ বছরের বেশি লাগবে</string>
-    <string name="afford_year">এক বছরে কিনতে চাইলে মাসে প্রায় %1$s রাখতে হবে।</string>
-    <string name="afford_after">কেনার পরও প্রায় %1$s হাতে থাকবে।</string>
+    <string name="afford_far">৩ বছর জমালেও হবে না</string>
     <string name="afford_sum">হিসাবটা দেখি</string>
-    <string name="afford_had">এর জন্য আগেই জমা আছে</string>
-    <string name="afford_exact">তখন ঠিক দামটাই জমবে, বাড়তি কিছু থাকবে না।</string>
-    <string name="afford_over_saved">এ মাসের জমা সহ, আপনার খরচের গতি ধরে</string>
-    <string name="afford_over">এ মাসের শেষে থাকবে</string>
-    <string name="afford_over_small">আপনার খরচের গতি ধরে, প্রায়</string>
     <string name="afford_the_price">দাম</string>
     <string name="afford_stays">কেনার পর থাকবে</string>
     <string name="month_of_year">%2$s সালের %1$s</string>
     <plurals name="afford_months"><item quantity="one">%2$s করে %1$s মাস</item><item quantity="other">%2$s করে %1$s মাস</item></plurals>
     <string name="afford_yes_day">এরপরও দিনে %1$s করে খরচ করা যাবে।</string>
-    <string name="afford_have">এর জন্য জমানো টাকাতেই হয়ে যাবে।</string>
     <string name="afford_tight_day">দিনে মাত্র %1$s থাকবে।</string>
     <string name="afford_easier">%1$s মাসের শেষে কিনলে সহজ হবে।</string>
     <string name="afford_not_now">এখন না, %1$s মাসের শেষে</string>
@@ -845,9 +834,6 @@
     <string name="afford_buy">%1$s মাসের শেষে কিনুন</string>
     <string name="afford_a_month">মাসে %1$s</string>
     <string name="afford_usual">সাধারণত এমনই থাকে</string>
-    <string name="afford_over_years">৩ বছরের বেশি</string>
-    <string name="afford_own">নিজে লিখুন</string>
-    <string name="afford_had_ask">আগে থেকে কিছু জমা আছে?</string>
     <string name="afford_price_line">দাম %1$s</string>
     <string name="afford_which_short">কোন টাকায়?</string>
     <string name="afford_which">কোন টাকায় কিনব?</string>
@@ -867,6 +853,7 @@
     <string name="afford_same_plan">প্ল্যান বদলাতে হবে না।</string>
     <string name="afford_moves">জমা থেকে %1$s নিজের খরচে যাবে।</string>
     <string name="afford_in_plan">প্ল্যানে বসিয়ে দেখুন</string>
+    <string name="afford_goal">লক্ষ্য বানান</string>
     <string name="afford_room">জমায় এটুকু খালি আছে</string>
     <string name="afford_from_own">নিজের খরচ থেকে %1$s লাগবে</string>
     <string name="afford_all_short">এ মাসে সব মিলিয়েও %1$s কম।</string>

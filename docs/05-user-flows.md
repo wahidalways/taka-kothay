@@ -170,7 +170,7 @@ Branches:
 
 ### C5. Can I afford it?
 
-1. Home → **Can I afford it?** → type a price (R51). When it isn't an easy yes: **When?** → pick what to put by a month, or type your own; what you have for it already; the sum.
+1. Home → **Can I afford it?** → type a price (R51). When it isn't an easy yes: **When?** → pick what to put by a month → **Make it a goal** → its form, filled in → the month's plan; the sum.
 2. One answer: yes with what a day still has, yes but tight, or not now with the month it would be.
 3. Close. Nothing is saved.
 
@@ -208,7 +208,7 @@ Branches:
 
 ### D5. Saving for a goal
 
-1. Plan → Goals → **Add a goal**: what for, how much, by which month and from which. The app says how much to keep a month (R36). "Can I afford it?" makes one too: pick how much a month and name it, and the month's plan opens with it as a part of the savings. Keep the plan, and the goal is there.
+1. Plan → Goals → **Add a goal**: what for, how much, by which month and from which. The app says how much to keep a month (R36). "Can I afford it?" makes one too: pick how much a month, and this form opens with the price and the month in it. Then the month's plan opens with it as a part of the savings. Keep the plan, and the goal is there.
 2. The goal's page has **Put money in** and **Take out**, and when you did each.
 3. Once a month the Plan asks which goals you kept for. A goal you're not sure of is held, and asked about again at the month's end; left out then, its money can go to My spending.
 4. Bought: **I bought it** asks the price, or which entry paid, and the goal ends.
