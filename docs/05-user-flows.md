@@ -332,7 +332,7 @@ With no fixed income (C2), the same switch reads **Hide income** and hides the e
 
 Automatic (R62, offered in A1 step 9 or set up here):
 
-1. Settings → Backup shows "Every day to Documents/Taka Kothay, last: today 00:14", plus a switch for "Locked copy in my Google account", which needs a password.
+1. Settings → Backup shows "Every day to Documents/Taka Kothay, last: today 00:14", plus a switch for a copy in your Google account, which works without a password too (26 Dec).
 2. Nothing else to do: the daily backup runs with the midnight update (Q4), and the last 7 are kept.
 
 By hand:

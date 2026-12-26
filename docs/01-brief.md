@@ -64,7 +64,7 @@ iPhone (iPhone apps can't read SMS at all), sign-in, sync or any server, the Pla
 
 ## Anti-goals (a failure even if it works)
 
-- Any data about the person leaves the phone without their yes. The app goes online for exchange rates and to look for updates only (owner decisions, 20 and 25 Dec), and those requests carry nothing about the person. The one data exception: a password-locked backup copy in their own Google account, which they choose at setup and Google can't read.
+- Any data about the person leaves the phone without their yes. The app goes online for exchange rates and to look for updates only (owner decisions, 20 and 25 Dec), and those requests carry nothing about the person. The one data exception: a backup copy in their own Google account, which they choose and Google can't read.
 - It counts a scammer's fake "you have received" SMS as real money.
 - The same money is counted twice.
 - A money SMS is dropped without a trace.
@@ -86,7 +86,7 @@ iPhone (iPhone apps can't read SMS at all), sign-in, sync or any server, the Pla
 | Built with | Kotlin + Jetpack Compose (native Android) | Expo / React Native, Muse's stack: bigger APK, slower to open, SMS still needs Kotlin, harder for F-Droid. |
 | Name | **Taka Kothay** (টাকা কোথায়?, "Where's the money?") | Hisab (crowded with existing apps), Khoroch, Mash Shesh, Beton. |
 | How it's built | Command-line build tools on the owner's PC (no Android Studio), installed to the phone over USB or Wi-Fi. Google's free emulator for tests without a phone, and scrcpy to show the phone's screen on the PC. GitHub Actions builds the public releases. Installed in `D:\android-build`. | Cloud-only builds: 5–10 minutes per change. |
-| Sign-in and data | No sign-in, phone only. Password-locked backups: automatic, daily, to a phone folder; plus, if the person says yes at setup, a locked copy through Android's own backup to their Google account. | Backing up through Google Drive's own libraries: closed-source code, which F-Droid doesn't allow. Accounts and sync: need a paid server that's a target for attacks. |
+| Sign-in and data | No sign-in, phone only. Backups, locked if the person sets a password: automatic, daily, to a phone folder; plus, if they say yes, a copy through Android's own backup to their Google account. | Backing up through Google Drive's own libraries: closed-source code, which F-Droid doesn't allow. Accounts and sync: need a paid server that's a target for attacks. |
 | Developer verification (2027) | Pay $25 once when it reaches Bangladesh | Stay unverified: users would need Android's "advanced flow" (developer options, a restart, a 24-hour wait), which most won't do. |
 | Navigation | 4 tabs: Home, Entries, Plan, People; Settings behind a gear | 3 tabs: loans and family buried under bills and budgets. |
 | Where people get it | GitHub Releases + F-Droid, both free. Google Play later if needed: it allows SMS access for money apps after a review, and its one-time $25 fee is the plan's only possible cost. | Play Store from day one: review, a privacy policy and the fee, all while the app is still changing. |
