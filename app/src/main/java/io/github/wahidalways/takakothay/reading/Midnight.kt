@@ -14,6 +14,7 @@ import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.data.addDaily
 import io.github.wahidalways.takakothay.data.cleanUp
+import io.github.wahidalways.takakothay.ui.redrawWidgets
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -29,6 +30,7 @@ class Midnight(context: Context, params: WorkerParameters) : CoroutineWorker(con
             val c = applicationContext.container
             c.db.addDaily()
             // First of the three, so an SMS that can't be read doesn't end the backups; the day's SMS are in already, as they come live
+            applicationContext.redrawWidgets()
             c.nightly.run()
             c.db.cleanUp()
             if (applicationContext.canReadSms()) c.sync.catchUp(c.alerts::fake)

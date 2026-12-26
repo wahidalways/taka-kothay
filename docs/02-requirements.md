@@ -134,7 +134,7 @@ Check: a cash spend is saved from the main screen in under 10 seconds.
 
 Check: Office transport, Tk 150, Sun to Thu, added by itself. On Sun 20 Dec with payday on Thu 24 Dec, four days are left (Sun to Wed), so Tk 600 is set aside until each day's entry is made. With the 2027 list ticked, nothing is added from Mon 8 to Thu 11 Mar (Eid-ul-Fitr; Fri 12 is off anyway).
 
-**R53 Quick add cash [M2].** A button in the phone's swipe-down quick settings, plus an Add button on the widget, opens a small amount pad over whatever is on screen. It passes the app lock, because it can only add, never show.
+**R53 Quick add [M2].** A button in the phone's swipe-down quick settings, plus an Add button on the widget, opens a small sheet over whatever is on screen: the amount, the three categories you use most, and More. It passes the app lock, because it can only add, never show: it says nothing of your money, not even that a spend is more than you have, as trying amounts would tell *(owner, 26 Dec)*. Undo stands for a moment after Save.
 Check: from the home screen, a Tk 60 rickshaw fare is saved in two taps plus the amount.
 
 **R24 Own transfers [M1].** You mark which accounts are yours. Money moving between them, such as a bank → bKash "Add Money" or bKash → bank, is a **Transfer** and is left out of Spent and In. A bank debit and an add-money of the same amount within 30 minutes *(my call)* are paired into one transfer. A transfer from one of your banks to another can take days: the same amount received within 3 days joins by itself when only one match is possible, and the app asks when more than one is, or when it was send money *(owner, 23 Dec)*. Any entry can be marked or unmarked as a transfer by hand, and one you unmark is never joined by itself again. Marking one joins the entry that fits and says which; when several do, or slightly less arrived than left, you pick, and what went missing on the way counts as a fee. After "my own account" for a number, the app asks once if it's always yours: then money to and from it is a transfer by itself, and still joins its other half; the entry's menu changes it *(user decision, 25 Dec)*. Home shows the month's own transfers under Spent and Came in *(owner, 23 Dec)*.
@@ -264,7 +264,7 @@ Check: eye on → Home, Entries, an entry with its SMS, Plan, People, My money a
 
 ## 9. Widget and notifications
 
-**R44 Widget [M2].** Shows safe to spend today, days to payday, and spent this cycle. It shows no salary, so Hide salary doesn't change it. It opens the app when tapped, and updates on each new entry and at midnight.
+**R44 Widget [M2].** What Home says, in two sizes *(owner, 26 Dec)*: what you can still spend, what that is a day, the days left, and the band of how much is used. It turns amber when the month looks short. With no plan it shows what you spent this month and today. It never shows the total or your salary; with your salary hidden, a figure that would give it away becomes what you spent, and with all money hidden there are only dots, with no band and no amber. It takes the app's colour, theme and language. It opens the app when tapped, and updates on each new entry and at midnight.
 
 **R45 Payment notification [M3].** After each captured payment, a notification shows the amount and receiver, with buttons for the 3 most likely categories. Tapping one tags the entry without opening the app.
 Check: pay a new shop → tap "Food" in the notification → the entry is tagged Food.

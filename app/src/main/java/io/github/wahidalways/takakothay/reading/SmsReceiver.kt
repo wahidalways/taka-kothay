@@ -9,6 +9,7 @@ import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.data.Sms
 import io.github.wahidalways.takakothay.data.Written
 import io.github.wahidalways.takakothay.data.knowShops
+import io.github.wahidalways.takakothay.ui.redrawWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -37,7 +38,10 @@ class SmsReceiver : BroadcastReceiver() {
             try {
                 val c = app.container
                 if (c.settings.ownWay.first()) return@launch
-                if (c.writer.write(sms, c.alerts::fake) == Written.ENTRY) c.db.knowShops()
+                if (c.writer.write(sms, c.alerts::fake) == Written.ENTRY) {
+                    c.db.knowShops()
+                    app.redrawWidgets()
+                }
             } catch (e: Exception) {
                 Log.w("TakaKothay", "live SMS not saved: ${e.javaClass.name}") // the catch-up reads it again
             } finally {

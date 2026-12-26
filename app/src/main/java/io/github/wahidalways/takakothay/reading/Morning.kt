@@ -21,7 +21,6 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -65,7 +64,7 @@ private suspend fun AppContainer.remind() {
         settings.setLastBackupReminder(now.toEpochMilli())
     }
     settings.setMorningPassOn(today)
-    val data = entries.filterNotNull().first()
+    val data = entriesNow()
     // Out of sight, nothing speaks of them (R72)
     val done = data.justOver(today)
     val reports = settings.reports.first()

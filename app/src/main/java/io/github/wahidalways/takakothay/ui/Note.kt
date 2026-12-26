@@ -1,7 +1,5 @@
 package io.github.wahidalways.takakothay.ui
 
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.RowScope
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -13,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
@@ -46,22 +44,28 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
@@ -177,6 +181,13 @@ internal fun DayBars(minor: List<Long>, start: LocalDate, today: LocalDate?, qui
 
 /** Quiet waves over all of a surface. [above] continues them from the one over it. */
 internal fun Modifier.waves(above: Int = 0): Modifier = clipToBounds().drawWithCache {
+    val path = wavePath(size, above)
+    onDrawBehind { drawWaves(path) }
+}
+
+internal fun DrawScope.drawWaves(path: Path) = drawPath(path, Band.ink.copy(alpha = 0.13f), style = Stroke(0.7.dp.toPx()))
+
+internal fun Density.wavePath(size: Size, above: Int = 0): Path {
     val dp = 1.dp.toPx()
     val path = Path()
     val step = 11 * dp
@@ -188,7 +199,7 @@ internal fun Modifier.waves(above: Int = 0): Modifier = clipToBounds().drawWithC
             x += 4 * dp
         }
     }
-    onDrawBehind { drawPath(path, Band.ink.copy(alpha = 0.13f), style = Stroke(0.7f * dp)) }
+    return path
 }
 
 /** The woven band: the bright part is the [used] share, [more] in amber what something would add, and [today] marks how much of the month is gone. The words around it say it too. */
@@ -201,29 +212,38 @@ internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modi
         else Row { Spacer(Modifier.fillMaxWidth(today)); label(Modifier.padding(start = 8.dp)) }
     }
     Spacer(Modifier.padding(top = if (today == null) 0.dp else 4.dp).fillMaxWidth().height(16.dp).drawWithCache {
-        val dp = 1.dp.toPx()
-        val weave = Path()
-        for (k in 0 until 6) {
-            var x = 0f
-            while (x <= size.width) {
-                val y = size.height / 2 + 6 * dp * sin(x / dp / 8 + k * PI.toFloat() / 3)
-                if (x == 0f) weave.moveTo(x, y) else weave.lineTo(x, y)
-                x += 2 * dp
-            }
-        }
-        val end = size.width * used.coerceIn(0f, 1f)
-        val then = size.width * (used + more).coerceIn(0f, 1f)
-        onDrawBehind {
-            drawPath(weave, Band.ink.copy(alpha = 0.34f), style = Stroke(0.7f * dp))
-            clipRect(right = end) { drawPath(weave, colour, style = Stroke(1.5f * dp)) }
-            if (then > end) {
-                clipRect(left = end, right = then) { drawPath(weave, Band.short, style = Stroke(1.7f * dp)) }
-                (then - dp).let { drawLine(Band.short, Offset(it, 0f), Offset(it, size.height), 2 * dp) }
-            }
-            if (end > 0) drawLine(colour, Offset(end.coerceAtLeast(dp), 0f), Offset(end.coerceAtLeast(dp), size.height), 2 * dp)
-            if (today != null) (size.width * today).coerceIn(dp, size.width - dp).let { drawLine(Band.ink, Offset(it, -20 * dp), Offset(it, size.height + 3 * dp), 2 * dp) }
-        }
+        val weave = weavePath(size)
+        onDrawBehind { drawWeave(weave, used, colour, more, today) }
     })
+}
+
+internal fun Density.weavePath(size: Size): Path {
+    val dp = 1.dp.toPx()
+    val weave = Path()
+    for (k in 0 until 6) {
+        var x = 0f
+        while (x <= size.width) {
+            val y = size.height / 2 + 6 * dp * sin(x / dp / 8 + k * PI.toFloat() / 3)
+            if (x == 0f) weave.moveTo(x, y) else weave.lineTo(x, y)
+            x += 2 * dp
+        }
+    }
+    return weave
+}
+
+/** [WovenBand]'s threads. The [mark] for [today] goes [up] over them. */
+internal fun DrawScope.drawWeave(weave: Path, used: Float, colour: Color, more: Float, today: Float?, mark: Color = Band.ink, up: Dp = 20.dp) {
+    val dp = 1.dp.toPx()
+    val end = size.width * used.coerceIn(0f, 1f)
+    val then = size.width * (used + more).coerceIn(0f, 1f)
+    drawPath(weave, Band.ink.copy(alpha = 0.34f), style = Stroke(0.7f * dp))
+    clipRect(right = end) { drawPath(weave, colour, style = Stroke(1.5f * dp)) }
+    if (then > end) {
+        clipRect(left = end, right = then) { drawPath(weave, Band.short, style = Stroke(1.7f * dp)) }
+        (then - dp).let { drawLine(Band.short, Offset(it, 0f), Offset(it, size.height), 2 * dp) }
+    }
+    if (end > 0) drawLine(colour, Offset(end.coerceAtLeast(dp), 0f), Offset(end.coerceAtLeast(dp), size.height), 2 * dp)
+    if (today != null) (size.width * today).coerceIn(dp, size.width - dp).let { drawLine(mark, Offset(it, -up.toPx()), Offset(it, size.height + 3 * dp), 2 * dp) }
 }
 
 /** Fine slanted lines, as on an engraved plate. */
@@ -245,20 +265,24 @@ internal fun Modifier.engraved(line: Color = Color.White.copy(alpha = 0.27f)): M
 @Composable
 internal fun SmallPrint() {
     val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodySmall.copy(fontSize = with(LocalDensity.current) { 5.dp.toSp() }, lineHeight = TextUnit.Unspecified, fontWeight = FontWeight.Medium, color = Band.ink.copy(alpha = 0.85f))
+    val style = with(LocalDensity.current) { smallPrint() }
     val name = stringResource(R.string.name_bangla)
     val back = Band.back
     Spacer(Modifier.fillMaxWidth().height(10.dp).drawWithCache {
         val text = measurer.measure(name, style, softWrap = false)
-        val dot = 0.5.dp.toPx()
-        val across = (size.width / (text.size.width + 3.dp.toPx())).toInt().coerceAtLeast(1)
-        val each = size.width / across
-        onDrawBehind {
-            drawRect(back)
-            repeat(across) {
-                drawText(text, topLeft = Offset(each * it + (each - text.size.width) / 2, (size.height - text.size.height) / 2))
-                if (it > 0) drawCircle(style.color, dot, Offset(each * it, size.height / 2))
-            }
-        }
+        onDrawBehind { drawPrint(text, back) }
     }.clearAndSetSemantics {})
+}
+
+internal fun Density.smallPrint(): TextStyle = Type.bodySmall.copy(fontSize = 5.dp.toSp(), lineHeight = TextUnit.Unspecified, fontWeight = FontWeight.Medium, color = Band.ink.copy(alpha = 0.85f))
+
+/** The strip of [SmallPrint], over [back]. */
+internal fun DrawScope.drawPrint(text: TextLayoutResult, back: Color) {
+    drawRect(back)
+    val across = (size.width / (text.size.width + 3.dp.toPx())).toInt().coerceAtLeast(1)
+    val each = size.width / across
+    repeat(across) {
+        drawText(text, topLeft = Offset(each * it + (each - text.size.width) / 2, (size.height - text.size.height) / 2))
+        if (it > 0) drawCircle(Band.ink.copy(alpha = 0.85f), 0.5.dp.toPx(), Offset(each * it, size.height / 2))
+    }
 }

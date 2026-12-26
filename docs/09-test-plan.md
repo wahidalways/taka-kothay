@@ -312,7 +312,7 @@ From M1's exit:
 
 ### 7.4 By eye and by ear
 
-- **Bangla (R47, risk 20).** The screenshot walk, then every screen of 05's screen list on the OnePlus in Bangla: no English left except SMS text and names as they came (06); the glossary's words; letters joined; digits even (Noto Sans Bengali, 07 section 5); the widget in the phone's own Bangla font. The owner reviews every Bangla screen.
+- **Bangla (R47, risk 20).** The screenshot walk, then every screen of 05's screen list on the OnePlus in Bangla: no English left except SMS text and names as they came (06); the glossary's words; letters joined; digits even (Noto Sans Bengali, 07 section 5); the widget. The owner reviews every Bangla screen.
 - **PDFs (R49).** A cycle report, an entry as a PDF and a picture, and a bill's history, in both languages, exported on the emulator and on the OnePlus and opened on the PC beside `design/pdf/`: joined letters (ক্ষ, ন্ত, স্ব), digits, ৳, dots where the copy hides figures, "Not an official receipt", and A4 printing.
 - **CSV:** opened in LibreOffice Calc, Bangla shows correctly.
 - **TalkBack (Q8)** on the OnePlus: every control speaks a label; a hidden figure says "Hidden. Double-tap to show", a double-tap reads the figure, and 5 seconds later it hides again (07 decision 7); the split bar under Money now says nothing (Home mockup notes).

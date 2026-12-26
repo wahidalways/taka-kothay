@@ -148,6 +148,50 @@
             android:name=".reading.Evening"
             android:exported="false" />
 
+        <!-- The home screen's widget (R44), listed in two sizes, each of which can become the other. -->
+        <receiver
+            android:name=".ui.Widget"
+            android:exported="false"
+            android:label="@string/pocket_left">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget" />
+        </receiver>
+        <receiver
+            android:name=".ui.SmallWidget"
+            android:exported="false"
+            android:label="@string/pocket_left">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_small" />
+        </receiver>
+
+        <!-- The small sheet the widget and the quick settings button open, over whatever is on the screen. Nothing outside the app can. -->
+        <activity
+            android:name=".ui.QuickAdd"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Quick" />
+        <service
+            android:name=".ui.QuickTile"
+            android:exported="true"
+            android:icon="@drawable/ic_plus"
+            android:label="@string/quick_add"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- A receipt you send (R49), readable only by the app you pick. -->
         <provider
             android:name="androidx.core.content.FileProvider"

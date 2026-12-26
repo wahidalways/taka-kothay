@@ -47,7 +47,7 @@ The code is split into three Gradle modules (parts that build separately). Two a
 | --- | --- | --- | --- |
 | `:sms` | Kotlin/JVM | The sender rule files, the parser, the fake-SMS check (R59), masking for Help add this (R10) | Every sample SMS in the rule files (R6) |
 | `:core` | Kotlin/JVM | The money model and every money rule: cycle, salary detection and the Friday/Saturday payday rule learned from your salary SMS (R26), repeating payments (R32), payday answer, pace and forecast, Cash wallet, transfer pairing, balance check, bill matching, daily-cost days, holidays, Bangla digits and lakh grouping | The Check numbers in `02-requirements.md` |
-| `:app` | Android | Compose screens, ViewModels, the Room database, DataStore settings, SMS receiver, daily jobs, Glance widget, quick settings tile, notifications, backup and restore, export, rates client | Android tests (test plan, doc 09) |
+| `:app` | Android | Compose screens, ViewModels, the Room database, DataStore settings, SMS receiver, daily jobs, widget, quick settings tile, notifications, backup and restore, export, rates client | Android tests (test plan, doc 09) |
 
 `:app` uses both; `:sms` uses `:core` for the money and date types; `:core` uses only Kotlin's standard library *(my call)*. Neither JVM module can see Android code, so no money rule can depend on a phone.
 
@@ -207,7 +207,7 @@ Sources: [Implicit broadcast exceptions](https://developer.android.com/develop/b
   - Money, digits, ৳, lakh grouping, Bangla month and day names and day-part words (সকাল, দুপুর, রাত) come from `:core` formatters, tested on the JVM, so they don't depend on each phone's built-in formats *(my call)*.
   - Bank and wallet names have an English and a Bangla form, kept with their sender files and listed in the glossary *(user decision, 21 Dec)*.
 - **Fonts and charts**: Anek Latin and Anek Bangla (OFL), with Noto Sans Bengali for digits, because Anek Bangla's digits aren't all the same width. Compose uses one bundled font for a whole text, so `tools/fonts.py` merges them into one file for each style *(my call)*. Charts (payday line, donut, bars, calendar) are drawn with Compose's Canvas.
-- **Widget (R44)**: three sizes with a + Cash button, built with Glance, Jetpack's library for home-screen widgets written like Compose. It follows the app's theme setting. Widgets can't load the app's bundled fonts (Glance offers only the phone's own font families), so the widget's Bangla and digits use the phone's Bangla font.
+- **Widget (R44)**: listed in two sizes, each of which can be stretched into the other. It is one picture, drawn by `ui/Widget.kt` with the app's own font, waves and band, in a plain `RemoteViews`, with an empty view over the button to take its taps. So it needs no library, and Bangla looks as it does in the app. While the theme follows the phone, Android 12 and newer get a light and a dark picture and swap them by themselves; Android 10 and 11 change at the next redraw. It is drawn again when you leave the app, after a quick add, a live SMS and the 9 pm costs, and at midnight.
 - **Accessibility (Q8)**: every control has a TalkBack label through Compose semantics; screens are checked at the largest font size.
 - **Speed**: a cycle's entries come from one date-range query on an indexed column, and `:core` adds them up. A cycle is hundreds of rows even with 2 years of data, which keeps the 100 ms cycle switch (Q3) within reach.
 
@@ -224,7 +224,7 @@ Nothing stays running. Three daily wakes do the timed work: inexact alarms at ab
 | Daily costs | Inexact alarm *(my call)* | About 9 pm (R64) | Adds the day's daily costs or asks, as each is set, skipping holidays and days off (R64) |
 | Midnight job | WorkManager | Just after midnight | Widget refresh (R44), catch-up (R4), phone-folder backup and Google copy file (R62), closing a calendar-month cycle at the month's end (R28, 08 `cycle`), removing items deleted 60 days ago (R66) and Ignored and fake SMS older than 30 days (08) |
 
-Not wakes: the tile, the widget's + Cash and notification buttons run only when tapped. Budget alerts also run when an entry is saved (flow B1). The "You may overspend" check (R46) runs only in the morning pass *(my call)*, so one purchase never sets it off. Rates are fetched only while the app is open (section 8).
+Not wakes: the tile, the widget's button and notification buttons run only when tapped. Budget alerts also run when an entry is saved (flow B1). The "You may overspend" check (R46) runs only in the morning pass *(my call)*, so one purchase never sets it off. Rates are fetched only while the app is open (section 8).
 
 - Each job knows which day it's for and catches up missed days, so a phone that was off doesn't skip a daily cost or a backup. Running a job twice changes nothing.
 - Times are approximate. Android can run a job late, more so when the phone has sat idle (Doze, Android's deep-sleep mode). The midnight widget refresh may wait until the phone wakes; opening the app refreshes it too.
@@ -326,7 +326,7 @@ Not requested: contacts (R16), camera (R41), storage (section 7), phone state, l
 - **Entry points**: only the launcher, the SMS receiver (guarded by `BROADCAST_SMS`), the widget and the tile (guarded by `BIND_QUICK_SETTINGS_TILE`) are open to other apps. Notification buttons reach a private receiver through immutable PendingIntents.
 - **Lock (R43)**: the PIN is stored only as a salted PBKDF2 hash. Fingerprint goes through AndroidX Biometric. The app locks after 1 minute away, timed from when its last screen leaves. Whether it's open is only in memory, so a new start is locked. While locked, the page behind isn't drawn at all; what you were typing is kept. Only a sensor Android rates strong counts *(my call)*. Opening the Lock page, showing a hidden figure and setting a backup password ask for the PIN or fingerprint again, as the phone may be in someone else's hands *(user decision, 24 Dec)*; `LocalProve` does the asking. The recovery code is 12 characters, about 59 bits, stored as the same kind of hash, and shares the PIN's tries and waits.
 - **Recent apps (R43, user decision)**: on Android 13+, `setRecentsScreenshotEnabled(false)` hides the content and screenshots still work. On Android 8–12, `FLAG_SECURE` hides it and also blocks screenshots and screen mirroring of the app. Both apply while the lock is on *(my call)*.
-- **Quick add (R53)**: the tile and the widget's + Cash open the pad activity, which shows nothing but the pad. If the phone itself is locked, the tile asks to unlock the phone first *(my call)*. On Android 14 and newer, a tile must start activities through a PendingIntent.
+- **Quick add (R53)**: the tile and the widget's button open the quick-add activity, which shows nothing you have and never says a spend is too much. If the phone itself is locked, the tile asks to unlock the phone first *(my call)*. On Android 14 and newer, a tile must start activities through a PendingIntent.
 - **Lock screen**: notifications show only their kind, never an amount. The fake-SMS warning is the only one that makes a sound.
 - **The lock is a door, not a safe.** The app doesn't encrypt its database; it sits in private storage that other apps can't read. SQLCipher was considered: it adds native libraries to every APK, against Q3's 10 MB.
 - No accounts, analytics, ads or crash reports (Q1). Plain-HTTP traffic is turned off.
@@ -371,7 +371,6 @@ Targets: opens in under 1 second on the OnePlus 9RT and under 2 seconds on a 2�
 | room | 2.8.5 | Apache-2.0 | Database |
 | datastore-preferences | 1.3.0 | Apache-2.0 | Settings |
 | work-runtime | 2.12.0 | Apache-2.0 | Daily jobs |
-| glance-appwidget | 1.2.0 | Apache-2.0 | Widget |
 | biometric | 1.4.0 | Apache-2.0 | Fingerprint |
 | core-ktx | 1.20.0 | Apache-2.0 | Notifications and Android-version helpers |
 | profileinstaller | 1.4.1 | Apache-2.0 | Startup speed outside Play |

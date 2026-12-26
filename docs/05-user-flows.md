@@ -90,7 +90,7 @@ Branches:
 Three ways in:
 
 - **+ Add** on Home or Entries.
-- The **quick settings tile**: swipe down from the top of the phone and tap "Add cash" (R53).
+- The **quick settings tile**: swipe down from the top of the phone and tap "Write a spend" (R53).
 - The **Add** button on the widget.
 
 Steps:
