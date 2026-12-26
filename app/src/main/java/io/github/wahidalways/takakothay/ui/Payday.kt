@@ -174,7 +174,9 @@ private fun MoneyLine(a: PaydayAnswer) {
  * [keeps] is what this month saves by it, and [room] what every month does for no goal. Buying it later is a goal, and [onGoal] opens its form with the price and the month (design/mockups/afford-goal-note).
  */
 @Composable
-fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, late: Boolean, usual: Long, notHere: Boolean, saved: Long?, hides: Boolean, goals: Boolean, keeps: Long, room: Long?, onPlan: (PlanIdea) -> Unit, onGoal: (GoalFormPlace) -> Unit, onClose: () -> Unit) {
+fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, late: Boolean, usual: Long, notHere: Boolean, theirs: String?, saved: Long?, hides: Boolean, goals: Boolean, keeps: Long, room: Long?, onPlan: (PlanIdea) -> Unit, onGoal: (GoalFormPlace) -> Unit, onClose: () -> Unit) {
+    // Why there's less than your accounts say: some of it is someone else's (R77). No sum, or it would tell the total
+    val waitFor = theirs ?: stringResource(R.string.afford_not_here_small)
     var minor by rememberSaveable { mutableStateOf(0L) }
     // The way you picked, by what it takes a month
     var picked by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -183,6 +185,9 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, la
     var which by rememberSaveable { mutableStateOf(false) }
     var from by rememberSaveable { mutableStateOf<PaidFrom?>(null) }
     var fresh by rememberSaveable { mutableStateOf(false) }
+    // An amount of your own a month, and its pad
+    var own by rememberSaveable { mutableStateOf(0L) }
+    var owning by rememberSaveable { mutableStateOf(false) }
     val after = a.after(Money(minor))
     val gone = (-after.free.minor).coerceAtLeast(0)
     val yes = gone == 0L && after.shortOn == null
@@ -197,8 +202,9 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, la
     val can = (a.left.minor + spare).coerceAtLeast(0)
     // None that takes more a month than all you have for yourself and to save
     val ways = ways(minor, usual, can, late).filter { room == null || it.each <= room + pocket }
-    val up = ways.firstOrNull { it.each == picked } ?: ways.firstOrNull()
-    fun type(key: String?) { minor = typeOn(minor, key, fresh); picked = null; from = null; fresh = false }
+    val mine = minOf(own, minor).takeIf { it > 0 }?.let { SaveUp(minor, if (late || it > can) 0 else it, it) }
+    val up = (ways + listOfNotNull(mine?.takeIf { it.ready != null })).firstOrNull { it.each == picked } ?: ways.firstOrNull()
+    fun type(key: String?) { minor = typeOn(minor, key, fresh); picked = null; own = 0; from = null; fresh = false }
     val back = { if (!typing && !which && choice) which = true else { typing = true; fresh = true } }
     Sheet(onClose, foot = if (!typing) null else ({
         val asks = choice || !yes && up != null
@@ -249,7 +255,7 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, la
                     minor == 0L -> Triple(stringResource(R.string.afford_price), stringResource(R.string.afford_type), colours.ink)
                     fromSaved && first -> Triple(stringResource(R.string.afford_saved), if (hides) stringResource(R.string.afford_saved_plan) else stringResource(R.string.afford_saved_left, Money(saved!! - minor).text(lang)), colours.short)
                     // The plan has room, and your accounts don't have the money yet
-                    yes && notHere -> Triple(stringResource(R.string.afford_not_here), stringResource(R.string.afford_not_here_small), colours.short)
+                    yes && notHere -> Triple(stringResource(R.string.afford_not_here), waitFor, colours.short)
                     yes -> Triple(stringResource(R.string.afford_yes), if (a.days > 0) stringResource(R.string.afford_yes_day, aDay) else stringResource(R.string.afford_yes_end, after.left.about().text(lang)), good)
                     first && best != null && best.take > 0 -> Triple(stringResource(if (best.from == PaidFrom.BOTH) R.string.afford_both else R.string.afford_from_month), sourceSmall(best, a, minor, saved, hides, goals, keeps).first, good)
                     !first && best == null -> Triple(
@@ -268,15 +274,15 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, la
             if (typing) return@Column
             if (which && best != null) {
                 val chosen = sources.firstOrNull { it.from == from && it.fits } ?: best
-                Sources(sources, chosen, { from = it }) { sourceSmall(it, a, minor, saved, hides, goals, keeps).let { (text, warn) -> if (notHere && it.fits && it.from != PaidFrom.SAVED) stringResource(R.string.afford_not_here_small) to true else text to warn } }
+                Sources(sources, chosen, { from = it }) { sourceSmall(it, a, minor, saved, hides, goals, keeps).let { (text, warn) -> if (notHere && it.fits && it.from != PaidFrom.SAVED) waitFor to true else text to warn } }
                 Text(if (chosen.take > 0) stringResource(R.string.afford_moves, Money(chosen.take).text(lang)) else stringResource(R.string.afford_same_plan), Modifier.padding(top = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
                 MainButton(stringResource(if (chosen.take > 0) R.string.afford_in_plan else R.string.ok), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer { if (chosen.take > 0) onPlan(PlanIdea(take = chosen.take)) else onClose() } }
                 if (!yes && up != null) Opens(stringResource(R.string.afford_when_title), null, R.drawable.ic_right) { which = false }
                 return@Column
             }
             if (yes || up == null) return@Column
-            Paces(ways, up, usual, room, month) { picked = it }
-            MainButton(stringResource(R.string.afford_goal), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer { onGoal(GoalFormPlace(target = minor, by = month.plusMonths(ready.toLong()).toString(), next = up.start == 0L)) } }
+            Paces(ways, mine, up, usual, room, month, { owning = true }) { picked = it }
+            MainButton(stringResource(R.string.afford_goal), Modifier.fillMaxWidth().padding(top = 12.dp)) { answer { onGoal(GoalFormPlace(target = minor, by = month.plusMonths(ready.toLong()).toString(), next = up.start == 0L, own = if (up == mine) up.each else 0)) } }
             var sum by rememberSaveable { mutableStateOf(false) }
             Opens(stringResource(R.string.afford_sum), null, R.drawable.ic_down, sum) { sum = !sum }
             if (!sum) return@Column
@@ -287,6 +293,7 @@ fun AffordSheet(a: PaydayAnswer, pocket: Long, spare: Long, month: YearMonth, la
             Sum(stringResource(R.string.afford_stays), Money(up.at(ready) - up.price), strong = true)
         }
     }
+    if (owning) PadSheet(own.takeIf { it > 0 }, { own = it ?: 0; picked = minOf(own, minor) }) { owning = false }
 }
 
 /** "January", so many [months] after [from], with its year once that isn't clear. */
@@ -342,33 +349,47 @@ private fun Sources(all: List<Source>, chosen: Source, onPick: (PaidFrom) -> Uni
  * plan saves for nothing else, each says whether it's enough or what of your own spending it takes.
  */
 @Composable
-private fun Paces(ways: List<SaveUp>, chosen: SaveUp, usual: Long, room: Long?, month: YearMonth, onPick: (Long) -> Unit) {
+private fun Paces(ways: List<SaveUp>, mine: SaveUp?, chosen: SaveUp, usual: Long, room: Long?, month: YearMonth, onOwn: () -> Unit, onPick: (Long) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
-    Text(stringResource(R.string.afford_each_first), Modifier.padding(top = 6.dp, bottom = 8.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    Text(stringResource(R.string.afford_each_first), Modifier.padding(top = 6.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    // Where the first amount comes from
+    Text(
+        if (usual <= 0) stringResource(R.string.afford_base_none) else stringResource(if (room != null && room > 0) R.string.afford_base_plan else R.string.afford_base_usual, Money(usual).text(lang)) +
+            "\n" + stringResource(R.string.afford_split, Money(chosen.price).text(lang), ((chosen.price + chosen.each - 1) / chosen.each).toString().digits()),
+        Modifier.padding(top = 2.dp, bottom = 10.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium,
+    )
     Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, colours.rule2, shape)) {
         Column(Modifier.selectableGroup()) {
-            ways.sortedBy { it.each }.forEachIndexed { i, way ->
+            (ways.filter { it != mine }.sortedBy { it.each } + listOfNotNull(mine)).forEachIndexed { i, way ->
                 val (each, on) = way.each to (way == chosen)
                 if (i > 0) HorizontalDivider(color = colours.rule)
                 Row(
-                    Modifier.fillMaxWidth().background(if (on) colours.acc.copy(alpha = 0.11f) else Color.Transparent).selectable(on, role = Role.RadioButton) { onPick(each) }.heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().background(if (on) colours.acc.copy(alpha = 0.11f) else Color.Transparent).selectable(on, role = Role.RadioButton) { if (way == mine && (on || way.ready == null)) onOwn() else onPick(each) }.heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                     Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
                 ) {
                     RadioButton(on, null, colors = RadioButtonDefaults.colors(selectedColor = colours.accText, unselectedColor = colours.ink3))
-                    val by = monthEnd(month, way.ready ?: 0)
+                    val by = way.ready?.let { monthEnd(month, it) }.orEmpty()
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.afford_a_month, Money(each).text(lang)))
                         // Under it in large text (Q8)
                         if (largeText) Text(by, fontWeight = FontWeight.Medium)
                         val small = when {
+                            way.ready == null -> stringResource(R.string.afford_far)
                             room == null -> if (each <= usual) stringResource(R.string.afford_usual) else null
                             each <= room -> stringResource(R.string.afford_room)
-                            else -> stringResource(R.string.afford_from_own, Money(each - room).text(lang))
+                            else -> stringResource(R.string.afford_over_room, Money(each - room).text(lang))
                         }
                         if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
                     }
                     if (!largeText) Text(by, Modifier.weight(0.8f), fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
                 }
+            }
+        }
+        if (mine == null) {
+            HorizontalDivider(color = colours.rule)
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOwn).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Glyph(R.drawable.ic_edit, null, Modifier.size(20.dp), colours.accText)
+                Text(stringResource(R.string.afford_own), color = colours.accText, fontWeight = FontWeight.Medium)
             }
         }
     }

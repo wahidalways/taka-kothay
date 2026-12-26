@@ -67,7 +67,10 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
     val cash = data.checks.cashMinor.coerceAtLeast(0)
     val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash + (data.saved ?: 0)
     val owed = data.owed
-    val lasts = remember(data, today) { data.lasts(total, today) }
+    // Some of it others gave you to send on (R77)
+    val theirs = data.theirs
+    val theirsMinor = theirs.sumOf { it.money.minor }
+    val lasts = remember(data, today) { data.lasts(total - theirsMinor, today) }
     val secrets = LocalSecrets.current
     val dots = Secret.BALANCE in secrets || LocalUnwarned.current
     val spend = data.checks.countedAt > 0
@@ -100,13 +103,14 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
             ) { nav.open(SettingsPlace(SettingsPage.ACCOUNT, h.account.id.toString())) }
         } + listOfNotNull(if (data.accounts.any { it.kind == "cash" }) {
             val at = data.checks.countedAt.takeIf { it > 0 }
-            Kept(stringResource(R.string.cash_wallet), cash.takeIf { at != null }, if (at == null) stringResource(R.string.cash_uncounted) else at.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false) { nav.open(CountPlace) }
+            Kept(stringResource(R.string.cash_wallet), cash.takeIf { at != null }, if (at == null) stringResource(R.string.cash_uncounted) else if (data.checks.cashMinor < 0) stringResource(R.string.cash_count_now) else at.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false) { nav.open(CountPlace) }
         } else null)
         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
         NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(R.string.in_all), Modifier.padding(top = 4.dp), Band.ink2)
                 MoneyFigure(Money(total), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false, secret = Secret.BALANCE)
+                if (theirs.isNotEmpty() && !dots) Text(stringResource(R.string.among_theirs, Money(theirsMinor).text(lang), whose(theirs)), Modifier.padding(top = 4.dp), Band.ink)
                 // It would tell the total, so it's away with it
                 if (show == null && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
             }
@@ -122,10 +126,11 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
             if (owed.isNotEmpty()) item("owed") {
                 Column {
                     Gap()
-                    PartHead(stringResource(R.string.loans), stringResource(R.string.not_in_all))
+                    // What you hold for someone is in the total, and only a loan isn't
+                    PartHead(stringResource(if (theirs.isEmpty()) R.string.loans else R.string.give_take), if (theirs.isEmpty()) stringResource(R.string.not_in_all) else null)
                     owed.forEachIndexed { i, o ->
                         val lent = o.side == LoanSide.LENT
-                        PlainRow(o.who ?: stringResource(R.string.no_name), stringResource(if (lent) R.string.owed_to_you else R.string.you_owe), o.money.minor, i == 0, lead = {
+                        PlainRow(o.who ?: stringResource(R.string.no_name), stringResource(if (lent) R.string.owed_to_you else if (o.side == LoanSide.HELD) R.string.held_you else R.string.you_owe), o.money.minor, i == 0, lead = {
                             Glyph(if (lent) R.drawable.ic_in else R.drawable.ic_out, null, Modifier.padding(end = 4.dp).size(18.dp), colours.accText)
                         }) { nav.open(LoanPlace(o.id)) }
                     }
@@ -163,11 +168,11 @@ private fun Places(places: List<Kept>) {
     val shades = listOf(colours.first, colours.second, colours.third)
     // The rows say it, so TalkBack skips this. One place alone needs no bar
     if (places.count { (it.minor ?: 0) > 0 } > 1) Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp).fillMaxWidth().height(16.dp), Arrangement.spacedBy(2.dp)) {
-        places.forEachIndexed { i, p -> if ((p.minor ?: 0) > 0) Box(Modifier.weight(p.minor!!.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(shades.getOrElse(i) { colours.axis }).engraved()) }
+        places.forEachIndexed { i, p -> if ((p.minor ?: 0) > 0) Box(Modifier.weight(p.minor!!.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(shades.getOrElse(i) { colours.rest }).engraved()) }
     }
     places.forEachIndexed { i, p ->
         PlainRow(p.name, p.small, p.minor, i == 0, Secret.BALANCE, if (p.old) colours.short else colours.ink3, lead = {
-            Box(Modifier.align(Alignment.Top).padding(top = 6.dp, end = 12.dp).size(10.dp).background(shades.getOrElse(i) { colours.axis }))
+            Box(Modifier.align(Alignment.Top).padding(top = 6.dp, end = 12.dp).size(10.dp).background(shades.getOrElse(i) { colours.rest }))
         }) { p.open() }
     }
 }

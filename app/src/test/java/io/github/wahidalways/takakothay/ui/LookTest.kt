@@ -31,8 +31,14 @@ class LookTest {
         for (accent in Accent.entries) for (c in listOf(paletteOf(accent, false), paletteOf(accent, true), paletteOf(accent, true, black = true))) assertNotEquals("$accent", c.top, c.raised)
     }
 
-    private fun readable(ink: Color, back: Color) {
+    /** 3 to 1 for a chart's parts and the categories' dots, on the pages and cards they stand on (owner, 26 Dec). */
+    @Test fun `a chart's parts can be seen`() {
+        for (c in Accent.entries.flatMap { listOf(paletteOf(it, false), paletteOf(it, true), paletteOf(it, true, black = true)) })
+            for (part in listOf(c.first, c.second, c.third, c.rest) + c.categories.values) for (back in listOf(c.nav, c.card)) readable(part, back, 3f)
+    }
+
+    private fun readable(ink: Color, back: Color, least: Float = 4.5f) {
         val (a, b) = listOf(ink.luminance(), back.luminance()).sortedDescending()
-        assertTrue("$ink on $back", (a + 0.05f) / (b + 0.05f) >= 4.5f)
+        assertTrue("$ink on $back", (a + 0.05f) / (b + 0.05f) >= least)
     }
 }

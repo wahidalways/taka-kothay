@@ -159,13 +159,15 @@ internal fun AmountWell(minor: Long?, modifier: Modifier = Modifier, onTap: (() 
 @Composable
 internal fun PadSheet(minor: Long?, onType: (Long?) -> Unit, onDone: (Long) -> Unit = {}, onClose: () -> Unit) {
     var first by rememberSaveable { mutableStateOf(true) }
+    var now by asTyped(minor)
+    fun type(to: Long?) { now = to; onType(to); first = false }
     Sheet(onClose, foot = {
-        NumberPad({ onType(typeOn(minor ?: 0L, it, first)); first = false }, { onType(typeOn(minor ?: 0L, null).takeIf { it > 0 }); first = false })
+        NumberPad({ type(typeOn(now ?: 0L, it, first)) }, { type(typeOn(now ?: 0L, null).takeIf { it > 0 }) })
     }) { answer ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Text(stringResource(R.string.cash_unit), color = colours.ink3, fontSize = 20.sp)
             Text(amountText(minor ?: 0L), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = Reading, maxLines = 1)
-            QuietButton(stringResource(R.string.done)) { onType(minor ?: 0L); answer { onClose(); onDone(minor ?: 0L) } }
+            QuietButton(stringResource(R.string.done)) { val done = now ?: 0L; onType(done); answer { onClose(); onDone(done) } }
         }
     }
 }

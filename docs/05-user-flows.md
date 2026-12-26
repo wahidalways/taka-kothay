@@ -239,10 +239,11 @@ Branches:
 4. Borrowing works the same way from a received entry, with **I borrowed it**, and back with **I paid back a loan**. The payday answer subtracts what's due before payday.
 5. A reminder comes on the due date (R39).
 6. A payment you made for someone: its page → **For someone else** → who. It leaves Spent, and they owe you. Cash they give back: Add → Got → their name, with **Paying you back** on.
-7. My money lists who owes you and whom you owe.
+7. My money lists who owes you, whom you owe, and whose money you hold.
 8. People → **Settled** beside a loan closes it with one tap. The bar offers **Add to cash** and Undo.
 9. A loan's page → **Got some back** → the amount, and whether it goes to Cash. **Lent more** adds to the same loan.
 10. A loan that no SMS shows: People → **Add a loan** → the amount, and a name if you like.
+11. Money to send on for someone (R77): its page → **Not my money** → whose. Then the payment → **From Rafi's money**. Their page shows what's left, or what they owe you.
 
 ### E5. Family support
 
@@ -291,8 +292,8 @@ Branches:
 
 ### G2. An event: a trip, Eid or a wedding
 
-1. Entries → long-press to select several entries → **Add tag** → "#CoxsBazarTrip" (R55) *(my call: selecting many entries at once, since tagging a trip one entry at a time is tedious)*.
-2. The tag's page shows its total and the split by category.
+1. Entries → long-press to select several entries → **Event** → "Cox's Bazar trip", or a new one (R55) *(my call: selecting many entries at once, since tagging a trip one entry at a time is tedious)*.
+2. The arrow beside an event, or Search, opens its page: its total, the split by category and its entries. Its menu changes the name or deletes it, with Undo.
 
 ### G3. The year
 

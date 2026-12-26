@@ -66,8 +66,10 @@ private fun NowRow(@DrawableRes icon: Int, @StringRes name: Int, @StringRes smal
 private fun NowPad(spend: Long, saved: Long, second: Boolean, onSecond: (Boolean) -> Unit, onType: (Long, Long) -> Unit, onDone: () -> Unit) {
     // The first digit over an amount that's there already starts it afresh
     var first by rememberSaveable(second) { mutableStateOf(true) }
+    var now by asTyped(spend to saved)
     fun type(key: String?) {
-        if (second) onType(spend, typeOn(saved, key, first && key != null)) else onType(typeOn(spend, key, first && key != null), saved)
+        now = if (second) now.copy(second = typeOn(now.second, key, first && key != null)) else now.copy(first = typeOn(now.first, key, first && key != null))
+        onType(now.first, now.second)
         first = false
     }
     NumberPad(::type, { type(null) }, save = stringResource(R.string.next), saveIcon = R.drawable.ic_right) { if (second) onDone() else onSecond(true) }

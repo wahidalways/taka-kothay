@@ -217,6 +217,7 @@ internal fun Affording(data: EntriesData, answer: PaydayAnswer, today: LocalDate
         AffordSheet(
             answer, forPocket, if (told) (spare - held).coerceAtLeast(0) else 0, now, data.lateIn(today),
             room?.takeIf { it > 0 } ?: if (told) remember(data, today) { (data.usuallyLeft(today) - data.goalsEach(now)).coerceAtLeast(0) } else 0, remember(data, today) { data.shortNow(today) },
+            data.theirs.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.afford_theirs, Money(it.sumOf { d -> d.money.minor }).text(lang), whose(it)) },
             data.freeSavings?.coerceAtLeast(0), hides, data.goals.any { it.has > 0 },
             money.aside(data.plan) + minOf(answer.free.minor, 0), room, { onClose(); planGuard { nav.open(SplitPlace(it)) } }, { onClose(); planGuard { nav.open(it) } }, onClose,
         )
@@ -279,7 +280,7 @@ private fun Went(totals: Totals, texts: EntryTexts, onAll: () -> Unit, onCount: 
     Row(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(16.dp), Arrangement.spacedBy(2.dp)) {
         all.take(3).forEachIndexed { i, (_, minor, _) -> Box(Modifier.weight(minor.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(shades[i]).engraved()) }
         val rest = all.drop(3).sumOf { it.second }
-        if (rest > 0) Box(Modifier.weight(rest.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(colours.rule2))
+        if (rest > 0) Box(Modifier.weight(rest.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(colours.rest).engraved())
     }
     FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp), Arrangement.SpaceBetween) {
         all.take(3).forEachIndexed { i, (name, minor, onTap) ->
@@ -484,12 +485,12 @@ fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>
             val row = data.categories.firstOrNull { it.id == id }
             ShareRow(
                 if (row == null) R.drawable.ic_tag else iconOf(row.builtInKey), row?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), sum.minor, most,
-                listOf(colours.first, colours.second, colours.third).getOrElse(i) { colours.axis }, first = i == 0, small = if (last.spent.minor > 0) ({ change(it, sum.minor, last.byCategory[id]?.minor ?: 0, open) }) else null,
+                listOf(colours.first, colours.second, colours.third).getOrElse(i) { colours.rest }, first = i == 0, small = if (last.spent.minor > 0) ({ change(it, sum.minor, last.byCategory[id]?.minor ?: 0, open) }) else null,
             ) { nav.open(CategoryPlace(id, month.toString())) }
         }
         // It has no category (R22), so it opens the count that found it
         if (totals.notItemised.minor > 0) item("count") {
-            ShareRow(R.drawable.ic_wallet, stringResource(R.string.cash_not_itemised), totals.notItemised.minor, most, colours.axis, first = all.isEmpty(), small = { stringResource(R.string.from_count) }) {
+            ShareRow(R.drawable.ic_wallet, stringResource(R.string.cash_not_itemised), totals.notItemised.minor, most, colours.rest, first = all.isEmpty(), small = { stringResource(R.string.from_count) }) {
                 nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id))
             }
         }
@@ -688,4 +689,4 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
 }
 
 @Composable
-private fun times(n: Int): String = pluralStringResource(R.plurals.times, n, n.toLong().lakh(lang))
+internal fun times(n: Int): String = pluralStringResource(R.plurals.times, n, n.toLong().lakh(lang))

@@ -263,7 +263,7 @@ private fun CashTop(minor: Long, got: Boolean, cash: CashHeld?, own: Boolean, da
             if (cash == null) {}
             else if (got) Text(stringResource(if (own) R.string.own_into_wallet else R.string.into_wallet), color = Band.ink2, fontSize = 15.sp)
             else {
-                VeilText(Secret.BALANCE, Modifier.weight(1f, fill = false), Band.ink2, LocalTextStyle.current.copy(fontSize = 15.sp)) { stringResource(if (own) R.string.own_from_wallet else R.string.from_wallet, it.of(Money(cash.minor).exact(lang))) }
+                VeilText(Secret.BALANCE, Modifier.weight(1f, fill = false), Band.ink2, LocalTextStyle.current.copy(fontSize = 15.sp)) { stringResource(if (own) R.string.own_from_wallet else R.string.from_wallet, it.of(Money(cash.minor.coerceAtLeast(0)).exact(lang))) }
                 if (onCount != null) NoteLink(stringResource(if (own) R.string.change else R.string.count_it), under = true, onClick = onCount)
             }
         }
@@ -360,7 +360,7 @@ internal fun OverSheet(has: Long, minor: Long, own: Boolean, leave: Boolean, onC
         NumberPad({ onYou = typeOn(onYou ?: 0L, it); missing = false }, { onYou = typeOn(onYou ?: 0L, null).takeIf { it > 0 } })
     }) {
         Text(stringResource(if (own) R.string.own_over_title else R.string.over_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        VeilText(Secret.BALANCE, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { stringResource(if (own) R.string.own_over_body else R.string.over_body, it.of(Money(has).exact(lang)), Money(minor).exact(lang)) }
+        VeilText(Secret.BALANCE, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { stringResource(if (own) R.string.own_over_body else R.string.over_body, it.of(Money(has.coerceAtLeast(0)).exact(lang)), Money(minor).exact(lang)) }
         Field(if (own) R.string.own_over_now else R.string.over_now) {
             AmountWell(onYou, Modifier.border(2.dp, colours.accText, RoundedCornerShape(12.dp)).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite })
         }

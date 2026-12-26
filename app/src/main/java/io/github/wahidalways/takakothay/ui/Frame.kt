@@ -50,11 +50,13 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -128,15 +130,23 @@ private fun Going.backAgain() = ContentTransform(
 /**
  * What a page can ask of the frame: open another page, go back, leave because what it showed is [gone], go to the tab's
  * first page, show [entries] on their tab, [cover] the tabs with its own bar, or do something [undoable]: what to say once it's done, doing it, and undoing it, or null when there's nothing to undo.
- * [bar] is how high the Undo bar stands, 0 without one.
+ * [bar] is how high the Undo bar stands, 0 without one. [feet] is how high what's pinned under a page is, see [foot].
  */
 class Nav(
     val open: (NavKey) -> Unit, val back: () -> Unit, val gone: (NavKey) -> Unit, val top: () -> Unit, val entries: (EntriesView) -> Unit,
-    val cover: (Boolean) -> Unit, val bar: () -> Int,
+    val cover: (Boolean) -> Unit, val bar: () -> Int, val feet: MutableMap<Any, Int>,
     val undoable: (done: String, act: suspend () -> Unit, back: (suspend () -> Unit)?) -> Unit,
     /** [undoable], with something else to do about it beside Undo. */
     val undoableOr: (done: String, also: Pair<String, suspend () -> Unit>, act: suspend () -> Unit, back: suspend () -> Unit) -> Unit,
 )
+
+/** What's pinned under a page. The Undo bar stands over it, so it never moves (owner, 26 Dec). */
+@Composable
+internal fun Modifier.foot(nav: Nav): Modifier {
+    val me = remember { Any() }
+    DisposableEffect(me) { onDispose { nav.feet.remove(me) } }
+    return onSizeChanged { nav.feet[me] = it.height }
+}
 
 /** The one Undo bar. The app keeps it, so it stays when you go to another page or turn the phone. */
 class UndoBar(private val scope: CoroutineScope) {
@@ -205,7 +215,7 @@ private val Settled = NavEntryDecorator<NavKey> { page ->
 fun Frame(
     undo: UndoBar, home: @Composable (Nav) -> Unit, category: @Composable (CategoryPlace, Nav) -> Unit, went: @Composable (WentPlace, Nav) -> Unit, entries: @Composable (EntriesView, (EntriesView) -> Unit, Nav) -> Unit,
     entry: @Composable (EntryPlace, Nav) -> Unit, look: @Composable (LookPlace, Nav) -> Unit, search: @Composable (SearchPlace, Nav) -> Unit,
-    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (SplitPlace, Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, goal: @Composable (GoalPlace, Nav) -> Unit, goalForm: @Composable (GoalFormPlace, Nav) -> Unit, photo: @Composable (PhotoPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
+    hidden: @Composable (HiddenPlace, Nav) -> Unit, make: @Composable (MakePlace, Nav) -> Unit, count: @Composable (Nav) -> Unit, money: @Composable (Nav) -> Unit, report: @Composable (Private, Nav) -> Unit, plan: @Composable (Nav) -> Unit, split: @Composable (SplitPlace, Nav) -> Unit, bill: @Composable (BillPlace, Nav) -> Unit, billForm: @Composable (BillFormPlace, Nav) -> Unit, daily: @Composable (DailyPlace, Nav) -> Unit, daysOff: @Composable (Nav) -> Unit, people: @Composable (Nav) -> Unit, loan: @Composable (LoanPlace, Nav) -> Unit, goal: @Composable (GoalPlace, Nav) -> Unit, goalForm: @Composable (GoalFormPlace, Nav) -> Unit, photo: @Composable (PhotoPlace, Nav) -> Unit, event: @Composable (EventPlace, Nav) -> Unit, receiver: @Composable (ReceiverPlace, Nav) -> Unit, settings: @Composable (SettingsPlace, Nav) -> Unit,
     /** A page a notification asked for, once. */
     asked: NavKey? = null, onAsked: () -> Unit = {},
     /** The tabs where something waits for you: a dot, instead of a card on Home (owner, 25 Dec). */
@@ -229,10 +239,11 @@ fun Frame(
     var barHeight by remember { mutableIntStateOf(0) }
     // How far the bar stands above the bottom of a page without the tabs
     var rise by remember { mutableIntStateOf(0) }
+    val feet = remember { mutableStateMapOf<Any, Int>() }
     val undoText = stringResource(R.string.undo)
     // The Plan is a tab of its own, wherever it's asked for
     val show = { p: NavKey -> if (p == PlanPlace) { stacks.getValue(Tab.PLAN).toTop(); tab = Tab.PLAN } else stack.open(p) }
-    val nav = Nav(show, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
+    val nav = Nav(show, { back() }, { stack.gone(it) }, { stack.toTop() }, showEntries, { covered = it }, { if (barHeight == 0) 0 else barHeight + rise }, feet, { done, act, undone -> undo.run(done, undoText, act, back = undone) }) { done, also, act, undone -> undo.run(done, undoText, act, also, undone) }
 
     LaunchedEffect(asked) { if (asked != null) { show(asked); onAsked() } }
 
@@ -262,6 +273,8 @@ fun Frame(
         entry<GoalPlace> { goal(it, nav) }
         entry<GoalFormPlace> { goalForm(it, nav) }
         entry<PhotoPlace> { photo(it, nav) }
+        entry<EventPlace> { event(it, nav) }
+        entry<ReceiverPlace> { receiver(it, nav) }
         entry<PeoplePlace>(metadata = FIRST) { people(nav) }
         entry<LoanPlace> { loan(it, nav) }
         entry<SettingsPlace> { settings(it, nav) }
@@ -271,7 +284,9 @@ fun Frame(
     // While typing, the keyboard sits where the tabs are
     val tabs = (stack.size == 1 || stack.last() is SearchPlace) && !covered && !WindowInsets.isImeVisible
     val high = with(LocalDensity.current) { 64.dp.roundToPx() }
-    SideEffect { rise = if (tabs) 0 else high }
+    // Two pages can be up while one turns into the other
+    val foot = if (tabs || WindowInsets.isImeVisible) 0 else feet.values.maxOrNull() ?: 0
+    SideEffect { rise = if (tabs || foot > 0) 0 else high }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             NavDisplay(
@@ -280,7 +295,7 @@ fun Frame(
                 onBack = { back() },
             )
             // Without the tabs it stands as high, clear of a selection's bar and of a form's Save
-            val lift = if (tabs) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 64.dp)
+            val lift = if (tabs) Modifier else if (foot > 0) Modifier.padding(bottom = with(LocalDensity.current) { foot.toDp() }) else Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 64.dp)
             SnackbarHost(undo.host, Modifier.align(Alignment.BottomCenter).then(lift).onSizeChanged { barHeight = it.height }) {
                 val two = it.visuals as? TwoWays
                 if (two == null) Snackbar(it, shape = RoundedCornerShape(8.dp), containerColor = colours.inv, contentColor = colours.onInv, actionColor = colours.accInv)

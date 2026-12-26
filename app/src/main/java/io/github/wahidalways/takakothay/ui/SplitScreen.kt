@@ -84,10 +84,10 @@ data class SplitPlace(val idea: PlanIdea? = null) : NavKey
 /**
  * What "Can I afford it?" would change (design/mockups/afford-plan-note), which nothing is until you keep it: [take] moves
  * from this month's savings to your own spending, or [name] is a new goal of [target] by the month [by], with [has] in it
- * already and [each] a month [from] then on (design/mockups/afford-goal-note).
+ * already and [each] a month [from] then on, [own] when you said it yourself (design/mockups/afford-goal-note).
  */
 @Serializable
-data class PlanIdea(val take: Long = 0, val name: String = "", val target: Long = 0, val by: String = "", val from: String = "", val has: Long = 0, val each: Long = 0)
+data class PlanIdea(val take: Long = 0, val name: String = "", val target: Long = 0, val by: String = "", val from: String = "", val has: Long = 0, val each: Long = 0, val own: Long = 0)
 
 /** What the page has while you change it, and how one amount moves the others. */
 data class Split(val income: Long, val pocket: Long, val parts: Map<Long, Long>) {
@@ -149,7 +149,7 @@ fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sende
     // What this month has for each goal, kept with the plan (R36). Without a salary there's no savings line to be a part of
     val new = remember {
         idea?.takeIf { it.name.isNotEmpty() }?.let { i ->
-            Goal(GoalRow(0, i.name, i.target, i.by, 0, fromMonth = i.from, eachMinor = i.each), listOf(GoalPutRow(goalId = 0, amountMinor = i.has, at = 0)))
+            Goal(GoalRow(0, i.name, i.target, i.by, 0, fromMonth = i.from, eachMinor = i.each, ownMinor = i.own), listOf(GoalPutRow(goalId = 0, amountMinor = i.has, at = 0)))
         }
     }
     val goals = remember(data, today) { (data.goals + listOfNotNull(new)).filter { it.row.inPlan && (it.from == null || it.from <= month) }.mapNotNull { g -> data.pace(g, month)?.let { g to it } } }

@@ -44,6 +44,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +85,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -285,6 +288,18 @@ fun NumberPad(onType: (String) -> Unit, onDelete: () -> Unit, ready: Boolean = t
     }
 }
 
+/**
+ * What a pad typed so far, for a page that holds [value] itself. A fast second tap comes before the page is drawn again, and
+ * would add to the old one. Drawn again, it's [value], as the page may have taken less.
+ */
+@Composable
+internal fun <T> asTyped(value: T): MutableState<T> {
+    val now = remember { mutableStateOf(value) }
+    now.value // read, so each tap draws the pad again
+    SideEffect { now.value = value }
+    return now
+}
+
 /** An amount after one more [key] on the pad, or null for delete: up to 8 digits. The [first] key replaces what was there. shortcut: whole taka, a point key if someone misses poisha. */
 fun typeOn(minor: Long, key: String?, first: Boolean = false): Long {
     val taka = minor / 100
@@ -353,16 +368,16 @@ fun Well(modifier: Modifier = Modifier, colour: Color = colours.raised, role: Ro
 
 /** Text you type, inside a [Well], with [hint] while it's empty. */
 @Composable
-fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false, password: Boolean = false, digits: Boolean = false) {
+fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, search: Boolean = false, password: Boolean = false, digits: Boolean = false, lines: Int = 1) {
     // Given only a String, the cursor would start before it, and go back there when the phone turns
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     BasicTextField(
-        field.copy(text = value), { field = it; onChange(it.text) }, modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true,
+        field.copy(text = value), { field = it; onChange(it.text) }, modifier.weight(1f).padding(vertical = if (lines > 1) 12.dp else 0.dp).semantics { contentDescription = hint }, singleLine = lines == 1, maxLines = lines,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colours.ink), cursorBrush = SolidColor(colours.accText),
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else if (digits) KeyboardType.Number else KeyboardType.Text, imeAction = if (search) ImeAction.Search else ImeAction.Done),
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
     ) { text ->
-        Box(contentAlignment = Alignment.CenterStart) {
+        Box(contentAlignment = if (lines > 1) Alignment.TopStart else Alignment.CenterStart) {
             if (value.isEmpty()) Text(hint, color = colours.ink3)
             text()
         }
@@ -371,10 +386,10 @@ fun RowScope.Typing(value: String, hint: String, onChange: (String) -> Unit, mod
 
 private val BubbleShape = RoundedCornerShape(4.dp, 12.dp, 12.dp, 12.dp)
 
-/** The SMS an entry came from, as the message it was, but for the balance and the [salary] you hide (R42, R65). */
+/** The SMS an entry came from, as the message it was, but for the balance and the [salary] you hide (R42, R65). A [bare] one stands on something of its own. */
 @Composable
-fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = Column(
-    Modifier.fillMaxWidth().background(colours.raised, BubbleShape).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
+fun SmsBubble(from: String, at: String, body: String, salary: Money? = null, bare: Boolean = false) = Column(
+    Modifier.fillMaxWidth().then(if (bare) Modifier else Modifier.background(colours.raised, BubbleShape)).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
     Arrangement.spacedBy(4.dp),
 ) {
     // Large text puts the time on its own line instead of squeezing the sender
@@ -387,11 +402,11 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null) = C
 
 /** An SMS the app keeps. While its account is [away] only when it came, and a tap shows the rest. */
 @Composable
-internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awaySender(sms.senderId), salary: Money? = null) {
+internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awaySender(sms.senderId), salary: Money? = null, bare: Boolean = false) {
     val reveal = LocalAway.current.reveal
     val at = texts.at(sms.sentAt)
-    if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary)
-    else Box(Modifier.clip(BubbleShape).clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap)) }
+    if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary, bare)
+    else Box(Modifier.clip(BubbleShape).clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap), bare = bare) }
 }
 
 /** An SMS as it came, with dots for what you hide. */
