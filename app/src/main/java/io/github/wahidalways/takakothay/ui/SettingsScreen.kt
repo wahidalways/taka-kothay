@@ -4,9 +4,12 @@ import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,10 +88,10 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.MoneyDao
 import io.github.wahidalways.takakothay.data.Nightly
+import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.reading.Alerts
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.updates.Updates
 import java.time.Instant
@@ -275,9 +278,10 @@ private fun Notes(chosen: Accent?, onChoose: (Accent) -> Unit) = Column(Modifier
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
         names.forEach { (accent, name) ->
             val label = stringResource(name)
-            Box(Modifier.weight(1f).selectable(accent == chosen, role = Role.RadioButton) { onChoose(accent) }.heightIn(min = 52.dp).semantics { contentDescription = label }, Alignment.Center) {
+            val taps = remember { MutableInteractionSource() }
+            Box(Modifier.weight(1f).selectable(accent == chosen, taps, null, role = Role.RadioButton) { onChoose(accent) }.heightIn(min = 52.dp).semantics { contentDescription = label }, Alignment.Center) {
                 val shape = RoundedCornerShape(6.dp)
-                Box(Modifier.fillMaxWidth().height(34.dp).clip(shape).background(accent.note()).waves().border(1.dp, colours.rule2, shape), Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(34.dp).clip(shape).background(accent.note()).waves().border(1.dp, colours.rule2, shape).indication(taps, LocalIndication.current), Alignment.Center) {
                     if (accent == chosen) Glyph(R.drawable.ic_check, null, Modifier.size(20.dp), Band.ink)
                 }
             }

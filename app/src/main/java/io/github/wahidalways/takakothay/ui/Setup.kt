@@ -359,7 +359,7 @@ fun Aside(plan: MonthPlan, data: EntriesData, senders: Map<String, Sender>, db: 
     ) {
         val small = if (today.dayOfMonth == 1) stringResource(R.string.aside_month) else stringResource(R.string.aside_from, YearMonth.from(today).plusMonths(1).month.text(lang, long = true))
         rows.forEach { (id, minor) ->
-            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { editing = id }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { editing = id }).heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 Glyph(iconOf(data.categories.firstOrNull { it.id == id }?.builtInKey), null, Modifier.size(22.dp), colours.accText)
                 Column(Modifier.weight(1f)) {
                     Text(texts.category(id))
@@ -370,7 +370,7 @@ fun Aside(plan: MonthPlan, data: EntriesData, senders: Map<String, Sender>, db: 
             }
             HorizontalDivider(color = colours.rule)
         }
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { adding = true }.heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { adding = true }).heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Glyph(R.drawable.ic_plus, null, Modifier.size(22.dp), colours.accText)
             Text(stringResource(R.string.aside_add), color = colours.accText, fontWeight = FontWeight.Medium)
         }
@@ -521,7 +521,7 @@ fun Accounts(lines: List<AccountLine>, found: SmsSync.Found, senders: Map<String
             if (i > 0) HorizontalDivider(color = colours.rule)
             val on = line.account.id !in others
             Row(
-                Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { others = ArrayList(if (it) others - line.account.id else others + line.account.id) }
+                Modifier.fillMaxWidth().rowTap(Modifier.toggleable(on, role = Role.Checkbox) { others = ArrayList(if (it) others - line.account.id else others + line.account.id) })
                     .heightIn(min = 60.dp).padding(vertical = 8.dp),
                 Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
             ) {

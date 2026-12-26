@@ -254,7 +254,7 @@ private fun Head(text: Int, small: Int?) {
 
 @Composable
 private fun Which(text: String, small: String?, money: Money?, on: Boolean, secret: Secret? = null, onPick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onPick).heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    Modifier.fillMaxWidth().rowTap(Modifier.selectable(on, role = Role.RadioButton, onClick = onPick)).heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     RadioButton(on, null, colors = RadioButtonDefaults.colors(selectedColor = colours.accText, unselectedColor = colours.ink3))
     Column(Modifier.weight(1f)) {

@@ -149,7 +149,7 @@ internal fun AskDaily(cost: DailyCost, day: LocalDate, today: LocalDate, data: E
         cost.parts.forEachIndexed { i, p ->
             val on = i !in off
             if (i > 0) HorizontalDivider(color = colours.rule)
-            Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { off = ArrayList(if (it) off - i else off + i) }.heightIn(min = 48.dp).padding(vertical = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().rowTap(Modifier.toggleable(on, role = Role.Checkbox) { off = ArrayList(if (it) off - i else off + i) }).heightIn(min = 48.dp).padding(vertical = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
                 val ink = if (on) colours.ink else colours.ink3
                 val style = LocalTextStyle.current.copy(textDecoration = if (on) null else TextDecoration.LineThrough)
@@ -380,7 +380,7 @@ private fun DayOffSheet(today: LocalDate, onClose: () -> Unit, onSave: (LocalDat
         SheetTitle(stringResource(R.string.add_day_off))
         listOf(true to R.string.day_off_from, false to R.string.day_off_to).forEach { (first, label) ->
             Field(label) {
-                Well(Modifier.clickable(role = Role.Button) { picking = first }) {
+                Well(onTap = { picking = first }) {
                     Text((if (first) from else to).shortText(lang), Modifier.weight(1f))
                     Glyph(R.drawable.ic_plan, null, Modifier.size(20.dp), colours.ink3)
                 }

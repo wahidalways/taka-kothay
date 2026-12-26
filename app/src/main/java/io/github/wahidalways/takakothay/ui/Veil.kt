@@ -2,24 +2,26 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -150,7 +152,7 @@ class Veil(val on: Boolean, private val hidden: String, private val show: String
     fun of(money: String) = if (on) money.dotted() else money
 
     /** On whatever draws [text]. TalkBack says "Hidden. Double-tap to show" (07 decision 7), then the figure itself. */
-    fun over(text: String): Modifier = if (!watched) Modifier else Modifier.then(if (on && onTap != null) Modifier.clickable(onClickLabel = show, onClick = onTap) else Modifier).clearAndSetSemantics {
+    fun over(text: String): Modifier = if (!watched) Modifier else Modifier.then(if (on && onTap != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = show, onClick = onTap) else Modifier).clearAndSetSemantics {
         contentDescription = if (text.endsWith(DOTS) && ' ' !in text.substringBeforeLast(DOTS).trim()) hidden else text.replace(DOTS, hidden)
         liveRegion = LiveRegionMode.Polite
     }

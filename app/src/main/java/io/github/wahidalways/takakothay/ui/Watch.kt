@@ -378,7 +378,7 @@ private fun Bought(g: Goal, data: EntriesData, texts: EntryTexts, today: LocalDa
         SheetTitle(stringResource(R.string.goal_bought_which))
         Text(stringResource(R.string.goal_bought_small), Modifier.padding(top = 4.dp, bottom = 4.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
         near.forEach { e ->
-            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { answer { onClose(); buy(e.amountMinor, e.id) } }.heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { answer { onClose(); buy(e.amountMinor, e.id) } }).heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(texts.title(e))
                     Text(texts.day(e.day, today), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
@@ -435,7 +435,7 @@ internal fun AskGoals(ask: GoalAsk, data: EntriesData, today: LocalDate, db: App
             val on = g.row.id !in off
             if (i > 0) HorizontalDivider(color = colours.rule)
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).toggleable(on, role = Role.Checkbox) { off = ArrayList(if (it) off - g.row.id else off + g.row.id) }.heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).rowTap(Modifier.toggleable(on, role = Role.Checkbox) { off = ArrayList(if (it) off - g.row.id else off + g.row.id) }).heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Tick(on)
                     Column {
                         Text(g.row.name, color = if (on) colours.ink else colours.ink3)
@@ -526,7 +526,7 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
         Panel {
             Field(R.string.goal_what) { Well { Typing(name, stringResource(R.string.goal_what_hint), { name = it.take(60) }) } }
-            Field(R.string.goal_much) { AmountWell(target.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = true }) }
+            Field(R.string.goal_much) { AmountWell(target.takeIf { it > 0 }) { pad = true } }
             Field(R.string.goal_when) { Choice(texts.month(until, today), R.string.goal_when, ((0L..24).map((from ?: now)::plusMonths) + until).filter { it >= (from ?: now) }.distinct().sorted().map { it.toString() to texts.month(it, today) }) { by = it } }
             if (!begun) Field(R.string.goal_since) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -537,7 +537,7 @@ fun GoalForm(data: EntriesData, place: GoalFormPlace, db: AppDb, scope: Coroutin
             }
             if (already) {
                 Field(R.string.goal_so_far) {
-                    AmountWell(begin.takeIf { it > 0 }, Modifier.clickable(role = Role.Button) { pad = false })
+                    AmountWell(begin.takeIf { it > 0 }) { pad = false }
                     if (free != null) FreeLine(free)
                 }
                 SwitchRow(stringResource(R.string.goal_this_in), null, thisIn, side = 0.dp) { thisIn = it }

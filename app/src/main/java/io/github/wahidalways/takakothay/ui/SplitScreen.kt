@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -379,7 +380,7 @@ private fun goalsOf(code: String): Map<Long, Pair<String, Long?>> = code.split('
 @Composable
 private fun GoalLine(name: String, minor: Long, way: String, done: Boolean, new: Boolean, onTick: (Boolean) -> Unit, onOpen: () -> Unit) = Row(Modifier.fillMaxWidth().then(if (new) Modifier.background(colours.acc.copy(alpha = 0.11f)) else Modifier).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
     val on = if (way == GoalMonthRow.UNSURE) null else way != GoalMonthRow.SKIP
-    Box(Modifier.triStateToggleable(if (on == null) ToggleableState.Indeterminate else ToggleableState(on), !done, Role.Checkbox) { onTick(on == false) }.semantics { contentDescription = name }.size(48.dp), Alignment.Center) { Tick(on) }
+    Box(Modifier.clip(CircleShape).triStateToggleable(if (on == null) ToggleableState.Indeterminate else ToggleableState(on), !done, Role.Checkbox) { onTick(on == false) }.semantics { contentDescription = name }.size(48.dp), Alignment.Center) { Tick(on) }
     Row(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(enabled = !done, role = Role.Button, onClick = onOpen).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(name, color = if (on == false) colours.ink3 else colours.ink)
