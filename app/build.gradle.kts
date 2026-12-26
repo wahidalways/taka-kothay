@@ -62,7 +62,14 @@ android {
     }
 
     buildFeatures { compose = true }
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        // The app's own two languages: the libraries bring their words in about 80 more, a fifth of the APK
+        localeFilters += listOf("en", "bn")
+    }
+
+    // Copies of the Apache licence, which About shows whole, and lists only kotlin-reflect reads
+    packaging.resources.excludes += setOf("META-INF/**/LICENSE.txt", "META-INF/*.version", "META-INF/**/*.kotlin_module", "**/*.kotlin_builtins")
 
     // F-Droid's scanner rejects an APK carrying Google's dependency block (11 section 7).
     dependenciesInfo {
