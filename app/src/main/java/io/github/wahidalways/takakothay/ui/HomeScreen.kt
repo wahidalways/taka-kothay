@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,7 +128,7 @@ fun HomeScreen(
     // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
     val planGuard = guard(Secret.SALARY)
     val affordGuard = affordGuard(tells)
-    val plan = { planGuard { nav.open(SplitPlace()) } }
+    val plan = toSplit(data, nav)
     // Nothing at all yet: one thing to do, in place of an empty list
     val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null && !it.type.fromCount } }
     val adding = rememberSaveable { mutableStateOf(false) }
@@ -566,10 +567,10 @@ internal fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: 
 /** A name and its sum on one line, with [small] under the name and [lead] before it. */
 @Composable
 internal fun PlainRow(
-    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, currency: String = Money.BDT, lead: (@Composable RowScope.() -> Unit)? = null, onTap: (() -> Unit)?,
+    name: String, small: String?, minor: Long?, first: Boolean, secret: Secret? = null, smallColour: Color = colours.ink3, currency: String = Money.BDT, lead: (@Composable RowScope.() -> Unit)? = null, onHold: (() -> Unit)? = null, onTap: (() -> Unit)?,
 ) = Column {
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
-    Row(Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap)).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.combinedClickable(role = Role.Button, onLongClick = onHold, onClick = onTap)).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke(this)
         Column(Modifier.weight(1f).padding(end = 8.dp), Arrangement.spacedBy(2.dp)) {
             Text(name, style = LocalTextStyle.current.copy(lineHeightStyle = Tight))
@@ -586,6 +587,13 @@ internal fun PlainRow(
 internal fun PartHead(text: String, after: String? = null) = FlowRow(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
     Text(text, Modifier.padding(end = 12.dp).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     if (after != null) Text(after, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** [PartHead] with a word to tap at its end. */
+@Composable
+internal fun LinkHead(text: String, link: String, onTap: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(text, Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    LinkText(link, colours.accText, onTap)
 }
 
 /** Short facts on one line: "In 5 days, the amount changes". */

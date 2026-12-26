@@ -60,6 +60,41 @@ enum class LoanSide(val given: Direction, val back: Direction) { LENT(Direction.
  */
 fun LoanSide.owed(moves: List<Pair<Direction, Long>>): Long = moves.fold(0L) { left, (way, minor) -> if (way == given) left + minor else if (this == LoanSide.HELD) left - minor else maxOf(0L, left - minor) }
 
+/** One time a loan's money moved. [pays] is the [key] of the money given that it's back for; with none, or one that's gone, it pays the oldest first. */
+data class LoanPart(val key: Long, val way: Direction, val minor: Long, val pays: Long? = null)
+
+/** What a loan's parts come to: what's [owed], what was [given] since nothing was owed last, what each part given still waits for in [rests], and what of each part back paid nothing in [spare]. */
+data class LoanSum(val owed: Long, val given: Long, val rests: Map<Long, Long>, val spare: Map<Long, Long>)
+
+/**
+ * A loan's [parts], the oldest first. One that says what it's for pays that, also when it came before (owner, 26 Dec: they
+ * may pay first and you buy after), and what's over goes the usual way. Without any that say, this owes what [owed] does.
+ */
+fun LoanSide.sum(parts: List<LoanPart>): LoanSum {
+    val rests = LinkedHashMap<Long, Long>()
+    parts.filter { it.way == given }.forEach { rests.merge(it.key, it.minor, Long::plus) }
+    fun take(key: Long, minor: Long): Long = minOf(rests.getValue(key), minor).also { rests[key] = rests.getValue(key) - it }
+    val used = LongArray(parts.size)
+    // What was back before the money it's for went
+    val early = HashMap<Long, Long>()
+    val before = LongArray(parts.size)
+    parts.forEachIndexed { i, p ->
+        if (p.way == given || p.pays == null || p.pays !in rests) return@forEachIndexed
+        used[i] = take(p.pays, p.minor)
+        if (parts.take(i).none { it.way == given && it.key == p.pays }) { before[i] = used[i]; early.merge(p.pays, used[i], Long::plus) }
+    }
+    val seen = LinkedHashSet<Long>()
+    parts.forEachIndexed { i, p -> if (p.way == given) seen += p.key else seen.forEach { used[i] += take(it, p.minor - used[i]) } }
+    var (left, all) = 0L to 0L
+    parts.forEachIndexed { i, p ->
+        if (p.way == given) {
+            all = p.minor + if (left == 0L) 0 else all
+            left += p.minor - (early.remove(p.key) ?: 0)
+        } else left -= used[i] - before[i]
+    }
+    return LoanSum(rests.values.sum(), all, rests, parts.withIndex().filter { it.value.way != given }.associate { (i, p) -> p.key to p.minor - used[i] })
+}
+
 /** What each of [others] owes of [minor] when you all pay the same (R73), in whole taka. What doesn't divide is yours. */
 fun evenShare(minor: Long, others: Int): Long = (minor / (others + 1)).let { if (it >= 100) it / 100 * 100 else it }
 

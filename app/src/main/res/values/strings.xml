@@ -391,6 +391,20 @@
     <string name="new_name">New name</string>
     <string name="which_loan">Which loan is it for?</string>
     <string name="which_optional">You can leave this out</string>
+    <string name="all_together">All together</string>
+    <string name="all_together_small">The oldest is paid first</string>
+    <string name="settle_some">Settle one</string>
+    <string name="settle_sum">%1$s is settled</string>
+    <string name="got_theirs">Got %1$s money</string>
+    <string name="paid_theirs">Paid %1$s money</string>
+    <string name="owes_you_sum">%1$s owes you %2$s</string>
+    <string name="you_owe_sum">You owe %1$s %2$s</string>
+    <string name="loan_whose_change">Change the person</string>
+    <string name="came_first">%1$s gave you %2$s earlier. Was that for this loan?</string>
+    <string name="came_first_you">You gave %1$s %2$s before this. Is it for this one?</string>
+    <string name="came_first_for">This means the %1$s of %2$s</string>
+    <string name="yes_for_this">Yes, for this</string>
+    <string name="no_for_older">No, an older one</string>
     <string name="not_written">Not written down before</string>
     <string name="still_owed">Still owed</string>
     <string name="nothing_owed">Nothing left</string>
@@ -401,8 +415,8 @@
     <string name="settled_done">Loan settled</string>
     <string name="into_cash">Add to cash</string>
     <string name="out_of_cash">Take from cash</string>
-    <string name="got_some">Got some back</string>
-    <string name="paid_some">Paid some back</string>
+    <string name="got_some">Got money</string>
+    <string name="paid_some">Paid them</string>
     <string name="repaid_of">%2$s of %1$s is back</string>
     <string name="repaid_you_of">You paid back %2$s of %1$s</string>
     <string name="repaid_so_far">Paid back %1$s</string>
@@ -415,7 +429,7 @@
     <string name="loan_add">Add a loan</string>
     <string name="lent_tab">I lent</string>
     <string name="borrowed_tab">I borrowed</string>
-    <string name="name_repaid">%1$s paid back</string>
+    <string name="name_repaid">%1$s paid you</string>
     <string name="left_after">%1$s left after this</string>
     <string name="more_than_left">%1$s more than what\'s left</string>
     <string name="cash_in">Add to my cash</string>
@@ -434,7 +448,21 @@
     <string name="which_yours">Which payment was it?</string>
     <string name="no_payments">No payment to choose from</string>
     <string name="no_sms_type">No SMS came, I\'ll type it</string>
+    <string name="no_sms_small">Your income and accounts stay the same</string>
+    <string name="sum_find">Amount</string>
+    <string name="sum_find_title">What amount?</string>
+    <string name="sum_none">Nothing of this amount</string>
+    <string name="not_said_yet">Not said yet</string>
+    <string name="said_before">Said before</string>
+    <string name="said_before_small">It asks before it changes one of these</string>
+    <string name="said_income">Counted as income</string>
+    <string name="said_spent">Counted as spent</string>
+    <string name="said_back">%1$s money back</string>
+    <string name="said_change">Is this %1$s money?</string>
+    <string name="said_change_one">Is this for the loan?</string>
+    <string name="said_change_body">Now: %1$s. That goes away.</string>
     <string name="part_linked">Added to this loan</string>
+    <string name="part_linked_to">Added to %1$s loan</string>
     <string name="note_title">Not in your accounts</string>
     <string name="note_body">You wrote this on the loan only. Your cash and accounts don\'t have it.</string>
     <string name="note_remove">Remove it</string>
@@ -1104,6 +1132,14 @@
     <string name="pin_forgot_title">Forgot your PIN?</string>
     <string name="pin_forgot_body">There\'s no recovery code on this phone yet.\n\nIf you set up your fingerprint, it still opens Taka Kothay. Then make a recovery code in Settings, Lock and hiding.\n\nIf not, clear Taka Kothay\'s data in Android Settings. It reads your SMS again, but what you added yourself is lost, unless you have a backup.</string>
     <string name="pin_use">Use PIN</string>
+    <string name="pin_open">Use my PIN</string>
+    <string name="salary_see">Touch to see your salary</string>
+    <string name="salary_see_small">It hides again when you leave</string>
+    <string name="salary_away">Your salary is hidden</string>
+    <string name="salary_show">Show the salary</string>
+    <string name="salary_hide">Hide the salary</string>
+    <string name="savings_away">Salary is hidden, so this too</string>
+    <string name="savings_rest">What\'s left is saved. How much is hidden</string>
     <string name="fingerprint_touch">Touch the fingerprint sensor</string>
     <string name="fingerprint">Fingerprint</string>
     <string name="fingerprint_ask">Open with your fingerprint too?</string>
@@ -1749,4 +1785,8 @@
     <string name="tour_dot_small">The app asks, like why you sent money.</string>
     <string name="tour_dot_plain">The app has a question for you.</string>
     <string name="tour_end">Let\'s start</string>
+    <plurals name="sums_found">
+        <item quantity="one">%1$s found</item>
+        <item quantity="other">%1$s found</item>
+    </plurals>
 </resources>

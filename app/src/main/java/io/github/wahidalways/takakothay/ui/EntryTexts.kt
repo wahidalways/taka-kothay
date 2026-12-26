@@ -117,9 +117,13 @@ class EntryTexts(
 
     /** "Sat 12 Dec, bKash", "by hand" for cash, and first the shop when you paid there for someone, or split it. */
     fun where(m: LoanMove, today: LocalDate): String = listOfNotNull(
-        if (m.note != null) m.line?.takeIf { it.direction == Direction.OUT }?.let(::title) else m.line?.shop?.takeIf { m.line.type in BOUGHT || m.line.fromTheirs }, day(m.day, today),
-        m.line?.let { if (accountById[it.accountId]?.kind == "cash") res.getString(R.string.by_hand) else accountShort(it.accountId) },
+        if (m.note != null) m.line?.takeIf { it.direction == Direction.OUT }?.let(::title) else m.line?.shop?.takeIf { m.line.type in BOUGHT || m.line.fromTheirs }, day(m.day, today), from(m),
     ).joinToString(", ")
+
+    private fun from(m: LoanMove): String? = m.line?.let { if (accountById[it.accountId]?.kind == "cash") res.getString(R.string.by_hand) else accountShort(it.accountId) }
+
+    /** [where] without its day: "bKash, Demo Super Shop". */
+    fun how(m: LoanMove): String? = listOfNotNull(from(m), (if (m.note != null) m.line?.let(::title) else m.line?.shop?.takeIf { m.line.type in BOUGHT })).joinToString(", ").ifEmpty { null }
 
     /** What happened. Money a wallet moves isn't a bank transfer. */
     private fun kind(e: EntryLine): String = res.getString(

@@ -347,7 +347,7 @@
     <string name="not_counted">হিসাবে নেই</string>
     <string name="loans">ধার</string>
     <string name="you_lent">ধার দিয়েছেন</string>
-    <string name="they_repaid">ফেরত দিয়েছে</string>
+    <string name="they_repaid">টাকা দিয়েছে</string>
     <string name="you_borrowed">ধার নিয়েছেন</string>
     <string name="you_repaid">ফেরত দিয়েছেন</string>
     <string name="owed_to_you">আপনি পাবেন</string>
@@ -361,6 +361,20 @@
     <string name="new_name">নতুন নাম</string>
     <string name="which_loan">কোন ধারের?</string>
     <string name="which_optional">না বাছলেও চলবে</string>
+    <string name="all_together">সব মিলিয়ে</string>
+    <string name="all_together_small">পুরনোটা থেকে আগে কাটবে</string>
+    <string name="settle_some">বেছে শোধ</string>
+    <string name="settle_sum">%1$s শোধ হয়েছে</string>
+    <string name="got_theirs">%1$s টাকা পেয়েছি</string>
+    <string name="paid_theirs">%1$s টাকা দিয়েছি</string>
+    <string name="owes_you_sum">%1$s কাছে পাবেন %2$s</string>
+    <string name="you_owe_sum">%1$s পাওনা আছে %2$s</string>
+    <string name="loan_whose_change">কার, সেটা বদলান</string>
+    <string name="came_first">%1$s আগে %2$s দিয়েছে। এটা কি এই টাকার জন্য?</string>
+    <string name="came_first_you">%1$s-কে আগে %2$s দিয়েছেন। এটা কি এটার জন্য?</string>
+    <string name="came_first_for">এই টাকা মানে %2$s-এর %1$s</string>
+    <string name="yes_for_this">হ্যাঁ, এটার জন্য</string>
+    <string name="no_for_older">না, আগের ধারের</string>
     <string name="not_written">আগে লেখা ছিল না</string>
     <string name="still_owed">বাকি আছে</string>
     <string name="nothing_owed">আর বাকি নেই</string>
@@ -371,8 +385,8 @@
     <string name="settled_done">ধার শোধ হয়েছে</string>
     <string name="into_cash">হাতের ক্যাশে যোগ করুন</string>
     <string name="out_of_cash">হাতের ক্যাশ থেকে কমান</string>
-    <string name="got_some">কিছুটা ফেরত</string>
-    <string name="paid_some">কিছুটা দিলাম</string>
+    <string name="got_some">টাকা পেয়েছি</string>
+    <string name="paid_some">টাকা দিয়েছি</string>
     <string name="repaid_of">%1$s-এর মধ্যে %2$s ফেরত দিয়েছে</string>
     <string name="repaid_you_of">%1$s-এর মধ্যে %2$s ফেরত দিয়েছেন</string>
     <string name="repaid_so_far">%1$s ফেরত দিয়েছে</string>
@@ -385,7 +399,7 @@
     <string name="loan_add">ধার লিখুন</string>
     <string name="lent_tab">ধার দিলাম</string>
     <string name="borrowed_tab">ধার নিলাম</string>
-    <string name="name_repaid">%1$s ফেরত দিয়েছে</string>
+    <string name="name_repaid">%1$s টাকা দিয়েছে</string>
     <string name="left_after">এরপর বাকি থাকবে %1$s</string>
     <string name="more_than_left">বাকির চেয়ে %1$s বেশি</string>
     <string name="cash_in">হাতের ক্যাশে যোগ হোক</string>
@@ -404,7 +418,21 @@
     <string name="which_yours">এর মধ্যে কোনটা?</string>
     <string name="no_payments">বেছে নেওয়ার মতো লেনদেন নেই</string>
     <string name="no_sms_type">এসএমএস আসেনি, নিজে লিখব</string>
+    <string name="no_sms_small">আয় বা অ্যাকাউন্টের টাকা বদলাবে না</string>
+    <string name="sum_find">টাকার অঙ্ক</string>
+    <string name="sum_find_title">কত টাকা খুঁজছেন?</string>
+    <string name="sum_none">এই অঙ্কের কিছু নেই</string>
+    <string name="not_said_yet">এখনো বলা হয়নি</string>
+    <string name="said_before">আগে বলা আছে</string>
+    <string name="said_before_small">এগুলো বাছলে আগে জিজ্ঞেস করে নেবে</string>
+    <string name="said_income">আয় ধরা আছে</string>
+    <string name="said_spent">খরচ ধরা আছে</string>
+    <string name="said_back">%1$s ফেরত</string>
+    <string name="said_change">এটা কি %1$s টাকা?</string>
+    <string name="said_change_one">এটা কি এই ধারের?</string>
+    <string name="said_change_body">এখন %1$s। সেটা আর থাকবে না।</string>
     <string name="part_linked">এই ধারে যোগ হয়েছে</string>
+    <string name="part_linked_to">%1$s হিসাবে বসল</string>
     <string name="note_title">অ্যাকাউন্টের বাইরের হিসাব</string>
     <string name="note_body">এটা শুধু ধারের হিসাবে লেখা। আপনার ক্যাশ বা অ্যাকাউন্টে এটা নেই।</string>
     <string name="note_remove">মুছে ফেলুন</string>
@@ -1087,6 +1115,14 @@
     <string name="pin_forgot_title">পিন ভুলে গেছেন?</string>
     <string name="pin_forgot_body">এই ফোনে এখনো কোনো রিকভারি কোড নেই।\n\nফিঙ্গারপ্রিন্ট চালু করে থাকলে, তা দিয়ে অ্যাপ ঠিকই খুলবে। তারপর সেটিংসের লক আর লুকানো পাতায় একটি রিকভারি কোড বানিয়ে নিন।\n\nনা থাকলে, অ্যান্ড্রয়েডের সেটিংসে টাকা কোথায়-এর ডেটা মুছুন। এসএমএস আবার পড়া হবে, কিন্তু ব্যাকআপ না থাকলে আপনি নিজে যা যোগ করেছেন তা থাকবে না।</string>
     <string name="pin_use">পিন দিন</string>
+    <string name="pin_open">পিন দিয়ে খুলি</string>
+    <string name="salary_see">বেতন দেখতে আঙুল রাখুন</string>
+    <string name="salary_see_small">এই পেজ ছাড়লেই আবার লুকাবে</string>
+    <string name="salary_away">বেতন লুকানো আছে</string>
+    <string name="salary_show">বেতন দেখান</string>
+    <string name="salary_hide">বেতন লুকান</string>
+    <string name="savings_away">বেতন লুকানো, তাই এটাও</string>
+    <string name="savings_rest">বাকিটা জমবে, কত তা লুকানো</string>
     <string name="fingerprint_touch">ফিঙ্গারপ্রিন্ট সেন্সরে আঙুল রাখুন</string>
     <string name="fingerprint">ফিঙ্গারপ্রিন্ট</string>
     <string name="fingerprint_ask">ফিঙ্গারপ্রিন্ট দিয়েও খুলবেন?</string>
@@ -1731,4 +1767,8 @@
     <string name="tour_dot_small">অ্যাপ জানতে চায়, যেমন টাকাটা কেন পাঠালেন।</string>
     <string name="tour_dot_plain">অ্যাপ আপনার কাছে কিছু জানতে চায়।</string>
     <string name="tour_end">শুরু করি</string>
+    <plurals name="sums_found">
+        <item quantity="one">%1$sটা পাওয়া গেছে</item>
+        <item quantity="other">%1$sটা পাওয়া গেছে</item>
+    </plurals>
 </resources>

@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -93,13 +94,15 @@ private enum class Place { HAND, ELSEWHERE, BANK }
 /**
  * A loan you type (R37, design/mockups/loan-note): a new one, or on [on] either [more] of it or a part that's back. Only the
  * amount is asked. A part that came by a bank or wallet has its SMS here already, so you pick which it was (person-note).
+ * With several parts waiting you can say which one it's for, [from] to begin with (owner, 26 Dec).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav, on: Debt?, more: Boolean, onClose: () -> Unit) {
+fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav, on: Debt?, more: Boolean, from: Long? = null, onClose: () -> Unit) {
     val today = Instant.now().dhakaDate()
     var side by rememberSaveable { mutableStateOf(on?.side ?: LoanSide.LENT) }
-    var minor by rememberSaveable { mutableStateOf(if (on?.held == true && !more) on.money.minor else 0L) }
+    var minor by rememberSaveable { mutableStateOf(if (more || on == null) 0L else if (on.held) on.money.minor else on.rests[from] ?: 0L) }
+    var pays by rememberSaveable { mutableStateOf(from.takeIf { !more && (on?.rests?.get(it) ?: 0) > 0 }) }
     var first by rememberSaveable { mutableStateOf(true) }
     var name by rememberSaveable { mutableStateOf("") }
     var inCash by rememberSaveable { mutableStateOf(true) }
@@ -120,11 +123,17 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     // Only one day's, however long ago (design/mockups/date-pick-note; owner, 26 Dec)
     var only by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var days by rememberSaveable { mutableStateOf(false) }
-    val maybe = remember(ever, only) { if (part == null) emptyList() else if (only != null) ever.filter { it.day == only } else data.maybeBack(part, today).filter { !texts.away(it) } }
+    // Or only of one amount
+    var sum by rememberSaveable { mutableStateOf<Long?>(null) }
+    var summing by rememberSaveable { mutableStateOf(false) }
+    val maybe = remember(ever, only, sum) {
+        (if (part == null) emptyList() else if (only != null || sum != null) ever.filter { (only == null || it.day == only) && (sum == null || it.amountMinor == sum) } else data.maybeBack(part, today).filter { !texts.away(it) }).sortedBy { it.said }
+    }
+    var sure by rememberSaveable { mutableStateOf(false) }
     val picking = place == Place.BANK && !noSms
     val picked = maybe.firstOrNull { it.id == pick }
     val shown = if (picking) picked?.amountMinor ?: 0L else minor
-    val linked = stringResource(R.string.part_linked)
+    val linked = on?.who?.let { stringResource(R.string.part_linked_to, whose(it, lang)) } ?: stringResource(R.string.part_linked)
     val cash = produceState<CashHeld?>(null, data) { if (!saved) value = db.cashHeld().takeIf { it.started } }.value
     val out = (if (more) side.given else side.back) == Direction.OUT
 
@@ -134,13 +143,13 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
         saved = true
         val now = Instant.now()
         val made = MadeEntry(if (out) CountAs.SPENT else CountAs.IN, minor, "", null, null, before ?: at(now))
-        scope.launch { db.addToLoan(on?.id, on?.kept ?: side, name.trim().ifEmpty { null }, made, now.toEpochMilli(), inCash, onYou) }
+        scope.launch { db.addToLoan(on?.id, on?.kept ?: side, name.trim().ifEmpty { null }, made, now.toEpochMilli(), inCash, onYou, pays) }
     }
     fun link(e: EntryLine) {
         if (saved || part == null) return
         saved = true
         var before = Answered(emptyList())
-        nav.undoable(linked, { before = db.setLoan(e.id, part.kept, part.who, part.id) }) { db.putBack(before) }
+        nav.undoable(linked, { before = db.setLoan(e.id, part.kept, part.who, part.id, pays) }) { db.putBack(before) }
     }
     fun trySave(asked: Boolean = false) {
         missing = minor == 0L
@@ -152,9 +161,9 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
 
     val amount = remember { FocusRequester() }
     val typing = WindowInsets.isImeVisible
-    Sheet(onClose, held = minor != 0L && !first || name.isNotEmpty() || pick != null, leave = saved, window = dates || late || days, foot = {
+    Sheet(onClose, held = minor != 0L && !first || name.isNotEmpty() || pick != null, leave = saved, window = dates || late || days || sure, foot = {
         if (missing) Missing()
-        if (picking) { if (picked != null) MainButton(stringResource(R.string.save), R.drawable.ic_check, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)) { link(picked) } }
+        if (picking) { if (picked != null) MainButton(stringResource(R.string.save), R.drawable.ic_check, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)) { if (picked.said) sure = true else link(picked) } }
         else if (WindowInsets.isImeVisible) MainButton(
             if (minor == 0L) stringResource(R.string.save) else stringResource(R.string.save_amount, Money(minor).exact(lang)), Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         ) { trySave() }
@@ -198,14 +207,55 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
             FlowRow(Modifier.padding(start = 4.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) { known(db).take(4).forEach { Giver(it, it == name) { name = if (it == name) "" else it } } }
             Well(Modifier.padding(horizontal = 4.dp)) { Typing(name, stringResource(R.string.who_optional), { name = it }) }
         }
+        if (part != null && !part.held && part.waiting.size > 1) ForWhich(part, pays, texts, today) { key -> pays = key; if (first) minor = part.rests[key] ?: 0L }
         if (part != null) Where(out, place, { place = it; inCash = it == Place.HAND; noSms = false; missing = false }) {
-            if (picking) Payments(maybe, part.side.back, pick, texts, today, only, ever, { days = true }, { only = it; pick = null }, { pick = it }) { noSms = true }
+            if (picking) Payments(maybe, part, data, pick, texts, today, only, sum, ever, { days = true }, { only = it; pick = null }, { if (sum == null) summing = true else { sum = null; pick = null } }, { pick = it }) { noSms = true }
+            else if (noSms) Text(stringResource(R.string.no_sms_small), Modifier.padding(top = 4.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
         } else SwitchRow(stringResource(if (out) R.string.cash_out else R.string.cash_in), stringResource(if (out) R.string.cash_out_small else R.string.cash_in_small), inCash, side = 4.dp) { inCash = it }
     }
     if (dates) DayDialog(day ?: today, today, { dates = false }) { day = it.takeIf { d -> d != today } }
     if (days && part != null) DotDays(remember(ever) { ever.map { it.day }.toSet() }, only, today, stringResource(if (part.side.back == Direction.IN) R.string.day_came else R.string.day_went), { days = false }) { days = false; only = it; pick = null }
+    if (summing) SumSheet({ s -> ever.count { it.amountMinor == s && (only == null || it.day == only) } }, { summing = false }) { summing = false; sum = it; pick = null }
+    if (sure && picked != null && part != null) Question(
+        part.who?.let { stringResource(R.string.said_change, whose(it, lang)) } ?: stringResource(R.string.said_change_one), { sure = false }, stringResource(R.string.said_change_body, saidText(picked, data)),
+    ) { sure = false; link(picked) }
     if (over && cash != null) OverSheet(cash.minor, minor, data.own, leave = saved, onClose = { over = false }) { save(it) }
     if (late && cash != null) LateAsk(cash, { late = false }, { late = false; trySave(asked = true) }) { late = false; save(before = cash.countedAt) }
+}
+
+/** "Which loan is it for?": one of the parts still waiting, or all of them, the oldest first. */
+@Composable
+private fun ForWhich(d: Debt, chosen: Long?, texts: EntryTexts, today: LocalDate, onPick: (Long?) -> Unit) = Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp)) {
+    Head(R.string.which_loan, null)
+    Column(Modifier.selectableGroup()) {
+        Which(stringResource(R.string.all_together), stringResource(R.string.all_together_small), d.money, chosen == null) { onPick(null) }
+        d.waiting.reversed().forEach { m ->
+            HorizontalDivider(color = colours.rule)
+            Which(texts.day(m.day, today), texts.how(m), Money(d.rests[m.key] ?: 0), chosen == m.key) { onPick(m.key) }
+        }
+    }
+}
+
+/** What you said a payment was: "Counted as income", "Karim's money back". */
+@Composable
+private fun saidText(e: EntryLine, data: EntriesData): String = if (e.countAs != CountAs.LOAN) stringResource(if (e.direction == Direction.IN) R.string.said_income else R.string.said_spent)
+    else data.debts.firstOrNull { it.id == e.loanId }?.who?.let { stringResource(R.string.said_back, whose(it, lang)) } ?: stringResource(R.string.not_written)
+
+/** "What amount?", with how many of it there are as you type. */
+@Composable
+private fun SumSheet(count: (Long) -> Int, onClose: () -> Unit, onPick: (Long) -> Unit) {
+    var minor by rememberSaveable { mutableStateOf(0L) }
+    val found = remember(minor) { if (minor > 0) count(minor) else 0 }
+    Sheet(onClose, foot = {
+        NumberPad({ minor = typeOn(minor, it) }, { minor = typeOn(minor, null) }, ready = found > 0, save = stringResource(R.string.show), saveIcon = R.drawable.ic_search) { if (found > 0) onPick(minor) }
+    }) {
+        SheetTitle(stringResource(R.string.sum_find_title))
+        Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.cash_unit), color = colours.ink3, fontSize = 20.sp)
+            Text(amountText(minor), style = Reading, maxLines = 1)
+        }
+        Text(if (minor == 0L) "" else if (found == 0) stringResource(R.string.sum_none) else pluralStringResource(R.plurals.sums_found, found, found.toLong().lakh(lang)), Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, colours.ink3)
+    }
 }
 
 /** "Where is the money now?", or what you paid it from. */
@@ -222,34 +272,38 @@ private fun Where(out: Boolean, place: Place, onPick: (Place) -> Unit, more: @Co
     more()
 }
 
-/** "Which payment was theirs?", of the newest ones or of [only] one day. A day with none offers the nearest that [ever] had one. */
+/** "Which payment was theirs?", of the newest ones, or of [only] one day or one [sum], what nobody said anything about first. A day with none offers the nearest that [ever] had one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Payments(
-    maybe: List<EntryLine>, way: Direction, chosen: Long?, texts: EntryTexts, today: LocalDate, only: LocalDate?, ever: List<EntryLine>,
-    onDays: () -> Unit, onDay: (LocalDate?) -> Unit, onPick: (Long) -> Unit, onNone: () -> Unit,
+    maybe: List<EntryLine>, d: Debt, data: EntriesData, chosen: Long?, texts: EntryTexts, today: LocalDate, only: LocalDate?, sum: Long?, ever: List<EntryLine>,
+    onDays: () -> Unit, onDay: (LocalDate?) -> Unit, onSum: () -> Unit, onPick: (Long) -> Unit, onNone: () -> Unit,
 ) {
     var all by rememberSaveable { mutableStateOf(false) }
-    val came = way == Direction.IN
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(if (maybe.isEmpty() && only == null) R.string.no_payments else if (came) R.string.which_theirs else R.string.which_yours), Modifier.padding(end = 8.dp), colours.ink3)
-        if (ever.isNotEmpty()) Chip(only?.shortText(lang) ?: stringResource(R.string.date), only != null, before = R.drawable.ic_plan, beforeLabel = stringResource(R.string.date).takeIf { only != null }, after = R.drawable.ic_close.takeIf { only != null }) { if (only == null) onDays() else onDay(null) }
+    val came = d.side.back == Direction.IN
+    if (ever.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+        Chip(only?.shortText(lang) ?: stringResource(R.string.date), only != null, before = R.drawable.ic_plan, beforeLabel = stringResource(R.string.date).takeIf { only != null }, after = R.drawable.ic_close.takeIf { only != null }) { if (only == null) onDays() else onDay(null) }
+        Chip(sum?.let { Money(it).text(lang) } ?: stringResource(R.string.sum_find), sum != null, before = R.drawable.ic_search, beforeLabel = stringResource(R.string.sum_find).takeIf { sum != null }, after = R.drawable.ic_close.takeIf { sum != null }, onClick = onSum)
     }
-    if (only != null && maybe.isEmpty()) {
+    Text(stringResource(if (maybe.isEmpty()) (if (sum != null) R.string.sum_none else R.string.no_payments) else if (came) R.string.which_theirs else R.string.which_yours), Modifier.padding(top = 4.dp), colours.ink3)
+    if (only != null && sum == null && maybe.isEmpty()) {
         Text(stringResource(if (came) R.string.none_came else R.string.none_went), Modifier.padding(top = 8.dp, bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
         Text(stringResource(R.string.near_days), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ever.map { it.day }.around(only).forEach { d -> Chip(texts.day(d, today), false) { onDay(d) } } }
     }
     Column(Modifier.selectableGroup()) {
-        (if (all) maybe else maybe.take(FEW)).forEachIndexed { i, e ->
-            if (i > 0) HorizontalDivider(color = colours.rule)
+        val shown = if (all || only != null || sum != null) maybe else maybe.take(FEW)
+        shown.forEachIndexed { i, e ->
+            // Two groups only when there's something in the second
+            if (shown.last().said && (i == 0 || e.said != shown[i - 1].said)) Head(if (e.said) R.string.said_before else R.string.not_said_yet, R.string.said_before_small.takeIf { e.said }, Modifier.padding(top = 12.dp))
+            else if (i > 0) HorizontalDivider(color = colours.rule)
             // Money you haven't said anything about may be a salary you hide, so it asks for the PIN first
             val secret = texts.secret(e)
             val guard = guard(secret)
-            Which(texts.title(e), (if (only != null) Instant.ofEpochMilli(e.occurredAt).dhakaTime().text(lang) else texts.at(e.occurredAt, today)) + ", " + texts.accountShort(e.accountId), Money(e.amountMinor), e.id == chosen, secret.takeIf { e.id != chosen }) { guard { onPick(e.id) } }
+            Which(texts.title(e), (if (only != null) Instant.ofEpochMilli(e.occurredAt).dhakaTime().text(lang) else texts.at(e.occurredAt, today)) + ", " + texts.accountShort(e.accountId) + if (e.said) "\n" + saidText(e, data) else "", Money(e.amountMinor), e.id == chosen, secret.takeIf { e.id != chosen }) { guard { onPick(e.id) } }
         }
     }
-    if (!all && maybe.size > FEW) QuietButton(stringResource(R.string.show_more)) { all = true }
+    if (!all && only == null && sum == null && maybe.size > FEW) QuietButton(stringResource(R.string.show_more)) { all = true }
     QuietButton(stringResource(R.string.no_sms_type), onClick = onNone)
 }
 
@@ -327,8 +381,8 @@ internal fun LoanWhich(open: List<Debt>, chosen: Long?, texts: EntryTexts, today
 }
 
 @Composable
-private fun Head(text: Int, small: Int?) {
-    Text(stringResource(text), Modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+private fun Head(text: Int, small: Int?, modifier: Modifier = Modifier) {
+    Text(stringResource(text), modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     if (small != null) Text(stringResource(small), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
 }
 

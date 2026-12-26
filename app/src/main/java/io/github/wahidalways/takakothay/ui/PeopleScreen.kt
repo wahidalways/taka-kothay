@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +20,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,14 +55,20 @@ import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.text
+import io.github.wahidalways.takakothay.data.Answered
 import io.github.wahidalways.takakothay.data.AppDb
+import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.LoanNoteRow
 import io.github.wahidalways.takakothay.data.Taken
 import io.github.wahidalways.takakothay.data.giveRestBack
 import io.github.wahidalways.takakothay.data.nameLoan
 import io.github.wahidalways.takakothay.data.noteToCash
+import io.github.wahidalways.takakothay.data.putBack
+import io.github.wahidalways.takakothay.data.setLoan
 import io.github.wahidalways.takakothay.data.settleLoan
+import io.github.wahidalways.takakothay.data.settleParts
 import io.github.wahidalways.takakothay.data.takeRest
 import io.github.wahidalways.takakothay.sms.Sender
 import java.time.Instant
@@ -181,6 +193,10 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
     val today = Instant.now().dhakaDate()
     val page = rememberCoroutineScope()
     val settle = settling(db, nav)
+    // Choosing which parts are settled (owner, 26 Dec)
+    var ticked by rememberSaveable { mutableStateOf<ArrayList<Long>?>(null) }
+    val picked = ticked?.filter { (d.rests[it] ?: 0) > 0 }
+    if (ticked != null) BackHandler { ticked = null }
     val lent = d.side == LoanSide.LENT
     // More was lent, or a part is back
     var typing by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -193,16 +209,19 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
         nav.undoable(done, { taken = db.takeRest(d.id, category) }) { taken?.let { db.giveRestBack(it) } }
     }
     var note by rememberSaveable { mutableStateOf<Long?>(null) }
+    val secrets = LocalSecrets.current
+    // Its amount is in the question, so not while that's hidden
+    val first = remember(data, d) { data.cameFirst(d) }?.takeIf { (e) -> texts.secret(e)?.let(secrets::hide) != true }
     Box(Modifier.fillMaxSize()) {
-        NotePage(d.name(), null, nav, { if (d.who == null) NoteLink(stringResource(R.string.give_name), under = true) { naming = true } }, top = {
+        NotePage(picked?.let { stringResource(R.string.n_selected, it.size.toLong().lakh(lang)) } ?: d.name(), null, nav, { if (d.who == null) NoteLink(stringResource(R.string.give_name), under = true) { naming = true } }, top = {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(if (!d.open) R.string.settled else if (lent) R.string.owed_to_you else if (d.held) R.string.held_you else R.string.you_owe), Modifier.padding(top = 4.dp), Band.ink2)
                 MoneyFigure(d.money, Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = SmallFigure, exact = false)
             }
         }) {
-            if (d.open) item("left") {
+            if ((d.open || !d.held) && picked == null) item("left") {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-                    if (d.back > 0) {
+                    if (d.open && d.back > 0) {
                         PaidBar(d, 16.dp)
                         Text(
                             if (d.held && lent) stringResource(R.string.held_over, Money(d.back).text(lang), Money(d.given).text(lang))
@@ -212,22 +231,44 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
                     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (largeText) 1 else 2) {
                         if (d.held) {
                             // What's left goes back, or it's yours after all (R77)
-                            Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, if (lent) R.string.get_back else R.string.give_back, true, Modifier.weight(1f)) { typing = false }
-                            Act(if (lent) R.drawable.ic_bag else R.drawable.ic_check, if (lent) R.string.my_spending else R.string.keep_rest, false, Modifier.weight(1f)) { if (lent) sorting = true else take(earned, null) }
+                            Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, stringResource(if (lent) R.string.get_back else R.string.give_back), true, Modifier.weight(1f)) { typing = false }
+                            Act(if (lent) R.drawable.ic_bag else R.drawable.ic_check, stringResource(if (lent) R.string.my_spending else R.string.keep_rest), false, Modifier.weight(1f)) { if (lent) sorting = true else take(earned, null) }
                         } else {
-                            Act(R.drawable.ic_check, R.string.settle_all, true, Modifier.weight(1f)) { settle(d) }
-                            Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, if (lent) R.string.got_some else R.string.paid_some, false, Modifier.weight(1f)) { typing = false }
+                            if (d.open) Act(if (lent) R.drawable.ic_in else R.drawable.ic_out, stringResource(if (lent) R.string.got_some else R.string.paid_some), true, Modifier.weight(1f)) { typing = false }
+                            Act(if (lent) R.drawable.ic_out else R.drawable.ic_in, stringResource(if (lent) R.string.lend_more else R.string.borrow_more), false, Modifier.weight(1f)) { typing = true }
                         }
                     }
+                    if (d.open && !d.held) QuietButton(stringResource(R.string.settle_all), Modifier.align(Alignment.CenterHorizontally)) { settle(d) }
                 }
             }
-            item("moves") {
+            // Money that came before what it was for (owner, 26 Dec)
+            if (first != null && picked == null) item("first") { Box(Modifier.background(colours.page).padding(12.dp)) { CameFirst(d, first.first, first.second, texts, today, db, nav) } }
+            if (picked != null) item("tick") {
+                Column(Modifier.selectableGroup()) {
+                    LinkHead(stringResource(R.string.when_what), stringResource(R.string.cancel)) { ticked = null }
+                    d.waiting.reversed().forEachIndexed { i, m ->
+                        val on = m.key in picked
+                        Row(
+                            Modifier.fillMaxWidth().background(if (on) colours.raised else Color.Transparent).toggleable(on, role = Role.Checkbox) { ticked = ArrayList(if (on) picked - m.key else picked + m.key) }.heightIn(min = 56.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+                            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+                        ) {
+                            Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
+                            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                                Text(stringResource(if (lent) R.string.you_lent else R.string.you_borrowed))
+                                Text(texts.where(m, today), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            MoneyText(Money(d.rests[m.key] ?: 0), style = MaterialTheme.typography.labelLarge)
+                        }
+                        if (i < d.waiting.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+                    }
+                }
+            } else item("moves") {
                 Column {
-                    if (d.open) Gap()
-                    PartHead(stringResource(R.string.when_what))
+                    Gap()
+                    if (d.waiting.size > 1 && !d.held) LinkHead(stringResource(R.string.when_what), stringResource(R.string.settle_some)) { ticked = arrayListOf() } else PartHead(stringResource(R.string.when_what))
                     d.moves.forEachIndexed { i, m ->
                         val given = m.direction == d.side.given
-                        PlainRow(if (d.held) d.said(i) else stringResource(if (lent) (if (given) R.string.you_lent else R.string.they_repaid) else if (given) R.string.you_borrowed else R.string.you_repaid), texts.where(m, today), m.minor, i == 0, lead = {
+                        PlainRow(if (d.held) d.said(i) else stringResource(if (lent) (if (given) R.string.you_lent else R.string.they_repaid) else if (given) R.string.you_borrowed else R.string.you_repaid), texts.where(m, today) + if (given && d.open && !d.held && d.rests[m.key] == 0L) ", " + stringResource(R.string.settled) else "", m.minor, i == 0, onHold = { ticked = arrayListOf(m.key) }.takeIf { given && !d.held && (d.rests[m.key] ?: 0) > 0 }, lead = {
                             Glyph(if (m.direction == Direction.OUT) R.drawable.ic_out else R.drawable.ic_in, null, Modifier.padding(end = 14.dp).size(20.dp), colours.accText)
                         }) { if (m.line != null) nav.open(EntryPlace(m.line.id)) else note = m.note?.id }
                     }
@@ -235,8 +276,15 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
             }
             item("room") { Spacer(Modifier.navigationBarsPadding().height(84.dp)) }
         }
-        // More of someone's money comes with its SMS
-        if (!d.held) AddButton(nav, Modifier.align(Alignment.BottomEnd).navigationBarsPadding(), if (lent) R.string.lend_more else R.string.borrow_more, if (lent) R.string.lend_more else R.string.borrow_more) { typing = true }
+        if (!picked.isNullOrEmpty()) Box(Modifier.align(Alignment.BottomCenter).foot(nav).fillMaxWidth().background(colours.nav).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            val sum = Money(picked.sumOf { d.rests[it] ?: 0 }).text(lang)
+            val done = stringResource(R.string.settled_done)
+            MainButton(stringResource(R.string.settle_sum, sum), Modifier.fillMaxWidth()) {
+                ticked = null
+                var notes = emptyList<LoanNoteRow>()
+                nav.undoable(done, { notes = db.settleParts(d.id, picked.toSet(), System.currentTimeMillis()) }) { notes.forEach { db.dao().removeLoanNote(it.id) } }
+            }
+        }
     }
     typing?.let { LoanSheet(data, texts, db, scope, nav, d, more = it) { typing = null } }
     if (sorting) CategorySheet(data, texts, db, null, { sorting = false }) { sorting = false; take(spent, it) }
@@ -246,6 +294,25 @@ fun LoanScreen(data: EntriesData, place: LoanPlace, senders: Map<String, Sender>
         page.launch { db.nameLoan(d.id, name).let { if (it != d.id) { nav.open(LoanPlace(it)); nav.gone(place) } } }
     }
     d.moves.firstOrNull { it.note != null && it.note.id == note }?.note?.let { n -> NoteSheet(n, db, nav) { note = null } }
+}
+
+/** "Rafi gave you Tk 3,000 before. Is it for this?" (owner, 26 Dec): [e] came before [part] went. No is asked once. */
+@Composable
+private fun CameFirst(d: Debt, e: EntryLine, part: LoanMove, texts: EntryTexts, today: LocalDate, db: AppDb, nav: Nav) {
+    val who = d.who.orEmpty()
+    val linked = stringResource(R.string.part_linked_to, whose(who, lang))
+    val body = listOfNotNull(
+        texts.day(e.day, today) + ", " + texts.accountShort(e.accountId),
+        stringResource(R.string.came_first_for, Money(part.minor).text(lang), part.day.shortText(lang)).takeIf { d.waiting.size > 1 },
+    ).joinToString("\n")
+    Ask(stringResource(if (e.direction == Direction.IN) R.string.came_first else R.string.came_first_you, who, Money(e.amountMinor).text(lang)), body) {
+        TonalButton(stringResource(R.string.yes_for_this)) {
+            var before = Answered(emptyList())
+            nav.undoable(linked, { before = db.setLoan(e.id, d.kept, d.who, d.id, part.key) }) { db.putBack(before) }
+        }
+        val scope = rememberCoroutineScope()
+        SecondButton(stringResource(R.string.no_for_older)) { scope.launch { db.dao().setPaysFor(e.id, 0) } }
+    }
 }
 
 /** What the [i]th of [Debt.moves] was, with someone's money (R77): it came from them, went on, or went back either way. */
@@ -261,14 +328,14 @@ private fun Debt.said(i: Int): String {
 
 /** `.bb`: one of a loan's two buttons, the [main] one filled. */
 @Composable
-private fun Act(icon: Int, text: Int, main: Boolean, modifier: Modifier, onTap: () -> Unit) {
+internal fun Act(icon: Int, text: String, main: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier.clip(shape).then(if (main) Modifier.background(colours.acc) else Modifier.border(1.dp, colours.rule2, shape)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         Glyph(icon, null, Modifier.size(20.dp), if (main) colours.onAcc else colours.accText)
-        Text(stringResource(text), color = if (main) colours.onAcc else colours.ink, fontWeight = FontWeight.Medium)
+        Text(text, color = if (main) colours.onAcc else colours.ink, fontWeight = FontWeight.Medium)
     }
 }
 

@@ -67,6 +67,16 @@ internal fun untilText(on: LocalDate, today: LocalDate): String = when (val n = 
     else -> days(R.plurals.in_days, n)
 }
 
+/** The way to the month's plan. It hides a hidden salary itself, but a first guess is made of it, so then it's asked first. */
+@Composable
+internal fun toSplit(data: EntriesData, nav: Nav): () -> Unit {
+    val guard = guard(if (guesses(data)) Secret.SALARY else Secret.ALL)
+    return { guard { nav.open(SplitPlace()) } }
+}
+
+/** What you spend yourself is worked out from what came in, as you never said it. */
+internal fun guesses(data: EntriesData): Boolean = data.said?.save != false
+
 @Composable
 fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onLimit: SaveLimit) {
     var comes by rememberSaveable { mutableStateOf(false) }
@@ -89,8 +99,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
     val hidden = Secret.SALARY in LocalSecrets.current
     // As on Home: what would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { plan == null || hidden && money.tellsIncome(plan) }
-    val planGuard = guard(Secret.SALARY)
-    val split = { planGuard { nav.open(SplitPlace()) } }
+    val split = toSplit(data, nav)
     val form = guard(Secret.ALL)
 
     NotePage(if (data.way == MonthWay.PAYDAY) stringResource(R.string.plan_month) else stringResource(R.string.plan_of, texts.month(month, today)), null, nav, {}, tab = true, top = {
@@ -129,10 +138,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         }
         if (plan != null) item("parts") {
             Column {
-                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.plan_where), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-                    LinkText(stringResource(R.string.change), colours.accText, split)
-                }
+                LinkHead(stringResource(R.string.plan_where), stringResource(R.string.change), split)
                 if (pocket != null) {
                     // What went past a part comes out of it, and bills still due are off it already
                     val whole = money.toUse(plan) - parts.sumOf { it.planned }
@@ -168,7 +174,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
                     // What a goal was given this month is saved too, written down or not
                     val put = maxOf(money.saved, minOf(money.saved + data.keptUnwritten(month), keep))
                     // Its bar and words would tell a hidden salary, so they go with it (R42)
-                    PlanRow(stringResource(R.string.savings), if (put > 0) put else keep, if (put > 0 && keep > 0 && !hidden) put.toFloat() / keep else null, pocket == null && parts.isEmpty(), secret = Secret.SALARY, small = if (hidden) null else ({
+                    PlanRow(stringResource(R.string.savings), if (put > 0) put else keep, if (put > 0 && keep > 0 && !hidden) put.toFloat() / keep else null, pocket == null && parts.isEmpty(), secret = Secret.SALARY, small = if (hidden) ({ stringResource(R.string.savings_away) }) else ({
                         if (put > 0) stringResource(R.string.savings_goal, it.of(Money(keep).text(lang))) else stringResource(R.string.savings_small)
                     }), onTap = split)
                 }

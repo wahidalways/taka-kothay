@@ -15,9 +15,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.annotation.StringRes
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.Animatable
@@ -115,6 +115,7 @@ import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
 import io.github.wahidalways.takakothay.ui.LocalReveal
 import io.github.wahidalways.takakothay.ui.LocalSecrets
+import io.github.wahidalways.takakothay.ui.LocalSee
 import io.github.wahidalways.takakothay.ui.LocalUnwarned
 import io.github.wahidalways.takakothay.ui.LockScreen
 import io.github.wahidalways.takakothay.ui.LockSetupStep
@@ -209,7 +210,11 @@ class MainActivity : AppCompatActivity() {
     /** What waits for the phone's own lock, for the accounts you hide while the app has no PIN, or for the finger that turns the fingerprint on. */
     private var phoneAsked: (() -> Unit)? = null
 
-    private fun proved() = proving.let { proving = null; box?.lock?.prove(); it?.invoke() }
+    /** "Use my PIN" under the finger that shows your salary: the PIN page then asks for only that. */
+    private var pinNext = false
+    private var pinOnly by mutableStateOf(false)
+
+    private fun proved() = proving.let { proving = null; pinOnly = false; box?.lock?.prove(); it?.invoke() }
 
     /** Typing it yourself was picked, so going back shows it so. */
     private var byHand = false
@@ -275,10 +280,15 @@ class MainActivity : AppCompatActivity() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 val shown = phoneAsked
                 phoneAsked = null
+                pinNext = false
                 if (shown != null) shown() else if (proving == null) opened() else proved()
             }
 
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { phoneAsked = null }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (pinNext && errorCode in setOf(BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT)) { pinOnly = true; proving = phoneAsked }
+                pinNext = false
+                phoneAsked = null
+            }
         })
         // Android's opening picture stays until there's something to show, not an empty page (Q3)
         val root = findViewById<View>(android.R.id.content)
@@ -334,6 +344,7 @@ class MainActivity : AppCompatActivity() {
                             LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin != null) { if (c.lock.yours) act() else proving = act } else if (shownAnyway) act() else warning = act },
+                            LocalSee provides { act -> if (lock.pin == null) { if (shownAnyway) act() else warning = act } else if (lock.fingerprint && hasFinger()) { phoneAsked = act; pinNext = true; askFingerprint(R.string.pin_open, R.string.salary_see, R.string.salary_see_small) } else proving = act },
                             LocalUnwarned provides (lock.pin == null && !shownAnyway),
                         ) { Box {
                         if (step == Step.MAIN) Main(c)
@@ -397,13 +408,13 @@ class MainActivity : AppCompatActivity() {
                         } } } } }
                         warning?.let { show -> NoPinWarning({ warning = null }, { toOpen = SettingsPlace(SettingsPage.PIN) }) { c.scope.launch { c.settings.setShownAnyway() }; show() } }
                         // A window of its own, or a sheet would stay on top of it
-                        if (!locked && proving != null) Dialog({ proving = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+                        if (!locked && proving != null) Dialog({ proving = null; pinOnly = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
                             // So the status bar's icons need telling here too
                             StayFull()
                             val view = LocalView.current
                             SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false } } }
                             Surface(Modifier.fillMaxSize()) {
-                                LockScreen(lock, c.settings, { askFingerprint() }, onCancel = { proving = null }, onOpen = ::proved)
+                                LockScreen(if (pinOnly) lock.copy(fingerprint = false) else lock, c.settings, { askFingerprint() }, onCancel = { proving = null; pinOnly = false }, onOpen = ::proved)
                             }
                         }
                     }
@@ -594,8 +605,10 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var fingerprint: BiometricPrompt
 
-    private fun askFingerprint(@StringRes otherwise: Int = R.string.pin_use) = fingerprint.authenticate(
-        BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.app_name)).setSubtitle(getString(R.string.fingerprint_touch))
+    private fun hasFinger() = BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+
+    private fun askFingerprint(@StringRes otherwise: Int = R.string.pin_use, @StringRes title: Int = R.string.app_name, @StringRes small: Int = R.string.fingerprint_touch) = fingerprint.authenticate(
+        BiometricPrompt.PromptInfo.Builder().setTitle(getString(title)).setSubtitle(getString(small))
             .setNegativeButtonText(getString(otherwise)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).setConfirmationRequired(false).build(),
     )
 

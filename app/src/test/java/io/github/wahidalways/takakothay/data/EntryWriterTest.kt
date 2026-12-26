@@ -21,6 +21,7 @@ import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.addsTo
 import io.github.wahidalways.takakothay.ui.boughtFor
+import io.github.wahidalways.takakothay.ui.cameFirst
 import io.github.wahidalways.takakothay.ui.debts
 import io.github.wahidalways.takakothay.ui.maybeBack
 import io.github.wahidalways.takakothay.ui.months
@@ -1134,6 +1135,38 @@ class EntryWriterTest {
         db.pick(sent, 1)
         assertEquals(listOf(10_000L, 500L, 0L, 0L), figures())
         assertNull(dao.entry(sent)!!.loanId)
+    }
+
+    @Test fun `R37 one part of a loan settled by itself, or by money that came first`() = runBlocking {
+        dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
+        val rafi = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))
+        suspend fun moved(taka: Long, way: Direction, at: Long) = dao.insertEntry(EntryRow(
+            accountId = 1, direction = way, type = if (way == Direction.IN) EntryKind.RECEIVED else EntryKind.SEND_MONEY, amountMinor = taka * 100, currency = Money.BDT, occurredAt = at, source = "hand", receiverId = rafi,
+        ))
+        suspend fun debt() = debts().single()
+        suspend fun data() = EntriesData(dao.entryLines().first(), dao.accounts().first(), dao.categories().first(), emptyList(), db.checks().first(), MonthWay.CALENDAR, debts = debts())
+        val early = moved(3_000, Direction.IN, sat19 - day)
+        val old = moved(5_000, Direction.OUT, sat19)
+        db.setLoan(old, LoanSide.LENT, "Rafi")
+        val new = moved(3_000, Direction.OUT, sat19 + day)
+        db.setLoan(new, LoanSide.LENT, "Rafi")
+        assertEquals(8_000_00L, debt().money.minor)
+        assertEquals("theirs, and nobody said what for", early to old, data().cameFirst(debt())?.let { it.first.id to it.second.key })
+        val before = db.setLoan(early, LoanSide.LENT, "Rafi", debt().id, new)
+        assertEquals(5_000_00L to mapOf(old to 5_000_00L, new to 0L), debt().let { it.money.minor to it.rests })
+        assertNull(data().cameFirst(debt()))
+        db.putBack(before)
+        assertEquals(null, dao.entry(early)!!.paysFor)
+        dao.setPaysFor(early, 0)
+        assertNull("no is asked once", data().cameFirst(debt()))
+
+        val notes = db.settleParts(debt().id, setOf(new), sat19 + 2 * day)
+        assertEquals(listOf(3_000_00L to new), notes.map { it.amountMinor to it.paysFor })
+        assertEquals(5_000_00L, debt().money.minor)
+        db.noteToCash(notes.single(), sat19 + 2 * day)
+        assertEquals("in cash it's still for that one", mapOf(old to 5_000_00L, new to 0L), debt().rests)
+        assertEquals(5_000_00L, db.settleLoan(debt().id, sat19 + 3 * day)!!.amountMinor)
+        assertFalse(debt().open)
     }
 
     @Test fun `R67 what someone sent you is income, and what you sent them isn't`() = runBlocking {

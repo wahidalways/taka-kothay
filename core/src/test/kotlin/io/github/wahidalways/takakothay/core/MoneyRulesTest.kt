@@ -452,6 +452,30 @@ class MoneyRulesTest {
     }
 
     @Test
+    fun `R37 money back for one part of a loan, also when it came first`() {
+        fun out(key: Long, taka: Long) = LoanPart(key, Direction.OUT, taka)
+        fun back(key: Long, taka: Long, pays: Long? = null) = LoanPart(key, Direction.IN, taka, pays)
+        fun sum(vararg parts: LoanPart) = LoanSide.LENT.sum(parts.toList())
+        assertEquals(LoanSum(8_000, 8_000, mapOf(1L to 5_000L, 2L to 3_000L), emptyMap()), sum(out(1, 5_000), out(2, 3_000)))
+        assertEquals(mapOf(1L to 2_000L, 2L to 3_000L), sum(out(1, 5_000), out(2, 3_000), back(3, 3_000)).rests, "the oldest first")
+        assertEquals(mapOf(1L to 5_000L, 2L to 0L), sum(out(1, 5_000), out(2, 3_000), back(3, 3_000, 2)).rests)
+        assertEquals(5_000L, sum(out(1, 5_000), out(2, 3_000), back(3, 3_000, 2)).owed)
+        assertEquals(mapOf(1L to 4_000L, 2L to 0L), sum(out(1, 5_000), out(2, 3_000), back(3, 4_000, 2)).rests, "what's over goes to the oldest")
+        // It came before what it's for
+        val early = arrayOf(back(1, 3_000), out(2, 3_000))
+        assertEquals(LoanSum(3_000, 3_000, mapOf(2L to 3_000L), mapOf(1L to 3_000L)), sum(*early))
+        assertEquals(LoanSum(0, 3_000, mapOf(2L to 0L), mapOf(1L to 0L)), sum(back(1, 3_000, 2), out(2, 3_000)))
+        assertEquals(LoanSum(1_000, 3_000, mapOf(2L to 1_000L), mapOf(1L to 0L)), sum(back(1, 2_000, 2), out(2, 3_000)))
+        assertEquals(3_000L, sum(back(1, 3_000, 9), out(2, 3_000)).owed, "for one that's gone")
+        // Without any that say, it's what owed() says
+        val random = kotlin.random.Random(7)
+        repeat(300) {
+            val parts = List(8) { i -> if (random.nextBoolean()) out(i.toLong(), random.nextLong(1, 9)) else back(i.toLong(), random.nextLong(1, 9)) }
+            assertEquals(LoanSide.LENT.owed(parts.map { it.way to it.minor }), LoanSide.LENT.sum(parts).owed, parts.toString())
+        }
+    }
+
+    @Test
     fun `R38 what waits is in neither Spent nor In, but its fee is`() {
         assertTrue(waits(EntryKind.SEND_MONEY, CountAs.SPENT, sorted = false))
         assertTrue(waits(EntryKind.RECEIVED, CountAs.IN, sorted = false), "with or without a name on it")
