@@ -28,11 +28,13 @@ data class Limit(val category: Long, val minor: Long, val used: Long, val tells:
 }
 
 /** What your savings paid is no month's money, so it's in no limit. */
-fun EntriesData.used(category: Long, month: YearMonth): Long = lines.ofMonth().totals(month, months, categories.toCore()).byCategory.let { by -> withCloser(category).sumOf { by[it]?.minor ?: 0 } }
+fun EntriesData.used(category: Long, month: YearMonth): Long = byCategory(month).let { by -> withCloser(category).sumOf { by[it]?.minor ?: 0 } }
+
+private fun EntriesData.byCategory(month: YearMonth): Map<Long?, Money> = once("byCategory", month) { lines.ofMonth().totals(month, months, categories.toCore()).byCategory }
 
 fun EntriesData.limits(month: YearMonth): List<Limit> {
     val on = categories.filter { it.limitMinor != null && it.deletedAt == null }.ifEmpty { return emptyList() }
-    val by = lines.ofMonth().totals(month, months, categories.toCore()).byCategory
+    val by = byCategory(month)
     return on.map { c -> Limit(c.id, c.limitMinor ?: 0, withCloser(c.id).sumOf { by[it]?.minor ?: 0 }, c.limitTells) }
 }
 

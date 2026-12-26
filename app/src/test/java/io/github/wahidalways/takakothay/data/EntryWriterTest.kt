@@ -21,7 +21,6 @@ import io.github.wahidalways.takakothay.sms.SmsReader
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.addsTo
 import io.github.wahidalways.takakothay.ui.boughtFor
-import io.github.wahidalways.takakothay.ui.day
 import io.github.wahidalways.takakothay.ui.debts
 import io.github.wahidalways.takakothay.ui.maybeBack
 import io.github.wahidalways.takakothay.ui.months

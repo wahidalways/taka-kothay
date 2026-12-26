@@ -8,14 +8,12 @@ import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.MonthWay
 import io.github.wahidalways.takakothay.core.Months
 import io.github.wahidalways.takakothay.core.Pay
-import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.likelySalary
 import io.github.wahidalways.takakothay.core.salaryMonth
 import io.github.wahidalways.takakothay.core.toAsciiDigits
 import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.EntryLine
 import java.io.Serializable
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -77,8 +75,6 @@ data class EntriesView(val calendar: Boolean = false, val filter: Filter = Filte
         const val serialVersionUID = 2L
     }
 }
-
-val EntryLine.day: LocalDate get() = Instant.ofEpochMilli(occurredAt).dhakaDate()
 
 /** The month a salary is for: the one you said, or by its day. Null for anything else. */
 val EntryLine.salaryMonth: YearMonth? get() = if (!isSalary) null else salaryFor?.takeIf { it.isNotEmpty() }?.let(YearMonth::parse) ?: salaryMonth(day)

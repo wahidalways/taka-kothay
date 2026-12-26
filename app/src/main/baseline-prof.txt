@@ -1,0 +1,6 @@
+# What Android gets ready ahead of time, so the first days after an install aren't slow: all of the app's own code, and
+# what reads the sender files as it opens. The libraries bring their own lists.
+HSPLio/github/wahidalways/takakothay/**->**(**)**
+Lio/github/wahidalways/takakothay/**;
+HSPLcom/akuleshov7/ktoml/**->**(**)**
+Lcom/akuleshov7/ktoml/**;

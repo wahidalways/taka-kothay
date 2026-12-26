@@ -5,6 +5,7 @@ import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
+import androidx.room.Ignore
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Relation
@@ -24,8 +25,11 @@ import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Gap
 import io.github.wahidalways.takakothay.core.LoanSide
 import io.github.wahidalways.takakothay.core.Move
+import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.waits
 import java.text.Normalizer
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
@@ -153,6 +157,9 @@ data class EntryLine(
     /** Its receipt photo's file (R41), so an open entry sees one come and go. */
     val photoFile: String = "",
 ) {
+    /** Kept, as every sum asks each entry for it. */
+    @Ignore val day: LocalDate = Instant.ofEpochMilli(occurredAt).dhakaDate()
+
     val paired: Boolean get() = otherType != null
 
     /** Not sorted yet, so in no total: see `:core`'s [io.github.wahidalways.takakothay.core.waits]. */
