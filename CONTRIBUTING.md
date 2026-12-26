@@ -6,7 +6,7 @@ The help this project needs most is SMS from more banks and wallets. Every bank 
 
 A new bank or wallet is one file and no code. You don't need any Android tools: GitHub's web editor and GitHub's build are enough.
 
-The first sender files, starting with `bkash.toml`, come in stage M1. Until then, share masked SMS through the [new bank sample form](https://github.com/wahidalways/taka-kothay/issues/new?template=new-bank-sample.yml).
+Don't want to write the file? Send masked SMS through the [new bank sample form](https://github.com/wahidalways/taka-kothay/issues/new?template=new-bank-sample.yml), and it can be made from those.
 
 1. **Collect** 3–5 SMS of each kind the sender sends: payment, send money, received, cash out, add money, bill pay, card purchase, card bill, salary, failed, one-time codes and offers.
 2. **Mask** each one with the [table below](#masking).
@@ -37,12 +37,12 @@ The first sender files, starting with `bkash.toml`, come in stage M1. Until then
 
 Use the [bug form](https://github.com/wahidalways/taka-kothay/issues/new?template=bug.yml). Issues are public: never put real amounts, names, phone numbers or account numbers in the text or in screenshots. Show the problem with made-up data.
 
-- **An SMS the app read wrongly, or didn't read:** use the [new bank sample form](https://github.com/wahidalways/taka-kothay/issues/new?template=new-bank-sample.yml), masked with the table above. From v1.0, "Help add this" in the app fills that form for you.
+- **An SMS the app read wrongly, or didn't read:** use the [new bank sample form](https://github.com/wahidalways/taka-kothay/issues/new?template=new-bank-sample.yml), masked with the table above.
 - **A privacy or security problem,** such as data leaving the phone or a way past the app lock: report it privately in the repository's Security tab › [Report a vulnerability](https://github.com/wahidalways/taka-kothay/security/advisories/new). Never in a public issue.
 
 ## Building it yourself
 
-You need JDK 17 and the Android SDK, with platforms 36 and 37 and build tools 36.0.0. The Gradle wrapper (`gradlew`) downloads the right Gradle version and every library. These commands work from the end of Stage 0.
+You need JDK 17 and the Android SDK, with platforms 36 and 37 and build tools 36.0.0. The Gradle wrapper (`gradlew`) downloads the right Gradle version and every library.
 
 | Command | What it's for |
 | --- | --- |
@@ -52,9 +52,13 @@ You need JDK 17 and the Android SDK, with platforms 36 and 37 and build tools 36
 
 On Linux and macOS, type `./gradlew`. The debug build is called "Taka Kothay (test)". It has its own app ID and its own data, so it installs beside a release build.
 
+## The user guide
+
+The two PDF guides and the README pictures come from `docs/guide`: the words and button outlines are in `pages.py`, the screenshots in `shots/`. When a screen changes, retake its screenshot with made-up data, correct `pages.py`, and run `python docs/guide/build.py`.
+
 ## House rules
 
-- **No network code outside the exchange-rate client and the update check.** The app goes online for those two only. A build check fails on any other code that can open a connection.
+- **No network code outside the update check.** The app goes online for nothing else. A build check fails on any other code that can open a connection.
 - **No closed-source libraries, and no Google Play Services.** F-Droid doesn't allow them, and the whole app must stay open.
 - **Bangla words come from [docs/06-bangla-glossary.md](docs/06-bangla-glossary.md),** with its writing rules.
 - **Every rule change comes with a sample SMS.**

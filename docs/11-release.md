@@ -391,33 +391,7 @@ Size 1080 × 2160, no more than twice as tall as wide, so Play can use the same 
 
 One page in English and one in Bangla, served free by GitHub Pages from a `site/` folder in the repo *(my call)*: `https://wahidalways.github.io/taka-kothay/privacy/` and `…/privacy/bn/`. The About screen, the README and any store listing link to it; Google Play requires one ([GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages)). It must stay true to Q1, 07 §8 and 07 §9; a change to either side changes both. The page's date shows at the top, and its history is the repo's history.
 
-Draft (English; the Bangla page follows the glossary):
-
-> **Taka Kothay privacy policy.** Updated [date].
->
-> Taka Kothay is a free, open-source app (GPL-3.0). It has no company, no server and no account.
->
-> **What it reads.** With your permission, it reads SMS on your phone. It keeps SMS from the official sender names of the banks and wallets it knows: money SMS become your entries, and the rest, such as one-time codes with the code blacked out, stay in an Ignored list for 30 days. A money-looking SMS from an ordinary phone number is kept for 30 days so it can warn you it may be fake. Every other SMS is read on the phone and never stored. It never sends an SMS.
->
-> **Where your data is.** On your phone, in the app's private storage, which other apps can't read. Receipt photos stay inside the app.
->
-> **What leaves your phone.**
->
-> 1. Exchange rates. Only after you start using another currency, at most once a day while the app is open, it asks api.frankfurter.dev for the day's rates. The request is the same from every phone and holds nothing about you or your money. Like any website, Frankfurter sees your internet address; it says it doesn't log addresses or requests.
-> 2. The Google copy, only if you said yes. Android's own backup carries one backup file to your Google account. Android locks it with your phone's screen lock, so Google can't read it. A backup password adds a lock of your own. You can turn it off in Settings.
-> 3. What you choose to share. Share and Download hand a PDF, a picture or a CSV file to the app you pick. "Help add this" opens GitHub in your browser with an SMS whose numbers and names are hidden; you see it first, and GitHub's privacy policy covers what you post there.
->
-> **What it never does.** No ads, no analytics, no crash reports, no tracking. It doesn't ask for contacts, camera, location or phone state.
->
-> **Permissions.** SMS (read money SMS), notifications (reminders, fake SMS warnings), internet (exchange rates only).
->
-> **Backups on your phone.** Daily backups go to Documents/Taka Kothay, locked with your password. They stay after you uninstall the app, until you delete them.
->
-> **Removing your data.** Uninstall the app, delete the Documents/Taka Kothay folder, and turn off the Google copy.
->
-> **Downloads.** GitHub, F-Droid and Obtainium see your download like any website; their own policies apply.
->
-> **Questions.** [project email, owner decision 5]. The code is at github.com/wahidalways/taka-kothay.
+The text is in [PRIVACY.md](../PRIVACY.md) and [PRIVACY.bn.md](../PRIVACY.bn.md) (26 Dec), which GitHub shows by itself; the `site/` pages, if a store needs them, copy those.
 
 ## 11. Release checklist
 

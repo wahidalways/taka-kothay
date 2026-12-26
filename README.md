@@ -1,83 +1,103 @@
+<div align="center">
+
+<img src="docs/readme/icon.png" width="104" alt="Taka Kothay app icon: a taka sign on a green note">
+
 # Taka Kothay (টাকা কোথায়?)
 
-**Where's the money?** A free, open-source Android app for Bangladesh. It reads the bank and mobile-wallet SMS on your phone, turns each one into an entry, and answers two questions: where did my money go, and will I make it to payday?
+**A free expense tracker for Bangladesh that reads your bKash, Nagad and bank SMS.**
+
+See where your money went and how much you can still spend this month. Everything stays on your phone.
 
 [![CI](https://github.com/wahidalways/taka-kothay/actions/workflows/ci.yml/badge.svg)](https://github.com/wahidalways/taka-kothay/actions/workflows/ci.yml)
-[![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE)
+[![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-185a4b)](LICENSE)
+![Android 8.0 or newer](https://img.shields.io/badge/Android-8.0%2B-185a4b)
 
-> **Status: Stage 0, getting ready to build.** There is no app to install yet. The screens below are designs from the clickable prototype in [design/mockups](design/mockups/), not the finished app.
+**English** · [বাংলা](README.bn.md)
 
-![Four designed screens: Home with the amount safe to spend today and the line to payday, the Entries list, the Food category, and one bKash payment](docs/readme/screens-en.png)
+[User guide (PDF)](docs/guide/taka-kothay-guide-en.pdf) · [Privacy](PRIVACY.md) · [Report a problem](https://github.com/wahidalways/taka-kothay/issues/new/choose)
 
-## বাংলায়
+</div>
 
-টাকা কোথায় অ্যাপ দুটো প্রশ্নের উত্তর দেবে: টাকা কোথায় গেল? বেতন পর্যন্ত চলবে তো? প্রতিটি পেমেন্টের পর বিকাশ, নগদ আর আপনার ব্যাংক একটা এসএমএস পাঠায়। টাকা কোথায় অ্যাপ আপনার ফোনেই সেই এসএমএস পড়বে আর প্রতিটি থেকে একটি লেনদেন বানাবে। আপনার এসএমএস আপনার ফোনেই থাকবে। অ্যাপটি এখনো তৈরি হয়নি, তাই এখন ডাউনলোড করার মতো কিছু নেই।
+![Home with the money left to spend, the list of entries, the month's plan, and loans with friends](docs/readme/readme-1-en.webp)
 
-![একই চারটি স্ক্রিন বাংলায়](docs/readme/screens-bn.png)
+> **Not released yet.** The app works, and version 1.0 is being prepared. It will be on the [Releases page](https://github.com/wahidalways/taka-kothay/releases). Until then you can [build it yourself](#build-it-yourself).
 
-## Contents
+## How it works
 
-- [What it does](#what-it-does)
-- [What it reads, and what goes online](#what-it-reads-and-what-goes-online)
-- [Banks and wallets](#banks-and-wallets)
-- [Where it stands](#where-it-stands)
-- [Getting the app](#getting-the-app)
-- [Contributing](#contributing)
-- [Licence](#licence)
+1. You pay by bKash or by card, and an SMS comes to your phone.
+2. Taka Kothay reads that SMS and adds the amount, the shop and a category.
+3. You open the app and see how your month is going.
 
-## What it does
+You add cash spending yourself, in a few taps. If you'd rather not let the app read SMS, you can type everything by hand.
 
-1. **Where did my money go?** Each cycle's spending by category and by who got it.
-2. **Will I make it to payday?** What's free to spend, a safe amount per day, and whether there'll be money left on payday.
+## What you can do
 
-A cycle runs from payday to payday, or is a calendar month when no payday is set. Anything that sent an SMS needs no typing; you add cash, money lent to friends and bills yourself.
+- **See what's left.** Home shows how much you can still spend this month, and how much that is a day.
+- **Ask before you buy.** Type a price in "Can I afford it?" and the app says yes, no, or which month.
+- **Plan the month.** Set savings, spending limits and goals. Keep rent, bills, installments and DPS in one list, with reminders.
+- **Remember loans.** Note who owes you and whom you owe, and mark it when it's paid back. You can split a shared bill too.
+- **Look back.** Reports show each week and month, and which costs went up.
+- **Keep it private.** Lock the app with a PIN or fingerprint. Hide your salary, your total, or one account.
+- **Keep a backup.** Save everything in one file, with a password if you want.
 
-It works in Bangla and English, needs Android 8.0 or newer, and has no iPhone version, because iPhone apps can't read SMS.
+It works in Bangla and English, in light and dark, and has a home screen widget.
 
-## What it reads, and what goes online
+![The answer to "Can I afford it?", all accounts together, monthly reports, and Home in dark](docs/readme/readme-2-en.webp)
 
-- With your permission, it reads the SMS on your phone. It keeps SMS from the banks and wallets it knows. A money-looking SMS from an ordinary phone number is kept for 30 days, so the app can warn you that it may be fake. Every other SMS is read on the phone and never stored. It never sends an SMS.
-- It goes online for two things: exchange rates from api.frankfurter.dev, only once you use a currency other than taka, and asking GitHub whether there's a newer version, which you can turn off in About. Each happens at most once a day by itself, only while the app is open. The requests are the same from every phone and carry nothing about you or your money. Like any website, GitHub sees your internet address.
-- Apart from what you choose to share yourself, such as a PDF report, the only data about you that leaves the phone is a backup copy in your own Google account. It goes through Android's own backup, and only if you say yes at setup. Android locks it with your phone's screen lock, so Google can't read it. A backup password adds a lock of your own.
-- No sign-up, no account, no ads, no analytics, no crash reports.
-- Permissions: SMS (to read money SMS), notifications (reminders and the fake SMS warning), internet (exchange rates only).
+<sub>The names and amounts in these pictures are made up.</sub>
 
-Every build runs a check that fails if any code other than the exchange-rate client can open a network connection. The code is open, so anyone can check all of this.
+## Banks and wallets it reads
 
-## Banks and wallets
-
-First come bKash, Nagad and Dutch-Bangla Bank. The aim for v1.0 is Rocket, Upay and at least 5 banks.
-
-Each bank's or wallet's reading rules live in one plain file with sample SMS, so a new one needs no app code. If yours is missing, see [adding a bank or wallet](CONTRIBUTING.md#adding-a-bank-or-wallet). From v1.0, "Help add this" in the app opens a GitHub issue in your browser for an SMS it couldn't read, with numbers and names hidden, and you see the text before anything is posted. New banks reach phones through app updates.
-
-Taka Kothay is not affiliated with any bank or wallet. Their names appear only so their SMS can be read. The app can't send money or pay, and it never asks for your PIN or OTP.
-
-## Where it stands
-
-| Stage | What it adds |
+| Ready | New, still being checked |
 | --- | --- |
-| **0 (now)** | The tools, this repository, and a set of masked sample SMS |
-| M1 Core | Reading bKash, Nagad and Dutch-Bangla Bank SMS, entries, categories, the Cash wallet, the app lock, Bangla and English |
-| M2 Payday | Payday and the payday answer, bills, installments and DPS, balances, backups |
-| M3 Personal | Lending and borrowing, family support, notes and photos, other currencies |
-| M4 Planning and release | Budgets, savings goals, more banks and wallets, export, F-Droid. This is the public v1.0 |
+| bKash, Nagad, Upay, BRAC Bank, Dutch-Bangla Bank, ONE Bank, gpay | City Bank, EBL, MTB, Pubali Bank, Uttara Bank, Al-Arafah Bank, Pathao Pay |
 
-Progress on each stage is on the [milestones page](https://github.com/wahidalways/taka-kothay/milestones). The plans behind it are in [docs](docs/), starting with [the brief](docs/01-brief.md).
+It can't read bKash **Send Money** and **Cash Out** SMS yet. You can add those by hand for now.
 
-## Getting the app
+Is your bank missing? [Send one SMS with the numbers hidden](https://github.com/wahidalways/taka-kothay/issues/new?template=new-bank-sample.yml). Real samples are how new banks get added.
 
-Nothing to install yet. When there is, it will be on:
+## Is it safe?
 
-- **GitHub Releases:** the APK, from the first release.
-- **Obtainium:** a free app that installs and updates from GitHub Releases, from the first release.
-- **F-Droid:** from v1.0.
+- Your records stay on your phone. There is no account and no server.
+- The app has no ads and no tracking.
+- It can't pay or send money, and it never sends an SMS.
+- It never asks for your bKash PIN, your bank password or an OTP.
+- It goes online for one thing: once a day it asks GitHub if there is a newer version. You can turn that off.
 
-Test builds from stages M1 to M3 will be GitHub pre-releases, marked "early test build, back up often".
+The [privacy page](PRIVACY.md) has the details, and the code here is open for anyone to check.
 
-## Contributing
+Taka Kothay is not part of bKash, Nagad or any bank. Their names are here only to say whose SMS it can read.
 
-The most useful help is SMS from your bank or wallet, masked. See [CONTRIBUTING.md](CONTRIBUTING.md) for adding a bank, reporting a bug and building the app yourself. Privacy or security problems go through [private reporting](https://github.com/wahidalways/taka-kothay/security/advisories/new), not public issues.
+## Questions people ask
+
+**Is it free?** Yes, all of it.
+
+**Does it work without internet?** Yes.
+
+**Is there an iPhone version?** No. iPhone apps aren't allowed to read SMS.
+
+**I get no SMS from my bank. Can I still use it?** Yes. Choose "I'll type it myself" when you first open the app.
+
+**What happens if I lose my phone?** You need a backup saved outside the phone. The [guide](docs/guide/taka-kothay-guide-en.pdf) shows how to make one.
+
+## Build it yourself
+
+You need JDK 17 and the Android SDK.
+
+```sh
+git clone https://github.com/wahidalways/taka-kothay.git
+cd taka-kothay
+./gradlew :app:installDebug
+```
+
+On Windows, type `gradlew` without the `./`. The test build has its own data, so it sits beside a released one. [CONTRIBUTING.md](CONTRIBUTING.md) has the SDK versions and the tests.
+
+The app is written in Kotlin with Jetpack Compose and Room. Money rules are in `core`, SMS reading is in `sms`, and the screens are in `app`. [docs](docs/) explains the decisions behind it.
+
+## Help out
+
+The most useful thing you can send is a masked SMS from your bank. Bug reports help too. Issues are public, so please use made-up names and amounts. For a security problem, use [private reporting](https://github.com/wahidalways/taka-kothay/security/advisories/new).
 
 ## Licence
 
-[GPL-3.0-or-later](LICENSE). Changed copies must stay open source.
+[GPL-3.0-or-later](LICENSE). You can use, change and share it. If you share a changed copy, its code has to stay open too.

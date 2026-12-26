@@ -36,3 +36,6 @@ design/mockups/BRIEF*.md
 
 # Output of VS Code's Java extension
 bin/
+
+# Python, for docs/guide
+__pycache__/

@@ -1718,7 +1718,6 @@
     <string name="no_sending">কখনো এসএমএস পাঠায় না</string>
     <string name="not_part">বিকাশ, নগদ বা কোনো ব্যাংকের অংশ নয়</string>
     <string name="goes_online">কখন অনলাইনে যায়</string>
-    <string name="online_rates">মুদ্রার রেট আনতে</string>
     <string name="goes_online_note">আপনার বা আপনার টাকার কোনো তথ্য পাঠায় না। যেকোনো ওয়েবসাইটের মতো, আপডেট খোঁজার সময় গিটহাব আপনার ইন্টারনেট ঠিকানা দেখতে পায়।</string>
     <plurals name="recovered">
         <item quantity="one">%1$sটি ফেরত আনা হয়েছে</item>

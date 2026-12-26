@@ -185,7 +185,6 @@ internal fun PrivacyPage(store: Settings, scope: CoroutineScope, nav: Nav) {
         part("promise") { Text(stringResource(R.string.promise), Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall) }
         rows("never", listOf(R.string.no_account, R.string.no_ads, R.string.no_sending, R.string.not_part).map { { Line(stringResource(it), icon = R.drawable.ic_check) } })
         card("online", R.string.goes_online, note = R.string.goes_online_note, rows = listOfNotNull(
-            { Line(stringResource(R.string.online_rates), icon = R.drawable.ic_cash) },
             if (looks == null) null else ({
                 SwitchRow(stringResource(R.string.look_for_updates), null, looks, icon = R.drawable.ic_went_down, info = stringResource(R.string.look_for_updates_note)) { scope.launch { store.setLookForUpdates(it) } }
             }),
