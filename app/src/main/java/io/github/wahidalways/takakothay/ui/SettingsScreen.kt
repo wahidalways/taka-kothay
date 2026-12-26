@@ -133,7 +133,7 @@ fun SettingsScreen(
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
         SettingsPage.ABOUT -> AboutPage(store, updates, scope, nav)
         SettingsPage.WHATS_NEW -> WhatsNewPage(nav)
-        SettingsPage.PRIVACY -> PrivacyPage(nav)
+        SettingsPage.PRIVACY -> PrivacyPage(store, scope, nav)
         SettingsPage.LIBRARIES -> LibrariesPage(nav)
         SettingsPage.LICENCE -> LicencePage(Licence.valueOf(place.arg), nav)
     }
