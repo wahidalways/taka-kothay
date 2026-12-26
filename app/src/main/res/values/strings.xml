@@ -356,6 +356,7 @@
     <string name="whom_me_small">Counts as your spending</string>
     <string name="whom_other_small">You get it back, so it isn\'t spending</string>
     <string name="photo_short">Photo</string>
+    <string name="photo_one">1 photo</string>
     <string name="sms_more">Show the SMS</string>
     <string name="sms_less">Fold the SMS</string>
     <string name="for_someone">For someone else</string>

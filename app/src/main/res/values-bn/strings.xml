@@ -326,6 +326,7 @@
     <string name="whom_me_small">আপনার খরচে ধরা হবে</string>
     <string name="whom_other_small">ফেরত পাবেন, তাই খরচ নয়</string>
     <string name="photo_short">ছবি</string>
+    <string name="photo_one">১টা ছবি</string>
     <string name="sms_more">এসএমএস দেখুন</string>
     <string name="sms_less">এসএমএস গুটিয়ে রাখুন</string>
     <string name="for_someone">অন্যের জন্য দেওয়া</string>

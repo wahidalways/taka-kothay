@@ -25,8 +25,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -76,6 +76,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -349,7 +350,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     }
     if (step != null) NoteTop(bar) { Spacer(Modifier.height(4.dp)) }
     if (peek) SmsOver(if (more.isEmpty()) 84.dp else 132.dp) { sms.forEach { SmsBubble(it, texts, away, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }, bare = true) } }
-    Column(Modifier.weight(1f).then(if (step == null) Modifier else Modifier.swipes(step.moves)).settled(Unit) { closing }.verticalScroll(scroll).imePadding().padding(bottom = 16.dp)) {
+    Column(Modifier.weight(1f).then(if (step == null) Modifier else Modifier.swipes(step.moves)).settled(Unit) { closing }.verticalScroll(scroll).imePadding().padding(bottom = 16.dp + with(LocalDensity.current) { nav.bar().toDp() })) {
         Box(Modifier.padding(bottom = 16.dp)) {
             // The green ends behind the slip, so the paper stands half on it
             if (step == null) Spacer(Modifier.matchParentSize().padding(bottom = 84.dp).background(Band.back).waves(bar))
@@ -430,9 +431,11 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         }
     }
 
-    // Always at the foot, whatever is over it, so you find them without looking (owner, 26 Dec). Not over the keyboard
-    if (shown && !WindowInsets.isImeVisible) Extras(e.note, data.eventsOf(e), photo, addPhoto.saving, away, e.type.fromCount, Modifier.padding(vertical = 8.dp)) { extra(it) }
-    if (step != null) MoveBar(step.moves, nav) else Spacer(Modifier.navigationBarsPadding().height(4.dp + with(LocalDensity.current) { nav.bar().toDp() }))
+    // Always at the foot, whatever is over it, so you find them without looking (owner, 26 Dec). The keyboard and the Undo bar go over the page, never move it
+    Column(Modifier.foot(nav)) {
+        if (shown) Extras(e.note, data.eventsOf(e), photo, addPhoto.saving, away, e.type.fromCount) { extra(it) }
+        if (step != null) MoveBar(step.moves) else Spacer(Modifier.navigationBarsPadding().height(4.dp))
+    }
 
     giving?.let { CashSheet(data, texts, db, scope, category = it) { giving = null } }
     when (ask) {
@@ -780,40 +783,40 @@ private fun WhatWasThis(replies: List<Reply>, @StringRes title: Int) = Column(Mo
     if (!all && replies.size > 4) QuietButton(stringResource(R.string.show_more), Modifier.padding(top = 8.dp)) { all = true }
 }
 
-/** A note, an event and a photo, side by side: each says what's in it once something is, and the photo shows itself (design/mockups/look-why-photo-note). */
+/** A note, an event and a photo, side by side: a tick and one line say what's in each, and the photo shows itself. It's as high empty as full, so nothing moves (design/mockups/note-photo-row, owner 26 Dec). */
 @Composable
-private fun Extras(note: String, events: String?, photo: File?, saving: Boolean, away: Boolean, noteOnly: Boolean, modifier: Modifier, onTap: (Ask) -> Unit) {
-    val icon = @Composable { id: Int -> Glyph(id, null, Modifier.size(20.dp), colours.accText) }
-    val cells = listOf<@Composable (Modifier) -> Unit>(
-        { m -> Extra(stringResource(R.string.note), note.ifEmpty { null }, m, { icon(R.drawable.ic_edit) }) { onTap(Ask.NOTE) } },
-        { m -> Extra(stringResource(R.string.event), events, m, { icon(R.drawable.ic_tag) }) { onTap(Ask.EVENT) } },
-        { m ->
-            Extra(stringResource(if (saving) R.string.photo_saving else R.string.photo_short), null, m, {
-                if (saving) CircularProgressIndicator(Modifier.size(20.dp), colours.accText, 2.dp, colours.rule2)
-                else if (photo != null) PhotoSmall(photo, away, Modifier.size(32.dp, 40.dp).border(1.dp, colours.rule2, RoundedCornerShape(4.dp)))
-                else icon(R.drawable.ic_camera)
-            }) { if (!saving) onTap(Ask.PHOTO) }
-        },
-    ).take(if (noteOnly) 1 else 3)
-    val box = modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colours.raised)
-    if (largeText) Column(box) { cells.forEach { it(Modifier.fillMaxWidth()) } }
-    else Row(box, verticalAlignment = Alignment.CenterVertically) {
-        cells.forEachIndexed { i, cell ->
-            if (i > 0) VerticalDivider(Modifier.height(26.dp), color = colours.rule2)
-            cell(Modifier.weight(1f))
-        }
+private fun Extras(note: String, events: String?, photo: File?, saving: Boolean, away: Boolean, noteOnly: Boolean, onTap: (Ask) -> Unit) {
+    val icon = @Composable { id: Int -> Glyph(id, null, Modifier.size(22.dp), colours.accText) }
+    Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colours.raised), verticalAlignment = Alignment.CenterVertically) {
+        val cell = Modifier.weight(1f)
+        Extra(stringResource(R.string.note), note.ifEmpty { null }, cell, { icon(R.drawable.ic_edit) }) { onTap(Ask.NOTE) }
+        if (noteOnly) return@Row
+        VerticalDivider(Modifier.height(40.dp), color = colours.rule2)
+        Extra(stringResource(R.string.event), events, cell, { icon(R.drawable.ic_tag) }) { onTap(Ask.EVENT) }
+        VerticalDivider(Modifier.height(40.dp), color = colours.rule2)
+        Extra(stringResource(if (saving) R.string.photo_saving else R.string.photo_short), if (photo == null || saving) null else stringResource(R.string.photo_one), cell, {
+            if (saving) CircularProgressIndicator(Modifier.size(22.dp), colours.accText, 2.dp, colours.rule2)
+            else if (photo != null) PhotoSmall(photo, away, Modifier.size(26.dp, 30.dp).border(1.dp, colours.rule2, RoundedCornerShape(4.dp)))
+            else icon(R.drawable.ic_camera)
+        }) { if (!saving) onTap(Ask.PHOTO) }
     }
 }
 
+/** One of [Extras]: its [name], or once it has one, its [value] and a tick. */
 @Composable
-private fun Extra(name: String, value: String?, modifier: Modifier, icon: @Composable () -> Unit, onTap: () -> Unit) = Row(
-    modifier.clickable(role = Role.Button, onClick = onTap).heightIn(min = 54.dp).padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+private fun Extra(name: String, value: String?, modifier: Modifier, icon: @Composable () -> Unit, onTap: () -> Unit) = Column(
+    modifier.clickable(role = Role.Button, onClick = onTap).padding(8.dp), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally,
 ) {
-    icon()
-    Column(Modifier.weight(1f, fill = false)) {
-        if (value != null) Text(name, color = colours.ink3, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
-        Text(value ?: name, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = if (value == null) null else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Box(Modifier.size(32.dp, 30.dp), Alignment.Center) {
+        icon()
+        if (value != null) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-3).dp).size(17.dp).background(colours.raised, CircleShape).padding(1.5.dp).background(colours.acc, CircleShape), Alignment.Center) {
+            Glyph(R.drawable.ic_check, null, Modifier.size(11.dp), colours.onAcc)
+        }
     }
+    Text(
+        value ?: name, Modifier.semantics { liveRegion = LiveRegionMode.Polite; if (value != null) contentDescription = "$name, $value" },
+        fontSize = 15.sp, lineHeight = 20.sp, fontWeight = if (value == null) null else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** The SMS over the receipt, pointing at its button, whose middle is [end] from the right. It takes no room of its own, so nothing moves. Not a window: the PIN has to stand over it. */

@@ -97,7 +97,11 @@ fun LookScreen(
     val spot = if (found >= 0) found else if (held != null) at else at.coerceIn(0, looks.lastIndex.coerceAtLeast(0))
     val next = if (held != null) null else looks.getOrNull(spot)
     SideEffect { at = spot; now = held ?: next?.key; some = some || looks.isNotEmpty() }
-    val moves = Moves(spot, looks.size + if (held != null) 1 else 0) { by -> now = looks.getOrNull(if (held != null && by > 0) spot else spot + by)?.key ?: now }
+    val count = looks.size + if (held != null) 1 else 0
+    // They stay for the last one too, or all over them would drop down
+    var many by rememberSaveable { mutableStateOf(count > 1) }
+    SideEffect { many = many || count > 1 }
+    val moves = Moves(spot, count, many) { by -> now = looks.getOrNull(if (held != null && by > 0) spot else spot + by)?.key ?: now }
 
     val entry = (held ?: next?.key?.takeIf { next is Look.Sent })?.removePrefix(SENT)?.toLong()
     if (entry != null) return key(entry) {
@@ -120,27 +124,26 @@ fun LookScreen(
         key(next.key) {
             // A double tap's second tap would answer the next one
             val fresh by justChanged(next.key)
-            Column(Modifier.weight(1f).swipes(moves).settled(Unit) { fresh }.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 24.dp)) {
+            Column(Modifier.weight(1f).swipes(moves).settled(Unit) { fresh }.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 24.dp + with(LocalDensity.current) { nav.bar().toDp() })) {
                 LookCard(next, data, texts, db, scope, nav, onTagged, onNoted)
             }
         }
-        MoveBar(moves, nav)
+        MoveBar(moves, Modifier.foot(nav))
     }
 }
 
 private const val SENT = "sent "
 
-/** Which one of how many you're at, and how to [go] to the one before (-1) or after (1). */
-class Moves(val at: Int, val of: Int, val go: (Int) -> Unit) {
+/** Which one of how many you're at, whether there were [many], and how to [go] to the one before (-1) or after (1). */
+class Moves(val at: Int, val of: Int, val many: Boolean, val go: (Int) -> Unit) {
     fun can(by: Int) = at + by in 0 until of
 }
 
-/** The way back and on, always in the same place, over the Undo bar while it shows. */
+/** The way back and on, always in the same place. */
 @Composable
-internal fun MoveBar(moves: Moves, nav: Nav) {
-    if (moves.of < 2) return Spacer(Modifier.navigationBarsPadding())
-    val over = with(LocalDensity.current) { nav.bar().toDp() }
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp + over), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+internal fun MoveBar(moves: Moves, modifier: Modifier = Modifier) {
+    if (!moves.many) return Spacer(modifier.navigationBarsPadding())
+    Row(modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         MoveButton(R.drawable.ic_left, R.string.look_back, moves.can(-1)) { moves.go(-1) }
         Text(stringResource(R.string.look_count, (moves.at + 1L).lakh(lang), moves.of.toLong().lakh(lang)), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontWeight = FontWeight.Medium)
         MoveButton(R.drawable.ic_right, R.string.look_next, moves.can(1)) { moves.go(1) }
