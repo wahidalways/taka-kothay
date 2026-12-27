@@ -640,14 +640,12 @@ interface MoneyDao {
     @Query("SELECT id FROM category WHERE deletedAt < :before")
     suspend fun categoriesDeleted(before: Long): List<Long>
 
-    @Query("SELECT * FROM sms_message WHERE status = 'ignored' AND reason = 'dismissed' AND statusAt < :before")
-    suspend fun dismissedBefore(before: Long): List<SmsRow>
-
-    @Query("SELECT e.* FROM entry e JOIN account a ON a.id = e.accountId WHERE a.senderId = :senderId AND e.deletedAt IS NULL")
-    suspend fun entriesOfSender(senderId: String): List<EntryRow>
-
-    @Query("DELETE FROM sms_message WHERE status IN ('ignored', 'fake') AND statusAt < :before")
+    @Query("DELETE FROM sms_message WHERE status IN ('ignored', 'fake') AND reason != 'dismissed' AND statusAt < :before")
     suspend fun removeSms(before: Long)
+
+    /** Its fingerprint stays, or reading its bank's 6 months again would ask about it again; its day still explains a balance gap (R60). */
+    @Query("UPDATE sms_message SET body = '' WHERE status = 'ignored' AND reason = 'dismissed' AND statusAt < :before")
+    suspend fun clearDismissed(before: Long)
 
     @Query("DELETE FROM category WHERE id = :id")
     suspend fun deleteCategory(id: Long)

@@ -194,10 +194,10 @@ class LockTest {
         val two = s.forBackup("en", 1)
         s.hideAccount(2, false)
         s.hideAccount(5, true)
-        s.fromBackup(two)
-        assertEquals("the backup's, and what's hidden here stays hidden", setOf(2L, 5L), s.hiddenAccounts.first())
-        s.fromBackup("{}")
-        assertEquals("a backup from before it changes nothing", setOf(2L, 5L), s.hiddenAccounts.first())
+        s.fromBackup(s.alsoHiding(two, listOf(7)))
+        assertEquals("the backup's, and this phone's by their ids there", setOf(2L, 7L), s.hiddenAccounts.first())
+        s.fromBackup(s.alsoHiding("{}", listOf(7)))
+        assertEquals("a backup from before it", setOf(7L), s.hiddenAccounts.first())
         assertEquals("it isn't one of the switches", emptySet<Secret>(), s.hides.first())
     }
 }

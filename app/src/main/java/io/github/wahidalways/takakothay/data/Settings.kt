@@ -327,18 +327,22 @@ class Settings(private val store: DataStore<Preferences>) {
             SETS.filter { json.has(it.name) }.map { key -> key to json.getJSONArray(key.name).let { a -> (0 until a.length()).map(a::getString).toSet() } }
     }
 
-    /** In place of this phone's, but what's hidden here stays hidden, or a restore would show it without the PIN. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
+    /** [backup] with [accounts] hidden too, by their ids in the backup's own database. */
+    fun alsoHiding(backup: String, accounts: List<Long>): String = JSONObject(backup).also { json ->
+        val theirs = json.optJSONArray(HIDDEN_ACCOUNTS.name)?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
+        json.put(HIDDEN_ACCOUNTS.name, JSONArray((theirs + accounts.map(Long::toString)).distinct()))
+    }.toString()
+
+    /** In place of this phone's, but what's hidden here stays hidden, or a restore would show it without the PIN; hidden accounts come through [alsoHiding]. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
     suspend fun fromBackup(backup: String) = store.edit {
         val hidden = hidden(it)
         val away = it[REPORTS_AWAY] ?: false
         val asks = it[REPORTS_PIN] ?: true
-        val accounts = it[HIDDEN_ACCOUNTS].orEmpty()
         IN_BACKUP.forEach { key -> it -= key }
         it.putAll(*read(backup).toTypedArray())
         hidden.forEach { s -> it[s.key] = true }
         if (away) it[REPORTS_AWAY] = true
         if (asks) it[REPORTS_PIN] = true
-        if (accounts.isNotEmpty()) it[HIDDEN_ACCOUNTS] = it[HIDDEN_ACCOUNTS].orEmpty() + accounts
         it[CAUGHT_UP_TO]?.let { at -> it[CAUGHT_UP_TO] = at - DAY }
     }
 

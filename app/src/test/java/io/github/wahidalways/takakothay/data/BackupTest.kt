@@ -109,6 +109,41 @@ class BackupTest {
     }
 
     @Test
+    fun `R75 a restore keeps this phone's hidden accounts hidden, whatever the backup numbers them`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        suspend fun AppDb.own(sender: String, tail: String = "") = dao().insertAccount(AccountRow(kind = if (tail.isEmpty()) "wallet" else "bank", senderId = sender, numberTail = tail, currency = "BDT"))
+        suspend fun AppDb.names(ids: Set<Long>) = dao().accounts().first().filter { it.id in ids }.map { it.senderId }.toSet()
+        // The other phone: DBBL is 2 there and bKash 1
+        var db = AppDb.open(app)
+        val theirs = ownSettings()
+        listOf(db.own("bkash"), db.own("dbbl", "3752"), db.own("upay")).let { theirs.hideAccount(it[2], true) }
+        val file = ByteArrayOutputStream().also { Backups(app, db, theirs) { SecretKeySpec(ByteArray(32) { 3 }, "AES") }.run { dropPassword(); make(key()!!, it, "en") } }.toByteArray()
+        db.close()
+        app.deleteDatabase("taka-kothay.db")
+
+        // This one: bKash is 2, and Nagad isn't in the backup
+        db = AppDb.open(app)
+        val here = ownSettings()
+        db.own("dbbl", "3752")
+        listOf(db.own("bkash"), db.own("nagad")).forEach { here.hideAccount(it, true) }
+        val backups = Backups(app, db, here) { SecretKeySpec(ByteArray(32) { 4 }, "AES") }
+        val part = File(app.filesDir, "restore.part")
+        backups.open(ByteArrayInputStream(file), "")
+        assertTrue(part.exists())
+        Backups.takeRestored(app, here)
+        assertFalse("a cancelled one leaves nothing", part.exists())
+
+        backups.open(ByteArrayInputStream(file), "")
+        backups.restore(null)
+        db.close()
+        Backups.takeRestored(app, here)
+        db = AppDb.open(app)
+        assertEquals(setOf("bkash", "nagad", "upay"), db.names(here.hiddenAccounts.first()))
+        assertEquals("none twice", 4, db.dao().accounts().first().size)
+        db.close()
+    }
+
+    @Test
     fun `R56 without a password anyone's phone opens it, and your receipt photos come along if you chose so`() = runBlocking {
         val app = RuntimeEnvironment.getApplication()
         val settings = ownSettings()

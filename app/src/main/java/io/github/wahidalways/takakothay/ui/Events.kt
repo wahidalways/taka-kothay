@@ -104,13 +104,6 @@ internal fun DetailRow(@DrawableRes icon: Int, title: String, first: Boolean = f
 @Composable
 internal fun DetailSmall(text: String) = Text(text, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
 
-/** "+ Add", where nothing is said yet. */
-@Composable
-internal fun AddMark() = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-    Glyph(R.drawable.ic_plus, null, Modifier.size(18.dp), colours.accText)
-    Text(stringResource(R.string.daily_add_these), color = colours.accText, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-}
-
 /** The events of one entry or several: a tap puts them all in one or takes them out, and the arrow opens its page. */
 @Composable
 internal fun EventSheet(data: EntriesData, entries: List<EntryLine>, db: AppDb, scope: CoroutineScope, onOpen: (Long) -> Unit, onClose: () -> Unit) = Sheet(onClose) { answer ->
