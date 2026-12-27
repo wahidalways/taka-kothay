@@ -87,7 +87,7 @@
     <string name="start_one_body">শেষ কী কিনেছিলেন?</string>
     <string name="start_one_add">লেনদেন লিখুন</string>
     <string name="start_one_sms">এসএমএস থেকে অটোমেটিক করুন</string>
-    <string name="accounts_title">%1$sটি পাওয়া গেছে। কোনগুলো আপনার?</string>
+    <string name="accounts_title">কোন অ্যাকাউন্টগুলো আপনার?</string>
     <string name="accounts_body">অন্য কারও হলে টিক তুলে দিন, যেমন মা-বাবার।</string>
     <string name="account_sms">%1$sটি এসএমএস</string>
     <string name="cash_title">হাতে কত ক্যাশ আছে?</string>

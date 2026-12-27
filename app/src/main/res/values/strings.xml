@@ -98,7 +98,7 @@
     <string name="start_one_body">What did you buy last?</string>
     <string name="start_one_add">Add an entry</string>
     <string name="start_one_sms">Automatic, from SMS instead</string>
-    <string name="accounts_title">%1$s found. Which are yours?</string>
+    <string name="accounts_title">Which accounts are yours?</string>
     <string name="accounts_body">Untick any that aren\'t, like a parent\'s bank.</string>
     <string name="account_sms">%1$s SMS</string>
     <string name="cash_title">How much cash is on you?</string>
