@@ -1678,8 +1678,12 @@
     <string name="gone_tonight">আজ রাতেই একেবারে মুছে যাবে।</string>
     <string name="last_day">শেষ দিন</string>
     <string name="nothing_here">এখানে কিছু নেই</string>
-    <string name="as_dots">ফোঁটা দিয়ে ঢাকুন</string>
-    <string name="as_dots_note">অন্যরা টাকার জায়গায় ফোঁটা দেখবে। বেতন লুকালে যেসব মোটে বেতন আছে, সেগুলোও লুকায়।</string>
+    <string name="hide_money">টাকা লুকান</string>
+    <string name="hide_money_note">“ফোঁটা” দিলে টাকার জায়গায় ফোঁটা থাকে, ট্যাপ করলে টাকা দেখা যায়। “লুকান” দিলে কিছুই থাকে না, শুধু এই পেজ থেকেই ফেরানো যায়। বেতনের সাথে যেসব মোটে বেতন আছে সেগুলোও ঢাকে, আর “লুকান” দিলে রিপোর্টও।</string>
+    <string name="hiding_show">দেখান</string>
+    <string name="hiding_dots">ফোঁটা</string>
+    <string name="hiding_gone">লুকান</string>
+    <string name="some_money">কিছু টাকা</string>
     <string name="total_and_balances">মোট টাকা আর ব্যালেন্স</string>
     <string name="everything">সব টাকা</string>
     <string name="sample_total">মোট</string>
@@ -1748,10 +1752,9 @@
     </plurals>
 
     <!-- Accounts you hide (R75) -->
-    <string name="account_away">লুকানো অ্যাকাউন্ট</string>
-    <string name="account_away_said">অ্যাকাউন্টটি লুকানো আছে। দেখতে সেটিংসের “লক আর লুকানো”-তে যান</string>
+    <string name="gone_said">এটা লুকানো। দেখতে সেটিংসের “লক আর লুকানো”-তে যান</string>
     <string name="hide_accounts">অ্যাকাউন্ট লুকান</string>
-    <string name="hide_account_detail">অন্যরা এর নাম বা টাকা দেখবে না। এর খরচ হিসাবে ঠিকই ধরা থাকবে।</string>
+    <string name="hide_account_detail">এর ব্যালেন্স কোথাও দেখাবে না, এসএমএসেও না। এর খরচ ঠিকই দেখাবে।</string>
     <string name="account_ask">লুকানো অ্যাকাউন্ট দেখুন</string>
     <plurals name="daily_month">
         <item quantity="one">%2$s মাসে %1$s দিন, %3$s</item>

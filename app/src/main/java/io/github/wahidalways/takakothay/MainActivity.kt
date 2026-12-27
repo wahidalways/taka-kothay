@@ -111,6 +111,7 @@ import io.github.wahidalways.takakothay.ui.LocalCoin
 import io.github.wahidalways.takakothay.ui.LocalDeep
 import io.github.wahidalways.takakothay.ui.LocalFinger
 import io.github.wahidalways.takakothay.ui.LocalFull
+import io.github.wahidalways.takakothay.ui.LocalGone
 import io.github.wahidalways.takakothay.ui.LocalHasPin
 import io.github.wahidalways.takakothay.ui.LocalProve
 import io.github.wahidalways.takakothay.ui.LocalReveal
@@ -127,6 +128,8 @@ import io.github.wahidalways.takakothay.ui.Mine
 import io.github.wahidalways.takakothay.ui.MonthOver
 import io.github.wahidalways.takakothay.ui.MonthStep
 import io.github.wahidalways.takakothay.ui.MyMoneyScreen
+import io.github.wahidalways.takakothay.ui.gone
+import io.github.wahidalways.takakothay.ui.guard
 import io.github.wahidalways.takakothay.ui.Nav
 import io.github.wahidalways.takakothay.ui.NoPinWarning
 import io.github.wahidalways.takakothay.ui.Now
@@ -321,6 +324,7 @@ class MainActivity : AppCompatActivity() {
             val lock = c.settings.lock.collectAsState(null).value ?: return@setContent
             // Waited for, or a hidden figure would show for a moment
             val hides = c.settings.hides.collectAsState(null).value ?: return@setContent
+            val gone = c.settings.gone.collectAsState(null).value ?: return@setContent
             val shownAnyway = c.settings.shownAnyway.collectAsState(null).value ?: return@setContent
             val hiddenAccounts = c.settings.hiddenAccounts.collectAsState(null).value ?: return@setContent
             val away = remember(hiddenAccounts, c.lock.accounts, lock.pin, shownAnyway) {
@@ -344,7 +348,7 @@ class MainActivity : AppCompatActivity() {
                             LaunchedEffect(Unit) { c.entries.collect {} }
                             LockScreen(lock, c.settings, { askFingerprint() }, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
-                            LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
+                            LocalSecrets provides hides, LocalGone provides gone, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin != null) { if (c.lock.yours) act() else proving = act } else if (shownAnyway) act() else warning = act },
                             LocalSee provides { act -> if (lock.pin == null) { if (shownAnyway) act() else warning = act } else if (lock.fingerprint && hasFinger()) { phoneAsked = act; pinNext = true; askFingerprint(R.string.pin_open, R.string.salary_see, R.string.salary_see_small) } else proving = act },
@@ -518,7 +522,10 @@ class MainActivity : AppCompatActivity() {
         val reveal = LocalReveal.current.takeIf { who.pin || LocalSecrets.current.isNotEmpty() }
         val pinned = LocalHasPin.current
         val unlock = { then: () -> Unit -> if (reveal == null || c.lock.proved) then() else if (pinned) proving = then else reveal { c.lock.prove(); then() } }
-        val reports = { nav: Nav -> { unlock { nav.open(ReportsPlace) } } }
+        // Every one of them is about what you earned
+        val earns = !gone(Secret.SALARY)
+        val salary = guard(Secret.SALARY)
+        val reports = { nav: Nav -> { if (earns) unlock { nav.open(ReportsPlace) } else salary {} } }
         val savePlan = { plan: MonthPlan? ->
             data.months.of(Instant.now().dhakaDate()).let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
             Unit
@@ -540,7 +547,7 @@ class MainActivity : AppCompatActivity() {
                 Green()
                 HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
                 // As for the notice: not when you turned that off, or keep reports out of sight (R72)
-                if (who.tell && !who.away) MonthOver(data, c.senders, reveal != null && pinned && !c.lock.proved, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
+                if (who.tell && !who.away && earns) MonthOver(data, c.senders, reveal != null && pinned && !c.lock.proved, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
             went = { place, nav -> Green(); WentScreen(data, place, c.senders, nav) },
             category = { place, nav -> Green(); CategoryScreen(data, place, c.senders, nav, limit) },
@@ -558,8 +565,8 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             count = { nav -> CountScreen(data, c.senders, c.db, c.scope, nav) },
-            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (who.away == false) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
-            report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, { unlock {} }.takeIf { reveal != null && !c.lock.proved }) },
+            money = { nav -> Green(); MyMoneyScreen(data, c.senders, nav, if (!who.away && earns) reports(nav) else null, { spend, saved -> c.scope.launch { saveHave(c, spend, saved) } }, { saved -> c.scope.launch { c.settings.setSavedMoney(saved, System.currentTimeMillis()) } }) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.BALANCE, on) } } },
+            report = { place, nav -> Green(); ReportScreen(data, place, c.senders, nav, savePlan, noted, if (earns) ({ unlock {} }).takeIf { reveal != null && !c.lock.proved } else ({ salary {} })) },
             plan = { nav -> Green(); PlanScreen(data, c.senders, c.db, c.scope, nav, limit) },
             split = { place, nav -> Green(); SplitScreen(data, place, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },

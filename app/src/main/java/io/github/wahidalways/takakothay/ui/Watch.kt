@@ -236,7 +236,7 @@ internal fun GoalsPart(data: EntriesData, texts: EntryTexts, db: AppDb, today: L
     val month = data.months.of(today)
     if (line) Gap()
     val veil = veil(Secret.BALANCE)
-    PartHead(stringResource(R.string.goals), data.saved?.takeIf { data.goals.isNotEmpty() }?.let { stringResource(R.string.goals_from, veil.of(Money(it).text(lang))) })
+    PartHead(stringResource(R.string.goals), data.saved?.takeIf { data.goals.isNotEmpty() && !veil.gone }?.let { stringResource(R.string.goals_from, veil.of(Money(it).text(lang))) })
     if (data.goals.isEmpty()) Text(stringResource(R.string.goals_none), Modifier.padding(horizontal = 24.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
     data.goals.forEachIndexed { i, g ->
         val pace = data.pace(g, month)

@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import androidx.annotation.StringRes
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.PersistableBundle
@@ -387,24 +388,27 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
     var renew by rememberSaveable { mutableStateOf(false) }
     val away = LocalAway.current
     var accounts by rememberSaveable { mutableStateOf(false) }
-    fun hide(secret: Secret, hidden: Boolean) {
-        val set = { scope.launch { store.setHides(secret, hidden) }; Unit }
+    // Whose choice of three is open
+    var choosing by rememberSaveable { mutableStateOf<Secret?>(null) }
+    val gone = LocalGone.current
+    fun way(secret: Secret) = if (!secrets.hide(secret)) Hiding.SHOW else if (secret in gone) Hiding.GONE else Hiding.DOTS
+    fun hide(secret: Secret, hidden: Boolean, gone: Boolean = false) {
+        val set = { scope.launch { store.setHides(secret, hidden, gone) }; Unit }
         if (hidden || on) set() else reveal(set)
     }
     fun makeCode() { scope.launch { code = store.newCode() } }
     code?.let { return CodePage(it) { code = null } }
     Page(stringResource(R.string.lock), nav) {
-        part("sample") { Sample(secrets) }
-        part("dots") { Head(stringResource(R.string.as_dots), stringResource(R.string.as_dots_note)) }
+        part("sample") { Sample(secrets, gone) }
+        part("dots") { Head(stringResource(R.string.hide_money), stringResource(R.string.hide_money_note)) }
         rows("dots", listOf(
-            // A balance before payday and after it tells the salary
-            { SwitchRow(stringResource(R.string.salary), null, secrets.hide(Secret.SALARY)) { hide(Secret.SALARY, it); if (it) { if (secrets.hide(Secret.BALANCE)) offer() else balancesToo = true } } },
-            { SwitchRow(stringResource(R.string.total_and_balances), null, secrets.hide(Secret.BALANCE)) { hide(Secret.BALANCE, it); if (it) offer() } },
-            { SwitchRow(stringResource(R.string.everything), null, Secret.ALL in secrets) { hide(Secret.ALL, it); if (it) offer() } },
+            { Line(stringResource(R.string.salary), onTap = { choosing = Secret.SALARY }) { Value(stringResource(way(Secret.SALARY).title)) } },
+            { Line(stringResource(R.string.total_and_balances), onTap = { choosing = Secret.BALANCE }) { Value(stringResource(way(Secret.BALANCE).title)) } },
+            { SwitchRow(stringResource(R.string.everything), stringResource(R.string.hiding_dots), Secret.ALL in secrets) { hide(Secret.ALL, it); if (it) offer() } },
             // With the PIN you've just given it, or while nothing's hidden, there's nobody to ask
             { Line(stringResource(R.string.hide_accounts), onTap = { if (on || away.all.isEmpty()) { away.show(true); accounts = true } else away.reveal { accounts = true } }) { data.accounts.count { it.id in away.all }.let { if (it > 0) Count(it) } } },
         ))
-        if (!on && (secrets - Secret.ACCOUNT).isNotEmpty()) item("warning") { PageNote(R.string.hide_needs_pin, colours.short) }
+        if (!on && secrets.isNotEmpty()) item("warning") { PageNote(R.string.hide_needs_pin, colours.short) }
         card("lock", R.string.lock_head, R.string.lock_page_note, rows = listOfNotNull(
             { SwitchRow(stringResource(R.string.pin_lock), null, on) { if (it) newPin() else scope.launch { store.setPin(null) } } },
             if (on && finger) ({ SwitchRow(stringResource(R.string.fingerprint), null, setup.fingerprint) { if (it) touch { scope.launch { store.setFingerprint(true) } } else scope.launch { store.setFingerprint(false) } } }) else null,
@@ -420,23 +424,34 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
         Text(stringResource(R.string.hide_account_detail), Modifier.padding(top = 4.dp, bottom = 8.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
         data.accounts.filter { it.kind != "cash" }.forEach { a -> SwitchRow(texts.account(a.id), null, a.id in away.all, 0.dp) { scope.launch { store.hideAccount(a.id, it) } } }
     }
+    choosing?.let { secret ->
+        ChoiceSheet(stringResource(if (secret == Secret.SALARY) R.string.salary else R.string.total_and_balances), Hiding.entries.map { it to stringResource(it.title) }, way(secret), { choosing = null }) {
+            hide(secret, it != Hiding.SHOW, it == Hiding.GONE)
+            // A balance before payday and after it tells the salary
+            if (it != Hiding.SHOW) { if (secret == Secret.BALANCE || secrets.hide(Secret.BALANCE)) offer() else balancesToo = true }
+        }
+    }
     if (after) ChoiceSheet(stringResource(R.string.lock_after), TIMES.map { (seconds, name) -> seconds to stringResource(name) }, setup.afterSeconds, { after = false }) { scope.launch { store.setLockAfter(it) } }
     if (balancesToo) Question(stringResource(R.string.balances_too), { balancesToo = false; offer() }, stringResource(R.string.balances_too_body), R.string.hide_too, R.string.not_now) {
         balancesToo = false
-        hide(Secret.BALANCE, true)
+        // The same way as the salary was just now
+        hide(Secret.BALANCE, true, Secret.SALARY in gone)
         offer()
     }
     // The old one, written down somewhere, would stop working without a word
     if (renew) Question(stringResource(R.string.recovery_renew), { renew = false }, stringResource(R.string.recovery_renew_body), R.string.recovery_renew_yes, R.string.cancel) { renew = false; makeCode() }
 }
 
+/** The ways to keep something: as it is, as dots that a tap shows, or not there at all (owner, 27 Dec). */
+private enum class Hiding(@StringRes val title: Int) { SHOW(R.string.hiding_show), DOTS(R.string.hiding_dots), GONE(R.string.hiding_gone) }
+
 private val TIMES = listOf(0 to R.string.lock_0, 30 to R.string.lock_30, 60 to R.string.lock_60, 300 to R.string.lock_300)
 
 /** Made-up money that shows what each switch below hides. */
 @Composable
-private fun Sample(secrets: Set<Secret>) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).border(1.dp, colours.rule2, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
-    listOf(
-        Triple(R.string.salary, 4_000_000L, secrets.hide(Secret.SALARY)), Triple(R.string.sample_total, 4_850_000L, secrets.hide(Secret.BALANCE)), Triple(R.string.sample_tea, 6_000L, Secret.ALL in secrets),
+private fun Sample(secrets: Set<Secret>, gone: Set<Secret>) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).border(1.dp, colours.rule2, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
+    listOfNotNull(
+        Triple(R.string.salary, 4_000_000L, secrets.hide(Secret.SALARY)).takeIf { Secret.SALARY !in gone }, Triple(R.string.sample_total, 4_850_000L, secrets.hide(Secret.BALANCE)).takeIf { Secret.BALANCE !in gone }, Triple(R.string.sample_tea, 6_000L, Secret.ALL in secrets),
     ).forEachIndexed { i, (name, minor, hidden) ->
         if (i > 0) HorizontalDivider(color = colours.rule)
         Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).semantics(mergeDescendants = true) {}, Arrangement.SpaceBetween, Alignment.CenterVertically) {

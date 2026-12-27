@@ -91,6 +91,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
         item("why") { Text(stringResource(R.string.now_why), Modifier.padding(24.dp), colours.ink2) }
         if (onReports != null) item("reports") { ReportsRow(onReports) }
     }
+    val gone = gone(Secret.BALANCE)
     AccountsAway { show ->
         val places = if (data.own) listOf(
             Kept(stringResource(R.string.now_spend), cash.takeIf { spend }, stringResource(if (spend) R.string.now_spend_goes else R.string.now_none), false) { nav.open(CountPlace) },
@@ -107,8 +108,9 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
             Kept(stringResource(R.string.cash_wallet), cash.takeIf { at != null }, if (at == null) stringResource(R.string.cash_uncounted) else if (data.checks.cashMinor < 0) stringResource(R.string.cash_count_now) else at.let { stringResource(R.string.counted_on, on(Instant.ofEpochMilli(it), today, texts, time = false)) }, false) { nav.open(CountPlace) }
         } else null, data.savedCash?.takeIf { show == null }?.let { at -> Kept(stringResource(R.string.cash_saved), at, stringResource(R.string.cash_saved_small), false) { padGuard { pad = at } } })
         // The switch in Settings (R65). With everything hidden, Home's eye is the one that shows it
-        NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
-            Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+        NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets && !gone) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
+            if (gone) Spacer(Modifier.height(4.dp))
+            else Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(R.string.in_all), Modifier.padding(top = 4.dp), Band.ink2)
                 // Showing the accounts doesn't show the total: only its own tap or the eye does (owner, 27 Dec)
                 CompositionLocalProvider(LocalSecrets provides if (dots) secrets + Secret.BALANCE else secrets) {
@@ -119,7 +121,8 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
                 if (!dots && Secret.ALL !in secrets && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
             }
         }) {
-            item("where") {
+            // Nor a word that something is hidden (owner, 27 Dec)
+            if (!gone) item("where") {
                 Column {
                     PartHead(stringResource(R.string.where_it_is))
                     if (show != null) PlainRow(stringResource(R.string.accounts_away), stringResource(R.string.hidden_tap), null, true, onTap = show)
@@ -131,7 +134,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
                 Column {
                     Gap()
                     // What you hold for someone is in the total, and only a loan isn't
-                    PartHead(stringResource(if (theirs.isEmpty()) R.string.loans else R.string.give_take), if (theirs.isEmpty()) stringResource(R.string.not_in_all) else null)
+                    PartHead(stringResource(if (theirs.isEmpty()) R.string.loans else R.string.give_take), if (theirs.isEmpty() && !gone) stringResource(R.string.not_in_all) else null)
                     owed.forEachIndexed { i, o ->
                         val lent = o.side == LoanSide.LENT
                         PlainRow(o.who ?: stringResource(R.string.no_name), stringResource(if (lent) R.string.owed_to_you else if (o.side == LoanSide.HELD) R.string.held_you else R.string.you_owe), o.money.minor, i == 0, lead = {

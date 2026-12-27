@@ -514,6 +514,7 @@ Single values, not lists, so they live in DataStore (shared contract). Amounts h
 | `reportToldFor` | the newest month whose report you were told about; not in a backup | 2026-11 | R72 |
 | `balancesStartHidden` | on once setup is done; while `hideBalances` is unset, balances are hidden | unset for whoever used the app before 25 Dec | R65 |
 | `hideAll` | on or off; not in a backup | off | R70 |
+| `hideFully` | Which of `SALARY` and `BALANCE`, while hidden, aren't there at all, not even as dots | empty | R42, R65 |
 | `hiddenAccounts` | The accounts you hide, by id | empty | R75 |
 | `shownAnyway` | on or off; not in a backup | off | R65 |
 | `defaultCurrency` | ISO code | BDT | R63 |

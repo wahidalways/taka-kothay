@@ -110,7 +110,12 @@ class LockTest {
         s.setHides(Secret.ALL, true)
         s.fromBackup("""{"hideSalary":false,"hideBalances":false}""")
         assertEquals("a restore never shows what's hidden here", setOf(Secret.SALARY, Secret.ALL), s.hides.first())
+        assertEquals("only dots", emptySet<Secret>(), s.gone.first())
+        s.setHides(Secret.SALARY, true, gone = true)
+        s.fromBackup("""{"hideSalary":false,"hideFully":[]}""")
+        assertEquals("nor does it turn what isn't there into dots", setOf(Secret.SALARY), s.gone.first())
         s.setHides(Secret.SALARY, false)
+        assertEquals(emptySet<Secret>(), s.gone.first())
         s.setHides(Secret.ALL, false)
 
         s.setPin(null)

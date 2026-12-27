@@ -100,9 +100,10 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
             icon = if (line.account.senderId in MOBILE) R.drawable.ic_phone else R.drawable.ic_wallet,
         ) { if (line.account.isOwn) line.balance?.let { MoneyText(it.now, secret = Secret.BALANCE) } }
     }
+    val gone = gone(Secret.BALANCE)
     AccountsAway { show ->
         Page(title, nav) {
-            if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
+            if (gone) {} else if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
                 card("own", R.string.accounts_yours, R.string.accounts_yours_note, rows = own.map(::row) + {
                     Line(stringResource(if (data.own) R.string.own_count_title else R.string.cash_wallet), if (cash.minor < 0) stringResource(R.string.cash_count_now) else null, onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { if (cash.started) MoneyText(Money(cash.minor.coerceAtLeast(0)), secret = Secret.BALANCE) else Value(stringResource(R.string.cash_uncounted)) }
                 })
@@ -129,9 +130,10 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
     var asking by rememberSaveable { mutableStateOf<Long?>(null) }
     val cards = data.checks.cards.filter { it.accountId == id }
     val gaps = data.checks.gaps.filter { it.accountId == id }
+    val gone = gone(Secret.BALANCE)
     Page(title, nav) {
         val balance = line.balance
-        if (balance != null) part("balance") {
+        if (balance != null && !gone) part("balance") {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
                 Text(stringResource(R.string.balance), color = colours.ink2)
                 MoneyFigure(balance.now, Modifier.padding(top = 8.dp, bottom = 4.dp), size = 40.sp, secret = Secret.BALANCE)
@@ -156,7 +158,7 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
             if (gaps.isEmpty()) null else ({
                 val (left, came) = gaps.map { it.moved.minor }.partition { it < 0 }
                 val sums = listOfNotNull(R.string.gaps_left.takeIf { left.isNotEmpty() }?.let { stringResource(it, Money(-left.sum()).text(lang)) }, R.string.gaps_came.takeIf { came.isNotEmpty() }?.let { stringResource(it, Money(came.sum()).text(lang)) })
-                Line(stringResource(R.string.gaps), sums.joinToString(", ").let { if (LocalSecrets.current.hide(Secret.BALANCE)) it.withoutMoney() else it }, onTap = { nav.open(SettingsPlace(SettingsPage.GAPS, id.toString())) }, icon = R.drawable.ic_search) { Count(gaps.size) }
+                Line(stringResource(R.string.gaps), sums.joinToString(", ").takeUnless { gone }?.let { if (LocalSecrets.current.hide(Secret.BALANCE)) it.withoutMoney() else it }, onTap = { nav.open(SettingsPlace(SettingsPage.GAPS, id.toString())) }, icon = R.drawable.ic_search) { Count(gaps.size) }
             }),
         ))
         card("cards", R.string.cards, R.string.cards_note, rows = cards.map { c -> { Line(texts.tail(c.tail), onTap = { asking = c.id }, icon = R.drawable.ic_cash) } })
@@ -482,7 +484,7 @@ private fun DeletedRow(d: Deleted, today: LocalDate, ticked: Boolean?, onHold: (
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(d.title)
             // Its sheet shows a hidden one: a tap here opens that
-            if (d.amount != null) Text((if (d.plus) "+" else "").plus(d.amount.text(lang)).let { if (LocalSecrets.current.hide(d.secret)) it.dotted() else it }, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            if (d.amount != null && !gone(d.secret)) Text((if (d.plus) "+" else "").plus(d.amount.text(lang)).let { if (LocalSecrets.current.hide(d.secret)) it.dotted() else it }, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
             if (large) days()
         }
         if (!large) days()

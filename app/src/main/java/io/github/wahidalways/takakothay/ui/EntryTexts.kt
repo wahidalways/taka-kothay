@@ -45,37 +45,29 @@ class EntryTexts(
     /** You type it all, so a spend may be from any of your money, not only cash. */
     private val own: Boolean = false,
 ) {
-    val accountAway: String get() = res.getString(R.string.account_away)
-
     private val accountById = accounts.associateBy { it.id }
     // A deleted one shows as Other until it's restored (R13)
     private val categoryById = categories.firstOrNull { it.builtInKey == "other" }.let { other -> categories.associate { it.id to if (it.deletedAt != null && other != null) other else it } }
 
     /** bKash, bKash (2) for a second SIM, or Dutch-Bangla Bank ••3752. */
-    fun account(id: Long): String = if (away(id)) accountAway else accountById[id]?.let { it.name.ifEmpty { base(it) } + (if (it.name.isEmpty()) sim(it) else "") + tail(it) }.orEmpty()
+    fun account(id: Long): String = accountById[id]?.let { it.name.ifEmpty { base(it) } + (if (it.name.isEmpty()) sim(it) else "") + tail(it) }.orEmpty()
 
     /** The same for a list's small line: an account number only when the bank has more than one account. */
     fun accountShort(id: Long): String {
-        if (away(id)) return accountAway
         val a = accountById[id] ?: return ""
         if (a.name.isNotEmpty()) return a.name
         return base(a) + sim(a) + if (accounts.count { it.senderId == a.senderId } > 1) tail(a) else ""
     }
 
-    fun away(account: Long): Boolean = account in away
-
-    /** Whether either side of [e] is hidden, so it says no amount and no account. */
-    fun away(e: EntryLine): Boolean = away(e.accountId) || e.otherAccountId?.let(::away) == true
-
     /** What hides [e]'s amount. */
-    fun secret(e: EntryLine): Secret? = if (away(e)) Secret.ACCOUNT else Secret.SALARY.takeIf { e.maybeSalary }
-    fun secret(e: EntryRow): Secret? = if (away(e.accountId)) Secret.ACCOUNT else Secret.SALARY.takeIf { e.maybeSalary }
+    fun secret(e: EntryLine): Secret? = Secret.SALARY.takeIf { e.maybeSalary }
+    fun secret(e: EntryRow): Secret? = Secret.SALARY.takeIf { e.maybeSalary }
 
     /** Whether [e]'s amount is hidden now, so nothing may tell it, a search for it either. */
-    fun hides(e: EntryLine, secrets: Set<Secret>): Boolean = secret(e).let { it == Secret.ACCOUNT || secrets.hide(it) }
+    fun hides(e: EntryLine, secrets: Set<Secret>): Boolean = secrets.hide(secret(e))
 
     /** Whether an SMS from it can be a hidden account's. */
-    fun awaySender(senderId: String): Boolean = accounts.any { it.senderId == senderId && away(it.id) }
+    fun awaySender(senderId: String): Boolean = accounts.any { it.senderId == senderId && it.id in away }
 
     fun sender(senderId: String): String = senders[senderId]?.name(lang) ?: senderId
 
@@ -161,7 +153,7 @@ class EntryTexts(
             e.salaryMonth?.let { if (way == MonthWay.CALENDAR) res.getString(R.string.salary) else res.getString(R.string.salary_for, month(it, today ?: e.day)) },
             res.getString(R.string.from_count).takeIf { e.type.fromCount },
             if (e.waits) res.getString(R.string.not_sorted) else res.getString(R.string.not_tagged).takeIf { hasCategory(e.countAs, e.type) && e.categoryId == null },
-        ).joinToString(", ").of(e)
+        ).joinToString(", ")
     }
 
     /** The list's small line: the account, and only what the row's picture and amount don't say. */
@@ -171,10 +163,7 @@ class EntryTexts(
         e.feeMinor.takeIf { it > 0 }?.let { res.getString(R.string.fee, Money(it, e.currency).text(lang)) },
         e.salaryMonth?.let { if (way == MonthWay.CALENDAR) res.getString(R.string.salary) else res.getString(R.string.salary_for, month(it, e.day)) },
         res.getString(R.string.from_count).takeIf { e.type.fromCount },
-    ).joinToString(", ").of(e)
-
-    /** Without the fee while [e] is hidden. */
-    private fun String.of(e: EntryLine) = if (away(e)) withoutMoney() else this
+    ).joinToString(", ")
 
     /** bKash, or DBBL to bKash when the money stayed with you. */
     private fun accounts(e: EntryLine): String {
@@ -191,7 +180,7 @@ class EntryTexts(
      */
     fun slip(e: EntryLine, sides: List<EntryRow>, today: LocalDate, split: Long = e.splitMinor, theirs: Boolean = false): SlipText {
         val spent = e.countAs == CountAs.SPENT
-        fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang).of(e)
+        fun money(minor: Long, currency: String = e.currency) = Money(minor, currency).exact(lang)
         val happened = if (e.paired) title(e) else happened(e)
         // The name you'd see in the list, when there is one
         val who = title(e).takeIf { byWho(e) && it != kind(e) }

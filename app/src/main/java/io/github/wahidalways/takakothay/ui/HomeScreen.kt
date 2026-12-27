@@ -344,7 +344,7 @@ internal fun iconOf(builtInKey: String?): Int = when (builtInKey) {
 @Composable
 internal fun IsSalary(on: List<EntryLine>, texts: EntryTexts, onNo: () -> Unit, onYes: () -> Unit) = Panel {
     Text(stringResource(R.string.salary_ask), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    VeilText(if (on.any(texts::away)) Secret.ACCOUNT else Secret.SALARY, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { salaryLines(on, texts, it) }
+    VeilText(Secret.SALARY, Modifier.padding(top = 4.dp), colours.ink2, MaterialTheme.typography.bodyMedium) { salaryLines(on, texts, it) }
     FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
         TonalButton(stringResource(R.string.yes), onClick = onYes)
         SecondButton(stringResource(R.string.no), onClick = onNo)
@@ -560,7 +560,8 @@ internal fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: 
                 MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge.copy(lineHeightStyle = Tight), secret = secret)
                 Glyph(R.drawable.ic_right, null, Modifier.padding(start = 4.dp).size(16.dp), colours.ink3)
             }
-            Spacer(Modifier.padding(top = 6.dp).fillMaxWidth((minor.toFloat() / most).coerceIn(0.01f, 1f)).height(5.dp).background(colour).engraved())
+            // Beside the others its length would tell
+            if (!gone(secret)) Spacer(Modifier.padding(top = 6.dp).fillMaxWidth((minor.toFloat() / most).coerceIn(0.01f, 1f)).height(5.dp).background(colour).engraved())
             if (small != null) VeilText(null, Modifier.padding(top = 4.dp), colours.ink3, MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight), small)
         }
     }
@@ -635,7 +636,7 @@ internal fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
                 Text(texts.cycle(month, data.months, today), fontWeight = if (on) FontWeight.Medium else null)
-                VeilText(Secret.SALARY, color = colours.ink3, style = MaterialTheme.typography.bodySmall) { stringResource(R.string.cycle_sums, sums.out.text(lang), it.of(sums.inflow.text(lang))) }
+                VeilText(Secret.SALARY, color = colours.ink3, style = MaterialTheme.typography.bodySmall) { if (it.gone) stringResource(R.string.spent) + " " + sums.out.text(lang) else stringResource(R.string.cycle_sums, sums.out.text(lang), it.of(sums.inflow.text(lang))) }
             }
         }
     }
@@ -658,8 +659,6 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
     val lines = remember(data, place, month, categories) { data.lines.counted(month, months).filter { adds(it) != 0L } }
     val ranks = remember(lines, texts) { lines.ranked(texts::title) { adds(it) } }
     val last = remember(data, month, today) { data.lines.before(month, months, today.takeIf { open }).sumOf { adds(it) } }
-    // A shop's sum can be one payment, and a hidden account's would show
-    val away = remember(lines, texts) { lines.filter(texts::away).map(texts::title).toSet() }
     val row = data.categories.firstOrNull { it.id == place.category }
     val start = months.start(month)
     // Payday to payday, the month has no last day until the next one comes
@@ -689,7 +688,7 @@ fun CategoryScreen(data: EntriesData, place: CategoryPlace, senders: Map<String,
             if (ranks.isNotEmpty()) item("where") { PartHead(stringResource(R.string.who_where)) }
             val shown = if (all || ranks.size <= 6) ranks else ranks.take(5)
             itemsIndexed(shown, key = { _, r -> "r${r.name}" }) { i, r ->
-                ShareRow(null, r.name, r.money.minor, ranks.first().money.minor, colours.first, first = i == 0, small = { times(r.count) }, secret = Secret.ACCOUNT.takeIf { r.name in away }) { nav.open(SearchPlace(r.name, System.nanoTime())) }
+                ShareRow(null, r.name, r.money.minor, ranks.first().money.minor, colours.first, first = i == 0, small = { times(r.count) }) { nav.open(SearchPlace(r.name, System.nanoTime())) }
             }
             if (shown.size < ranks.size) item("more") { MoreRow(stringResource(R.string.more, (ranks.size - shown.size).toLong().lakh(lang)), 24.dp) { all = true } }
             item("head") { Column { Gap(); PartHead(entries(lines.size)) } }

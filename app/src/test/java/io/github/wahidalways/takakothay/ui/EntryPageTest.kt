@@ -127,19 +127,15 @@ class EntryPageTest {
         assertEquals(12_000L, typedTaka("120.50"))
     }
 
-    @Test fun `a hidden account's entries tell neither it nor an amount, and the others stay as they are`() {
+    @Test fun `a hidden account's entries show like any other, and only its SMS lose the balance`() {
         val hidden = EntryTexts(RuntimeEnvironment.getApplication().resources, Lang.EN, accounts, senders, categories, away = setOf(2))
-        assertEquals(listOf("Hidden account", "Hidden account", "bKash"), listOf(hidden.account(2), hidden.accountShort(2), hidden.account(1)))
         val out = row(EntryKind.TRANSFER, 2000, "2026-12-19T11:19", account = 2, fee = 1_000)
-        val into = row(EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20", id = 2)
-        val pair = line(out, countAs = CountAs.TRANSFER, other = into)
-        for (said in listOf(hidden.brief(pair), hidden.detail(pair, today), hidden.title(pair), hidden.slip(pair, listOf(out, into), today).run { rows.toString() + note })) {
-            assertFalse(said, "DBBL" in said || "3752" in said || "Tk 10" in said)
-        }
-        assertEquals("either side", listOf(Secret.ACCOUNT, Secret.ACCOUNT, null), listOf(pair, line(into, countAs = CountAs.TRANSFER, other = out), line(row(EntryKind.PAYMENT, 640, "2026-12-20T13:30"))).map(hidden::secret))
-        assertEquals(Secret.ACCOUNT, hidden.slip(pair, listOf(out, into), today).secret)
+        val pair = line(out, countAs = CountAs.TRANSFER, other = row(EntryKind.ADD_MONEY, 2000, "2026-12-19T11:20", id = 2))
+        assertEquals(texts.account(2), hidden.account(2))
+        assertEquals(texts.brief(pair), hidden.brief(pair))
+        assertNull(hidden.secret(pair))
         assertEquals(listOf(true, false), listOf("dbbl", "bkash").map(hidden::awaySender))
-        assertNull("shown again", texts.secret(pair))
+        assertFalse(texts.awaySender("dbbl"))
     }
 
     @Test fun `nothing tells an amount you hide, so a search doesn't either`() {

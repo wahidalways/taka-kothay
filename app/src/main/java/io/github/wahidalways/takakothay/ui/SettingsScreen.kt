@@ -89,7 +89,6 @@ import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.Backups
 import io.github.wahidalways.takakothay.data.MoneyDao
 import io.github.wahidalways.takakothay.data.Nightly
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.Settings
 import io.github.wahidalways.takakothay.data.Theme
 import io.github.wahidalways.takakothay.reading.Alerts
@@ -157,8 +156,7 @@ private fun MainPage(data: EntriesData, texts: EntryTexts, db: AppDb, store: Set
     val accent = store.accent.collectAsState(null).value
     val theme = store.theme.collectAsState(null).value
     val prove = LocalProve.current
-    // An account you hide also opens with the phone's own lock
-    val hiding = (LocalSecrets.current - Secret.ACCOUNT).isNotEmpty()
+    val hiding = LocalSecrets.current.isNotEmpty()
     val last = store.lastBackup.collectAsState(null).value
     val locks = store.lock.collectAsState(null).value
     val reads = reads(hasSms, store.cameLate.collectAsState(null).value ?: return)
@@ -363,7 +361,7 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
                 ) {
                     if (good && newest != null) {
                         val at = Instant.ofEpochMilli(newest.sentAt)
-                        Value((if (at.dhakaDate() == Instant.now().dhakaDate()) at.dhakaTime().text(lang) else at.dhakaDate().dayMonth(lang)) + if (texts.awaySender(newest.senderId)) "" else ", " + texts.sender(newest.senderId))
+                        Value((if (at.dhakaDate() == Instant.now().dhakaDate()) at.dhakaTime().text(lang) else at.dhakaDate().dayMonth(lang)) + ", " + texts.sender(newest.senderId))
                     }
                 }
             },

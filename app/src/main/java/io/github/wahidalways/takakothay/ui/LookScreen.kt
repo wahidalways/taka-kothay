@@ -175,7 +175,7 @@ private fun LookRow(look: Look, first: Boolean, today: LocalDate, texts: EntryTe
         is Look.CashLeft -> Triple(stringResource(R.string.look_cash), look.out.day, R.drawable.ic_cash)
         is Look.PlaceBill -> Triple(stringResource(R.string.bill_part_ask, look.bill.name), null, R.drawable.ic_cat_bills)
         is Look.Twice -> Triple(stringResource(R.string.same_ask, Money(look.hand.amountMinor).text(lang)), look.hand.day, R.drawable.ic_entries)
-        is Look.Abroad -> Triple(stringResource(R.string.abroad_ask, Money(look.entry.amountMinor, look.entry.currency).exact(lang)).let { if (texts.away(look.entry)) it.withoutMoney() else it }, look.entry.day, R.drawable.ic_card)
+        is Look.Abroad -> Triple(stringResource(R.string.abroad_ask, Money(look.entry.amountMinor, look.entry.currency).exact(lang)).untold(texts.secret(look.entry)), look.entry.day, R.drawable.ic_card)
         is Look.Tag -> Triple(stringResource(R.string.tag_biggest), null, R.drawable.ic_tag)
         is Look.Card -> Triple(stringResource(R.string.card_which, texts.tail(look.card.tail)), null, R.drawable.ic_card)
         is Look.Moved -> Triple(moveTitle(look.move, texts), look.move.into.occurredAt.dhakaDate(), R.drawable.ic_in)
@@ -246,13 +246,12 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
             nav.open(SettingsPlace(SettingsPage.MONTH))
         }
         is Look.LessPay -> {
-            val veil = veil(Secret.SALARY)
-            Ask(stringResource(R.string.less_pay, veil.of(Money(look.last.minor - look.now.minor).text(lang))), stringResource(R.string.less_pay_body)) {
+            Ask(stringResource(R.string.less_pay, Money(look.last.minor - look.now.minor).text(lang)).untold(Secret.SALARY), stringResource(R.string.less_pay_body)) {
                 TonalButton(stringResource(R.string.less_pay_plan), onClick = toSplit(data, nav))
                 SecondButton(stringResource(R.string.less_pay_ok)) { onNoted(payNote(data.months.of(today))) }
             }
         }
-        is Look.CashLeft -> Ask(stringResource(R.string.cash_ask, texts.day(look.out.day), Money(look.out.amountMinor).text(lang)).let { if (texts.away(look.out)) it.withoutMoney() else it }, stringResource(R.string.cash_ask_body)) {
+        is Look.CashLeft -> Ask(stringResource(R.string.cash_ask, texts.day(look.out.day), Money(look.out.amountMinor).text(lang)).untold(texts.secret(look.out)), stringResource(R.string.cash_ask_body)) {
             TonalButton(stringResource(R.string.count_title)) { nav.open(CountPlace) }
             SecondButton(stringResource(R.string.not_now)) { onNoted(cashNote(look.out.id)) }
         }
@@ -266,7 +265,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
             val bill = data.bills.firstOrNull { b -> b.answers.values.any { it.entryId == hand.id } }
             val body = when {
                 told.id in data.daily.added -> stringResource(R.string.same_daily, texts.day(hand.day), texts.title(told))
-                bill != null -> stringResource(R.string.same_bill, bill.name, texts.accountShort(told.accountId), Money(told.amountMinor).text(lang)).let { if (texts.away(told)) it.withoutMoney() else it }
+                bill != null -> stringResource(R.string.same_bill, bill.name, texts.accountShort(told.accountId), Money(told.amountMinor).text(lang)).untold(texts.secret(told))
                 else -> stringResource(R.string.same_body, texts.day(hand.day), texts.accountShort(told.accountId), texts.title(told))
             }
             Ask(stringResource(R.string.same_ask, Money(hand.amountMinor).text(lang)), body) {
@@ -279,8 +278,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         }
         is Look.Abroad -> {
             val e = look.entry
-            fun String.kept() = if (texts.away(e)) withoutMoney() else this
-            Ask(stringResource(R.string.abroad_ask, Money(e.amountMinor, e.currency).exact(lang)).kept(), stringResource(R.string.abroad_body, texts.title(e), texts.day(e.day))) {
+            Ask(stringResource(R.string.abroad_ask, Money(e.amountMinor, e.currency).exact(lang)).untold(texts.secret(e)), stringResource(R.string.abroad_body, texts.title(e), texts.day(e.day))) {
                 TakaButton(e, db, nav)
                 SecondButton(stringResource(R.string.not_now)) { onNoted(abroadNote(e.id)) }
             }
@@ -294,7 +292,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         is Look.Sms -> Panel {
             val sms = look.sms
             val dismissed = stringResource(R.string.dismissed)
-            val form = guard(if (texts.awaySender(sms.senderId)) Secret.ACCOUNT else Secret.SALARY)
+            val form = guard(Secret.SALARY)
             Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
             // Nobody has said it isn't a salary

@@ -44,6 +44,12 @@ import kotlinx.coroutines.delay
 /** What's switched to show as dots. */
 val LocalSecrets = compositionLocalOf { emptySet<Secret>() }
 
+/** What of [LocalSecrets] isn't there at all, not even as dots or for a tap: only Lock and hiding shows it again (owner, 27 Dec). */
+val LocalGone = compositionLocalOf { emptySet<Secret>() }
+
+@Composable
+fun gone(secret: Secret?): Boolean = secret in LocalGone.current && secret in LocalSecrets.current
+
 /** Whether [secret] is hidden, by its own switch or with everything else. */
 fun Set<Secret>.hide(secret: Secret?) = Secret.ALL in this || secret in this
 
@@ -110,18 +116,18 @@ fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
     CompositionLocalProvider(LocalSecrets provides if (hidden && seen) secrets - Secret.BALANCE - Secret.ALL else secrets) { content(if (hidden && !seen) ({ reveal { seen = true } }) else null) }
 }
 
-/** [LocalReveal] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. A hidden account's doesn't open: it says where to go. */
+/** [LocalReveal] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. What's [gone] doesn't open: it says where to go. */
 @Composable
 fun guard(secret: Secret?): (() -> Unit) -> Unit {
     val context = LocalContext.current
-    val said = stringResource(R.string.account_away_said)
-    return if (secret == Secret.ACCOUNT && secret in LocalSecrets.current) ({ Toast.makeText(context, said, Toast.LENGTH_LONG).show() })
+    val said = stringResource(R.string.gone_said)
+    return if (gone(secret)) ({ Toast.makeText(context, said, Toast.LENGTH_LONG).show() })
     else if (secret != null && LocalSecrets.current.hide(secret)) LocalReveal.current else ({ it() })
 }
 
 /** The way to a page that opens with a hidden salary on it, or with answers that would tell it: [LocalSee], as opening the app doesn't say you want it seen. */
 @Composable
-fun salaryGuard(): (() -> Unit) -> Unit = if (Secret.SALARY in LocalSecrets.current) LocalSee.current else guard(Secret.ALL)
+fun salaryGuard(): (() -> Unit) -> Unit = if (gone(Secret.SALARY)) guard(Secret.SALARY) else if (Secret.SALARY in LocalSecrets.current) LocalSee.current else guard(Secret.ALL)
 
 /** "Tk ••••" for "Tk 45,000". A minus goes too, as it says you owe. */
 internal fun String.dotted() = replace(FIGURE, DOTS).replace("−", "")
@@ -129,10 +135,21 @@ internal fun String.dotted() = replace(FIGURE, DOTS).replace("−", "")
 private const val DOTS = "••••"
 private const val NUMBER = """\p{Nd}+(?:[,.]\p{Nd}+)*"""
 private val FIGURE = Regex(NUMBER)
+private val PIECES = Regex("""(?<=[.,;।])\s+""")
 private val AMOUNT = Regex("""−?(Tk |৳|\b[A-Z]{3} )$NUMBER""")
 
 /** "Tk ••••, bKash, 2 entries" for "Tk 45,000, bKash, 2 entries": only what [io.github.wahidalways.takakothay.core.Money.text] wrote. */
 internal fun String.withoutMoney() = replace(AMOUNT) { it.groupValues[1] + DOTS }
+
+/** A sentence that has to stay without its amount while [secret] is hidden: dots, or "some money" once it's [gone]. */
+@Composable
+internal fun String.untold(secret: Secret?): String {
+    val some = stringResource(R.string.some_money)
+    return if (gone(secret)) replace(AMOUNT) { some } else if (secret != null && LocalSecrets.current.hide(secret)) withoutMoney() else this
+}
+
+/** An SMS without what dots stand in, and what's round them up to the next comma or full stop. */
+internal fun String.withoutDots(): String = lines().map { line -> line.split(PIECES).filter { DOTS !in it }.joinToString(" ") }.filter { it.isNotBlank() }.joinToString("\n")
 
 /**
  * Every text in the app, in place of Material's own: with [Secret.ALL] hidden, no amount in it shows (R70). An amount you
@@ -151,8 +168,8 @@ fun Text(
     )
 }
 
-/** Whether one place shows dots now, and the tap that shows its figures for 5 seconds, once you prove it's you. With everything hidden there's no tap: the eye shows it all again. Nor for a hidden account. */
-class Veil(val on: Boolean, private val hidden: String, private val show: String, private val watched: Boolean, private val onTap: (() -> Unit)?) {
+/** Whether one place shows dots now, and the tap that shows its figures for 5 seconds, once you prove it's you. With everything hidden there's no tap: the eye shows it all again. Nor for what's [gone], which shouldn't be drawn. */
+class Veil(val on: Boolean, val gone: Boolean, private val hidden: String, private val show: String, private val watched: Boolean, private val onTap: (() -> Unit)?) {
     fun of(money: String) = if (on) money.dotted() else money
 
     /** On whatever draws [text]. TalkBack says "Hidden. Double-tap to show" (07 decision 7), then the figure itself. */
@@ -170,8 +187,8 @@ fun veil(vararg secrets: Secret?): Veil {
     val on = LocalSecrets.current
     val all = Secret.ALL in on
     val watched = all || secrets.any { it in on }
-    val account = Secret.ACCOUNT in secrets && Secret.ACCOUNT in on
-    return Veil(all || account || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all || account) null else ({ reveal { seen = true } }))
+    val gone = secrets.any { it in on && it in LocalGone.current }
+    return Veil(all || gone || watched && !seen, gone, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all || gone) null else ({ reveal { seen = true } }))
 }
 
 /** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */
@@ -184,10 +201,11 @@ fun Eye(hidden: Boolean, @StringRes hide: Int, @StringRes show: Int, tint: Color
     }
 }
 
-/** A line of words that names a [secret] amount: [text] puts it through [Veil.of]. */
+/** A line of words that names a [secret] amount: [text] puts it through [Veil.of]. With that [gone] so is the line, unless [text] leaves it out. */
 @Composable
 fun VeilText(secret: Secret?, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current, text: @Composable (Veil) -> String) {
     val veil = veil(secret)
     val shown = text(veil).let { if (Secret.ALL in LocalSecrets.current) it.withoutMoney() else it } // TalkBack is told this one
+    if (veil.gone && DOTS in shown) return
     Text(shown, modifier.then(veil.over(shown)), color = color, style = style)
 }

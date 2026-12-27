@@ -119,8 +119,7 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     var noSms by rememberSaveable { mutableStateOf(false) }
     var pick by rememberSaveable { mutableStateOf<Long?>(null) }
     val part = on.takeIf { !more }
-    // One of an account you hide would tell its amount
-    val ever = remember(data, texts, part) { if (part == null) emptyList() else data.everBack(part).filter { !texts.away(it) } }
+    val ever = remember(data, part) { if (part == null) emptyList() else data.everBack(part) }
     // Only one day's, however long ago (design/mockups/date-pick-note; owner, 26 Dec)
     var only by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var days by rememberSaveable { mutableStateOf(false) }
@@ -128,7 +127,7 @@ fun LoanSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     var sum by rememberSaveable { mutableStateOf<Long?>(null) }
     var summing by rememberSaveable { mutableStateOf(false) }
     val maybe = remember(ever, only, sum) {
-        (if (part == null) emptyList() else if (only != null || sum != null) ever.filter { (only == null || it.day == only) && (sum == null || it.amountMinor == sum) } else data.maybeBack(part, today).filter { !texts.away(it) }).sortedBy { it.said }
+        (if (part == null) emptyList() else if (only != null || sum != null) ever.filter { (only == null || it.day == only) && (sum == null || it.amountMinor == sum) } else data.maybeBack(part, today)).sortedBy { it.said }
     }
     var sure by rememberSaveable { mutableStateOf(false) }
     val picking = place == Place.BANK && !noSms

@@ -73,7 +73,8 @@ private suspend fun AppContainer.remind() {
     val data = entriesNow()
     // Out of sight, nothing speaks of them (R72)
     val done = data.justOver(today)
-    val reports = settings.reports.first()
+    // They don't open while your salary is hidden for good
+    val reports = settings.reports.first().let { it.copy(away = it.away || Secret.SALARY in settings.gone.first()) }
     if (reports.tell && !reports.away && done != null && settings.reportToldFor() != done) {
         alerts.reportReady(done)
         settings.setReportToldFor(done)
