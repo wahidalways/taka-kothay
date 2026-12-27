@@ -138,6 +138,8 @@ import io.github.wahidalways.takakothay.ui.Panel
 import io.github.wahidalways.takakothay.ui.PeopleScreen
 import io.github.wahidalways.takakothay.ui.PhotoScreen
 import io.github.wahidalways.takakothay.ui.PlanPlace
+import io.github.wahidalways.takakothay.ui.AskPage
+import io.github.wahidalways.takakothay.ui.AskPlace
 import io.github.wahidalways.takakothay.ui.PlanScreen
 import io.github.wahidalways.takakothay.ui.Private
 import io.github.wahidalways.takakothay.ui.Reading
@@ -174,6 +176,7 @@ import io.github.wahidalways.takakothay.ui.used
 import io.github.wahidalways.takakothay.ui.waiting
 import java.time.Instant
 import java.time.YearMonth
+import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -441,6 +444,7 @@ class MainActivity : AppCompatActivity() {
     private fun placeIn(intent: Intent): NavKey? = when {
         intent.getBooleanExtra(OPEN_BACKUP, false) -> SettingsPlace(SettingsPage.BACKUP)
         intent.getBooleanExtra(OPEN_PLAN, false) -> PlanPlace
+        intent.getBooleanExtra(OPEN_DAILY, false) -> AskPlace
         intent.hasExtra(OPEN_REPORT) -> intent.getStringExtra(OPEN_REPORT)?.let(::ReportPlace)
         intent.hasExtra(OPEN_WEEK) -> intent.getStringExtra(OPEN_WEEK)?.let(::WeekPlace)
         intent.hasExtra(OPEN_LIMIT) -> intent.getStringExtra(OPEN_MONTH)?.let { CategoryPlace(intent.getLongExtra(OPEN_LIMIT, 0), it, limited = true) }
@@ -526,6 +530,7 @@ class MainActivity : AppCompatActivity() {
         val earns = !gone(Secret.SALARY)
         val salary = guard(Secret.SALARY)
         val reports = { nav: Nav -> { if (earns) unlock { nav.open(ReportsPlace) } else salary {} } }
+        val setEvening = { at: LocalTime -> c.scope.launch { c.settings.setEveningAt(at); planEvening() }; Unit }
         val savePlan = { plan: MonthPlan? ->
             data.months.of(Instant.now().dhakaDate()).let { m -> c.scope.launch { c.settings.setMonthPlan(plan, m); c.settings.setNoted(planNote(m)) } }
             Unit
@@ -545,7 +550,7 @@ class MainActivity : AppCompatActivity() {
             c.undo, c.tour, waiting = remember(data) { data.waiting(Instant.now().dhakaDate()) },
             home = { nav ->
                 Green()
-                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null) { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.ALL, on) } }
+                HomeScreen(data, c.senders, c.db, c.scope, nav, ask.takeIf { !readsSms }, if (yours) Yours(own, asking, backedUp > 0) { c.scope.launch { c.settings.closeMakeYours() } } else null, banner, if (who.away == true) reports(nav) else null, { on -> if (on) c.lock.handOver(); c.scope.launch { c.settings.setHides(Secret.ALL, on) } }) { note, on -> c.settings.setNoted(note, on) }
                 // As for the notice: not when you turned that off, or keep reports out of sight (R72)
                 if (who.tell && !who.away && earns) MonthOver(data, c.senders, reveal != null && pinned && !c.lock.proved, noted) { m -> unlock { nav.open(ReportPlace(m.toString())) } }
             },
@@ -571,8 +576,9 @@ class MainActivity : AppCompatActivity() {
             split = { place, nav -> Green(); SplitScreen(data, place, c.senders, c.db, c.scope, nav, savePlan) },
             bill = { place, nav -> Green(); BillScreen(data, place, c.senders, c.db, c.scope, nav) },
             billForm = { place, nav -> BillForm(data, place, c.senders, c.db, c.scope, nav) },
-            daily = { place, nav -> Green(); DailyForm(data, place, c.senders, c.db, c.scope, nav) },
+            daily = { place, nav -> Green(); DailyForm(data, place, c.senders, c.db, c.scope, nav, setEvening) },
             daysOff = { nav -> Green(); DaysOffPage(data, c.db, c.scope, nav) },
+            asks = { nav -> Green(); AskPage(data, c.senders, c.db, nav, c.alerts::answeredDaily) },
             goal = { place, nav -> Green(); GoalScreen(data, place, c.db, nav) },
             goalForm = { place, nav -> GoalForm(data, place, c.db, c.scope, nav) },
             photo = { place, nav -> Green(); PhotoScreen(data, place, c.senders, c.db, nav) },
@@ -580,7 +586,7 @@ class MainActivity : AppCompatActivity() {
             receiver = { place, nav -> Green(); ReceiverScreen(data, place, c.senders, c.db, c.scope, nav) },
             people = { nav -> Green(); PeopleScreen(data, c.senders, c.db, c.scope, nav) },
             loan = { place, nav -> Green(); LoanScreen(data, place, c.senders, c.db, c.scope, nav) },
-            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, limit, onReports = reports(nav), onOpen = c.lock::open) { bank, on ->
+            settings = { place, nav -> Green(); SettingsScreen(data, place, c.senders, c.db, c.settings, c.backups, c.nightly, c.updates, c.alerts, c.scope, readsSms, ask, ::openAppInfo, nav, limit, onReports = reports(nav), onOpen = c.lock::open, onTime = setEvening) { bank, on ->
                 c.scope.launch {
                     c.settings.setBank(bank, on)
                     if (on && readsSms) c.sync.catchUp(c.alerts::fake)
@@ -659,7 +665,7 @@ class MainActivity : AppCompatActivity() {
             planMidnight()
             planMorning()
             planEvening()
-            c.db.addDaily()
+            c.db.addDaily(at = c.settings.eveningAt.first())
             c.db.cleanUp()
             c.nightly.run()
             if (c.settings.setupDone()) c.updates.daily()
@@ -714,6 +720,7 @@ class MainActivity : AppCompatActivity() {
         const val OPEN_BILL = "openBill"
         const val OPEN_WEEK = "openWeek"
         const val OPEN_PLAN = "openPlan"
+        const val OPEN_DAILY = "openDaily"
         const val OPEN_LIMIT = "openLimit"
         const val OPEN_MONTH = "openMonth"
         private const val STEP = "step"

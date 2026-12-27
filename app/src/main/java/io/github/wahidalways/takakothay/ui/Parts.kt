@@ -2,6 +2,7 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -47,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -316,16 +319,20 @@ fun typeOn(minor: Long, key: String?, first: Boolean = false): Long {
     }
 }
 
+/** Whether the list is off its top, where [AddButton] is only a plus: that hides less of the rows (owner, 27 Dec). */
+@Composable
+fun LazyListState.scrolled(): Boolean = remember(this) { derivedStateOf { canScrollBackward } }.value
+
 /** `.fab`: Add, for money no SMS tells of (R23, owner 25 Dec). It moves up while the Undo bar shows. */
 @Composable
-fun AddButton(nav: Nav, modifier: Modifier = Modifier, @StringRes text: Int = R.string.add_it, @StringRes label: Int = R.string.add_label, spot: Spot? = null, onTap: () -> Unit) {
+fun AddButton(nav: Nav, modifier: Modifier = Modifier, @StringRes text: Int = R.string.add_it, @StringRes label: Int = R.string.add_label, spot: Spot? = null, small: Boolean = false, onTap: () -> Unit) {
     val label = stringResource(label)
     Button(
         onTap, modifier.offset { IntOffset(0, -nav.bar()) }.padding(16.dp).then(if (spot == null) Modifier else Modifier.spot(nav.tour, spot)).heightIn(min = 52.dp).semantics { contentDescription = label },
-        shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(colours.acc, colours.onAcc), elevation = ButtonDefaults.buttonElevation(4.dp), contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
+        shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(colours.acc, colours.onAcc), elevation = ButtonDefaults.buttonElevation(4.dp), contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
     ) {
-        Glyph(R.drawable.ic_plus, null, Modifier.padding(end = 8.dp).size(20.dp), colours.onAcc)
-        Text(stringResource(text), fontWeight = FontWeight.Medium)
+        Glyph(R.drawable.ic_plus, null, Modifier.size(20.dp), colours.onAcc)
+        AnimatedVisibility(!small) { Text(stringResource(text), Modifier.padding(start = 8.dp, end = 4.dp), fontWeight = FontWeight.Medium, maxLines = 1) }
     }
 }
 

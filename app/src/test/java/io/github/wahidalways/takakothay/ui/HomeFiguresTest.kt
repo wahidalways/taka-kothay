@@ -493,6 +493,17 @@ class HomeFiguresTest {
         assertEquals(listOf(true, false, true), listOf(late(null, 1), late(LocalDate.of(2026, 12, 10), 1), late(LocalDate.of(2026, 12, 10), 12)))
     }
 
+    @Test fun `the day a salary is due comes from what you said, or the ones before it`() {
+        fun pay(on: String) = line(on, 45_000, "Office", kind = EntryKind.RECEIVED).copy(isSalary = true, known = true)
+        val base = own(emptyList())
+        assertEquals("nothing to tell it by", null, base.salaryDue(today))
+        assertEquals("said, on a month's last day at most", LocalDate.of(2026, 12, 31), base.copy(saidPay = 45_000_00L to 31).salaryDue(today))
+        assertEquals(LocalDate.of(2026, 12, 10), own(listOf(pay("2026-11-10"))).salaryDue(today))
+        assertEquals("over 45 days on, that job may be over", null, own(listOf(pay("2026-11-01"))).salaryDue(today))
+        assertEquals("one job's came, the other's didn't", listOf(false, true), listOf(own(listOf(pay("2026-11-10"))), own(listOf(pay("2026-11-10"), pay("2026-12-10")))).map { it.salaryCame(today) })
+        assertEquals("this month's came", null, own(listOf(pay("2026-11-10"), pay("2026-12-10"))).salaryDue(today))
+    }
+
     @Test fun `the plan can say more than you have when you type it all, too`() {
         assertEquals(listOf(true, false), listOf(own(emptyList(), spend = 5_000), own(emptyList(), spend = 10_000)).map { it.shortNow(today) })
         assertEquals("nothing said yet", false, own(emptyList(), spend = 0).let { it.copy(checks = it.checks.copy(countedAt = 0)) }.shortNow(today))

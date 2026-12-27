@@ -22,7 +22,7 @@ See where your money went and how much you can still spend this month. Everythin
 </div>
 
 > [!NOTE]
-> **Version 0.9.0 is a trial version.** It works, but it's new, so please keep a backup. If something looks wrong, [tell us](https://github.com/wahidalways/taka-kothay/issues/new/choose).
+> **Version 1.0 is here.** It's still new, so please keep a backup. If something looks wrong, [tell us](https://github.com/wahidalways/taka-kothay/issues/new/choose).
 
 **On this page:** [Download](#download) · [How it works](#how-it-works) · [Features](#features) · [Colours](#six-colours-and-a-dark-side) · [Guide](#the-guide) · [Banks](#banks-and-wallets-it-reads) · [Safety](#is-it-safe) · [Questions](#questions-people-ask) · [For developers](#for-developers)
 
@@ -30,7 +30,7 @@ See where your money went and how much you can still spend this month. Everythin
 
 **[Get the newest version](https://github.com/wahidalways/taka-kothay/releases)**, for Android 8.0 or newer.
 
-1. Open that page on your phone and tap **taka-kothay-0.9.0.apk**. It works on every phone.
+1. Open that page on your phone and tap **taka-kothay-1.0.0.apk**. It works on every phone.
 2. Open the file. If Android asks, let your browser install apps.
 3. On Android 15 or newer, the phone may block SMS for apps from outside the Play Store. Open the app's **App info**, tap the three dots, and choose **Allow restricted settings**.
 
@@ -78,10 +78,10 @@ You add cash spending yourself, in a few taps. If you'd rather not let the app r
 
 ### A plan for the month
 
-![The answer to "Can I afford it?" for Tk 45,000, the December plan with goals, and the bills and limits under it](docs/readme/plan-en.webp)
+![The answer to "Can I buy it?" for Tk 45,000, the December plan with goals, and the bills and limits under it](docs/readme/plan-en.webp)
 
 - **Left to spend** is the big number on Home. It already leaves out your bills and savings, and shows how much you have for each day.
-- **Can I afford it?** Type a price before you buy. The app says yes, or from which month, and how much to save until then.
+- **Can I buy it?** Type a price before you buy. The app says yes, or from which month, and how much to save until then.
 - Set a limit for food or rides, and it tells you when 80% is gone.
 - Save for a goal, such as a phone or a trip, and see how much to keep each month.
 - Rent, bills, installments and DPS stay in one list, with reminders.

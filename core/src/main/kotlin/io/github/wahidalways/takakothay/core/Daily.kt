@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.core
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** One thing of a day that takes several (owner, 26 Dec): the rickshaw, the bus, lunch. One that's only there [sometimes] can be left out of the answer. */
 data class DailyPart(val name: String, val amount: Money, val categoryId: Long?, val sometimes: Boolean = false)
@@ -33,8 +34,8 @@ data class DaysOff(val own: List<DayRange> = emptyList(), val changed: Map<Strin
     operator fun contains(day: LocalDate): Boolean = own.any { day in it.from..it.to } || HOLIDAYS.any { day in it.from..it.to && counts(it) }
 }
 
-/** Your daily costs and the days off they share. */
-data class Daily(val costs: List<DailyCost> = emptyList(), val off: DaysOff = DaysOff()) {
+/** Your daily costs, the days off they share, and when they come or ask. */
+data class Daily(val costs: List<DailyCost> = emptyList(), val off: DaysOff = DaysOff(), val at: LocalTime = EVENING) {
     /** Every entry they added. */
     val added: Set<Long> get() = costs.flatMap { it.answered.values.flatten() }.toSet()
 
@@ -49,16 +50,19 @@ data class Daily(val costs: List<DailyCost> = emptyList(), val off: DaysOff = Da
         costs.flatMap { c -> c.open(from, to, off).map { it to c.amount.minor } }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
 
     /** The questions waiting at [now], the newest first. One left for a week isn't asked any more (my call). */
-    fun waiting(now: LocalDateTime): List<Pair<DailyCost, LocalDate>> = dailyDay(now).let { last ->
+    fun waiting(now: LocalDateTime): List<Pair<DailyCost, LocalDate>> = dailyDay(now, at).let { last ->
         costs.flatMap { c -> c.open(last.minusDays(WAITS), last, off).filter(::asks).map { c to it } }.sortedByDescending { it.second }
     }
 }
 
-/** 9 pm (owner, 21 Dec) */
-const val EVENING = 21
+/** 9 pm (owner, 21 Dec), until you pick another time. */
+val EVENING: LocalTime = LocalTime.of(21, 0)
+
+/** The hours to pick from: in the day the costs are for, and late enough that most of it is over. */
+val EVENINGS = 17..23
 
 /** The last day whose evening has come. */
-fun dailyDay(now: LocalDateTime): LocalDate = now.toLocalDate().let { if (now.hour >= EVENING) it else it.minusDays(1) }
+fun dailyDay(now: LocalDateTime, at: LocalTime = EVENING): LocalDate = now.toLocalDate().let { if (now.toLocalTime() >= at) it else it.minusDays(1) }
 
 const val WAITS = 6L
 

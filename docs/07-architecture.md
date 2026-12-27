@@ -221,7 +221,7 @@ Nothing stays running. Three daily wakes do the timed work: inexact alarms at ab
 | --- | --- | --- | --- |
 | SMS | Android's SMS broadcast | Each SMS | Section 4 |
 | Morning pass | Inexact alarm *(my call)* | About 9 am *(my call)* | Bill reminders N days before (R34), loans due (R39), the Friday summary (R58), "Back up now?" after 30 days (R61), the "you'll run short" check (R46) |
-| Daily costs | Inexact alarm *(my call)* | About 9 pm (R64) | Adds the day's daily costs or asks, as each is set, skipping holidays and days off (R64) |
+| Daily costs | Inexact alarm *(my call)* | About 9 pm, or the time you picked (R64) | Adds the day's daily costs or asks, as each is set, skipping holidays and days off (R64) |
 | Midnight job | WorkManager | Just after midnight | Widget refresh (R44), catch-up (R4), phone-folder backup and Google copy file (R62), closing a calendar-month cycle at the month's end (R28, 08 `cycle`), removing items deleted 60 days ago (R66) and Ignored and fake SMS older than 30 days (08) |
 
 Not wakes: the tile, the widget's button and notification buttons run only when tapped. Budget alerts also run when an entry is saved (flow B1). The "You may overspend" check (R46) runs only in the morning pass *(my call)*, so one purchase never sets it off. Rates are fetched only while the app is open (section 8).

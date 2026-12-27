@@ -70,10 +70,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
+import io.github.wahidalways.takakothay.core.Category
 import io.github.wahidalways.takakothay.core.DHAKA
 import io.github.wahidalways.takakothay.core.DailyCost
 import io.github.wahidalways.takakothay.core.DailyPart
 import io.github.wahidalways.takakothay.core.DaysOff
+import io.github.wahidalways.takakothay.core.EVENINGS
 import io.github.wahidalways.takakothay.core.HOLIDAYS
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
@@ -98,6 +100,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -111,6 +114,9 @@ data class DailyPlace(val id: Long? = null) : NavKey
 
 @Serializable
 data object DaysOffPlace : NavKey
+
+@Serializable
+data object AskPlace : NavKey
 
 /** A week as it goes here, from Sunday. */
 private val WEEK = listOf(DayOfWeek.SUNDAY) + (DayOfWeek.entries - DayOfWeek.SUNDAY)
@@ -129,68 +135,112 @@ internal fun daysText(days: Set<DayOfWeek>): String {
 @Composable
 private fun rangeText(from: LocalDate, to: LocalDate): String = if (from == to) from.shortText(lang) else stringResource(R.string.days_to, from.shortText(lang), to.shortText(lang))
 
-/** The day's question on Home and the Plan, until it's answered. A day in parts has a tick for each, and what an SMS told already starts without its own. */
+/** The questions a notification brought you to, until each is answered (owner, 28 Dec). [onSeen] takes their notices away. */
 @Composable
-internal fun AskDaily(cost: DailyCost, day: LocalDate, today: LocalDate, data: EntriesData, db: AppDb, nav: Nav) {
+fun AskPage(data: EntriesData, senders: Map<String, Sender>, db: AppDb, nav: Nav, onSeen: (DailyCost) -> Unit) {
+    val texts = rememberTexts(data, senders)
+    val today = Instant.now().dhakaDate()
+    val asked = remember(data) { data.daily.waiting(LocalDateTime.now(DHAKA)) }
+    LaunchedEffect(Unit) { asked.forEach { onSeen(it.first) } }
+    LaunchedEffect(asked.isEmpty()) { if (asked.isEmpty()) nav.gone(AskPlace) }
+    Page(stringResource(R.string.daily_costs), nav) {
+        asked.forEach { (cost, day) -> item("${cost.id} $day") { Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) { AskDaily(cost, day, today, data, texts, db, nav) } } }
+    }
+}
+
+/** The day's question on Home, the Plan and its own page, until it's answered. A day in parts has a tick for each, and what an SMS told already starts without its own. What went another way that day is changed for that day only. */
+@Composable
+internal fun AskDaily(cost: DailyCost, day: LocalDate, today: LocalDate, data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav) {
     val added = stringResource(R.string.daily_added, cost.name)
     val skipped = stringResource(R.string.daily_skipped)
     fun say(did: List<DailyPart>) = nav.undoable(if (did.isEmpty()) skipped else added, { db.answerDaily(cost, day, did) }) { db.unanswerDaily(cost, day) }
     val title = if (day == today) stringResource(R.string.daily_ask, cost.name) else stringResource(R.string.daily_home, cost.name, day.shortText(lang))
     val unpaid = remember(data, cost, day) { cost.unpaid(day, data.lines, data.categories, data.daily.added + data.billed) }
+    // Which one is being changed, a new one past the last. Null is none
+    var change by rememberSaveable(cost.id, day.toString()) { mutableStateOf<Int?>(null) }
     if (cost.parts.isEmpty()) {
-        var pad by rememberSaveable(cost.id, day.toString()) { mutableStateOf(false) }
-        var other by rememberSaveable(cost.id, day.toString()) { mutableStateOf<Long?>(cost.amount.minor) }
-        val of = { minor: Long -> listOf(DailyPart(cost.name, Money(minor), cost.categoryId)) }
+        var other by remember { mutableStateOf<DailyPart?>(null) }
         Ask(title, if (unpaid.isEmpty()) stringResource(R.string.daily_told) else stringResource(R.string.daily_home_body, cost.amount.exact(lang))) {
-            TonalButton(stringResource(R.string.daily_yes)) { say(of(cost.amount.minor)) }
+            TonalButton(stringResource(R.string.daily_yes)) { say(cost.each) }
             SecondButton(stringResource(R.string.daily_no)) { say(emptyList()) }
-            SecondButton(stringResource(R.string.daily_other)) { pad = true }
+            SecondButton(stringResource(R.string.daily_change)) { change = 0 }
         }
-        // Only Done saves: closing the pad leaves the question
-        if (pad) PadSheet(other, { other = it }, onDone = { if (it > 0) say(of(it)) }) { pad = false; other = cost.amount.minor }
+        // Only its button saves: closing the sheet leaves the question
+        if (change != null) PartSheet(data, texts, db, cost.each.single(), { change = null; other?.let { say(listOf(it)) } }, null) { other = it }
         return
     }
     val told = cost.parts.indices.filter { i -> unpaid.none { it === cost.parts[i] } }
-    var off by rememberSaveable(cost.id, day.toString(), told.toString()) { mutableStateOf(ArrayList(told)) }
-    val did = cost.parts.filterIndexed { i, _ -> i !in off }
+    val was = cost.parts.toString()
+    var parts by rememberSaveable(cost.id, day.toString(), was, stateSaver = PartsSaver) { mutableStateOf(cost.parts) }
+    var off by rememberSaveable(cost.id, day.toString(), was, told.toString()) { mutableStateOf(ArrayList(told)) }
+    val did = parts.filterIndexed { i, _ -> i !in off }
     Panel {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             MoneyText(Money(did.sumOf { it.amount.minor }), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge)
         }
         Text(stringResource(R.string.daily_untick), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
-        cost.parts.forEachIndexed { i, p ->
+        parts.forEachIndexed { i, p ->
             val on = i !in off
             if (i > 0) HorizontalDivider(color = colours.rule)
-            Row(Modifier.fillMaxWidth().rowTap(Modifier.toggleable(on, role = Role.Checkbox) { off = ArrayList(if (it) off - i else off + i) }).heightIn(min = 48.dp).padding(vertical = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val ink = if (on) colours.ink else colours.ink3
-                val style = LocalTextStyle.current.copy(textDecoration = if (on) null else TextDecoration.LineThrough)
-                Column(Modifier.weight(1f)) {
-                    Text(p.name, color = ink, style = style)
-                    if (i in told) Text(stringResource(R.string.daily_told), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.weight(1f).rowTap(Modifier.toggleable(on, role = Role.Checkbox) { off = ArrayList(if (it) off - i else off + i) }).heightIn(min = 48.dp).padding(vertical = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = colours.acc, uncheckedColor = colours.ink3, checkmarkColor = colours.onAcc))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, color = ink, style = LocalTextStyle.current.copy(textDecoration = if (on) null else TextDecoration.LineThrough))
+                        if (i in told && p == cost.parts[i]) Text(stringResource(R.string.daily_told), color = colours.ink3, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
-                MoneyText(p.amount, color = ink, style = style)
+                Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.daily_change), role = Role.Button) { change = i }.heightIn(min = 48.dp).padding(start = 12.dp), Alignment.CenterEnd) {
+                    MoneyText(p.amount, color = ink, style = LocalTextStyle.current.copy(textDecoration = TextDecoration.Underline))
+                }
             }
+        }
+        HorizontalDivider(color = colours.rule)
+        Row(Modifier.fillMaxWidth().rowTap(Modifier.clickable(role = Role.Button) { change = parts.size }).heightIn(min = 48.dp).padding(horizontal = 2.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Glyph(R.drawable.ic_plus, null, Modifier.size(20.dp), colours.accText)
+            Text(stringResource(R.string.daily_part_add), color = colours.accText, fontWeight = FontWeight.Medium)
         }
         FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
             TonalButton(stringResource(R.string.daily_add_these)) { say(did) }
             SecondButton(stringResource(R.string.daily_no)) { say(emptyList()) }
         }
     }
+    change?.let { i ->
+        PartSheet(data, texts, db, parts.getOrNull(i), { change = null }, null) { done ->
+            parts = if (i < parts.size) parts.mapIndexed { at, p -> if (at == i) done else p } else parts + done
+            // Changed, so it happened
+            off = ArrayList(off - i)
+        }
+    }
+}
+
+/** What time in the evening the costs come or ask: one for all of them, as one question asks them all. */
+@Composable
+internal fun TimeSheet(was: LocalTime, onClose: () -> Unit, onPick: (LocalTime) -> Unit) = Sheet(onClose) { answer ->
+    var at by rememberSaveable { mutableStateOf(was) }
+    SheetTitle(stringResource(R.string.ask_at))
+    Text(at.text(lang), Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, colours.accText, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Medium)
+    Field(R.string.ask_hour) { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { EVENINGS.forEach { h -> Chip(((h + 11) % 12 + 1L).lakh(lang), at.hour == h) { at = at.withHour(h) } } } }
+    Field(R.string.ask_minute) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(0, 15, 30, 45).forEach { m -> Chip("$m".padStart(2, '0').let { if (lang == Lang.BN) it.toBanglaDigits() else it }, at.minute == m) { at = at.withMinute(m) } } }
+    }
+    Text(stringResource(R.string.ask_at_note), Modifier.padding(top = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    MainButton(stringResource(R.string.save), Modifier.fillMaxWidth().padding(top = 20.dp)) { answer { onPick(at) } }
 }
 
 /** What a day is often made of, each with where it goes. */
 private val PARTS = listOf(
-    R.string.part_rickshaw to "transport", R.string.part_bus to "transport", R.string.part_metro to "transport", R.string.part_cng to "transport", R.string.part_auto to "transport",
-    R.string.part_breakfast to "snacks", R.string.part_lunch to "food", R.string.part_tea to "snacks",
+    R.string.part_rickshaw to "transport", R.string.part_bus to "transport", R.string.part_metro to "transport", R.string.part_cng to "transport", R.string.part_auto to "transport", R.string.part_ride to "transport",
+    R.string.part_breakfast to "breakfast", R.string.part_lunch to "lunch", R.string.part_dinner to "dinner", R.string.part_tea to "snacks",
 )
 
 /** What people have on set days, each with where it goes. */
-private val COSTS = listOf(R.string.daily_office to "transport", R.string.daily_uni to "transport", R.string.part_lunch to "food", R.string.daily_tiffin to "snacks", R.string.daily_coaching to "education")
+private val COSTS = listOf(R.string.daily_office to "transport", R.string.daily_uni to "transport", R.string.part_lunch to "lunch", R.string.daily_tiffin to "snacks", R.string.daily_coaching to "education")
 
-/** The category you use for [key]. Tea is a closer look at food, so without one it's food. */
-private fun EntriesData.idOf(key: String): Long? = offered.let { all -> all.firstOrNull { it.builtInKey == key } ?: all.firstOrNull { it.builtInKey == "food" && key == "snacks" } }?.id
+/** The category you use for [key], or the one it's a closer look at: without Lunch it's Food. */
+private fun EntriesData.idOf(key: String): Long? = listOfNotNull(key, Category.WITHIN[key]).firstNotNullOfOrNull { k -> offered.firstOrNull { it.builtInKey == k } }?.id
 
 private val PartsSaver = listSaver<List<DailyPart>, Any>({ all -> all.flatMap { listOf(it.name, it.amount.minor, it.categoryId ?: -1L, it.sometimes) } }) { all -> all.chunked(4) { (name, minor, id, some) -> DailyPart(name as String, Money(minor as Long), (id as Long).takeIf { it >= 0 }, some as Boolean) } }
 
@@ -212,7 +262,7 @@ private fun FormRow(icon: Int, name: String, small: String?, colour: Color = col
 }
 
 @Composable
-fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onTime: (LocalTime) -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     // As it was when the form opened
     val was = remember { data.daily.costs.firstOrNull { it.id == place.id } }
     if (place.id != null && was == null) return@Column
@@ -224,6 +274,8 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
     var parts by rememberSaveable(stateSaver = PartsSaver) { mutableStateOf(was?.parts.orEmpty()) }
     var days by rememberSaveable { mutableStateOf(was?.days?.map { it.name } ?: WEEK.take(5).map { it.name }) }
     var asks by rememberSaveable { mutableStateOf(was?.asks ?: false) }
+    var time by rememberSaveable { mutableStateOf(data.daily.at) }
+    var timing by rememberSaveable { mutableStateOf(false) }
     // A new one's name is a tap, or typed
     val names = COSTS.map { (name, key) -> stringResource(name) to key }
     var own by rememberSaveable { mutableStateOf(was != null) }
@@ -288,6 +340,7 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
             }
         }
         SwitchRow(stringResource(R.string.daily_ask_switch), stringResource(R.string.daily_ask_small), asks || parts.any { it.sometimes }, side = 24.dp) { asks = it || parts.any { p -> p.sometimes } }
+        if (asks || parts.any { it.sometimes }) FormRow(R.drawable.ic_bell, stringResource(R.string.ask_at), stringResource(R.string.ask_at_small), onTap = { timing = true }) { Text(time.text(lang), style = MaterialTheme.typography.labelLarge.copy(textDecoration = TextDecoration.Underline)) }
         HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
         PlainRow(stringResource(R.string.days_off), stringResource(R.string.days_off_small), null, true) { nav.open(DaysOffPlace) }
         if (was != null) {
@@ -316,19 +369,21 @@ fun DailyForm(data: EntriesData, place: DailyPlace, senders: Map<String, Sender>
                 val starts = if (moved) dailyDay(LocalDateTime.now(DHAKA)).plusDays(1) else was.startsOn
                 val row = DailyCostRow(was?.id ?: 0, name.trim(), total, Money.BDT, if (parts.isEmpty()) category else parts.first().categoryId, WEEK.map { it.name }.filter { it in days }.joinToString(","), asks, starts.toString())
                 scope.launch { db.dao().saveDailyCost(row, parts.map { DailyPartRow(costId = 0, name = it.name, amountMinor = it.amount.minor, categoryId = it.categoryId, sometimes = it.sometimes) }) }
+                if (time != data.daily.at) onTime(time)
                 nav.gone(place)
             }
         }
     }
+    if (timing) TimeSheet(time, { timing = false }) { timing = false; time = it }
     if (pad) PadSheet(minor.takeIf { it > 0 }, { minor = it ?: 0L }) { pad = false }
     if (kinds) CategorySheet(data, texts, db, category, onClose = { kinds = false }) { kinds = false; category = it }
     part?.let { i -> PartSheet(data, texts, db, parts.getOrNull(i), { part = null }, { parts = parts.filterIndexed { at, _ -> at != i } }) { parts = if (i < parts.size) parts.mapIndexed { at, p -> if (at == i) it else p } else parts + it } }
 }
 
-/** One thing of the day: a tap says what it is and where it goes, and the pad how much. */
+/** One thing of the day: a tap says what it is and where it goes, and the pad how much. Without [onRemove] it's for one day only. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PartSheet(data: EntriesData, texts: EntryTexts, db: AppDb, was: DailyPart?, onClose: () -> Unit, onRemove: () -> Unit, onDone: (DailyPart) -> Unit) {
+private fun PartSheet(data: EntriesData, texts: EntryTexts, db: AppDb, was: DailyPart?, onClose: () -> Unit, onRemove: (() -> Unit)?, onDone: (DailyPart) -> Unit) {
     val names = PARTS.map { (name, key) -> stringResource(name) to key }
     var name by rememberSaveable { mutableStateOf(was?.name ?: names.first().first) }
     var other by rememberSaveable { mutableStateOf(was != null && names.none { it.first == was.name }) }
@@ -350,7 +405,7 @@ private fun PartSheet(data: EntriesData, texts: EntryTexts, db: AppDb, was: Dail
         if (WindowInsets.isImeVisible) MainButton(add, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) { save() }
         else NumberPad({ minor = typeOn(minor, it, first); first = false; missing = null }, { minor = typeOn(minor, null); first = false }, ready = minor > 0, save = add) { save() }
     }) { answer ->
-        SheetTitle(stringResource(if (was == null) R.string.daily_part_add else R.string.daily_part))
+        SheetTitle(stringResource(if (onRemove == null) R.string.daily_that_day else if (was == null) R.string.daily_part_add else R.string.daily_part))
         FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
             names.forEach { (n, key) -> Chip(n, !other && n == name) { other = false; name = n; id = data.idOf(key); missing = null } }
             Chip(stringResource(R.string.part_other), other) { if (!other) { other = true; name = "" } }
@@ -364,8 +419,8 @@ private fun PartSheet(data: EntriesData, texts: EntryTexts, db: AppDb, was: Dail
             }
             MoneyFigure(Money(minor), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, typed = true, colour = if (minor == 0L) colours.ink3 else colours.ink, size = 36.sp)
         }
-        SwitchRow(stringResource(R.string.daily_sometimes), stringResource(R.string.daily_sometimes_small), some, side = 4.dp) { some = it }
-        if (was != null) QuietButton(stringResource(R.string.daily_part_remove)) { answer { onClose(); onRemove() } }
+        if (onRemove != null) SwitchRow(stringResource(R.string.daily_sometimes), stringResource(R.string.daily_sometimes_small), some, side = 4.dp) { some = it }
+        if (was != null && onRemove != null) QuietButton(stringResource(R.string.daily_part_remove)) { answer { onClose(); onRemove() } }
     }
     if (kinds) CategorySheet(data, texts, db, id, onClose = { kinds = false }) { kinds = false; id = it }
 }

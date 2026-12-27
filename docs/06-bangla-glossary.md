@@ -78,7 +78,7 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | on track | ঠিকঠাক চলছে | |
 | short, run short | কম পড়বে, টান পড়বে | ৳২,১০০ কম পড়বে |
 | left on payday | বেতনের দিন থাকবে | |
-| Can I afford it? | কিনলে চলবে? | |
+| Can I buy it? | কিনলে চলবে? | |
 | bill | বিল | |
 | installment, EMI | কিস্তি | |
 | DPS | ডিপিএস | |

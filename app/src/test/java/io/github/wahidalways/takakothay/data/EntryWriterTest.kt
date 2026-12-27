@@ -972,6 +972,10 @@ class EntryWriterTest {
         assertTrue(dao.entryLines().first().isEmpty())
         db.answerDaily(cost(), sunday, cost().parts.take(1))
         assertEquals("only what was ticked", listOf("Bus"), dao.entryLines().first().map { it.who })
+        db.unanswerDaily(cost(), sunday)
+        db.answerDaily(cost(), sunday, listOf(cost().parts[0].copy(name = "Uber", amount = Money(200_00)), cost().parts[1]))
+        assertEquals("another way that day", setOf("Uber" to 200_00L, "Lunch" to 120_00L), dao.entryLines().first().map { it.who to it.amountMinor }.toSet())
+        assertEquals("and the cost stays as it was", listOf("Bus" to 110_00L, "Lunch" to 120_00L), cost().parts.map { it.name to it.amount.minor })
         dao.saveDailyCost(row.copy(id = cost().id, amountMinor = 50_00), listOf(DailyPartRow(costId = 0, name = "Tea", amountMinor = 50_00)))
         assertEquals("a change takes the old parts' place", listOf("Tea"), cost().parts.map { it.name })
     }

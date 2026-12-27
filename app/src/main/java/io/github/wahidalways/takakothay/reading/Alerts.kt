@@ -192,7 +192,7 @@ class Alerts(private val appContext: Context) {
         )
     }
 
-    /** "Was there office transport today?" (R64), of what of it is [left]. A part that's only there sometimes can be left out (owner, 26 Dec). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the app, where the question waits too. */
+    /** "Was there office transport today?" (R64), of what of it is [left]. A part that's only there sometimes can be left out (owner, 26 Dec). The amount stays off a lock screen that hides content, and off the notice too with [noAmount] (R70). A tap opens the day's questions, where each cost can be changed (owner, 28 Dec). */
     @SuppressLint("MissingPermission")
     fun askDaily(cost: DailyCost, left: List<DailyPart>, day: LocalDate, noAmount: Boolean) {
         if (!manager.areNotificationsEnabled()) return
@@ -206,10 +206,11 @@ class Alerts(private val appContext: Context) {
         val (some, always) = left.partition { it.sometimes }
         val names = some.joinToString(", ") { it.name }.takeIf { some.isNotEmpty() && always.isNotEmpty() }
         val text = if (names == null) left.sum() else context.getString(R.string.daily_with, left.sum(), names, some.sum())
+        val open = opening(3) { putExtra(MainActivity.OPEN_DAILY, true) }
         manager.notify(
             daily(cost),
-            notice().setContentText(text.takeIf { !noAmount }).setContentIntent(opening(3) {}).setPublicVersion(notice().build()).setAutoCancel(true)
-                .addAction(0, context.getString(R.string.daily_yes), answer(Evening.YES, 0)).apply { if (names != null) addAction(0, context.getString(R.string.daily_without, names), answer(Evening.WITHOUT, 2)) }.addAction(0, context.getString(R.string.daily_no), answer(Evening.NO, 1)).build(),
+            notice().setContentText(text.takeIf { !noAmount }).setContentIntent(open).setPublicVersion(notice().build()).setAutoCancel(true)
+                .addAction(0, context.getString(R.string.daily_yes), answer(Evening.YES, 0)).apply { if (names != null) addAction(0, context.getString(R.string.daily_without, names), answer(Evening.WITHOUT, 2)) else addAction(0, context.getString(R.string.daily_change), open) }.addAction(0, context.getString(R.string.daily_no), answer(Evening.NO, 1)).build(),
         )
     }
 

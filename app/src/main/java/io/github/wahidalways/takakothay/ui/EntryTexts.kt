@@ -242,7 +242,7 @@ class EntryTexts(
             "food" to R.string.cat_food, "groceries" to R.string.cat_groceries, "transport" to R.string.cat_transport, "bills" to R.string.cat_bills,
             "recharge" to R.string.cat_recharge, "shopping" to R.string.cat_shopping, "health" to R.string.cat_health, "education" to R.string.cat_education,
             "family" to R.string.cat_family, "fees" to R.string.cat_fees, "other" to R.string.cat_other, "saved" to R.string.cat_saved,
-            "snacks" to R.string.cat_snacks, "fuel" to R.string.cat_fuel, "rent" to R.string.cat_rent, "house" to R.string.cat_house, "help" to R.string.cat_help, "clothes" to R.string.cat_clothes, "care" to R.string.cat_care, "sports" to R.string.cat_sports, "gadgets" to R.string.cat_gadgets, "subscriptions" to R.string.cat_subscriptions, "fun" to R.string.cat_fun, "trips" to R.string.cat_trips, "children" to R.string.cat_children, "gifts" to R.string.cat_gifts, "giving" to R.string.cat_giving,
+            "breakfast" to R.string.cat_breakfast, "lunch" to R.string.cat_lunch, "dinner" to R.string.cat_dinner, "snacks" to R.string.cat_snacks, "fuel" to R.string.cat_fuel, "rent" to R.string.cat_rent, "house" to R.string.cat_house, "help" to R.string.cat_help, "clothes" to R.string.cat_clothes, "care" to R.string.cat_care, "sports" to R.string.cat_sports, "gadgets" to R.string.cat_gadgets, "subscriptions" to R.string.cat_subscriptions, "fun" to R.string.cat_fun, "trips" to R.string.cat_trips, "children" to R.string.cat_children, "gifts" to R.string.cat_gifts, "giving" to R.string.cat_giving,
         )
 
         @StringRes

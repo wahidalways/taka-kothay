@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.core
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -42,6 +43,14 @@ class DailyTest {
         assertEquals(listOf(20), asked("2026-12-20T21:00"))
         assertEquals(listOf(21, 20), asked("2026-12-22T08:00"))
         assertEquals(listOf(28, 27, 24, 23, 22), asked("2026-12-28T21:00"))
+    }
+
+    @Test
+    fun `R64 it asks from the time you picked`() {
+        fun asked(now: String) = Daily(listOf(office.copy(asks = true)), at = LocalTime.of(22, 30)).waiting(LocalDateTime.parse(now)).map { it.second.dayOfMonth }
+        assertEquals(emptyList<Int>(), asked("2026-12-20T22:29"))
+        assertEquals(listOf(20), asked("2026-12-20T22:30"))
+        assertEquals(listOf(20), asked("2026-12-21T00:10"))
     }
 
     @Test

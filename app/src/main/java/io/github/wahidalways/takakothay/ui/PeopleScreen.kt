@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
@@ -92,7 +93,8 @@ fun PeopleScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sco
     val settle = settling(db, nav)
     var adding by rememberSaveable { mutableStateOf(false) }
     var past by rememberSaveable { mutableStateOf(false) }
-    NotePage(stringResource(R.string.tab_people), null, nav, {}, top = { Totals(sides) }, tab = true) {
+    val list = rememberLazyListState()
+    NotePage(stringResource(R.string.tab_people), null, nav, {}, top = { Totals(sides) }, tab = true, list = list) {
         sides.forEachIndexed { i, (title, debts) ->
             item("side$title") {
                 Column {
@@ -116,7 +118,7 @@ fun PeopleScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, sco
         // Room for Add over the last row
         item("room") { Spacer(Modifier.height(72.dp)) }
     }
-    AddButton(nav, Modifier.align(Alignment.BottomEnd), R.string.loan_add, R.string.loan_add) { adding = true }
+    AddButton(nav, Modifier.align(Alignment.BottomEnd), R.string.loan_add, R.string.loan_add, small = list.scrolled()) { adding = true }
     if (adding) LoanSheet(data, texts, db, scope, nav, null, more = true) { adding = false }
 }
 

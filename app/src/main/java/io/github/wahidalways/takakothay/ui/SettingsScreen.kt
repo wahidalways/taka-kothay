@@ -79,6 +79,7 @@ import io.github.wahidalways.takakothay.R
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
 import io.github.wahidalways.takakothay.core.dayMonth
+import io.github.wahidalways.takakothay.core.EVENING
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.dhakaTime
 import io.github.wahidalways.takakothay.core.lakh
@@ -95,6 +96,7 @@ import io.github.wahidalways.takakothay.reading.Alerts
 import io.github.wahidalways.takakothay.sms.Sender
 import io.github.wahidalways.takakothay.updates.Updates
 import java.time.Instant
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -111,7 +113,7 @@ data class SettingsPlace(val page: SettingsPage = SettingsPage.MAIN, val arg: St
 @Composable
 fun SettingsScreen(
     data: EntriesData, place: SettingsPlace, senders: Map<String, Sender>, db: AppDb, store: Settings, backups: Backups, nightly: Nightly, updates: Updates, alerts: Alerts, scope: CoroutineScope,
-    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onLimit: SaveLimit, onReports: () -> Unit, onOpen: () -> Unit, onBank: (String, Boolean) -> Unit,
+    hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onLimit: SaveLimit, onReports: () -> Unit, onOpen: () -> Unit, onTime: (LocalTime) -> Unit, onBank: (String, Boolean) -> Unit,
 ) {
     val texts = rememberTexts(data, senders)
     when (place.page) {
@@ -128,13 +130,13 @@ fun SettingsScreen(
         SettingsPage.PIN -> PinPage(store, onOpen, nav)
         SettingsPage.REPORTS -> ReportsPage(store, scope, nav, onReports)
         SettingsPage.LOOK -> LookPage(store, scope, nav)
-        SettingsPage.SMS -> SmsPage(texts, db, store, alerts, hasSms, onAskSms, onAppInfo, nav)
+        SettingsPage.SMS -> SmsPage(texts, db, store, alerts, hasSms, onAskSms, onAppInfo, nav, onTime)
         SettingsPage.IGNORED -> IgnoredPage(db, nav)
         SettingsPage.IGNORED_GROUP -> IgnoredGroupPage(IgnoredKind.valueOf(place.arg), texts, db, scope, nav)
         SettingsPage.HOW -> HowPage(hasSms, nav)
         SettingsPage.JOB -> JobPage(Job.valueOf(place.arg), data, texts, db, scope, nav)
         SettingsPage.ABOUT -> AboutPage(store, updates, scope, nav)
-        SettingsPage.WHATS_NEW -> WhatsNewPage(data, texts, senders.size, db, store, nav, onLimit, onReports)
+        SettingsPage.WHATS_NEW -> WhatsNewPage(data, texts, db, store, nav, onLimit, onReports)
         SettingsPage.PRIVACY -> PrivacyPage(store, scope, nav)
         SettingsPage.LIBRARIES -> LibrariesPage(nav)
         SettingsPage.LICENCE -> LicencePage(Licence.valueOf(place.arg), nav)
@@ -334,7 +336,7 @@ internal fun Choice(text: String, small: String?, on: Boolean, side: Dp = 0.dp, 
 
 /** Whether SMS are read, which ones were left out, and what the app may tell you about (R46). */
 @Composable
-private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alerts, hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav) {
+private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alerts, hasSms: Boolean, onAskSms: () -> Unit, onAppInfo: () -> Unit, nav: Nav, onTime: (LocalTime) -> Unit) {
     var background by rememberSaveable { mutableStateOf(false) }
     val cameLate = store.cameLate.collectAsState(0).value
     val reads = reads(hasSms, cameLate)
@@ -343,6 +345,8 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
     val ignored = db.ignored()?.size
     val reports = store.reports.collectAsState(null).value
     val evening = store.evening.collectAsState(false).value
+    val eveningAt = store.eveningAt.collectAsState(EVENING).value
+    var timing by rememberSaveable { mutableStateOf(false) }
     val weekly = store.weekly.collectAsState(false).value
     val scope = rememberCoroutineScope()
     val prove = LocalProve.current
@@ -367,10 +371,10 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
             },
             { Line(stringResource(R.string.ignored_sms), onTap = { nav.open(SettingsPlace(SettingsPage.IGNORED)) }, icon = R.drawable.ic_hide) { Count(ignored) } },
         ))
-        card("tell", R.string.tell_when, R.string.tell_when_note, rows = Alerts.Kind.entries.map { kind ->
+        card("tell", R.string.tell_when, R.string.tell_when_note, rows = Alerts.Kind.entries.map<_, @Composable () -> Unit> { kind ->
             if (kind == Alerts.Kind.EVENING) ({
                 // This and the week's have a switch of their own, as whoever sets the app up never asked for them
-                SwitchRow(stringResource(kind.title), stringResource(R.string.tell_evening_small), evening && kind in on) { scope.launch { store.setEvening(it) }; if (it && kind !in on) alerts.openSwitch(context, kind) }
+                SwitchRow(stringResource(kind.title), stringResource(R.string.tell_evening_small, eveningAt.text(lang)), evening && kind in on) { scope.launch { store.setEvening(it) }; if (it && kind !in on) alerts.openSwitch(context, kind) }
             }) else if (kind == Alerts.Kind.WEEK) ({
                 // A report too, so it's quiet while those are out of sight
                 val away = reports?.away == true
@@ -384,8 +388,9 @@ private fun SmsPage(texts: EntryTexts, db: AppDb, store: Settings, alerts: Alert
                     Value(stringResource(if (kind in on && !quiet) R.string.on else R.string.off))
                 }
             })
-        })
+        } + { Line(stringResource(R.string.evening_time), stringResource(R.string.evening_time_small), onTap = { timing = true }) { Value(eveningAt.text(lang)) } })
     }
+    if (timing) TimeSheet(eveningAt, { timing = false }) { timing = false; onTime(it) }
     if (background) BackgroundSheet(cameLate.takeIf { reads == Reads.LATE }, onAppInfo) { background = false }
 }
 

@@ -399,6 +399,16 @@ fun EntriesData.salaryLate(today: LocalDate): Boolean {
     return monthMoney(month, today).expected > 0 && (!before || lines.any { it.isSalary })
 }
 
+/** Whether a salary of this month is here. One still missing is then another job's. */
+fun EntriesData.salaryCame(today: LocalDate): Boolean = lines.any { it.isSalary && it.hiddenAt == null && months.of(it) == months.of(today) }
+
+/** The day a late or coming salary is due. Null when it can't be told, as when another job's has come this month. */
+fun EntriesData.salaryDue(today: LocalDate): LocalDate? {
+    val pays = lines.filter { it.isSalary && it.hiddenAt == null }
+    if (pays.isEmpty()) return saidPay?.let { YearMonth.from(today).run { atDay(minOf(it.second, lengthOfMonth())) } }
+    return if (salaryCame(today)) null else nextPayday(pays.map { it.day }, today)
+}
+
 private fun EntriesData.workShortNow(today: LocalDate): Boolean {
     val answer = monthAnswer(today) ?: return false
     val held = if (own) emptyList() else held()
@@ -528,6 +538,9 @@ fun EntriesData.lessPay(today: LocalDate): Pair<Money, Money>? {
 }
 
 fun payNote(month: YearMonth) = "pay $month"
+
+/** A line under Home's buttons you closed for that [month]. */
+fun homeNote(line: String, month: YearMonth) = "home $line $month"
 
 fun abroadNote(id: Long) = "abroad $id"
 

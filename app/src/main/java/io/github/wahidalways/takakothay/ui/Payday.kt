@@ -2,7 +2,6 @@ package io.github.wahidalways.takakothay.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.PluralsRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,113 +55,67 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.Lang
 import io.github.wahidalways.takakothay.core.Money
-import io.github.wahidalways.takakothay.core.MonthMoney
-import io.github.wahidalways.takakothay.core.MonthPlan
+import io.github.wahidalways.takakothay.core.OwnMonth
 import io.github.wahidalways.takakothay.core.PaidFrom
-import io.github.wahidalways.takakothay.core.Part
 import io.github.wahidalways.takakothay.core.PaydayAnswer
 import io.github.wahidalways.takakothay.core.SaveUp
 import io.github.wahidalways.takakothay.core.Source
 import io.github.wahidalways.takakothay.core.about
+import io.github.wahidalways.takakothay.core.dayMonth
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.roughly
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.core.sources
 import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.core.ways
-import io.github.wahidalways.takakothay.data.Secret
-import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
 
 // The payday answer (R29, R30, R50, R51): Home's figure (design/mockups/home-note-colours) and what it
 // opens, and "Can I afford it?" (design/mockups/afford-simple-note).
 
-/** Your own spending still left, in one figure, what that is a day, and how much of the [pocket] is used (R29, owner 25 Dec). [spent] is what of it you spent, and [gone] how much of the month is behind you. A tap shows how it came to that. When the month looks tight, a line says so. */
+/** Your own spending still left, in one figure, about what that is a day, and how much of the [pocket] is used (R29, owner 25 Dec). [spent] is what of it you spent, and [gone] how much of the month is behind you. A tap shows how it came to that (design/mockups/home-refined-bn-note, owner 27 Dec). */
 @Composable
 fun PocketLeft(a: PaydayAnswer, pocket: Long, spent: Long, gone: Float?, onHow: () -> Unit) = Column(Modifier.clickable(onClickLabel = stringResource(R.string.how_see), role = Role.Button, onClick = onHow).padding(horizontal = 24.dp)) {
-    val body = MaterialTheme.typography.bodyLarge
     val over = a.free.minor < 0
-    // Beside the figure while there's room (Q8)
-    val beside = a.days > 0 && !over && !largeText
     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Text(stringResource(if (over) R.string.over_by else R.string.pocket_left), Modifier.weight(1f, fill = false), Band.ink2, style = body)
+        Text(stringResource(if (over) R.string.over_by else R.string.pocket_left), Modifier.weight(1f, fill = false), Band.ink2)
         Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.ink2)
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        MoneyFigure(Money(abs(a.free.minor)), Modifier.weight(1f), colour = if (over) Band.short else Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
-        if (beside) Column(horizontalAlignment = Alignment.End) {
-            VeilText(null, color = Band.ink, style = MaterialTheme.typography.titleLarge) { it.of(a.perDay.text(lang)) }
-            Text(days(R.plurals.a_day_more, a.days), color = Band.ink2, style = MaterialTheme.typography.bodyMedium)
-        }
+    MoneyFigure(Money(abs(a.free.minor)), Modifier.padding(top = 8.dp), colour = if (over) Band.short else Band.ink, unit = Band.ink2, size = 68.sp, exact = false)
+    VeilText(null, Modifier.padding(top = 4.dp), Band.ink) {
+        if (a.days == 0L) stringResource(if (a.late) R.string.salary_late else R.string.payday_today, a.until.shortText(lang))
+        else if (over) days(R.plurals.days_to_end, a.days) else days(R.plurals.about_a_day, a.days, it.of(a.aDay.text(lang)))
     }
-    if (a.days == 0L) Text(stringResource(if (a.late) R.string.salary_late else R.string.payday_today, a.until.shortText(lang)), Modifier.padding(top = 4.dp), Band.ink2, style = body)
-    else if (!beside) VeilText(null, Modifier.padding(top = 4.dp), Band.ink2, body) { if (over) days(R.plurals.days_to_end, a.days, "") else days(R.plurals.a_day_for, a.days, it.of(a.perDay.text(lang))) }
-    tight(a)?.let { Text(it, Modifier.padding(top = 8.dp), Band.short, style = body) }
     if (pocket <= 0) return@Column
-    PocketBand(a, pocket, spent, gone)
-}
-
-/** How much of the [pocket] is used, as a band and in words. */
-@Composable
-private fun PocketBand(a: PaydayAnswer, pocket: Long, spent: Long, gone: Float?) {
     // Bills still due and money not sorted are off what's left too
-    val used = pocket - a.free.minor
-    WovenBand(used.toFloat() / pocket, gone, if (a.free.minor < 0) Band.short else Band.ink, Modifier.padding(top = if (gone == null) 4.dp else 8.dp, bottom = 6.dp))
+    val minor = pocket - a.free.minor
+    val used = minor.toFloat() / pocket
+    val space = Modifier.padding(top = 8.dp, bottom = 6.dp)
+    // Past the plan the whole band is what's used, and amber from where the plan ends
+    if (over) WovenBand(1 / used, 1 / used, Band.ink, space, more = 1 - 1 / used, name = stringResource(R.string.tab_plan))
+    else WovenBand(used, gone, Band.ink, space)
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        VeilText(null, Modifier.padding(end = 12.dp), Band.ink, MaterialTheme.typography.bodyMedium) { stringResource(if (used == spent) R.string.spent_this else R.string.gone_this, it.of(Money(used).text(lang))) }
-        VeilText(null, color = Band.ink2, style = MaterialTheme.typography.bodyMedium) { stringResource(R.string.out_of, it.of(Money(pocket).text(lang))) }
+        VeilText(null, Modifier.padding(end = 12.dp), Band.ink, MaterialTheme.typography.bodyMedium) { stringResource(if (minor == spent) R.string.spent_this else R.string.gone_this, it.of(Money(minor).text(lang))) }
+        VeilText(null, color = Band.ink2, style = MaterialTheme.typography.bodyMedium) { stringResource(R.string.report_plan, it.of(Money(pocket).text(lang))) }
     }
 }
 
-/** "At your pace, about Tk 800 short by the end of the month", or nothing while the money lasts. */
+/** "At this pace, Tk 800 over by month's end", or the day the plan runs out, or nothing while it lasts. It's about the plan, never the money you hold (owner, 27 Dec). */
 @Composable
-private fun tight(a: PaydayAnswer): String? {
-    val left = a.left.about().text(lang)
+internal fun tight(a: PaydayAnswer, veil: Veil? = null): String? {
+    val left = a.left.about().text(lang).let { veil?.of(it) ?: it }
     val short = a.shortOn
-    return if (a.days == 0L) null else if (a.free.minor < 0) stringResource(R.string.over_end, left) else short?.let { stringResource(R.string.short_by, left, it.shortText(lang)) }
+    return if (a.days == 0L) null else if (a.free.minor < 0) stringResource(R.string.over_end, left) else short?.let { stringResource(R.string.short_by, it.dayMonth(lang)) }
 }
 
 /** "8 days left this month", or with the [other] thing it names. */
 @Composable
 internal fun days(@PluralsRes text: Int, n: Long, other: String = ""): String = pluralStringResource(text, n.toInt(), n.lakh(lang), other)
-
-/** `.run`: the money from today to the month's end at your pace, a tick a day and a step down where a bill is due. Where it runs out the line turns amber. The words above say it, so TalkBack skips this. */
-@Composable
-private fun MoneyLine(a: PaydayAnswer) {
-    val acc = Band.acc
-    Canvas(Modifier.fillMaxWidth().padding(top = 8.dp).height(88.dp)) {
-        val dot = 4.dp.toPx()
-        val foot = size.height - 8.dp.toPx()
-        val top = dot
-        fun x(day: Float) = dot + (size.width - 2 * dot) * day / a.days
-        // What's late is as good as gone
-        val start = a.left(0, -1).coerceAtLeast(0)
-        fun y(minor: Long) = if (start == 0L) foot else foot - (foot - top) * minor.coerceAtLeast(0) / start
-        drawLine(Band.ink2.copy(alpha = 0.6f), Offset(x(0f), foot), Offset(x(a.days.toFloat()), foot), 1.dp.toPx())
-        for (d in 0..a.days) {
-            val ends = d == 0L || d == a.days
-            drawLine(if (ends) acc else Band.ink2.copy(alpha = 0.6f), Offset(x(d.toFloat()), foot), Offset(x(d.toFloat()), foot + (if (ends) 8.dp else 4.dp).toPx()), (if (ends) 2.dp else 1.dp).toPx())
-        }
-        var at = Offset(x(0f), y(start))
-        fun to(day: Float, minor: Long) = Offset(x(day), y(minor)).also { drawLine(acc, at, it, 2.dp.toPx()); at = it }
-        drawCircle(acc, dot, at)
-        if (start > 0) for (d in 0 until a.days) {
-            val now = a.left(d, d)
-            to(d.toFloat(), now)
-            val next = a.left(d + 1, d)
-            if (now < 0) break
-            if (next < 0) { to(d + now.toFloat() / (now - next), 0); break }
-            to(d + 1f, next)
-        }
-        if (a.left.minor < 0) drawLine(Band.short, at, Offset(x(a.days.toFloat()), foot), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
-        drawCircle(if (a.left.minor < 0) Band.short else acc, dot, at)
-    }
-}
 
 /**
  * Type a price and get one answer (R51, design/mockups/afford-simple-note). [pocket] is Home's own. [spare] is how much of
@@ -432,64 +385,51 @@ private fun MonthEnds(up: SaveUp, month: YearMonth) = Column(Modifier.fillMaxWid
     }
 }
 
-/** "How it's worked out" (R29): what you earned, each thing that comes off it, and where it's heading. [onBills] while you have no bills yet. */
+/** How it came to Home's figure (R29, design/mockups/how-sheet-note, owner 28 Dec): the answer, one sum of Home's own figures in [m], and what comes next. [parted] is that some of the plan is kept for categories, [onBills] while you have no bills yet, and [onQuiet] while Home has a line about it to put away. */
 @Composable
-fun HowSheet(a: PaydayAnswer, m: MonthMoney, plan: MonthPlan?, parts: List<Pair<String, Part>>, today: LocalDate, nav: Nav, month: YearMonth, onPlan: () -> Unit, onBills: (() -> Unit)?, onClose: () -> Unit) = Sheet(onClose) { answer ->
-    SheetTitle(stringResource(R.string.how_worked), Modifier.padding(bottom = 8.dp))
-    // Each opens what adds up to it, in this month alone
-    fun list(filter: Filter) = { answer { onClose(); nav.entries(EntriesView(filter = filter.copy(time = When.MONTH, month = month))) } }
-    val toPlan = { answer { onClose(); onPlan() } }
-    val byIncome = m.income > 0 && !m.limitOnly(plan) && Secret.SALARY !in LocalSecrets.current
-    val aside = m.aside(plan)
-    if (byIncome) {
-        if (m.earned > 0 || m.expected == 0L) Sum(stringResource(R.string.earned), Money(m.earned), stringResource(R.string.earned_detail), onTap = list(Filter(kinds = setOf(CountAs.IN))))
-        if (m.expected > 0) Sum(stringResource(R.string.salary_expected), Money(m.expected), stringResource(R.string.salary_expected_detail))
-        if (aside > 0) Sum(stringResource(R.string.to_save), Money(-aside), if (m.saved > 0) stringResource(R.string.saved_of_it, Money(m.saved).text(lang)) else null, onTap = toPlan)
-    } else Sum(stringResource(R.string.month_limit), Money(plan?.minor ?: 0), onTap = toPlan)
-    a.dues.forEach { due -> Sum(due.bill.name, Money(-due.bill.amount.minor), dueText(due, today)) { answer { onClose(); nav.open(BillPlace(due.bill.id)) } } }
-    if (a.daily.isNotEmpty()) Sum(stringResource(R.string.daily_left), Money(-a.daily.values.sum()), days(R.plurals.daily_days, a.daily.size.toLong(), ""))
-    // Its fees too, which no list of what you spent has
-    Sum(stringResource(R.string.spent_so_far), Money(-m.spent)) { answer { onClose(); nav.open(WentPlace(month.toString())) } }
-    if (m.sent > 0) Sum(stringResource(R.string.sent_not_sorted), Money(-m.sent), stringResource(R.string.sent_not_sorted_detail), onTap = list(Filter(waiting = Direction.OUT)))
-    parts.forEach { (name, part) -> if (part.kept > 0) Sum(name, Money(-part.kept), stringResource(R.string.kept_for)) }
+fun HowSheet(a: PaydayAnswer, m: OwnMonth, parted: Boolean, nav: Nav, month: YearMonth, onPlan: () -> Unit, onBills: (() -> Unit)?, onQuiet: (() -> Unit)? = null, onClose: () -> Unit) = Sheet(onClose) { answer ->
+    val over = a.free.minor < 0
+    val free = Money(abs(a.free.minor))
+    var open by rememberSaveable { mutableStateOf(false) }
+    val line = colours.rule2
+    VeilText(null, Modifier.padding(bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge) { stringResource(if (over) R.string.how_over else R.string.how_left, it.of(free.text(lang))) }
+    Sum(stringResource(R.string.plan_now), Money(m.plan), if (parted) stringResource(R.string.plan_now_parts) else null, strong = true) { answer { onClose(); onPlan() } }
+    Sum(stringResource(R.string.how_spent), Money(-m.spent)) { answer { onClose(); nav.open(WentPlace(month.toString())) } }
+    if (a.dues.isNotEmpty() || a.daily.isNotEmpty()) Sum(stringResource(R.string.still_to_pay), Money(-m.pay), open = open) { open = !open }
+    if (open) Column(Modifier.padding(start = 4.dp).drawBehind { drawLine(line, Offset(0f, 0f), Offset(0f, size.height), 2.dp.toPx()) }.padding(start = 12.dp)) {
+        a.dues.forEach { due -> Sum("${due.bill.name}, ${due.on.dayMonth(lang)}", due.bill.amount) { answer { onClose(); nav.open(BillPlace(due.bill.id)) } } }
+        if (a.daily.isNotEmpty()) Sum("${stringResource(R.string.daily_costs)}, ${days(R.plurals.daily_days, a.daily.size.toLong())}", Money(a.daily.values.sum()))
+        if (m.apart > 0) Sum(stringResource(R.string.paid_by_parts), Money(-m.apart))
+    }
+    if (m.sent > 0) Sum(stringResource(R.string.sent_people), Money(-m.sent), stringResource(R.string.sent_people_small)) {
+        answer { onClose(); nav.entries(EntriesView(filter = Filter(When.MONTH, month = month, waiting = Direction.OUT))) }
+    }
     HorizontalDivider(color = colours.rule)
-    Sum(stringResource(R.string.pocket_left), a.free, strong = true)
-    if (a.days > 0) {
-        Sum(days(R.plurals.over_days, a.days), a.perDay)
-        Sum(stringResource(R.string.your_pace), a.pace, stringResource(R.string.pace_detail))
-        val left = a.left.about().text(lang)
-        val tight = tight(a)
-        // On the band's own colours, which the line is drawn in
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Band.back, RoundedCornerShape(16.dp)).padding(16.dp)) {
-            Text(
-                tight ?: if (byIncome && aside > 0) stringResource(R.string.left_end_saved, left, Money(aside).text(lang)) else stringResource(R.string.left_end, left),
-                color = if (tight == null) Band.ink else Band.short, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            )
-            // Nothing left to draw once it's over
-            if (a.free.minor >= 0) {
-                MoneyLine(a)
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.today), color = Band.ink2, style = MaterialTheme.typography.bodySmall)
-                    Text(a.until.minusDays(1).shortText(lang), color = Band.ink2, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+    Sum(stringResource(if (over) R.string.over_plan else R.string.pocket_left), free, strong = true, colour = if (over) colours.short else Color.Unspecified)
+    if (a.days > 0) Row(Modifier.fillMaxWidth().padding(top = 8.dp).background(colours.raised, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
+        Glyph(R.drawable.ic_plan, null, Modifier.size(20.dp), colours.accText)
+        val stop = if (lang == Lang.BN) "।" else "."
+        VeilText(null, Modifier.weight(1f), colours.ink2, MaterialTheme.typography.bodyMedium) {
+            val now = if (a.pace.minor > 0) days(R.plurals.spend_a_day, a.days, it.of(a.pace.roughly().text(lang))) else days(R.plurals.days_to_end, a.days)
+            "$now$stop ${tight(a, it) ?: stringResource(R.string.left_end, it.of(a.left.about().text(lang)))}$stop"
         }
     }
     if (onBills != null) QuietButton(stringResource(R.string.no_bills_yet), Modifier.padding(top = 4.dp)) { answer { onClose(); onBills() } }
-    Text(stringResource(R.string.how_note), Modifier.padding(top = 12.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
+    if (onQuiet != null) QuietButton(stringResource(R.string.note_shut), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer { onClose(); onQuiet() } }
 }
 
 @Composable
-internal fun Sum(name: String, money: Money?, small: String? = null, strong: Boolean = false, onTap: (() -> Unit)? = null) = Row(
+internal fun Sum(name: String, money: Money?, small: String? = null, strong: Boolean = false, open: Boolean? = null, colour: Color = Color.Unspecified, onTap: (() -> Unit)? = null) = Row(
     Modifier.fillMaxWidth().then(if (onTap == null) Modifier else Modifier.rowTap(Modifier.clickable(role = Role.Button, onClick = onTap))).heightIn(min = 48.dp).padding(vertical = 6.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     val weight = if (strong) FontWeight.Medium else null
     Column(Modifier.weight(1f)) {
-        Text(name, fontWeight = weight)
+        Text(name, color = colour, fontWeight = weight)
         if (small != null) Text(small, color = colours.ink3, style = MaterialTheme.typography.bodySmall)
     }
-    if (money != null) MoneyText(money, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = weight))
-    // The room stays, so the amounts line up
-    if (onTap != null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3) else Spacer(Modifier.size(16.dp))
+    if (money != null) MoneyText(money, color = colour, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = weight))
+    // The room stays, so the amounts line up. One with [open] folds out under itself
+    if (open != null) Glyph(R.drawable.ic_down, stringResource(if (open) R.string.fold_shut else R.string.fold_open), Modifier.size(16.dp).rotate(if (open) 180f else 0f), colours.ink3)
+    else if (onTap != null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3) else Spacer(Modifier.size(16.dp))
 }

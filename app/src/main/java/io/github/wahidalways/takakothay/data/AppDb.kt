@@ -33,7 +33,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 21
+internal const val VERSION = 22
 
 @Database(
     entities = [
@@ -42,7 +42,7 @@ internal const val VERSION = 21
         BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyPartRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class, GoalRow::class, GoalPutRow::class, GoalMonthRow::class, EventRow::class, EntryEventRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17), AutoMigration(17, 18, AppDb.AddMoneyIsYours::class), AutoMigration(18, 19), AutoMigration(19, 20), AutoMigration(20, 21)],
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17), AutoMigration(17, 18, AppDb.AddMoneyIsYours::class), AutoMigration(18, 19), AutoMigration(19, 20), AutoMigration(20, 21), AutoMigration(21, 22, AppDb.Meals::class)],
     // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put; goal.fromMonth and goal_month; goal.ownMinor; event_tag and entry_tag; entry.paysFor, loan_note.paysFor, daily_cost.place and daily_part.sometimes
 )
 @TypeConverters(Words::class)
@@ -82,12 +82,11 @@ abstract class AppDb : RoomDatabase() {
 
     /** The closer categories, but none you had made yourself. */
     class MoreCategories : AutoMigrationSpec {
-        override fun onPostMigrate(db: SupportSQLiteDatabase) {
-            // Keyboards type a Bangla letter with a dot in two ways
-            fun plain(name: String) = Normalizer.normalize(name.trim().lowercase(), Normalizer.Form.NFC)
-            val yours = db.query("SELECT name FROM category WHERE deletedAt IS NULL").use { all -> buildSet { while (all.moveToNext()) add(plain(all.getString(0))) } }
-            Category.LATER.forEach { (key, names) -> if (names.none { plain(it) in yours }) addStarter(db, key) }
-        }
+        override fun onPostMigrate(db: SupportSQLiteDatabase) = addLater(db, Category.LATER)
+    }
+
+    class Meals : AutoMigrationSpec {
+        override fun onPostMigrate(db: SupportSQLiteDatabase) = addLater(db, Category.MEALS)
     }
 
     /** Money a card or bank put into your own wallet was once spending, when the wallet's own SMS didn't come (R24). What you sorted yourself stays. */
@@ -108,6 +107,13 @@ private val OWN_COLOUR = setOf("food", "groceries", "transport", "bills", "shopp
 
 private fun addStarter(db: SupportSQLiteDatabase, key: String) =
     db.execSQL("INSERT INTO category (builtInKey, name, colour) VALUES (?, '', ?)", arrayOf(key, if (key in OWN_COLOUR) key else "other"))
+
+private fun addLater(db: SupportSQLiteDatabase, later: Map<String, List<String>>) {
+    // Keyboards type a Bangla letter with a dot in two ways
+    fun plain(name: String) = Normalizer.normalize(name.trim().lowercase(), Normalizer.Form.NFC)
+    val yours = db.query("SELECT name FROM category WHERE deletedAt IS NULL").use { all -> buildSet { while (all.moveToNext()) add(plain(all.getString(0))) } }
+    later.forEach { (key, names) -> if (names.none { plain(it) in yours }) addStarter(db, key) }
+}
 
 data class SmsCount(val senderId: String, val status: String, val n: Int)
 
