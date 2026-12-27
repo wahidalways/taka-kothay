@@ -1756,16 +1756,9 @@
 
     <!-- Accounts you hide (R75) -->
     <string name="account_away">Hidden account</string>
-    <string name="hide_account">Hide this account</string>
     <string name="hide_accounts">Hide accounts</string>
     <string name="hide_account_detail">Others can\'t see its name or amounts. What you spend from it still counts.</string>
-    <string name="account_hidden_done">Account hidden</string>
     <string name="account_ask">Show your hidden accounts</string>
-    <string name="hide_again">Hide again</string>
-    <plurals name="n_accounts_away">
-        <item quantity="one">%s hidden account</item>
-        <item quantity="other">%s hidden accounts</item>
-    </plurals>
     <plurals name="daily_month">
         <item quantity="one">%2$s: %1$s day, %3$s</item>
         <item quantity="other">%2$s: %1$s days, %3$s</item>
@@ -1800,13 +1793,11 @@
     <string name="how_goal">Save for a goal</string>
     <string name="how_goal_2">Say what, how much and when</string>
     <string name="how_hide">Hide an account</string>
-    <string name="how_hide_2">Tap the one to hide</string>
     <string name="how_hide_3">Turn on \"%1$s\"</string>
     <string name="how_backup">Keep a backup</string>
     <string name="how_backup_3">Choose where to keep it</string>
     <string name="how_backup_where">Where to keep it?</string>
     <string name="how_name">Rafi</string>
-    <string name="how_wallet">bKash</string>
     <string name="how_bank">My bank</string>
     <string name="tour_left">What you can still spend</string>
     <string name="tour_left_small">With how much that is a day.</string>

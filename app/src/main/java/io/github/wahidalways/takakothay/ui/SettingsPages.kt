@@ -91,9 +91,9 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
     var asking by rememberSaveable { mutableStateOf(false) }
     val off = store.banksOff.collectAsState(null).value
     val (lines, cash) = produceState<Pair<List<AccountLine>, CashHeld>?>(null, data) { value = db.accountLines() to db.cashHeld() }.value ?: return Page(title, nav) {}
-    val away = LocalAway.current
-    val hidden = lines.count { it.account.id in away.all }
-    val (own, others) = lines.filter { it.account.id !in away.ids }.partition { it.account.isOwn }
+    // The ones you hide are only in Lock and hiding, even while they show elsewhere (R75)
+    val away = LocalAway.current.all
+    val (own, others) = lines.filter { it.account.id !in away }.partition { it.account.isOwn }
     fun row(line: AccountLine): @Composable () -> Unit = {
         Line(
             texts.account(line.account.id), onTap = { nav.open(SettingsPlace(SettingsPage.ACCOUNT, line.account.id.toString())) },
@@ -107,7 +107,6 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
                     Line(stringResource(if (data.own) R.string.own_count_title else R.string.cash_wallet), if (cash.minor < 0) stringResource(R.string.cash_count_now) else null, onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { if (cash.started) MoneyText(Money(cash.minor.coerceAtLeast(0)), secret = Secret.BALANCE) else Value(stringResource(R.string.cash_uncounted)) }
                 })
                 card("others", R.string.accounts_others, R.string.accounts_none, rows = others.map(::row))
-                if (hidden > 0) card("hidden", rows = listOf { AwayLine(hidden) })
             }
             card("banks", R.string.banks_head, rows = listOf(
                 { Line(stringResource(R.string.banks_reads), onTap = { nav.open(SettingsPlace(SettingsPage.BANKS)) }, icon = R.drawable.ic_shop) { if (off != null) Value(stringResource(R.string.n_on, senders.keys.count { it !in off }.toLong().lakh(lang))) } },
@@ -118,21 +117,18 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
     if (asking) GitHubDialog(R.string.bank_add, NEW_BANK, R.string.bank_missing_detail) { asking = false }
 }
 
-/** The accounts you hide, as one row of a list. */
 @Composable
-private fun AwayLine(n: Int) = awayRow(n).let { (name, act) -> Line(name, onTap = act, icon = R.drawable.ic_hide) }
-
-@Composable
-internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: AppDb, store: Settings, scope: CoroutineScope, nav: Nav) {
+internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: AppDb, scope: CoroutineScope, nav: Nav) {
     val title = texts.account(id)
-    val away = LocalAway.current
     // Back in the app, it's hidden again
-    if (id in away.ids) return Page(title, nav) { card("hidden", rows = listOf { AwayLine(1) }) }
+    if (id in LocalAway.current.ids) {
+        LaunchedEffect(Unit) { nav.back() }
+        return Page(title, nav) {}
+    }
     val line = produceState<AccountLine?>(null, data) { value = db.accountLines().firstOrNull { it.account.id == id } }.value ?: return Page(title, nav) {}
     var asking by rememberSaveable { mutableStateOf<Long?>(null) }
     val cards = data.checks.cards.filter { it.accountId == id }
     val gaps = data.checks.gaps.filter { it.accountId == id }
-    val gone = stringResource(R.string.account_hidden_done)
     Page(title, nav) {
         val balance = line.balance
         if (balance != null) part("balance") {
@@ -153,15 +149,6 @@ internal fun AccountPage(data: EntriesData, id: Long, texts: EntryTexts, db: App
             {
                 SwitchRow(stringResource(R.string.yours), null, own, icon = R.drawable.ic_wallet, info = stringResource(R.string.yours_detail)) { on ->
                     scope.launch { db.setOwn(db.dao().ownAccountIds().toSet().let { if (on) it + id else it - id }) }
-                }
-            },
-            {
-                SwitchRow(stringResource(R.string.hide_account), null, id in away.all, icon = R.drawable.ic_hide, info = stringResource(R.string.hide_account_detail)) { on ->
-                    if (!on) scope.launch { store.hideAccount(id, false) } else {
-                        nav.undoable(gone, { store.hideAccount(id, true) }) { store.hideAccount(id, false) }
-                        away.show(false)
-                        nav.back()
-                    }
                 }
             },
             // Entries leaves out the ones that aren't yours

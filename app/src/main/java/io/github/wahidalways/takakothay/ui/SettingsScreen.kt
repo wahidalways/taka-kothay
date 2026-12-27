@@ -118,7 +118,7 @@ fun SettingsScreen(
     when (place.page) {
         SettingsPage.MAIN -> MainPage(data, texts, db, store, updates, hasSms, onAskSms, nav)
         SettingsPage.ACCOUNTS -> AccountsPage(data, texts, senders, db, store, nav)
-        SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, store, scope, nav)
+        SettingsPage.ACCOUNT -> AccountPage(data, place.arg.toLong(), texts, db, scope, nav)
         SettingsPage.GAPS -> GapsPage(data, place.arg.toLong(), texts, db, nav)
         SettingsPage.MONTH -> MonthPage(data, texts, nav, { minor, day -> scope.launch { store.setSaidPay(minor, day) } }) { scope.launch { store.setMonthWay(it) } }
         SettingsPage.BANKS -> BanksPage(senders, store.banksOff.collectAsState(null).value, nav, onBank)
