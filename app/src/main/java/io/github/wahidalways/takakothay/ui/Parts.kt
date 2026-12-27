@@ -44,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -402,12 +403,12 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null, bar
     SmsText(body, salary, MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp))
 }
 
-/** An SMS the app keeps. While its account is [away] only when it came. */
+/** An SMS the app keeps. A hidden account's has no balance, whatever else you hide (R75). */
 @Composable
-internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awaySender(sms.senderId), salary: Money? = null, bare: Boolean = false) {
-    val at = texts.at(sms.sentAt)
-    if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary, bare)
-    else SmsBubble(texts.accountAway, at, stringResource(R.string.hidden), bare = bare)
+internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, salary: Money? = null, bare: Boolean = false) {
+    CompositionLocalProvider(LocalGone provides if (texts.awaySender(sms.senderId)) LocalGone.current + Secret.BALANCE else LocalGone.current) {
+        SmsBubble(texts.sender(sms.senderId), texts.at(sms.sentAt), sms.body, salary, bare)
+    }
 }
 
 /** An SMS as it came, with dots for what you hide. */

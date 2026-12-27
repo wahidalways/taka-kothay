@@ -39,10 +39,10 @@ internal fun Ask(title: String, body: String, answers: @Composable () -> Unit) =
 /** "Tk 1,520 left bKash with no SMS" */
 @Composable
 internal fun gapTitle(gap: Gap, texts: EntryTexts): String =
-    stringResource(if (gap.moved.minor < 0) R.string.gap_left else R.string.gap_came, Money(abs(gap.moved.minor), gap.moved.currency).exact(lang), texts.account(gap.accountId)).untold(gap.secret(texts))
+    stringResource(if (gap.moved.minor < 0) R.string.gap_left else R.string.gap_came, Money(abs(gap.moved.minor), gap.moved.currency).exact(lang), texts.account(gap.accountId)).untold(gap.secret)
 
 /** What hides its amount. Money that came with nothing to say what it was may be a salary. */
-internal fun Gap.secret(texts: EntryTexts): Secret? = if (texts.away(accountId)) Secret.ACCOUNT else Secret.SALARY.takeIf { moved.minor > 0 }
+internal val Gap.secret: Secret? get() = Secret.SALARY.takeIf { moved.minor > 0 }
 
 @Composable
 internal fun gapWhen(gap: Gap, texts: EntryTexts): String = stringResource(R.string.gap_when, texts.at(gap.from.toEpochMilli()), texts.at(gap.to.toEpochMilli()))
@@ -50,7 +50,7 @@ internal fun gapWhen(gap: Gap, texts: EntryTexts): String = stringResource(R.str
 @Composable
 internal fun GapPanel(gap: Gap, texts: EntryTexts, db: AppDb, nav: Nav) = Ask(gapTitle(gap, texts), gapWhen(gap, texts)) {
     val left = stringResource(R.string.gap_kept)
-    val form = guard(gap.secret(texts) ?: Secret.ALL)
+    val form = guard(gap.secret ?: Secret.ALL)
     TonalButton(stringResource(R.string.gap_add)) { form { nav.open(MakePlace(gap = gap.entryId)) } }
     SecondButton(stringResource(R.string.gap_leave)) { nav.undoable(left, { db.dao().setAmountCheck(gap.entryId, "confirmed") }) { db.dao().setAmountCheck(gap.entryId, "") } }
 }
@@ -58,7 +58,7 @@ internal fun GapPanel(gap: Gap, texts: EntryTexts, db: AppDb, nav: Nav) = Ask(ga
 /** Until you say, what came may be a salary. */
 @Composable
 internal fun moveTitle(move: Move, texts: EntryTexts): String =
-    stringResource(R.string.move_title, move.into.amount.exact(lang), texts.account(move.into.accountId)).untold(if ((move.from + move.into).any { m -> texts.away(m.accountId) }) Secret.ACCOUNT else Secret.SALARY)
+    stringResource(R.string.move_title, move.into.amount.exact(lang), texts.account(move.into.accountId)).untold(Secret.SALARY)
 
 /** "Did this come from your own account?" (R24): what it can be, each with its time, or someone else's. */
 @Composable
@@ -78,7 +78,7 @@ internal fun MovePanel(move: Move, texts: EntryTexts, db: AppDb, nav: Nav) {
 /** "Which account is card ••1234 for?" No undo: the account's page changes it any time. */
 @Composable
 internal fun CardPanel(card: CardRow, data: EntriesData, texts: EntryTexts, db: AppDb, nav: Nav) =
-    Ask(stringResource(R.string.card_which, texts.tail(card.tail)), stringResource(R.string.card_which_body, if (texts.awaySender(card.senderId)) texts.accountAway else texts.sender(card.senderId))) { CardAnswers(card, data, texts, db, nav) }
+    Ask(stringResource(R.string.card_which, texts.tail(card.tail)), stringResource(R.string.card_which_body, texts.sender(card.senderId))) { CardAnswers(card, data, texts, db, nav) }
 
 /** The bank's accounts, and a credit card on its own. The one it's on is filled in once that's settled. */
 @Composable

@@ -292,7 +292,7 @@ private fun LookCard(look: Look, data: EntriesData, texts: EntryTexts, db: AppDb
         is Look.Sms -> Panel {
             val sms = look.sms
             val dismissed = stringResource(R.string.dismissed)
-            val form = guard(if (texts.awaySender(sms.senderId)) Secret.ACCOUNT else Secret.SALARY)
+            val form = guard(Secret.SALARY)
             Text(stringResource(R.string.look_title), Modifier.semantics { heading() }, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.look_body), Modifier.padding(top = 4.dp, bottom = 12.dp), colours.ink2, style = MaterialTheme.typography.bodyMedium)
             // Nobody has said it isn't a salary

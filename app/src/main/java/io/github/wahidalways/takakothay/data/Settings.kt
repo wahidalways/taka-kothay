@@ -33,7 +33,7 @@ enum class Theme { LIGHT, DARK, SYSTEM }
 enum class Accent { GREEN, BLUE, PURPLE, PINK, BROWN, BLACK }
 
 /** What a switch in Settings keeps as dots: your salary with the totals it's in (R42), and every balance (R65). */
-enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL, /** What tells of an account in [Settings.hiddenAccounts]. */ ACCOUNT }
+enum class Secret { SALARY, BALANCE, /** Every amount, by the eye on Home. */ ALL }
 
 /** As [Settings.reports] keeps it. */
 data class Reports(val pin: Boolean = true, val tell: Boolean = true, val away: Boolean = false)
@@ -148,7 +148,7 @@ class Settings(private val store: DataStore<Preferences>) {
     val hides: Flow<Set<Secret>> = store.data.map(::hidden).distinctUntilChanged()
 
     /** Balances start hidden for whoever set the app up since 25 Dec, until the switch is touched. */
-    private fun hidden(p: Preferences) = (Secret.entries - Secret.ACCOUNT).filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
+    private fun hidden(p: Preferences) = Secret.entries.filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
 
     /** What of [hides] isn't there at all, not even as dots, until Lock and hiding shows it again (owner, 27 Dec). */
     val gone: Flow<Set<Secret>> = store.data.map { p -> hidden(p).filter { it.name in p[HIDE_FULLY].orEmpty() }.toSet() }.distinctUntilChanged()
@@ -173,7 +173,7 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setShownAnyway() = store.edit { it[SHOWN_ANYWAY] = true }
 
-    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES; Secret.ALL -> HIDE_ALL; Secret.ACCOUNT -> error("it has its own list") }
+    private val Secret.key get() = when (this) { Secret.SALARY -> HIDE_SALARY; Secret.BALANCE -> HIDE_BALANCES; Secret.ALL -> HIDE_ALL }
 
     /** The accounts you hide, by id: still counted, but with no name or amount until you unlock them (owner, 25 Dec). */
     val hiddenAccounts: Flow<Set<Long>> = store.data.map { p -> p[HIDDEN_ACCOUNTS].orEmpty().map(String::toLong).toSet() }.distinctUntilChanged()

@@ -52,7 +52,6 @@ import io.github.wahidalways.takakothay.core.text
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
 import io.github.wahidalways.takakothay.data.EventRow
-import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.bringBack
 import io.github.wahidalways.takakothay.data.makeEvent
 import io.github.wahidalways.takakothay.data.removeEvent
@@ -161,8 +160,6 @@ fun EventScreen(data: EntriesData, place: EventPlace, senders: Map<String, Sende
     val shades = listOf(colours.first, colours.second, colours.third)
     var renaming by rememberSaveable { mutableStateOf(false) }
     val gone = stringResource(R.string.event_gone)
-    // A sum with a hidden account's in it would tell that one
-    val secret = Secret.ACCOUNT.takeIf { lines.any(texts::away) }
     NotePage(event.name, null, nav, {
         More(listOf(
             Triple(R.drawable.ic_edit, R.string.event_rename) { renaming = true },
@@ -179,18 +176,18 @@ fun EventScreen(data: EntriesData, place: EventPlace, senders: Map<String, Sende
                 days.min() == days.max() -> texts.day(days.min(), today)
                 else -> stringResource(R.string.event_span, texts.day(days.min(), today), texts.day(days.max(), today))
             }
-            PageSum(listOfNotNull(span, entries(lines.size)).joinToString(", "), totals.spent, secret)
+            PageSum(listOfNotNull(span, entries(lines.size)).joinToString(", "), totals.spent)
             // Or the list wouldn't add up to it
             if (outside > 0) Text(pluralStringResource(R.plurals.event_outside, outside, outside.toLong().lakh(lang)), Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp), colours.ink3, style = MaterialTheme.typography.bodyMedium)
         }
         // The rows say it, so TalkBack skips this
-        if (parts.size > 1 && secret == null) item("bar") {
+        if (parts.size > 1) item("bar") {
             Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp).fillMaxWidth().height(16.dp), Arrangement.spacedBy(2.dp)) {
                 parts.forEachIndexed { i, (_, sum) -> Box(Modifier.weight(sum.minor.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(shades.getOrElse(i) { colours.rest }).engraved()) }
             }
         }
         itemsIndexed(parts, key = { _, (id, _) -> "c$id" }) { i, (id, sum) ->
-            PlainRow(id?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), null, sum.minor, i == 0, secret, lead = {
+            PlainRow(id?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), null, sum.minor, i == 0, lead = {
                 Box(Modifier.padding(end = 12.dp).size(10.dp).background(shades.getOrElse(i) { colours.rest }))
             }, onTap = null)
         }
@@ -223,7 +220,7 @@ fun ReceiverScreen(data: EntriesData, place: ReceiverPlace, senders: Map<String,
     val category = (bought + sent).map { it.categoryId }.distinct().singleOrNull()
     var picking by rememberSaveable { mutableStateOf(false) }
     NotePage(lines.firstNotNullOfOrNull { texts.title(it).takeIf { _ -> texts.byWho(it) } } ?: place.key, null, nav, {}, top = {}) {
-        item("sum") { PageSum(stringResource(R.string.receiver_span) + ", " + times(lines.size), Money(lines.sumOf { if (it.refund) -it.amountMinor else it.amountMinor }), Secret.ACCOUNT.takeIf { lines.any(texts::away) }) }
+        item("sum") { PageSum(stringResource(R.string.receiver_span) + ", " + times(lines.size), Money(lines.sumOf { if (it.refund) -it.amountMinor else it.amountMinor })) }
         if (bought.isNotEmpty() || sent.isNotEmpty()) item("category") {
             DetailRow(R.drawable.ic_tag, stringResource(R.string.receiver_all), first = true, small = { DetailSmall(stringResource(if (category == null) R.string.receiver_pick else R.string.receiver_category)) }, end = {
                 if (category == null) Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3) else Chip(texts.category(category), true) { picking = true }
@@ -286,7 +283,7 @@ private fun VisitRow(e: EntryLine, title: String, small: String, first: Boolean,
 
 /** What it's of, and the sum under it. */
 @Composable
-private fun PageSum(of: String, sum: Money, secret: Secret?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)) {
+private fun PageSum(of: String, sum: Money) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)) {
     Text(of, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
-    MoneyFigure(sum, Modifier.padding(top = 2.dp), colour = colours.ink, unit = colours.ink3, size = 40.sp, exact = false, secret = secret)
+    MoneyFigure(sum, Modifier.padding(top = 2.dp), colour = colours.ink, unit = colours.ink3, size = 40.sp, exact = false)
 }

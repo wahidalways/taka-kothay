@@ -197,9 +197,6 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     // Changed to something else, a hidden salary would show its amount
     val guard = guard(Secret.SALARY.takeIf { e.maybeSalary })
     val edit = guard(texts.secret(e) ?: Secret.ALL)
-    val away = texts.away(e)
-    // What shows its amount on the way
-    val seeing = guard(Secret.ACCOUNT.takeIf { away })
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     var chosen by rememberSaveable { mutableStateOf(0L) }
     // The plan's part you're typing cash for
@@ -320,7 +317,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val context = LocalContext.current
     val photo = produceState<File?>(null, main.entry.photoFile) { value = withContext(Dispatchers.IO) { Photos(context.filesDir).file(main.entry.photoFile) } }.value
     val addPhoto = photoAdder(db, main.entry.id, photo != null, nav)
-    fun extra(which: Ask) = if (which != Ask.PHOTO || photo == null) ask = which else seeing { nav.open(PhotoPlace(main.entry.id)) }
+    fun extra(which: Ask) = if (which != Ask.PHOTO || photo == null) ask = which else nav.open(PhotoPlace(main.entry.id))
     val more = if (!shown) emptyList() else buildList<Triple<Int, Int, () -> Unit>> {
         // A pair comes apart first, or its two sides would differ. So does a split, as its shares are of this amount
         if (main.entry.source == "hand" && !e.paired && !theirLoan && !e.refund && !uncounted(e) && !splitOn && e.backMinor == null) add(R.drawable.ic_edit, R.string.edit_entry) {
@@ -350,14 +347,14 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     if (!peeks) peek = false
     BackHandler(peek) { peek = false }
     NoteBar(name, null, nav, false, { bar = it }) {
-        if (peeks) IconButton({ if (peek) peek = false else seeing { peek = true } }, Modifier.clip(CircleShape).then(if (peek) Modifier.background(Band.ink.copy(alpha = .16f)) else Modifier)) {
+        if (peeks) IconButton({ peek = !peek }, Modifier.clip(CircleShape).then(if (peek) Modifier.background(Band.ink.copy(alpha = .16f)) else Modifier)) {
             Glyph(R.drawable.ic_message, stringResource(if (peek) R.string.sms_less else R.string.sms_more), Modifier.size(24.dp), Band.ink)
         }
         IconButton({ ask = Ask.SHARE }) { Glyph(R.drawable.ic_share, stringResource(R.string.share), Modifier.size(24.dp), Band.ink) }
         More(more)
     }
     if (step != null) NoteTop(bar) { Spacer(Modifier.height(4.dp)) }
-    if (peek) SmsOver(if (more.isEmpty()) 84.dp else 132.dp) { sms.forEach { SmsBubble(it, texts, away, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }, bare = true) } }
+    if (peek) SmsOver(if (more.isEmpty()) 84.dp else 132.dp) { sms.forEach { SmsBubble(it, texts, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }, bare = true) } }
     Column(Modifier.weight(1f).then(if (step == null) Modifier else Modifier.swipes(step.moves)).settled(Unit) { closing }.verticalScroll(scroll).imePadding().padding(bottom = 16.dp + with(LocalDensity.current) { nav.bar().toDp() })) {
         Box(Modifier.padding(bottom = 16.dp)) {
             // The green ends behind the slip, so the paper stands half on it
@@ -374,7 +371,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             else if (spent) Do(data.categories.firstOrNull { it.id == e.categoryId }?.let { iconOf(it.builtInKey) } ?: R.drawable.ic_tag, e.categoryId?.let(texts::category) ?: stringResource(R.string.category_add)) { if (splitting) splitting = false; ask = Ask.CATEGORY }
             else if (personal) Do(if (e.direction == Direction.OUT) R.drawable.ic_out else R.drawable.ic_in, if (e.isSalary) stringResource(R.string.salary) else texts.answer(e)) { guard { again = true } }
             else null,
-            if (canSplit && !asking) Do(R.drawable.ic_people, stringResource(if (splitOn) R.string.split_done else R.string.split_it), on = splitting) { seeing { splitting = !splitting; theirs = e.splitMinor } } else null,
+            if (canSplit && !asking) Do(R.drawable.ic_people, stringResource(if (splitOn) R.string.split_done else R.string.split_it), on = splitting) { splitting = !splitting; theirs = e.splitMinor } else null,
         )
         // What's under your finger changes with an answer, so it takes no taps until it stands still
         AnimatedContent(asking, transitionSpec = { fade() }) { question ->
@@ -409,14 +406,14 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                 } else if (step == null) Tiles(tiles)
             }
         }
-        if (owing != null) OwingRow(owing, e, onChange = { if (e.type in BOUGHT) ask = Ask.WHOM else guard { again = true } }) { seeing { repaying = true } }
+        if (owing != null) OwingRow(owing, e, onChange = { if (e.type in BOUGHT) ask = Ask.WHOM else guard { again = true } }) { repaying = true }
         // Money you sent says it with its answer above
         else if (step == null && shown && !splitting && !asking && !e.paired && !splitOn && e.direction == Direction.OUT && (spent && !e.saved || theirLoan && e.type in BOUGHT)) Box(Modifier.padding(top = 8.dp)) {
             DetailRow(R.drawable.ic_people, stringResource(R.string.whom), first = true, small = { DetailSmall(if (theirLoan) debt?.who ?: stringResource(R.string.for_someone) else stringResource(R.string.whom_me)) }) { ask = Ask.WHOM }
         }
 
         if (step != null) {} // answered, and on to the next one
-        else if (splitting && !away && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
+        else if (splitting && was != null && known != null) SplitForm(e.amountMinor, was, known, db, { theirs = it }, ::split)
         else if (shown && !asking && theirLoan) Column(Modifier.padding(horizontal = 8.dp)) {
             if (debt != null && e.direction == debt.kept.given) { if (owing?.who == null) LoanWho(db, debt, ::name) { ask = Ask.WHO } }
             else if (debt?.held == true) LoanWhich((data.theirs + debt).distinctBy { it.id }, e.loanId, texts, today, theirs = true) { d -> data.debts.firstOrNull { it.id == d }?.let(::from) }
@@ -443,7 +440,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
 
     // Always at the foot, whatever is over it, so you find them without looking (owner, 26 Dec). The keyboard and the Undo bar go over the page, never move it
     Column(Modifier.foot(nav)) {
-        if (shown) Extras(e.note, data.eventsOf(e), photo, addPhoto.saving, away, e.type.fromCount) { extra(it) }
+        if (shown) Extras(e.note, data.eventsOf(e), photo, addPhoto.saving, e.type.fromCount) { extra(it) }
         if (step != null) MoveBar(step.moves) else Spacer(Modifier.navigationBarsPadding().height(4.dp))
     }
 
@@ -535,7 +532,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
             val id = stringResource(R.string.trx_id)
             ShareSheet(
                 if (trx == null) slip else slip.copy(rows = slip.rows + (id to trx)), "TakaKothay-${e.day}-${e.id}", nav,
-                if (sms.isEmpty() || away) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }), photo.takeIf { !away && Secret.ALL !in LocalSecrets.current },
+                if (sms.isEmpty()) null else ({ sms.forEach { SmsPaper(texts.sender(it.senderId), it.body, Money(e.amountMinor, e.currency).takeIf { e.maybeSalary }) } }), photo.takeIf { Secret.ALL !in LocalSecrets.current },
             ) { ask = null }
         }
         Ask.DELETE -> {
@@ -670,7 +667,7 @@ private fun Visits(e: EntryLine, lines: List<EntryLine>, data: EntriesData, text
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             Text(pluralStringResource(R.plurals.times, all.count { !it.refund }, all.count { !it.refund }.toLong().lakh(lang)), Modifier.weight(1f))
-            MoneyText(Money(all.sumOf { it.spentMinor }), style = MaterialTheme.typography.labelLarge, secret = Secret.ACCOUNT.takeIf { all.any(texts::away) })
+            MoneyText(Money(all.sumOf { it.spentMinor }), style = MaterialTheme.typography.labelLarge)
         }
         val part = e.categoryId?.let { c -> spent.filter { it.categoryId == c }.let { its -> its.filter { it.who == e.who }.sumOf { it.spentMinor }.toFloat() / its.sumOf { it.spentMinor }.coerceAtLeast(1) } }?.coerceIn(0f, 1f) ?: 0f
         if (part > 0) {
@@ -710,7 +707,7 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
             val charge = abs(e.amountMinor - m.amountMinor)
             val at = texts.at(m.occurredAt, today)
             Line(
-                texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)).untold(Secret.ACCOUNT.takeIf { texts.away(e) || texts.away(m.accountId) }),
+                texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)),
                 onTap = { answer { onPick(m) } },
             ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = texts.secret(m)) }
         }
@@ -819,7 +816,7 @@ private fun WhatWasThis(replies: List<Reply>, @StringRes title: Int) = Column(Mo
 
 /** A note, an event and a photo, side by side: a tick and one line say what's in each, and the photo shows itself. It's as high empty as full, so nothing moves (design/mockups/note-photo-row, owner 26 Dec). */
 @Composable
-private fun Extras(note: String, events: String?, photo: File?, saving: Boolean, away: Boolean, noteOnly: Boolean, onTap: (Ask) -> Unit) {
+private fun Extras(note: String, events: String?, photo: File?, saving: Boolean, noteOnly: Boolean, onTap: (Ask) -> Unit) {
     val icon = @Composable { id: Int -> Glyph(id, null, Modifier.size(22.dp), colours.accText) }
     Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colours.raised), verticalAlignment = Alignment.CenterVertically) {
         val cell = Modifier.weight(1f)
@@ -830,7 +827,7 @@ private fun Extras(note: String, events: String?, photo: File?, saving: Boolean,
         VerticalDivider(Modifier.height(40.dp), color = colours.rule2)
         Extra(stringResource(if (saving) R.string.photo_saving else R.string.photo_short), if (photo == null || saving) null else stringResource(R.string.photo_one), cell, {
             if (saving) CircularProgressIndicator(Modifier.size(22.dp), colours.accText, 2.dp, colours.rule2)
-            else if (photo != null) PhotoSmall(photo, away, Modifier.size(26.dp, 30.dp).border(1.dp, colours.rule2, RoundedCornerShape(4.dp)))
+            else if (photo != null) PhotoSmall(photo, Modifier.size(26.dp, 30.dp).border(1.dp, colours.rule2, RoundedCornerShape(4.dp)))
             else icon(R.drawable.ic_camera)
         }) { if (!saving) onTap(Ask.PHOTO) }
     }

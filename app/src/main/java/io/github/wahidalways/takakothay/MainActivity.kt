@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
                             LaunchedEffect(Unit) { c.entries.collect {} }
                             LockScreen(lock, c.settings, { askFingerprint() }, onOpen = ::opened)
                         } else kept.SaveableStateProvider("app") { CompositionLocalProvider(
-                            LocalSecrets provides if (away.ids.isEmpty()) hides else hides + Secret.ACCOUNT, LocalGone provides gone + Secret.ACCOUNT, LocalAway provides away, LocalHasPin provides (lock.pin != null),
+                            LocalSecrets provides hides, LocalGone provides gone, LocalAway provides away, LocalHasPin provides (lock.pin != null),
                             LocalProve provides { act -> if (lock.pin == null) act() else proving = act },
                             LocalReveal provides { act -> if (lock.pin != null) { if (c.lock.yours) act() else proving = act } else if (shownAnyway) act() else warning = act },
                             LocalSee provides { act -> if (lock.pin == null) { if (shownAnyway) act() else warning = act } else if (lock.fingerprint && hasFinger()) { phoneAsked = act; pinNext = true; askFingerprint(R.string.pin_open, R.string.salary_see, R.string.salary_see_small) } else proving = act },

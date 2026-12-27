@@ -44,7 +44,7 @@ import kotlinx.coroutines.delay
 /** What's switched to show as dots. */
 val LocalSecrets = compositionLocalOf { emptySet<Secret>() }
 
-/** What of [LocalSecrets] isn't there at all, not even as dots or for a tap: only Lock and hiding shows it again (owner, 27 Dec). A hidden account always is. */
+/** What of [LocalSecrets] isn't there at all, not even as dots or for a tap: only Lock and hiding shows it again (owner, 27 Dec). */
 val LocalGone = compositionLocalOf { emptySet<Secret>() }
 
 @Composable

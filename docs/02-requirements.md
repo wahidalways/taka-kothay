@@ -244,7 +244,7 @@ Check: Hide salary on → the DBBL salary entry shows Tk ••••, the year'
 **Show, Dots or Hide** *(owner, 27 Dec: "hide means hide")*. Salary (R42) and Total and balances (R65) each have the three in Lock and hiding. Dots is all of the above. **Hide** leaves nothing, no dots and no tap, until you choose Show or Dots there again, behind the PIN:
 - **Salary:** its entry stays in the list, with no amount. Totals it's part of go, and so do the reports, as every one of them is about what you earned.
 - **Total and balances:** My money has no total, places or eye, and an SMS no balance. Settings › Accounts lists none of them. Neither page says that something is hidden.
-- A hidden account (R75) works the same way: its entries have no amount, and there's no dots choice.
+- A hidden account (R75) loses its balance the same way, and there's no dots choice.
 - What would open with a hidden amount says where to go. A question that needs it says "some money".
 - Everything (R70) is only dots.
 
@@ -254,11 +254,10 @@ Check: Tk 45,000 comes in, Tk 25,000 to save, Tk 10,000 for family, Tk 3,600 spe
 **R70 Hide all money [M1].** *(Added 24 Dec, user decision.)* An eye button on Home, beside the gear. A tap turns every amount to dots on every page, in SMS text and in the app's notices (a fake-SMS warning still quotes its SMS); it stays so until you tap the eye again, which asks for the PIN or fingerprint when the lock is on, unless you opened the app since (R43). There's no tap on single figures meanwhile. What you type always shows, and a form that opens with an amount asks as the eye does. Percentages, counts and charts stay.
 
 **R75 Hide an account [M1].** *(Owner, 25 Dec: `design/mockups/settings-light-note`.)* Any bank or wallet, one or several, but not Cash. A list with all of them in Lock and hiding, and nowhere else *(owner, 27 Dec; the account's page had a switch too)*.
-- **What others see:** On My money nothing: it isn't listed, and the total adds up only the accounts you see there *(owner, 25 Dec)*. Accounts and banks doesn't list it or say one is hidden, even while they show *(owner, 27 Dec)*. Its entries stay in the list as "Hidden account" with no amount *(owner, 27 Dec; it was dots)*, and its SMS don't show. Search doesn't find them by amount.
-- **It still counts** in what you spent, your plan and your reports. A day's sum, or a filter's, with one of its entries in it isn't there meanwhile.
-- **To see it:** a tap on Hide accounts in Lock and hiding, and nowhere else, then the app's PIN or fingerprint *(owner, 27 Dec; a tap on an entry's dots did it too)*. Its SMS take no tap, and what would open with its amount, like Edit or its photo, says where to go. To see its entries, turn it off there. With no app PIN, the phone's own fingerprint, PIN or pattern; a phone with no lock warns first (R65). All of them show then, until you close Hide accounts or leave the app.
+- **What others see:** On My money nothing: it isn't listed, and the total adds up only the accounts you see there *(owner, 25 Dec)*. Accounts and banks doesn't list it or say one is hidden, even while they show *(owner, 27 Dec)*. Only what it holds is hidden *(owner, 27 Dec; its name, its amounts and its SMS were too)*: its entries show like any other, with the bank's name and the amount, and its SMS without the balance.
+- **It still counts** in what you spent, your plan and your reports.
+- **To see it:** a tap on Hide accounts in Lock and hiding, and nowhere else, then the app's PIN or fingerprint *(owner, 27 Dec; a tap on an entry's dots did it too)*. Its SMS take no tap for the balance. With no app PIN, the phone's own fingerprint, PIN or pattern; a phone with no lock warns first (R65). All of them show then, until you close Hide accounts or leave the app.
 - A restore keeps hidden what's hidden on this phone.
-- *Known limit:* a month's and a category's totals still show, so someone who adds up everything else could work out a hidden amount. So could what a person owes you, when the loan came from a hidden account.
 Check: eye on → Home, Entries, an entry with its SMS, Plan, People, My money and Settings show no amount; add cash → the amount you type shows; eye again → the PIN, then every amount is back.
 
 **R76 Choose the app's icon [M1].** *(Owner, 25 Dec: `design/mockups/icon-colours-note`.)* Eight colours in Colour and theme: the app's six, white and gold. Green at first. It doesn't follow the app's colour, and isn't in a backup: the phone itself remembers it. It asks first, because Android closes the app when its icon changes. A sent receipt has the icon in a white circle, in the app's colour.

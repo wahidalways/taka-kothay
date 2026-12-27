@@ -408,7 +408,7 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
             // With the PIN you've just given it, or while nothing's hidden, there's nobody to ask
             { Line(stringResource(R.string.hide_accounts), onTap = { if (on || away.all.isEmpty()) { away.show(true); accounts = true } else away.reveal { accounts = true } }) { data.accounts.count { it.id in away.all }.let { if (it > 0) Count(it) } } },
         ))
-        if (!on && (secrets - Secret.ACCOUNT).isNotEmpty()) item("warning") { PageNote(R.string.hide_needs_pin, colours.short) }
+        if (!on && secrets.isNotEmpty()) item("warning") { PageNote(R.string.hide_needs_pin, colours.short) }
         card("lock", R.string.lock_head, R.string.lock_page_note, rows = listOfNotNull(
             { SwitchRow(stringResource(R.string.pin_lock), null, on) { if (it) newPin() else scope.launch { store.setPin(null) } } },
             if (on && finger) ({ SwitchRow(stringResource(R.string.fingerprint), null, setup.fingerprint) { if (it) touch { scope.launch { store.setFingerprint(true) } } else scope.launch { store.setFingerprint(false) } } }) else null,
