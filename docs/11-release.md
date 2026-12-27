@@ -28,7 +28,7 @@ The GitHub account is `wahidalways`, the repo `wahidalways/taka-kothay`, and the
 
 | Way in | Cost | Updates | SMS permission on Android 15+ | When |
 | --- | --- | --- | --- | --- |
-| GitHub Releases, APK opened from the browser | Free | By hand: the app never checks for updates itself (Q1) | "Restricted setting" until App info › ⋮ › Allow restricted settings; setup shows the steps (07 §9) | From the first release |
+| GitHub Releases, APK opened from the browser | Free | By hand: once a day the app looks for a newer version and says so, which you can turn off (Q1) | "Restricted setting" until App info › ⋮ › Allow restricted settings; setup shows the steps (07 §9) | From the first release |
 | Obtainium, a free open-source app that installs from GitHub Releases | Free | Automatic | Not restricted, expected; tested in M1 (07 §12) | From the first release |
 | F-Droid | Free | Automatic, some days after GitHub | Not restricted, expected (07 §12) | v1.0 (M4); needs 6 months of public development (section 7) |
 | Google Play | $25 once | Automatic | Not restricted | Maybe later (section 16) |
@@ -49,7 +49,7 @@ When F-Droid ships our own signed APK (section 7), all three free ways carry the
 
 - **Before v1.0**: 0.9.0 is the first release anyone can try (owner, 27 Dec 2026), then 0.9.x fixes, and 1.0.0 at M4 (02 §13). All before 1.0.0 are marked Pre-release on GitHub (owner decision 6). The owner's OnePlus runs these signed builds from M1, so the owner's data carries on into 1.0 (Q6). A build from the owner's PC is signed with a different key (Android's debug key) and can't install over them; `10-build-plan.md` gives it its own app ID so both fit on one phone.
 - **A tag and a versionCode are used once.** If a draft release fails its checks, the fix goes out under the next PATCH number *(my call)*, because F-Droid and Obtainium may already have seen the tag.
-- **Changelog:** `CHANGELOG.md` in English for contributors, newest first. For users, one file per version in English and Bangla: `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`, at most 500 characters ([F-Droid](https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/)). F-Droid shows these files, and the GitHub Release copies them. Plain words: what's new, what's fixed, which banks.
+- **Changelog:** for contributors, the merged pull requests; there's no `CHANGELOG.md`. For users, one file per version in English and Bangla: `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`, at most 500 characters ([F-Droid](https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/)). F-Droid shows these files, and the GitHub Release copies them. Plain words: what's new, what's fixed, which banks.
 
 Example, 1.3.0 (`10300.txt`):
 
@@ -66,7 +66,7 @@ Every APK is signed. Android installs an update only when it's signed with the s
 - `keytool` from the JDK in `D:\android-build\jdk17` makes a PKCS12 keystore with one RSA 4096-bit key, valid for 50 years. Android's guide asks for at least 25 ([App signing](https://developer.android.com/studio/publish/app-signing)).
 - The certificate's name is `CN=Taka Kothay`, not the owner's name, because anyone can read it from the APK.
 - One long random password, made and kept in KeePassXC, a free open-source password manager. PKCS12 uses one password for the store and the key.
-- Its SHA-256 fingerprint goes in the README, `SECURITY.md`, every release text and F-Droid's metadata. It never changes, so it's how people check an APK (section 5).
+- Its SHA-256 fingerprint goes in the README, `SECURITY.md` once it's written (section 14), every release text and F-Droid's metadata. It never changes, so it's how people check an APK (section 5).
 
 **Where it's kept:**
 
@@ -102,7 +102,7 @@ So rotation is only for a leak, never planned. **If the key leaks**, someone cou
 | 1 | Read versionName and versionCode from `app/build.gradle.kts` | The tag isn't `v` + versionName, the code breaks the scheme, or it isn't higher than the last release's |
 | 2 | The push checks from `10-build-plan.md` on the tagged commit: sample SMS (R6), money rules, migrations (08), lint with missing Bangla fatal (07 §5) | Any fails |
 | 3 | Release build, unsigned, from the clean tagged commit, JDK 17 | The build fails |
-| 4 | On that APK: only the rates client may go online (Q1, 07 §8), under 10 MB (Q3), no Google dependency-info block (section 7) | Any fails |
+| 4 | On that APK: only the update check may go online (Q1), under 10 MB (Q3), no Google dependency-info block (section 7) | Any fails |
 | 5 | Sign with `apksigner` from build tools 34, then `apksigner verify --print-certs` | The fingerprint isn't the one written in the repo |
 | 6 | SHA-256 of each APK into `SHA256SUMS` | |
 | 7 | A draft GitHub Release with the APK, `SHA256SUMS` and the text below | |
@@ -202,7 +202,7 @@ Categories:
 License: GPL-3.0-or-later    # the exact form follows the LICENSE file (10-build-plan.md)
 SourceCode: https://github.com/wahidalways/taka-kothay
 IssueTracker: https://github.com/wahidalways/taka-kothay/issues
-Changelog: https://github.com/wahidalways/taka-kothay/blob/main/CHANGELOG.md
+Changelog: https://github.com/wahidalways/taka-kothay/releases
 AutoName: Taka Kothay
 
 RepoType: git
@@ -313,19 +313,18 @@ What it does
 • Hide salary and Hide balances, and a lock with PIN or fingerprint
 • Automatic daily backups, locked with your password
 • Bangla and English, light and dark
-• Other currencies, converted at the day's rate
 
 Your SMS stay on your phone
 • No sign-up. No account, no ads, no analytics, no crash reports.
 • It keeps only SMS from the banks and wallets it knows, and fake-looking money SMS for its warning. Every other SMS is read on the phone and never stored.
-• It goes online for two things: exchange rates, only after you start using another currency (api.frankfurter.dev), and once a day to see if there's a newer version (GitHub), which you can turn off. Those requests carry nothing about you or your money.
+• It goes online for one thing: once a day it looks for a newer version (GitHub), which you can turn off. That request carries nothing about you or your money.
 • You can lock backups with a password. If you say yes, a copy goes to your Google account through Android's own backup. Android locks it with your phone's screen lock, so Google can't read it.
 • The code is open (GPL-3.0), so anyone can check all of this.
 
 Permissions
 • SMS: to read money SMS. Android's popup says "send and view SMS messages"; Taka Kothay only reads and never sends an SMS.
 • Notifications: reminders and the fake SMS warning.
-• Internet: exchange rates only.
+• Internet: only to look for a newer version.
 
 Not a bank app
 Not made by or connected to bKash, Nagad, Rocket, Upay or any bank. Their names appear only so their SMS can be read. Taka Kothay can't send money or pay, and it never asks for your bKash PIN, bank PIN or OTP.
@@ -354,19 +353,18 @@ Settings › Banks and wallets lists what it reads now. From an SMS it couldn't 
 • "বেতন লুকান" আর "ব্যালেন্স লুকান", আর পিন বা ফিঙ্গারপ্রিন্ট দিয়ে লক
 • প্রতিদিন নিজে থেকে ব্যাকআপ, আপনার পাসওয়ার্ড দিয়ে লক করা
 • বাংলা আর ইংরেজি, লাইট আর ডার্ক
-• অন্য মুদ্রায় খরচ, আজকের রেটে টাকায় হিসাব
 
 আপনার এসএমএস আপনার ফোনেই থাকে
 • সাইন আপ লাগে না। কোনো অ্যাকাউন্ট, বিজ্ঞাপন, অ্যানালিটিক্স বা ক্র্যাশ রিপোর্ট নেই।
 • অ্যাপ শুধু চেনা ব্যাংক আর ওয়ালেটের এসএমএস রাখে, আর সতর্ক করার জন্য ভুয়া মনে হওয়া লেনদেনের এসএমএস। বাকি কোনো এসএমএস জমা রাখে না।
-• অ্যাপ অনলাইনে যায় শুধু একটা কাজে: মুদ্রার রেট আনতে, তা-ও আপনি অন্য মুদ্রা ব্যবহার শুরু করলে। সেই অনুরোধে আপনার বা আপনার টাকার কোনো তথ্য থাকে না (api.frankfurter.dev)।
+• অ্যাপ অনলাইনে যায় শুধু একটা কাজে: দিনে একবার দেখে নতুন ভার্সন এসেছে কি না (GitHub)। চাইলে এটা বন্ধ রাখতে পারেন। সেই অনুরোধে আপনার বা আপনার টাকার কোনো তথ্য থাকে না।
 • ব্যাকআপ আপনার পাসওয়ার্ড দিয়ে লক করা থাকে। সেটআপে হ্যাঁ বললে লক করা একটা কপি অ্যান্ড্রয়েডের নিজের ব্যাকআপে আপনার গুগল অ্যাকাউন্টে যায়। গুগল সেটা পড়তে পারে না।
 • কোড ওপেন সোর্স (GPL-3.0), তাই যে কেউ এসব মিলিয়ে দেখতে পারেন।
 
 অনুমতি
 • এসএমএস: লেনদেনের এসএমএস পড়তে। অ্যান্ড্রয়েডের পপআপে লেখা থাকে "এসএমএস পাঠাতে ও দেখতে"; টাকা কোথায় অ্যাপ শুধু পড়ে, কখনো এসএমএস পাঠায় না।
 • নোটিফিকেশন: মনে করিয়ে দেওয়া আর ভুয়া এসএমএস সতর্কতা।
-• ইন্টারনেট: শুধু মুদ্রার রেট।
+• ইন্টারনেট: শুধু নতুন ভার্সন এসেছে কি না দেখতে।
 
 এটা ব্যাংকের অ্যাপ নয়
 বিকাশ, নগদ, রকেট, উপায় বা কোনো ব্যাংক এটি বানায়নি, তাদের সঙ্গে কোনো যোগও নেই। তাদের নাম আছে শুধু তাদের এসএমএস পড়ার জন্য। এই অ্যাপ দিয়ে টাকা পাঠানো বা পেমেন্ট করা যায় না, আর এটা কখনো আপনার বিকাশ পিন, ব্যাংকের পিন বা ওটিপি চায় না।
@@ -402,7 +400,7 @@ The owner, or a maintainer the owner trusts, runs this for every release. Stage 
 
 1. Everything for the release is merged, and the push checks are green (`10-build-plan.md`).
 2. versionName and versionCode are raised in `app/build.gradle.kts` (section 2).
-3. `CHANGELOG.md` has the version, and `changelogs/<versionCode>.txt` exists in `en-US` and `bn-BD`; the owner has read the Bangla.
+3. `changelogs/<versionCode>.txt` exists in `en-US` and `bn-BD`; the owner has read the Bangla.
 4. A sender added or changed (R6): its samples pass, the release text names the bank in English and Bangla (glossary), and a new sender's text says the app reads its last 6 months once. The Banks and wallets list is rechecked against Bangladesh Bank's lists (06 says so before every release).
 5. In November: next year's holiday list is in (section 12).
 6. The listing still matches what the app does; screenshots are retaken if those screens changed.
@@ -453,10 +451,10 @@ Android won't move an app back to an older version without uninstalling it, and 
 
 ## 14. Security issues (`SECURITY.md`)
 
-`SECURITY.md` in the repo says *(my call on the details)*:
+Not written yet; it comes before 1.0. `SECURITY.md` in the repo will say *(my call on the details)*:
 
 - **How to report:** GitHub's private vulnerability reporting (the repo's Security tab › Report a vulnerability), switched on in the repo settings ([GitHub](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository)), or the project email (owner decision 5). Never a public issue.
-- **What counts:** anything that sends data off the phone besides the rates request (Q1); reading a backup without its password (R56); getting past the app lock (R43); a fake SMS counted as real money (R59); an SMS that crashes the app or makes other SMS go missing (Q5); a widget, tile or notification that shows a hidden figure (R42, R65); an APK whose fingerprint isn't ours.
+- **What counts:** anything that sends data off the phone besides the update check (Q1); reading a backup without its password (R56); getting past the app lock (R43); a fake SMS counted as real money (R59); an SMS that crashes the app or makes other SMS go missing (Q5); a widget, tile or notification that shows a hidden figure (R42, R65); an APK whose fingerprint isn't ours.
 - **Versions looked after:** the latest release only.
 - **What happens:** a reply within 7 days; the fix in a PATCH release as soon as it's ready; then a GitHub security advisory that credits the reporter, if they want.
 - **The signing fingerprint,** so anyone can check an APK.

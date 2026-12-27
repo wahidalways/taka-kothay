@@ -56,6 +56,9 @@ android {
         }
     }
 
+    // Its name too, or a phone with both shows two apps called the same.
+    sourceSets.getByName("quick").res.srcDir("src/debug/res")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -158,7 +161,7 @@ abstract class NetworkScan : DefaultTask() {
             }
         }
         if (offenders.isNotEmpty()) throw GradleException(
-            "Q1: only the rates client and the update check may go online. These classes use the network and aren't in " +
+            "Q1: only the update check may go online. These classes use the network and aren't in " +
                 "${allowList.get().asFile.name}:\n  " + offenders.joinToString("\n  "),
         )
     }

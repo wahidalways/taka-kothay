@@ -934,7 +934,6 @@
         <item quantity="one">আপনার মাসের খরচে প্রায় %1$s মাস চলবে</item>
         <item quantity="other">আপনার মাসের খরচে প্রায় %1$s মাস চলবে</item>
     </plurals>
-    <string name="so_far">%1$s, এ পর্যন্ত</string>
     <string name="bill_saving">এটা সঞ্চয়</string>
     <string name="bill_saving_small">ডিপিএস, এফডিআর বা জমার জন্য, খরচ নয়</string>
     <string name="out_of">%1$s-এর মধ্যে</string>
@@ -1198,8 +1197,6 @@
     <string name="recovery_keep">কাগজে লিখুন, বা বিশ্বস্ত কাউকে পাঠিয়ে রাখুন। শুধু এই ফোনে রাখলে ফোন হারালে কোডও হারাবে।</string>
     <string name="copy">কপি করুন</string>
     <string name="copied">কপি হয়েছে</string>
-    <string name="yours_tell_title">টাকা এলে-গেলে জানুন</string>
-    <string name="yours_tell">নোটিফিকেশন চালু করুন</string>
     <string name="recovery_done">রেখে দিয়েছি</string>
     <string name="recover_body">রিকভারি কোড দিলে নতুন পিন দিতে পারবেন।</string>
     <string name="recover_wrong">কোডটি ঠিক নয়। দেখে আবার দিন</string>
@@ -1365,7 +1362,6 @@
     <string name="daily_costs">নিয়মিত খরচ</string>
     <string name="daily_note">নির্দিষ্ট দিনের ক্যাশ, যেমন অফিসে যাতায়াত</string>
     <string name="daily_add">নিয়মিত খরচ যোগ করুন</string>
-    <string name="daily_change">নিয়মিত খরচ বদলান</string>
     <string name="daily_auto">নিজেই যোগ হয়</string>
     <string name="daily_asks">জিজ্ঞেস করে</string>
     <string name="daily_name_hint">অফিসে যাতায়াত</string>

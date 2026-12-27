@@ -950,7 +950,6 @@
         <item quantity="one">About %1$s month at your usual spending</item>
         <item quantity="other">About %1$s months at your usual spending</item>
     </plurals>
-    <string name="so_far">%1$s so far</string>
     <string name="bill_saving">It\'s savings</string>
     <string name="bill_saving_small">For a DPS, FDR or any deposit. Saved, not spent</string>
     <string name="out_of">of %1$s</string>
@@ -1215,8 +1214,6 @@
     <string name="recovery_keep">Write it on paper, or send it to someone you trust. Kept only on this phone, it\'s lost with the phone.</string>
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
-    <string name="yours_tell_title">Know when money moves</string>
-    <string name="yours_tell">Turn on notifications</string>
     <string name="recovery_done">I\'ve kept it</string>
     <string name="recover_body">Type your recovery code to set a new PIN.</string>
     <string name="recover_wrong">That code isn\'t right. Check it and try again</string>
@@ -1383,7 +1380,6 @@
     <string name="daily_costs">Regular costs</string>
     <string name="daily_note">Cash for set days, like office transport</string>
     <string name="daily_add">Add a regular cost</string>
-    <string name="daily_change">Change regular cost</string>
     <string name="daily_auto">added by itself</string>
     <string name="daily_asks">asks you</string>
     <string name="daily_name_hint">Office transport</string>

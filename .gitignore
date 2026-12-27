@@ -39,3 +39,9 @@ bin/
 
 # Python, for docs/guide
 __pycache__/
+
+# Java crash logs
+hs_err_pid*.log
+
+# Pictures of the real app beside the mockups; the ones already here stay
+design/mockups/*-real.png

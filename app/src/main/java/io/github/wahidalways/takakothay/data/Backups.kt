@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.security.keystore.KeyGenParameterSpec
@@ -163,7 +164,30 @@ class Backups(private val context: Context, private val db: AppDb, private val s
     suspend fun restore(password: String?) {
         if (key() == null) if (password == null) dropPassword() else setPassword(password)
         val ready = ready(context).apply { deleteRecursively() }
+        keepHidden(part(context))
         if (!part(context).renameTo(ready)) throw IOException("not kept")
+    }
+
+    /**
+     * An account hidden on this phone stays hidden, or a restore would show it without the PIN (R75). The backup numbers
+     * its accounts its own way, so it's found by sender and number, and one the backup hasn't got is added for its next SMS.
+     */
+    private suspend fun keepHidden(part: File) {
+        val here = settings.hiddenAccounts.first()
+        val rows = db.dao().accounts().first().filter { it.id in here }
+        if (rows.isEmpty()) return
+        val ids = SQLiteDatabase.openDatabase(File(part, DB).path, null, SQLiteDatabase.OPEN_READWRITE).use { theirs ->
+            rows.map { a ->
+                // The same SIM first: another phone numbers them anew
+                theirs.rawQuery("SELECT id FROM account WHERE senderId = ? AND kind = ? AND numberTail = ? ORDER BY subId = ? DESC LIMIT 1", arrayOf(a.senderId, a.kind, a.numberTail, a.subId))
+                    .use { if (it.moveToFirst()) it.getLong(0) else null }
+                    ?: theirs.insertOrThrow("account", null, ContentValues().apply {
+                        put("kind", a.kind); put("senderId", a.senderId); put("numberTail", a.numberTail); put("subId", a.subId)
+                        put("name", a.name); put("currency", a.currency); put("isOwn", a.isOwn); put("noSalaryQuestion", a.noSalaryQuestion)
+                    })
+            }
+        }
+        File(part, SETTINGS).run { writeText(settings.alsoHiding(readText(), ids)) }
     }
 
     companion object {
@@ -187,6 +211,7 @@ class Backups(private val context: Context, private val db: AppDb, private val s
          * shortcut: Android numbers SIMs anew on another phone, so someone with two numbers at one sender gets new accounts there; ask which is which (07 decision 2) when that happens to someone.
          */
         suspend fun takeRestored(context: Context, settings: Settings) {
+            part(context).deleteRecursively() // what a restore you cancelled had opened
             val from = ready(context)
             if (!from.exists()) return
             val db = context.getDatabasePath(DB)

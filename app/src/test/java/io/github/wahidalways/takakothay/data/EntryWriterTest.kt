@@ -1628,20 +1628,23 @@ class EntryWriterTest {
         assertEquals(after, rows())
     }
 
-    @Test fun `R60 an SMS you dismissed goes after 30 days, and its gap still isn't asked about`() = runBlocking {
+    @Test fun `R60 the text of an SMS you dismissed goes after 30 days, and neither it nor its gap is asked about again`() = runBlocking {
         val w = writer()
         val now = System.currentTimeMillis()
         suspend fun gaps() = db.checks { now + 60 * day }.first().gaps.size
         w.write(credited("0001", "1,000.00", "10,000.00", sat19))
-        w.write(Sms("BRAC BANK", "Your BRAC Bank A/C#00000**0001 was adjusted for TK 300.00 today.", sat19 + day))
+        val adjusted = Sms("BRAC BANK", "Your BRAC Bank A/C#00000**0001 was adjusted for TK 300.00 today.", sat19 + day)
+        w.write(adjusted)
         w.write(credited("0001", "1,000.00", "11,300.00", sat19 + 2 * day))
         w.write(credited("0001", "1,000.00", "12,800.00", sat19 + 4 * day))
         dao.moveSms(dao.smsWith("unread").single().id, "ignored", EntryWriter.DISMISSED, now)
         assertEquals("only the one nobody explained", 1, gaps())
         db.cleanUp(now + KEEP_IGNORED)
-        assertEquals(1, dao.smsWith("ignored").size)
+        assertEquals(adjusted.body, dao.smsWith("ignored").single().body)
         db.cleanUp(now + KEEP_IGNORED + 1)
-        assertEquals(0, dao.smsWith("ignored").size)
+        assertEquals("", dao.smsWith("ignored").single().body)
+        assertEquals("its bank off and on reads it again", Written.SEEN_BEFORE, w.write(adjusted))
+        assertEquals(0, dao.smsWith("unread").size)
         assertEquals(1, gaps())
         assertEquals("entries keep their SMS", 3, dao.smsWith("entry").size)
     }
