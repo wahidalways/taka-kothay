@@ -72,6 +72,9 @@ data class Filter(
     }
 }
 
+/** An investment return as only your own money in it, so the rows under Back from investment add up to its sum. */
+internal fun EntryLine.ownPart(): EntryLine = copy(countAs = CountAs.NONE, amountMinor = backMinor ?: 0)
+
 /** What the Entries tab shows: the list under [filter], or its month as a [calendar]. */
 data class EntriesView(val calendar: Boolean = false, val filter: Filter = Filter()) : Serializable {
     private companion object {

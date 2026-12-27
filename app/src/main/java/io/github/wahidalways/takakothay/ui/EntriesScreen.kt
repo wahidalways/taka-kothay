@@ -331,7 +331,7 @@ fun EntriesScreen(
                     is ListRow.Day -> DayHead(row.day, row.out, today, row.day in away)
                     is ListRow.Line -> {
                         val id = row.entry.id
-                        FlatRow(row.entry, row.first, data, texts, if (selecting) id in picked else null, { picked = picked + id }) {
+                        FlatRow(if (filter.back) row.entry.ownPart() else row.entry, row.first, data, texts, if (selecting) id in picked else null, { picked = picked + id }) {
                             if (selecting) picked = if (id in picked) picked - id else picked + id else nav.open(EntryPlace(id))
                         }
                     }
