@@ -262,8 +262,8 @@ fun Welcome(onRestore: () -> Unit, onLanguage: (String) -> Unit, onStart: () -> 
                 ) { Text(stringResource(name), color = if (on) colours.onBandCtr else Band.ink, fontWeight = if (on) FontWeight.Medium else null) }
             }
         }
-        // Smaller on a short screen, so the button still shows
-        Taka(Modifier.align(Alignment.End).padding(vertical = 16.dp).height((high * 0.42f).coerceIn(120.dp, 340.dp))) { coin.value }
+        // What the words, the buttons and the bars leave (about 490 dp), so Start shows on a short screen too
+        Taka(Modifier.align(Alignment.End).padding(vertical = 16.dp).height((high - 490.dp).coerceIn(120.dp, 340.dp))) { coin.value }
         Column {
             Text(stringResource(R.string.name_shown), Modifier.semantics { heading() }, Band.ink, fontSize = 42.sp, lineHeight = 56.sp, fontWeight = FontWeight.Medium)
             Text(stringResource(R.string.motto), Modifier.padding(top = 4.dp), Band.coin, fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
@@ -572,7 +572,7 @@ fun Accounts(lines: List<AccountLine>, found: SmsSync.Found, senders: Map<String
     val own = lines.filter { it.account.id !in others }
     if (lines.isEmpty()) return SetupPage(2f, stringResource(R.string.none_title), stringResource(R.string.none_body), null, foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(emptySet()) } })
     SetupPage(
-        2f, stringResource(R.string.accounts_title, found.money.toLong().lakh(lang)), stringResource(R.string.accounts_body), null,
+        2f, stringResource(R.string.accounts_title), stringResource(R.string.accounts_body), null,
         foot = { MainButton(stringResource(R.string.next), Modifier.fillMaxWidth()) { onNext(own.map { it.account.id }.toSet()) } },
     ) {
         lines.forEachIndexed { i, line ->
