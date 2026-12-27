@@ -23,6 +23,12 @@ class VeilTest {
         assertEquals(emptyList<String>(), theirs)
     }
 
+    /** A tap on an entry would tell whoever holds the phone (R75). */
+    @Test fun `only Lock and hiding shows the accounts you hide`() {
+        val ways = File("src/main/java").walk().filter { it.extension == "kt" && Regex("""\b(away|LocalAway\.current)\.(reveal|show)\b""").containsMatchIn(it.readText()) }.map { it.name }.toList()
+        assertEquals(listOf("LockScreen.kt"), ways)
+    }
+
     /** The month's plan opens with your salary on it when it's a first guess. Reports asked for the PIN already. */
     @Test fun `every way to the month's plan asks first`() {
         val ways = File("src/main/java").walk().filter { it.extension == "kt" && "nav.open(SplitPlace())" in it.readText() }.map { it.name }.sorted().toList()
