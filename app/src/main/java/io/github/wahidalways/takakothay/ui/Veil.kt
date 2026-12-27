@@ -108,7 +108,7 @@ private var declined = false
 fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
     val own = LocalSecrets.current
     val secrets = if (LocalUnwarned.current) own + Secret.BALANCE else own
-    val reveal = if (gone(Secret.BALANCE)) guard(Secret.BALANCE) else LocalReveal.current
+    val reveal = LocalReveal.current
     val hidden = secrets.hide(Secret.BALANCE)
     var seen by remember { mutableStateOf(false) }
     // Hidden again after that, it's away again

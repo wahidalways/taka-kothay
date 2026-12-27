@@ -243,7 +243,7 @@ Check: Hide salary on → the DBBL salary entry shows Tk ••••, the year'
 
 **Show, Dots or Hide** *(owner, 27 Dec: "hide means hide")*. Salary (R42) and Total and balances (R65) each have the three in Lock and hiding. Dots is all of the above. **Hide** leaves nothing, no dots and no tap, until you choose Show or Dots there again, behind the PIN:
 - **Salary:** its entry stays in the list, with no amount. Totals it's part of go, and so do the reports, as every one of them is about what you earned.
-- **Total and balances:** My money has no total, places or eye, and an SMS no balance. Settings › Accounts still has one row for all of them, which no longer opens.
+- **Total and balances:** My money has no total, places or eye, and an SMS no balance. Settings › Accounts lists none of them. Neither page says that something is hidden.
 - A hidden account (R75) works the same way: its entries have no amount, and there's no dots choice.
 - What would open with a hidden amount says where to go. A question that needs it says "some money".
 - Everything (R70) is only dots.

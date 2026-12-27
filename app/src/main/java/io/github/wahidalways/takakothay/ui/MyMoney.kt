@@ -121,8 +121,8 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
                 if (!dots && Secret.ALL !in secrets && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
             }
         }) {
-            if (gone) item("gone") { Text(stringResource(R.string.gone_said), Modifier.padding(24.dp), colours.ink2) }
-            else item("where") {
+            // Nor a word that something is hidden (owner, 27 Dec)
+            if (!gone) item("where") {
                 Column {
                     PartHead(stringResource(R.string.where_it_is))
                     if (show != null) PlainRow(stringResource(R.string.accounts_away), stringResource(R.string.hidden_tap), null, true, onTap = show)
@@ -200,4 +200,4 @@ internal fun thousands(minor: Long): String {
 
 /** In place of every account while they're hidden: no bank, number or amount. */
 @Composable
-internal fun AllAccounts(onShow: () -> Unit) = Line(stringResource(R.string.all_accounts), stringResource(if (gone(Secret.BALANCE)) R.string.hidden else R.string.hidden_tap), onTap = onShow)
+internal fun AllAccounts(onShow: () -> Unit) = Line(stringResource(R.string.all_accounts), stringResource(R.string.hidden_tap), onTap = onShow)

@@ -100,9 +100,10 @@ internal fun AccountsPage(data: EntriesData, texts: EntryTexts, senders: Map<Str
             icon = if (line.account.senderId in MOBILE) R.drawable.ic_phone else R.drawable.ic_wallet,
         ) { if (line.account.isOwn) line.balance?.let { MoneyText(it.now, secret = Secret.BALANCE) } }
     }
+    val gone = gone(Secret.BALANCE)
     AccountsAway { show ->
         Page(title, nav) {
-            if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
+            if (gone) {} else if (show != null) card("away", rows = listOf { AllAccounts(show) }) else {
                 card("own", R.string.accounts_yours, R.string.accounts_yours_note, rows = own.map(::row) + {
                     Line(stringResource(if (data.own) R.string.own_count_title else R.string.cash_wallet), if (cash.minor < 0) stringResource(R.string.cash_count_now) else null, onTap = { nav.open(CountPlace) }, icon = R.drawable.ic_cash) { if (cash.started) MoneyText(Money(cash.minor.coerceAtLeast(0)), secret = Secret.BALANCE) else Value(stringResource(R.string.cash_uncounted)) }
                 })
