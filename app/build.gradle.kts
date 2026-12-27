@@ -23,8 +23,8 @@ android {
         // 36, not 37: Android 17 holds back SMS with codes from apps that target it (07 section 11).
         targetSdk { version = release(36) }
         // Plain values, never worked out by code, so F-Droid's update check can read them (11 section 2).
-        versionCode = 900
-        versionName = "0.9.0"
+        versionCode = 10000
+        versionName = "1.0.0"
     }
 
     signingConfigs {

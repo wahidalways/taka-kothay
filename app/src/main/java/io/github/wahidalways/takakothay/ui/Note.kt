@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -95,11 +97,11 @@ internal fun NoteTop(above: Int, onHold: (() -> Unit)? = null, content: @Composa
 
 /** A page under Home with a note's top: its bar stays, and [top] and [content] scroll. [after] ends the bar. */
 @Composable
-internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @Composable () -> Unit, top: @Composable ColumnScope.() -> Unit, tab: Boolean = false, content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
+internal fun NotePage(title: String, @DrawableRes icon: Int?, nav: Nav, after: @Composable () -> Unit, top: @Composable ColumnScope.() -> Unit, tab: Boolean = false, list: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     var bar by remember { mutableIntStateOf(0) }
     NoteBar(title, icon, nav, tab, { bar = it }, after)
     val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = foot + 24.dp)) {
+    LazyColumn(Modifier.weight(1f), list, PaddingValues(bottom = foot + 24.dp)) {
         item("top") { NoteTop(bar) { top() } }
         content()
     }
@@ -126,14 +128,20 @@ internal fun NoteBar(title: String, @DrawableRes icon: Int?, onBack: (() -> Unit
 internal fun NoteRow(onHigh: (Int) -> Unit, start: Dp = 12.dp, content: @Composable RowScope.() -> Unit) =
     Row(Modifier.fillMaxWidth().onSizeChanged { onHigh(it.height) }.background(Band.back).waves().belowCamera().heightIn(min = 56.dp).padding(start = start, end = 12.dp), verticalAlignment = Alignment.CenterVertically, content = content)
 
-/** The month a tab's first page shows, as its title, and the way to another. */
+/** The month a tab's first page shows, as its title, and the way to another. [under] stands below it. */
 @Composable
-internal fun MonthTitle(text: String, onTap: () -> Unit) = Row(
+internal fun MonthTitle(text: String, under: (@Composable () -> Unit)? = null, onTap: () -> Unit) = Row(
     Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.cycles), role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 8.dp),
-    Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+    verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(text, color = Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    Glyph(R.drawable.ic_down, null, Modifier.size(16.dp), Band.ink2)
+    Column {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Tight, so with two lines the bar stays as high as with one
+            Text(text, color = Band.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, style = if (under == null) LocalTextStyle.current else LocalTextStyle.current.copy(lineHeightStyle = Tight))
+            Glyph(R.drawable.ic_down, null, Modifier.size(16.dp), Band.ink2)
+        }
+        under?.invoke()
+    }
 }
 
 /** A word to tap on the green. */
@@ -186,7 +194,7 @@ internal fun Modifier.waves(above: Int = 0): Modifier = clipToBounds().drawWithC
     onDrawBehind { drawWaves(path) }
 }
 
-internal fun DrawScope.drawWaves(path: Path) = drawPath(path, Band.ink.copy(alpha = 0.13f), style = Stroke(0.7.dp.toPx()))
+internal fun DrawScope.drawWaves(path: Path) = drawPath(path, Band.ink.copy(alpha = 0.07f), style = Stroke(0.7.dp.toPx()))
 
 internal fun Density.wavePath(size: Size, above: Int = 0): Path {
     val dp = 1.dp.toPx()
@@ -203,11 +211,11 @@ internal fun Density.wavePath(size: Size, above: Int = 0): Path {
     return path
 }
 
-/** The woven band: the bright part is the [used] share, [more] in amber what something would add, and [today] marks how much of the month is gone. The words around it say it too. */
+/** The woven band: the bright part is the [used] share, [more] in amber what something would add, and [today] marks how much of the month is gone, or what else the [name] says. The words around it say it too. */
 @Composable
-internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modifier = Modifier, more: Float = 0f) = Column(modifier.fillMaxWidth().clearAndSetSemantics {}) {
+internal fun WovenBand(used: Float, today: Float?, colour: Color, modifier: Modifier = Modifier, more: Float = 0f, name: String = stringResource(R.string.today)) = Column(modifier.fillMaxWidth().clearAndSetSemantics {}) {
     if (today != null) {
-        val label = @Composable { m: Modifier -> Text(stringResource(R.string.today), m, Band.ink, maxLines = 1, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium) }
+        val label = @Composable { m: Modifier -> Text(name, m, Band.ink, maxLines = 1, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium) }
         // Late in the month there's no room after the mark
         if (today > 0.8f) Box(Modifier.fillMaxWidth(today), Alignment.CenterEnd) { label(Modifier.padding(end = 8.dp)) }
         else Row { Spacer(Modifier.fillMaxWidth(today)); label(Modifier.padding(start = 8.dp)) }

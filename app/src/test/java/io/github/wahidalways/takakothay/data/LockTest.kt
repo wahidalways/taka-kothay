@@ -2,6 +2,7 @@ package io.github.wahidalways.takakothay.data
 
 import android.os.SystemClock
 import io.github.wahidalways.takakothay.core.MonthPlan
+import java.time.LocalTime
 import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -172,6 +173,11 @@ class LockTest {
         assertTrue(s.evening.first())
         s.setEvening(false)
         assertFalse("off stays off", s.evening.first())
+        assertEquals(LocalTime.of(21, 0), s.eveningAt.first())
+        s.setEveningAt(LocalTime.of(22, 30))
+        assertEquals(LocalTime.of(22, 30), s.eveningAt.first())
+        s.setEveningAt(LocalTime.of(3, 0))
+        assertEquals("not an evening", LocalTime.of(21, 0), s.eveningAt.first())
         s.setSaidPay(45_000_00, 25)
         assertEquals(45_000_00L to 25, s.saidPay.first())
         val partway = MonthPlan(false, 13_000_00, mapOf(2L to 5_000_00L), java.time.LocalDate.of(2026, 12, 26))

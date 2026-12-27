@@ -22,6 +22,8 @@ class PaydayTest {
         assertEquals(today.plusDays(8), a.after(tk(3_000)).shortOn, "Tk 5,600 went in 8 days, and the bill is due on the 9th")
         val home = PaydayAnswer(tk(6_050), tk(1_336), day("2026-12-20"), day("2026-12-24"))
         assertEquals(listOf(tk(1_512), tk(700)), listOf(home.perDay, home.left.about()))
+        assertEquals(tk(1_500), home.aDay)
+        assertEquals(tk(20), PaydayAnswer(tk(100), tk(0), today, today.plusDays(5)).aDay, "Never about nothing")
     }
 
     @Test
@@ -73,6 +75,17 @@ class PaydayTest {
             assertTrue(all.first().each <= usual * 100L, "the first never takes more than there is")
             assertTrue(all.all { it.at(it.ready!!) >= it.price }, "$price")
         }
+    }
+
+    @Test
+    fun `how it came to what's left adds up, and family's part takes what you sent first`() {
+        // Of Tk 24,000 family has 4,000 and used 2,000, so 2,000 of the 3,000 sent is most likely its own
+        val a = PaydayAnswer(tk(8_000), tk(0), today, today.plusDays(10), daily = mapOf(today.plusDays(1) to 500_00L))
+        val family = Part(1, 4_000_00, 2_000_00, 0)
+        fun own(spent: Long, sent: Long, part: Part?) = a.own(20_000_00, spent, sent, part).also { assertEquals(a.free.minor, it.plan - it.spent - it.pay - it.sent) }
+        assertEquals(OwnMonth(20_000_00, 11_000_00, 500_00, 1_000_00, 0), own(11_000_00, 3_000_00, family))
+        assertEquals(OwnMonth(20_000_00, 9_000_00, 500_00, 3_000_00, 0), own(9_000_00, 3_000_00, null))
+        assertEquals(200_00L, own(12_200_00, 0, null).apart, "what a part pays of the bills isn't yours to pay")
     }
 
     @Test

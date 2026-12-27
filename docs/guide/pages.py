@@ -82,7 +82,7 @@ PAGES = [
          ("Left to spend", "What you can still spend this month, after bills and savings. Beside it is how much that is a day. Tap to see the sum."),
          ("আর খরচ করা যাবে", "বিল আর জমার টাকা বাদ দিয়ে এ মাসে যা বাকি। পাশে লেখা দিনে কত পড়ে। ট্যাপ করলে পুরো হিসাব দেখা যায়।")),
         ((63, 764, 526, 889),
-         ("Can I afford it?", "Type a price before you buy. The app says yes or no, or when."),
+         ("Can I buy it?", "Type a price before you buy. The app says yes or no, or when."),
          ("কিনতে পারব?", "কেনার আগে দাম লিখুন। অ্যাপ বলবে পারবেন কি না, না পারলে কবে।")),
         ((553, 764, 1017, 889),
          ("My money", "All your accounts and cash in one place."),
@@ -184,7 +184,7 @@ PAGES = [
          ("Coming up", "Bills, installments and DPS, with their dates. Tap one to change it or mark it paid."),
          ("সামনে যা আসছে", "বিল, কিস্তি আর ডিপিএস, তারিখসহ। ট্যাপ করে বদলান বা দেওয়া হয়েছে বলে দিন।")),
      ]),
-    ("afford", ("Can I afford it?", "কিনতে পারব?"),
+    ("afford", ("Can I buy it?", "কিনতে পারব?"),
      ("Open it from Home before you buy something big.", "বড় কিছু কেনার আগে হোম থেকে এটা খুলুন।"), [
         ((45, 770, 690, 960),
          ("Price", "Type what it costs."),

@@ -120,34 +120,37 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object CountPlace : NavKey
 
-/** Add over a page, with the sheet it opens. */
+/** What a new entry begins with: its name and its category. */
+class Begin(val name: String, val category: Long)
+
+/** Add over a page, with the sheet it opens, which begins with [begin]. [small] while the page is scrolled. */
 @Composable
-fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, button: Boolean = true) {
+fun BoxScope.PlusAdd(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, open: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }, button: Boolean = true, small: Boolean = false, begin: Begin? = null) {
     var adding by open
-    if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd), spot = Spot.ADD) { adding = true }
+    if (button) AddButton(nav, Modifier.align(Alignment.BottomEnd), spot = Spot.ADD, small = small) { adding = true }
     // Still open while you count, so it's there on the way back. Once this page is: a window opening halfway a back swipe ends the swipe
-    if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }, nav = nav) { adding = false }
+    if (adding && LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible) CashSheet(data, rememberTexts(data, senders), db, scope, onCount = { nav.open(CountPlace) }, category = begin?.category, called = begin?.name.orEmpty(), nav = nav) { adding = false }
 }
 
 /** What cash that came in was. */
 private enum class Came(@StringRes val title: Int, @StringRes val small: Int) { EARNED(R.string.income, R.string.came_earned), PAY(R.string.my_salary, R.string.came_pay), BACK(R.string.came_back, R.string.came_back_small), THEIRS(R.string.others_money, R.string.came_theirs) }
 
-/** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. A new one can begin with a [category] or as [cameIn]. With [nav] the page says it's saved, with Undo. */
+/** `.sheet.add` (R23): cash you spent or got, or with [old] one you added before. A new one can begin with a [category], [called] something, as [cameIn], or as your [pay]. With [nav] the page says it's saved, with Undo. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, old: EntryRow? = null, onCount: (() -> Unit)? = null, category: Long? = null, cameIn: Boolean = false, nav: Nav? = null, onClose: () -> Unit) {
+fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineScope, old: EntryRow? = null, onCount: (() -> Unit)? = null, category: Long? = null, called: String = "", cameIn: Boolean = false, pay: Boolean = false, nav: Nav? = null, onClose: () -> Unit) {
     val today = Instant.now().dhakaDate()
     val tiles = remember(data.categories) { data.byUse() }
     // Kept out here: a sheet is a window of its own, which forgets when Count your cash opens over this page
     val lent = remember(data.debts) { data.owed.filter { it.side == LoanSide.LENT && it.who != null } }
     // Someone who owes you gave it: most likely that
     var back by rememberSaveable { mutableStateOf(true) }
-    var got by rememberSaveable { mutableStateOf(cameIn || old?.type == EntryKind.CASH_GOT) }
+    var got by rememberSaveable { mutableStateOf(cameIn || pay || old?.type == EntryKind.CASH_GOT) }
     // One you added before says this on its own page
-    var came by rememberSaveable { mutableStateOf(Came.EARNED) }
+    var came by rememberSaveable { mutableStateOf(if (pay) Came.PAY else Came.EARNED) }
     var minor by rememberSaveable { mutableStateOf(old?.amountMinor ?: 0L) }
     var first by rememberSaveable { mutableStateOf(true) }
-    var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(old?.name ?: called) }
     var category by rememberSaveable { mutableStateOf(old?.categoryId ?: category) }
     // Empty is the moment of Save, so a count made from here comes before it
     var day by rememberSaveable { mutableStateOf<LocalDate?>(old?.let { Instant.ofEpochMilli(it.occurredAt).dhakaDate() }) }
@@ -203,7 +206,7 @@ fun CashSheet(data: EntriesData, texts: EntryTexts, db: AppDb, scope: CoroutineS
     }
 
     val amount = remember { FocusRequester() }
-    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != old?.name.orEmpty(), leave = saved, window = dates || late || which || asksGoal, foot = {
+    Sheet(onClose, held = minor != (old?.amountMinor ?: 0L) || name != (old?.name ?: called), leave = saved, window = dates || late || which || asksGoal, foot = {
         if (missing) Missing()
         // The keyboard and the pad take turns, and Save is there with both
         if (WindowInsets.isImeVisible) MainButton(
@@ -256,7 +259,7 @@ private fun EntriesData.savedText(got: Boolean, minor: Long, category: Long?, da
     return when {
         after == null || hidden || after.days == 0L -> stringResource(R.string.saved_done)
         after.free.minor < 0 -> stringResource(R.string.saved_over, Money(-after.free.minor).text(lang))
-        else -> stringResource(R.string.saved_day, after.perDay.text(lang))
+        else -> stringResource(R.string.saved_day, after.aDay.text(lang))
     }
 }
 

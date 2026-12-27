@@ -236,6 +236,7 @@
     <string name="cat_saved">জমা বা বিনিয়োগ</string>
     <string name="entry_hidden">এই লেনদেন কোনো হিসাবে নেই</string>
     <string name="not_tagged_yet">এখনো ক্যাটাগরি নেই</string>
+    <string name="no_category">ক্যাটাগরি নেই</string>
     <string name="fee_label">চার্জ</string>
     <string name="added">যোগ করেছেন</string>
     <string name="added_by_you">আপনি নিজে, এসএমএস নেই</string>
@@ -565,8 +566,8 @@
 
     <string name="payday_today">আজ বেতনের দিন</string>
     <string name="salary_late">বেতন এখনো আসেনি। আসার কথা %1$s</string>
-    <string name="left_end">মাস শেষে প্রায় %1$s থাকবে</string>
-    <string name="short_by">%2$s থেকে প্রায় %1$s কম পড়তে পারে</string>
+    <string name="left_end">এভাবে চললে মাস শেষে %1$s থাকবে</string>
+    <string name="short_by">এভাবে চললে %1$s প্ল্যান শেষ</string>
     <string name="no_bills_yet">বিল যোগ করুন, তাহলে হিসাবে আসবে</string>
     <string name="spent_this">খরচ হয়েছে %1$s</string>
     <string name="gone_this">গেছে বা রাখা আছে %1$s</string>
@@ -576,15 +577,8 @@
     <string name="add_label">ক্যাশ খরচ বা পাওয়া টাকা লিখুন</string>
     <string name="over_by">এ মাসের প্ল্যানের চেয়ে বেশি</string>
     <string name="earned">আয়</string>
-    <string name="month_limit">এ মাসে খরচের জন্য</string>
-    <string name="to_save">জমানোর জন্য</string>
     <string name="sent_not_sorted">লোকজনকে পাঠানো, বাছাই হয়নি</string>
-    <string name="sent_not_sorted_detail">নিজের অ্যাকাউন্টে গেলে এটা আবার যোগ হবে</string>
-    <string name="left_end_saved">মাস শেষে %1$s থাকবে, জমবে %2$s</string>
-    <string name="earned_detail">বেতন, আর যেটা আয় বলেছেন</string>
     <string name="salary_expected">বেতন, আসার কথা</string>
-    <string name="salary_expected_detail">আসার আগে পর্যন্ত গতবারের সমান ধরা</string>
-    <string name="saved_of_it">এর মধ্যে %1$s জমা হয়েছে বা জমা দিতে হবে</string>
     <string name="plan_month">মাসের প্ল্যান</string>
     <string name="pocket_left">আর খরচ করা যাবে</string>
     <string name="pocket">নিজের খরচ</string>
@@ -592,7 +586,6 @@
     <string name="savings_small">আলাদা থাকবে, খরচ হবে না</string>
     <string name="part_family">পাঠালে হিসাবে আসবে</string>
     <string name="part_small">খরচ করলে হিসাবে আসবে</string>
-    <string name="kept_for">এটার জন্য এখনো রাখা আছে</string>
     <string name="came_month">এ মাসে এসেছে</string>
     <string name="add_part">আরেকটা ভাগ যোগ করুন</string>
     <string name="all_placed">পুরো %1$s ভাগ করা হয়েছে</string>
@@ -785,6 +778,9 @@
     <string name="widget_open">খুলতে ট্যাপ করুন</string>
     <string name="widget_begin">অ্যাপ খুলে শুরু করুন</string>
     <string name="cat_snacks">চা-নাস্তা</string>
+    <string name="cat_breakfast">সকালের নাস্তা</string>
+    <string name="cat_lunch">দুপুরের খাবার</string>
+    <string name="cat_dinner">রাতের খাবার</string>
     <string name="cat_fuel">তেল, গাড়ি</string>
     <string name="cat_rent">বাসা ভাড়া</string>
     <string name="cat_house">ঘরের জিনিস</string>
@@ -846,6 +842,8 @@
     <string name="daily_split_small">বাস, রিকশা, খাবার আলাদা</string>
     <string name="daily_part_add">আরেকটা ভাগ যোগ করুন</string>
     <string name="daily_part">একটা ভাগ</string>
+    <string name="daily_that_day">শুধু এই দিনের জন্য</string>
+    <string name="daily_change">বদলান</string>
     <string name="daily_part_remove">এই ভাগটা বাদ দিন</string>
     <string name="daily_office">অফিস যাতায়াত</string>
     <string name="daily_uni">ভার্সিটি</string>
@@ -868,11 +866,13 @@
     <string name="part_metro">মেট্রো</string>
     <string name="part_cng">সিএনজি</string>
     <string name="part_auto">অটো</string>
+    <string name="part_ride">উবার</string>
     <string name="part_breakfast">নাস্তা</string>
     <string name="part_lunch">দুপুরের খাবার</string>
+    <string name="part_dinner">রাতের খাবার</string>
     <string name="part_tea">চা</string>
     <string name="part_other">অন্য কিছু</string>
-    <string name="daily_untick">যা হয়নি, টিক তুলে দিন</string>
+    <string name="daily_untick">না হলে টিক তুলুন, বদলাতে টাকায় চাপুন</string>
     <string name="daily_add_these">যোগ করুন</string>
     <string name="daily_told">এমন একটা খরচ আগেই আছে</string>
     <string name="accounts_typed">এসএমএসের %1$sটি খরচ ধরা হয়নি, ওই দিনগুলো আপনি নিজে লিখেছেন। এগুলো লুকানো লেনদেনে আছে।</string>
@@ -899,8 +899,10 @@
     <string name="aside_sum">প্রতি মাসের প্ল্যান</string>
     <string name="cash_uncounted">এখনো গোনা হয়নি</string>
     <string name="tell_evening">সন্ধ্যায় মনে করানো</string>
-    <string name="tell_evening_small">রাত ৯টায়, সেদিন কিছু না লিখলে</string>
+    <string name="tell_evening_small">%1$s, সেদিন কিছু না লিখলে</string>
     <string name="evening_ask">আজ কিছু লেখার আছে?</string>
+    <string name="evening_time">রাতে কয়টায়</string>
+    <string name="evening_time_small">নিয়মিত খরচ আর মনে করানোর সময়</string>
     <string name="yours_bills">বিলগুলো যোগ করুন</string>
     <string name="yours_bills_why">তারিখের আগেই জানতে পারবেন</string>
     <string name="saved_done">সেভ হয়েছে</string>
@@ -936,8 +938,12 @@
     </plurals>
     <string name="bill_saving">এটা সঞ্চয়</string>
     <string name="bill_saving_small">ডিপিএস, এফডিআর বা জমার জন্য, খরচ নয়</string>
-    <string name="out_of">%1$s-এর মধ্যে</string>
-    <!-- Under what you can spend a day, on Home -->
+    <string name="still_left">%1$s বাকি</string>
+    <!-- Under what you can still spend, on Home -->
+    <plurals name="about_a_day">
+        <item quantity="one">দিনে প্রায় %2$s, আরও %1$s দিন</item>
+        <item quantity="other">দিনে প্রায় %2$s, আরও %1$s দিন</item>
+    </plurals>
     <plurals name="a_day_more">
         <item quantity="one">দিনে, আরও %1$s দিন</item>
         <item quantity="other">দিনে, আরও %1$s দিন</item>
@@ -946,8 +952,24 @@
         <item quantity="one">দিনে %2$s, আরও %1$s দিন</item>
         <item quantity="other">দিনে %2$s, আরও %1$s দিন</item>
     </plurals>
-    <string name="over_end">মাস শেষে প্রায় %1$s কম পড়তে পারে</string>
+    <string name="over_end">এভাবে চললে মাস শেষে %1$s বেশি হবে</string>
     <string name="how_worked">যেভাবে হিসাব হলো</string>
+    <string name="how_over">প্ল্যানের চেয়ে %1$s বেশি কেন</string>
+    <string name="how_left">আর %1$s খরচ করা যাবে কীভাবে</string>
+    <string name="plan_now">এ মাসের প্ল্যান</string>
+    <string name="plan_now_parts">ক্যাটাগরির আলাদা টাকা বাদে</string>
+    <string name="how_spent">খরচ হয়ে গেছে</string>
+    <string name="still_to_pay">এখনো দিতে হবে</string>
+    <string name="paid_by_parts">ক্যাটাগরির আলাদা টাকা থেকে</string>
+    <string name="sent_people">মানুষকে পাঠিয়েছেন</string>
+    <string name="sent_people_small">কীসের জন্য, এখনো বলা হয়নি</string>
+    <string name="over_plan">প্ল্যানের বেশি</string>
+    <string name="fold_open">দেখান</string>
+    <string name="fold_shut">লুকান</string>
+    <plurals name="spend_a_day">
+        <item quantity="one">দিনে প্রায় %2$s খরচ হচ্ছে, আর %1$s দিন বাকি</item>
+        <item quantity="other">দিনে প্রায় %2$s খরচ হচ্ছে, আর %1$s দিন বাকি</item>
+    </plurals>
     <string name="how_see">কীভাবে হিসাব হলো দেখুন</string>
     <string name="afford">কিনতে পারব?</string>
     <string name="afford_price">দাম কত?</string>
@@ -1009,9 +1031,6 @@
     <string name="bill_unpaid">এখনো দেওয়া হয়নি</string>
     <string name="afford_all_short">এ মাসে সব মিলিয়েও %1$s কম।</string>
     <string name="no_balance_yet">কোনো এসএমএসে ব্যালেন্স আসেনি</string>
-    <string name="your_pace">দিনে সাধারণত যত খরচ করেন</string>
-    <string name="pace_detail">এই মাসে এ পর্যন্ত, বিল, পরিবার আর একবারের বড় কেনাকাটা বাদে</string>
-    <string name="how_note">আগে থেকে থাকা টাকা এখানে ধরা হয়নি। সেটা আছে \"আমার টাকা\" পাতায়।</string>
     <plurals name="days_to_end">
         <item quantity="one">মাসের আর %1$s দিন বাকি</item>
         <item quantity="other">মাসের আর %1$s দিন বাকি</item>
@@ -1019,10 +1038,6 @@
     <plurals name="days_old">
         <item quantity="one">%1$s দিন আগের হিসাব</item>
         <item quantity="other">%1$s দিন আগের হিসাব</item>
-    </plurals>
-    <plurals name="over_days">
-        <item quantity="one">%1$s দিনে ভাগ করলে</item>
-        <item quantity="other">%1$s দিনে ভাগ করলে</item>
     </plurals>
     <string name="tag_biggest">যাদের বেশি টাকা দিয়েছেন</string>
     <string name="tag_biggest_body">কেন দিয়েছিলেন, একবার বলে দিন।</string>
@@ -1369,16 +1384,19 @@
     <string name="daily_days_label">কোন কোন দিন</string>
     <string name="daily_ask_switch">রাতে জিজ্ঞেস করবে</string>
     <string name="daily_ask_small">একদিনে একটা জিজ্ঞেস করলে সবগুলোই করবে</string>
+    <string name="ask_at">কয়টায়?</string>
+    <string name="ask_at_small">সব নিয়মিত খরচের একই সময়</string>
+    <string name="ask_at_note">কয়েক মিনিট দেরি হতে পারে</string>
+    <string name="ask_hour">ঘণ্টা</string>
+    <string name="ask_minute">মিনিট</string>
     <string name="daily_days_missing">অন্তত একটা দিন বেছে নিন</string>
     <string name="daily_name_missing">কীসের খরচ তা লিখুন</string>
     <string name="daily_stop">বন্ধ করুন</string>
     <string name="daily_stopped">%1$s বন্ধ হয়েছে</string>
     <string name="daily_stop_note">যা যোগ হয়েছে, তা থাকবে</string>
-    <string name="daily_left">নিয়মিত খরচ বাকি</string>
     <string name="daily_ask">আজ %1$s হয়েছে?</string>
     <string name="daily_yes">হ্যাঁ</string>
     <string name="daily_no">না</string>
-    <string name="daily_other">অন্য পরিমাণ</string>
     <string name="daily_home">%2$s %1$s হয়েছে?</string>
     <string name="daily_home_body">ক্যাশে %1$s</string>
     <string name="daily_added">%1$s যোগ হয়েছে</string>
@@ -1580,7 +1598,24 @@
     <string name="salary_again_body">এটাও কি বেতন? একই বেতনের দুটো এসএমএস হলে বাতিল করুন, তারপর এটা লুকিয়ে দিন।</string>
     <string name="salary_both">দুটোই বেতন</string>
     <string name="not_here">প্ল্যানের পুরো টাকা এখনো হাতে নেই</string>
+    <string name="not_here_why">হয়তো কোনো লেনদেন এখনো লেখা হয়নি।</string>
+    <string name="not_here_see">আমার টাকা দেখি</string>
+    <string name="not_here_see_small">কোন অ্যাকাউন্টে কত আছে মেলান</string>
     <string name="not_here_salary">বেতন এখনো আসেনি</string>
+    <string name="not_here_one">একটা বেতন এখনো আসেনি</string>
+    <string name="salary_was_due">আসার কথা ছিল %1$s।</string>
+    <string name="salary_is_due">আসার কথা %1$s।</string>
+    <string name="salary_wait">প্ল্যানে ধরা আছে, আসার আগে বুঝে খরচ করুন।</string>
+    <string name="salary_came">এসে গেছে, দেখিয়ে দিই</string>
+    <string name="salary_came_small">খুলে \"এটা আমার বেতন\" চালু করুন</string>
+    <string name="salary_cash">হাতে পেয়েছি, লিখে রাখি</string>
+    <string name="salary_cash_small">তারিখ আর টাকা লিখুন</string>
+    <string name="salary_day">বেতনের দিন বদলাই</string>
+    <string name="salary_day_small">প্রতি মাসে কবে আসে</string>
+    <string name="salary_past">আমার বেতনগুলো দেখি</string>
+    <string name="salary_past_small">এগুলো দেখেই অ্যাপ দিনটা বোঝে</string>
+    <string name="note_shut">এ মাসে আর দেখাবেন না</string>
+    <string name="note_quiet">এ মাসে আর দেখাবে না</string>
     <string name="afford_not_here">প্ল্যানে জায়গা আছে, কিন্তু টাকা এখন কম</string>
     <string name="afford_not_here_small">আরও টাকা আসার পরে কিনলে টান পড়বে না।</string>
     <string name="spent_abroad">%1$s-এ খরচ</string>
@@ -1711,22 +1746,27 @@
     <string name="get_app">নিন</string>
     <string name="help_more">সাহায্য আর অন্যান্য</string>
     <string name="your_privacy">আপনার গোপনীয়তা</string>
-    <string name="new_try">দেখে নিন</string>
     <string name="new_afford_small">কেনার আগে জেনে নিন</string>
-    <string name="new_shoes">নতুন জুতা</string>
-    <string name="new_shoes_after">তারপরও দিনে %1$s</string>
     <string name="new_goal_way">লক্ষ্য ধরে জমান</string>
+    <string name="up_to_date">অ্যাপ আপডেট করাই আছে</string>
+    <string name="up_to_date_body">ভার্সন %1$s-ই সবচেয়ে নতুন।</string>
     <string name="new_goal_small">মাসে কত রাখবেন, জানুন</string>
     <string name="new_limit_small">৮০% হলেই জানাবে</string>
     <string name="new_widget">হোম স্ক্রিনে উইজেট</string>
     <string name="new_widget_small">অ্যাপ না খুলেই দেখুন</string>
     <string name="new_reports_small">মাস আর সপ্তাহ ধরে</string>
     <string name="new_small">ছোট ছোট আরও</string>
-    <string name="new_banks">%1$sটি ব্যাংক আর ওয়ালেট পড়ে</string>
-    <string name="new_shops">হাজার হাজার দোকান চেনে</string>
-    <string name="new_photo">রসিদের ছবি রাখা যায়</string>
-    <string name="new_hide">যেকোনো অ্যাকাউন্ট লুকান</string>
-    <string name="new_colours">ছয়টি রং, লাইট বা ডার্ক</string>
+    <string name="new_home">নতুন হোম</string>
+    <string name="new_home_small">কত আছে, কত গেছে, এক নজরে</string>
+    <string name="new_day">বাসের বদলে উবারে গেলেন?</string>
+    <string name="new_day_small">শুধু ওই দিনের খরচটা বদলান</string>
+    <string name="new_meals">সকাল, দুপুর, রাতের খাবার</string>
+    <string name="new_meals_small">প্রতিটার আলাদা ক্যাটাগরি</string>
+    <string name="new_dots_small">ডট দেখান, বা একদম লুকান</string>
+    <string name="new_time">রাতে কয়টায় জিজ্ঞেস করবে, বাছুন</string>
+    <string name="new_how">কোন হিসাব কীভাবে হলো, দেখুন</string>
+    <string name="new_return">বিনিয়োগের ফেরত আলাদা থাকে</string>
+    <string name="new_before">ভার্সন %1$s থেকেই আছে</string>
     <string name="no_account">সাইন আপ লাগে না</string>
     <string name="no_ads">বিজ্ঞাপন নেই, নজরদারিও নেই</string>
     <string name="no_sending">কখনো এসএমএস পাঠায় না</string>

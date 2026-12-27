@@ -19,6 +19,7 @@ import io.github.wahidalways.takakothay.ui.redrawWidgets
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 
 /** The midnight job (07 section 6): the clean-up, the catch-up (R4), then the backup (R62). It plans the next night too. */
 class Midnight(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -29,7 +30,7 @@ class Midnight(context: Context, params: WorkerParameters) : CoroutineWorker(con
         applicationContext.planEvening()
         return try {
             val c = applicationContext.container
-            c.db.addDaily()
+            c.db.addDaily(at = c.settings.eveningAt.first())
             // First of the three, so an SMS that can't be read doesn't end the backups; the day's SMS are in already, as they come live
             applicationContext.redrawWidgets()
             c.nightly.run()

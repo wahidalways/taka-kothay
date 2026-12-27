@@ -56,7 +56,7 @@ class UpgradeTest {
 
     @Test fun `version 14 comes through whole, and a category you made isn't made twice`() = runBlocking {
         old("upgrade.db") {
-            execSQL("INSERT INTO category (id, builtInKey, name, colour) VALUES (50, NULL, ' Gym ', 'other'), (51, NULL, 'বাসা ভাড়া', 'other')")
+            execSQL("INSERT INTO category (id, builtInKey, name, colour) VALUES (50, NULL, ' Gym ', 'other'), (51, NULL, 'বাসা ভাড়া', 'other'), (52, NULL, 'Lunch', 'other')")
             execSQL("INSERT INTO account (id, kind, senderId, name, numberTail, subId, currency, isOwn, noSalaryQuestion) VALUES (1, 'cash', '', '', '', '', 'BDT', 1, 0)")
             execSQL("INSERT INTO entry (id, accountId, direction, type, amountMinor, currency, occurredAt, countAs, categoryId, source, name, categoryOneOff, note, photoFile, isSalary, amountCheck, noRepaymentQuestion) VALUES (9, 1, 'out', 'cash_spend', 64000, 'BDT', 1000, 'spent', 50, 'hand', '', 0, '', '', 0, '', 0)")
             execSQL("INSERT INTO daily_cost (id, name, amountMinor, currency, categoryId, weekdays, asks, startsOn) VALUES (3, 'Office', 15000, 'BDT', 3, 'SUNDAY', 0, '2026-12-20')")
@@ -68,7 +68,7 @@ class UpgradeTest {
         val cost = db.daily().first().costs.single()
         assertEquals(listOf("Office", 150_00L, listOf(listOf(9L)), 1), listOf(cost.name, cost.amount.minor, cost.answered.values.toList(), cost.each.size))
         val keys = db.dao().categories().first().mapNotNull { it.builtInKey }
-        assertEquals("all but gym and rent", Category.STARTER - setOf("sports", "rent"), keys)
+        assertEquals("all but gym, rent and lunch", Category.STARTER - setOf("sports", "rent", "lunch"), keys)
         assertTrue(db.dao().categories().first().any { it.id == 50L && it.name == " Gym " })
         db.close()
     }

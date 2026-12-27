@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,6 +55,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +72,7 @@ import io.github.wahidalways.takakothay.core.Totals
 import io.github.wahidalways.takakothay.core.dhakaDate
 import io.github.wahidalways.takakothay.core.fromCount
 import io.github.wahidalways.takakothay.core.lakh
+import io.github.wahidalways.takakothay.core.own
 import io.github.wahidalways.takakothay.core.shortText
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.EntryLine
@@ -95,7 +99,7 @@ data class CategoryPlace(val category: Long?, val month: String, val part: Boole
 /** One calm page, like a banknote: the month's answer with two things to do, where it went, and the latest. What waits for you is a dot on its tab, never a card here (owner, 25 Dec). */
 @Composable
 fun HomeScreen(
-    data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onSms: (() -> Unit)?, yours: Yours?, banner: (@Composable () -> Unit)?, onReports: (() -> Unit)?, onHide: (Boolean) -> Unit,
+    data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onSms: (() -> Unit)?, yours: Yours?, banner: (@Composable () -> Unit)?, onReports: (() -> Unit)?, onHide: (Boolean) -> Unit, onNote: suspend (String, on: Boolean) -> Unit,
 ) = Column(Modifier.fillMaxSize().background(colours.nav)) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
@@ -121,19 +125,33 @@ fun HomeScreen(
     val pocketSpent = money.spent - parts.sumOf { minOf(it.used, it.planned) }
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
+    var waiting by rememberSaveable { mutableStateOf(false) }
+    var paid by rememberSaveable { mutableStateOf(false) }
     val secrets = LocalSecrets.current
     val tells = money.tellsIncome(data.plan)
     // Your own spending once you have a plan, and else what you spent. What would tell a hidden salary stays away (R42)
     val pocket = answer.takeUnless { data.plan == null || Secret.SALARY in secrets && tells }
     // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
+    // Lines you put away for this month, from what they open (owner, 27 Dec). Going over is news again after it only looked likely
+    val late = remember(data, today) { data.salaryLate(today) }
+    val paceNote = homeNote(if (pocket != null && pocket.free.minor < 0) "over" else "soon", month)
+    val hereNote = homeNote(if (late) "salary" else "money", month)
+    val quiet = stringResource(R.string.note_quiet)
+    val shut = { note: String -> nav.undoable(quiet, { onNote(note, true) }) { onNote(note, false) } }
     val planGuard = guard(Secret.SALARY)
     val affordGuard = affordGuard(tells)
     val plan = toSplit(data, nav)
     // Nothing at all yet: one thing to do, in place of an empty list
     val fresh = open && remember(data) { data.lines.none { it.hiddenAt == null && !it.type.fromCount } }
     val adding = rememberSaveable { mutableStateOf(false) }
+    // The quick start you tapped, by its category's key
+    var quick by rememberSaveable { mutableStateOf<String?>(null) }
     // Another cycle starts at the top
     val list = key(month.toString()) { rememberLazyListState() }
+    // Off the top, and past the big figure
+    val scrolled = list.scrolled()
+    val high = with(LocalDensity.current) { 100.dp.roundToPx() }
+    val passed by remember(list, high) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > high } }
 
     LaunchedEffect(nav.tour.on, list) { if (nav.tour.on) { past = null; list.scrollToItem(0) } }
 
@@ -141,7 +159,11 @@ fun HomeScreen(
     var bar by remember { mutableIntStateOf(0) }
     NoteRow({ bar = it }, start = 16.dp) {
         // Payday to payday, a month's name doesn't say which days
-        MonthTitle(if (data.way == MonthWay.PAYDAY) texts.cycle(month, months, today) else texts.month(month, today)) { cycles = true }
+        MonthTitle(if (data.way == MonthWay.PAYDAY) texts.cycle(month, months, today) else texts.month(month, today), if (pocket == null || !passed || largeText) null else ({
+            // The figure goes on up here, small
+            val over = pocket.free.minor < 0
+            Text(stringResource(if (over) R.string.by_more else R.string.still_left, Money(abs(pocket.free.minor)).text(lang)), color = if (over) Band.short else Band.ink, style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight))
+        })) { cycles = true }
         Spacer(Modifier.weight(1f))
         Eye(Secret.ALL in secrets, R.string.hide_all_money, R.string.show_all_money, Band.ink, nav, onHide)
         SettingsButton(nav, Band.ink)
@@ -156,22 +178,25 @@ fun HomeScreen(
                         val gone = if (pocket.days == 0L) null else (ChronoUnit.DAYS.between(start, today) + 1f) / ChronoUnit.DAYS.between(start, pocket.until)
                         // What's over the plan, or on payday, isn't what you can still spend
                         Box(Modifier.spot(nav.tour, if (pocket.free.minor < 0 || pocket.days == 0L) Spot.SPENT else Spot.LEFT)) { PocketLeft(pocket, forPocket, pocketSpent, gone) { how = true } }
-                        // No sum with it: that would tell the total (R69)
-                        if (notHere && Secret.ALL !in secrets) Row(Modifier.clickable(role = Role.Button) { nav.open(MoneyPlace) }.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                            Text(stringResource(if (data.salaryLate(today)) R.string.not_here_salary else R.string.not_here), Modifier.weight(1f), Band.short, style = MaterialTheme.typography.bodyMedium)
-                            Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), Band.short)
-                        }
                     } else Box(Modifier.spot(nav.tour, Spot.SPENT)) { SpentSoFar(totals.spent, if (open) today else null, months.start(month), months.end(month), plan.takeIf { open && data.plan == null && yours == null }) }
                     if (open) Ways(if (answer != null && answer.days > 0) ({ affordGuard { affording = true } }) else null, nav.tour) { nav.open(MoneyPlace) }
                     else Spacer(Modifier.height(20.dp))
                 }
             }
+            // Under the two buttons, so they never move
+            if (pocket != null) item("warn") {
+                Column {
+                    if (paceNote !in data.noted) if (tight(pocket) != null) Warn({ tight(pocket, it).orEmpty() }) { how = true }
+                    // No sum with it: that would tell the total (R69)
+                    if (notHere && Secret.ALL !in secrets && hereNote !in data.noted) Warn({ stringResource(lateName(data, today)) }, if (late) colours.ink else colours.short) { waiting = true }
+                }
+            }
             if (fresh) {
-                item("start") { StartOne({ adding.value = true }, nav.tour, onSms) }
+                item("start") { StartOne(data, { quick = it; adding.value = true }, nav.tour, onSms) }
                 return@LazyColumn
             }
             if (banner != null) item("sms") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { banner() } }
-            if (open && asked != null) item("daily") { Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) { AskDaily(asked.first, asked.second, today, data, db, nav) } }
+            if (open && asked != null) item("daily") { Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) { AskDaily(asked.first, asked.second, today, data, texts, db, nav) } }
             if (yours != null && open) item("yours") { MakeYours(yours, data, today, plan, nav) }
             if (totals.spent.minor > 0) item("went") {
                 Went(totals, texts, { nav.open(WentPlace(month.toString())) }, { nav.open(EntryPlace(lines.first { it.type == EntryKind.CASH_NOT_ITEMISED }.id)) }) { nav.open(CategoryPlace(it, month.toString())) }
@@ -190,11 +215,15 @@ fun HomeScreen(
                 }
             }
         }
-        PlusAdd(data, senders, db, scope, nav, adding, button = !fresh)
+        val start = QUICK.firstOrNull { it.first == quick }?.let { (key, name) -> data.starter(key)?.let { Begin(stringResource(name), it.id) } }
+        PlusAdd(data, senders, db, scope, nav, adding, button = !fresh, small = scrolled, begin = start)
+        LaunchedEffect(adding.value) { if (!adding.value) quick = null }
     }
 
-    if (how && pocket != null) HowSheet(pocket, money, data.plan, parts.map { texts.category(it.category) to it }, today, nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null) { how = false }
+    if (how && pocket != null) HowSheet(pocket, pocket.own(forPocket, pocketSpent, money.sent, parts.firstOrNull { p -> data.categories.any { it.id == p.category && it.builtInKey == "family" } }), parts.isNotEmpty(), nav, now, plan, if (data.bills.isEmpty()) ({ nav.open(BillFormPlace()) }) else null, if (tight(pocket) != null && paceNote !in data.noted) ({ shut(paceNote) }) else null) { how = false }
     if (affording && answer != null) Affording(data, answer, today, nav) { affording = false }
+    if (waiting) NotHereSheet(data, today, nav, { waiting = false; shut(hereNote) }, { waiting = false; paid = true }, { waiting = false; planGuard { nav.open(SettingsPlace(SettingsPage.MONTH)) } }) { waiting = false }
+    if (paid) CashSheet(data, texts, db, scope, pay = true, nav = nav) { paid = false }
     if (cycles) CyclesSheet(data, month, texts, today, onClose = { cycles = false }) { past = it.takeIf { m -> m != now } }
 }
 
@@ -267,6 +296,52 @@ internal fun Way(@DrawableRes icon: Int, @StringRes name: Int, modifier: Modifie
     }
 }
 
+@StringRes
+private fun lateName(data: EntriesData, today: LocalDate) = if (!data.salaryLate(today)) R.string.not_here else if (data.salaryCame(today)) R.string.not_here_one else R.string.not_here_salary
+
+/** What you can do about a salary, or other money of the plan, that isn't here (design/mockups/home-two-lines-note, owner 27 Dec). [onQuiet] puts its line away, [onPaid] writes it down as cash, and [onDay] opens what its day is told by. */
+@Composable
+private fun NotHereSheet(data: EntriesData, today: LocalDate, nav: Nav, onQuiet: () -> Unit, onPaid: () -> Unit, onDay: () -> Unit, onClose: () -> Unit) = Sheet(onClose) { answer ->
+    SheetTitle(stringResource(lateName(data, today)))
+    if (data.salaryLate(today)) AboutSalary(data, today, nav, answer, onPaid, onDay, onClose)
+    else {
+        Text(stringResource(R.string.not_here_why), Modifier.padding(top = 4.dp, bottom = 8.dp), colours.ink2)
+        HorizontalDivider(color = colours.rule)
+        Sum(stringResource(R.string.not_here_see), null, stringResource(R.string.not_here_see_small)) { answer { onClose(); nav.open(MoneyPlace) } }
+    }
+    QuietButton(stringResource(R.string.note_shut), Modifier.fillMaxWidth().padding(top = 8.dp)) { answer(onQuiet) }
+}
+
+@Composable
+private fun AboutSalary(data: EntriesData, today: LocalDate, nav: Nav, answer: (() -> Unit) -> Unit, onPaid: () -> Unit, onDay: () -> Unit, onClose: () -> Unit) {
+    // The day alone would tell when you're paid (R42)
+    val hidden = Secret.SALARY in LocalSecrets.current
+    val due = if (hidden) null else data.salaryDue(today)
+    Text(
+        listOfNotNull(due?.let { stringResource(if (it < today) R.string.salary_was_due else R.string.salary_is_due, it.shortText(lang)) }, stringResource(R.string.salary_wait)).joinToString(" "),
+        Modifier.padding(top = 4.dp, bottom = 8.dp), colours.ink2,
+    )
+    HorizontalDivider(color = colours.rule)
+    // From any month, as one nobody marked may be in the month before
+    Sum(stringResource(R.string.salary_came), null, stringResource(R.string.salary_came_small)) { answer { onClose(); nav.entries(EntriesView(filter = Filter(kinds = setOf(CountAs.IN)))) } }
+    HorizontalDivider(color = colours.rule)
+    Sum(stringResource(R.string.salary_cash), null, stringResource(R.string.salary_cash_small)) { answer(onPaid) }
+    // With salaries marked, their days tell the next one. That page has none of it while your salary is hidden
+    val said = data.own && data.lines.none { it.isSalary && it.hiddenAt == null }
+    if (!hidden) HorizontalDivider(color = colours.rule)
+    if (!hidden) Sum(stringResource(if (said) R.string.salary_day else R.string.salary_past), null, stringResource(if (said) R.string.salary_day_small else R.string.salary_past_small)) { answer(onDay) }
+}
+
+/** What needs a look, in amber, or in [colour] when it's only news. */
+@Composable
+private fun Warn(text: @Composable (Veil) -> String, colour: Color = colours.short, onTap: () -> Unit) = Column {
+    Row(Modifier.clickable(role = Role.Button, onClick = onTap).fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        VeilText(null, Modifier.weight(1f), colour, LocalTextStyle.current.copy(fontWeight = FontWeight.Medium), text)
+        Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colour)
+    }
+    HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = colours.rule)
+}
+
 /** A part of Home, with all of it a tap away. */
 @Composable
 private fun HomeHead(@StringRes text: Int, onAll: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -277,29 +352,30 @@ private fun HomeHead(@StringRes text: Int, onAll: () -> Unit) = Row(Modifier.fil
 /** Where it went at a glance: one bar, and the three biggest by name, each a tap from its own page. What's left of the bar is the rest. */
 @Composable
 private fun Went(totals: Totals, texts: EntryTexts, onAll: () -> Unit, onCount: () -> Unit, onCategory: (Long?) -> Unit) = Column {
-    val all = totals.byCategory.entries.map { (id, sum) -> Triple(id?.let(texts::category) ?: stringResource(R.string.not_tagged_yet), sum.minor) { onCategory(id) } }
+    val all = totals.byCategory.entries.map { (id, sum) -> Triple(id?.let(texts::category) ?: stringResource(R.string.no_category), sum.minor) { onCategory(id) } }
         .plus(Triple(stringResource(R.string.cash_not_itemised), totals.notItemised.minor, onCount)).filter { it.second > 0 }.sortedByDescending { it.second }
     val shades = listOf(colours.first, colours.second, colours.third)
     HomeHead(R.string.where_went, onAll)
     // The names below say it, so TalkBack skips this
-    Row(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(16.dp), Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(20.dp), Arrangement.spacedBy(2.dp)) {
         all.take(3).forEachIndexed { i, (_, minor, _) -> Box(Modifier.weight(minor.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(shades[i]).engraved()) }
         val rest = all.drop(3).sumOf { it.second }
         if (rest > 0) Box(Modifier.weight(rest.toFloat()).widthIn(min = 4.dp).fillMaxHeight().background(colours.rest).engraved())
     }
-    FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp), Arrangement.SpaceBetween) {
+    // Three equal parts, so the latest stay in sight (design/mockups/home-cats-note, owner 27 Dec). Large text needs a row each (Q8)
+    if (largeText) all.take(3).forEachIndexed { i, (name, minor, onTap) -> PlainRow(name, null, minor, true, lead = { Box(Modifier.padding(end = 10.dp).size(8.dp).background(shades[i])) }, onTap = onTap) }
+    else Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp)) {
         all.take(3).forEachIndexed { i, (name, minor, onTap) ->
-            Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTap).heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).background(shades[i]))
-                    Text(name, color = colours.ink2, style = MaterialTheme.typography.bodyMedium)
+                    Text(name, color = colours.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge)
-                    Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
-                }
+                MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp, lineHeight = 24.sp))
             }
         }
+        // One or two keep their places
+        repeat(3 - all.size) { Spacer(Modifier.weight(1f)) }
     }
     Gap()
 }
@@ -323,6 +399,9 @@ internal fun iconOf(builtInKey: String?): Int = when (builtInKey) {
     "fees" -> R.drawable.ic_cat_fees
     "saved" -> R.drawable.ic_wallet
     "snacks" -> R.drawable.ic_cat_snacks
+    "breakfast" -> R.drawable.ic_cat_breakfast
+    "lunch" -> R.drawable.ic_cat_lunch
+    "dinner" -> R.drawable.ic_cat_dinner
     "fuel" -> R.drawable.ic_cat_fuel
     "rent" -> R.drawable.ic_cat_rent
     "house" -> R.drawable.ic_cat_house
@@ -354,7 +433,7 @@ internal fun IsSalary(on: List<EntryLine>, texts: EntryTexts, onNo: () -> Unit, 
 /** What "Make it yours" knows: whether you type everything yourself, whether the biggest receivers still wait for a tag, and whether there's a backup. [onClose] ends it for good. */
 class Yours(val own: Boolean, val tagging: Boolean, val backedUp: Boolean, val onClose: () -> Unit)
 
-/** What setup left for later (flow A1 step 8): what's still to do, and under it, small, what's done. It goes once all are done, or with its X. */
+/** What setup left for later (flow A1 step 8): what's done, small, and under it what's still to do, the next one first. It goes once all are done, or with its X. */
 @Composable
 private fun MakeYours(yours: Yours, data: EntriesData, today: LocalDate, onPlan: () -> Unit, nav: Nav) {
     val biggest = remember(data, today) { data.toTag(today) }
@@ -377,10 +456,15 @@ private fun MakeYours(yours: Yours, data: EntriesData, today: LocalDate, onPlan:
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
             rows.indices.forEach { i -> Box(Modifier.weight(1f).height(4.dp).background(if (i < done.size) colours.accText else colours.rule2, RoundedCornerShape(2.dp))) }
         }
+        done.forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(22.dp), Alignment.Center) { Glyph(R.drawable.ic_check, stringResource(R.string.is_done), Modifier.size(18.dp), colours.accText) }
+                Text(row.title, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         open.forEachIndexed { i, row ->
-            if (i > 0) HorizontalDivider(Modifier.padding(start = 60.dp, end = 24.dp), color = colours.rule)
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = row.onTap).heightIn(min = 60.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+                Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (i == 0) colours.raised else Color.Transparent).clickable(role = Role.Button, onClick = row.onTap).heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                 Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
             ) {
                 Glyph(row.icon, null, Modifier.size(22.dp), colours.accText)
@@ -390,12 +474,6 @@ private fun MakeYours(yours: Yours, data: EntriesData, today: LocalDate, onPlan:
                     Text(stringResource(row.why), color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
                 }
                 Glyph(R.drawable.ic_right, null, Modifier.size(16.dp), colours.ink3)
-            }
-        }
-        done.forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Box(Modifier.size(22.dp), Alignment.Center) { Glyph(R.drawable.ic_check, stringResource(R.string.is_done), Modifier.size(18.dp), colours.accText) }
-                Text(row.title, color = colours.ink3, style = MaterialTheme.typography.bodyMedium)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -408,12 +486,29 @@ private fun backup(yours: Yours, nav: Nav) = YoursRow(R.drawable.ic_folder, stri
 
 private class YoursRow(@DrawableRes val icon: Int, val title: String, @StringRes val why: Int, val done: Boolean, val onTap: () -> Unit)
 
-/** Home with nothing on it yet. [onSms] is there while the app can't read SMS. */
+/** The quick starts, by their category's key, and what each is called. */
+private val QUICK = listOf("snacks" to R.string.part_tea, "transport" to R.string.part_rickshaw, "groceries" to R.string.cat_groceries)
+
+/** One of the app's own categories, unless you turned it off. */
+private fun EntriesData.starter(key: String) = offered.firstOrNull { it.builtInKey == key }
+
+/** Home with nothing on it yet. [onAdd] gets the quick start you tapped, or nothing. [onSms] is there while the app can't read SMS. */
 @Composable
-private fun StartOne(onAdd: () -> Unit, tour: Tour, onSms: (() -> Unit)?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
+private fun StartOne(data: EntriesData, onAdd: (String?) -> Unit, tour: Tour, onSms: (() -> Unit)?) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
     Text(stringResource(R.string.start_one), Modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    Text(stringResource(R.string.start_one_body), Modifier.padding(top = 4.dp, bottom = 16.dp), colours.ink2)
-    MainButton(stringResource(R.string.start_one_add), Modifier.fillMaxWidth().spot(tour, Spot.ADD), onAdd)
+    Text(stringResource(R.string.start_one_body), Modifier.padding(top = 4.dp), colours.ink2)
+    Row(Modifier.padding(vertical = 16.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+        QUICK.filter { data.starter(it.first) != null }.forEach { (key, name) ->
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(colours.raised).clickable(role = Role.Button) { onAdd(key) }.heightIn(min = 68.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+                Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+            ) {
+                Glyph(iconOf(key), null, Modifier.size(24.dp), colours.accText)
+                Text(stringResource(name), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            }
+        }
+    }
+    MainButton(stringResource(R.string.start_one_add), Modifier.fillMaxWidth().spot(tour, Spot.ADD)) { onAdd(null) }
     if (onSms != null) QuietButton(stringResource(R.string.start_one_sms), Modifier.fillMaxWidth(), onSms)
 }
 

@@ -40,12 +40,13 @@ class Updates(private val settings: Settings, private val version: String) {
         if (settings.lookForUpdates.first() && settings.updatesAskedOn() != Instant.now().dhakaDate()) look(quiet = true)
     }
 
-    /** With [quiet], not getting through isn't said: nobody asked. */
-    suspend fun look(quiet: Boolean = false) {
-        if (!state.compareAndSet(Now.IDLE, Now.LOOKING) && !state.compareAndSet(Now.FAILED, Now.LOOKING)) return
+    /** Whether it got through and this is the newest. With [quiet], not getting through isn't said: nobody asked. */
+    suspend fun look(quiet: Boolean = false): Boolean {
+        if (!state.compareAndSet(Now.IDLE, Now.LOOKING) && !state.compareAndSet(Now.FAILED, Now.LOOKING)) return false
         var got = false
+        var newest: String? = null
         try {
-            val newest = withContext(Dispatchers.IO) { ask() }
+            newest = withContext(Dispatchers.IO) { ask() }
             settings.setNewest(newest, Instant.now().dhakaDate())
             got = true
         } catch (e: IOException) {
@@ -55,6 +56,7 @@ class Updates(private val settings: Settings, private val version: String) {
         } finally {
             state.value = if (got || quiet) Now.IDLE else Now.FAILED
         }
+        return got && ready(newest) == null
     }
 
     /** The newest version, or null while there's no release. */

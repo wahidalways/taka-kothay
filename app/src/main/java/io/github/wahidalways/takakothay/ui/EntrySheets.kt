@@ -175,7 +175,7 @@ fun CategorySheet(
 
 /** The starter ones, by where in life they are. */
 private val GROUPS = listOf(
-    R.string.group_daily to listOf("food", "snacks", "groceries", "transport", "fuel", "recharge"),
+    R.string.group_daily to listOf("food", "breakfast", "lunch", "dinner", "snacks", "groceries", "transport", "fuel", "recharge"),
     R.string.group_home to listOf("rent", "bills", "house", "help"),
     R.string.group_myself to listOf("shopping", "clothes", "care", "health", "sports", "education", "gadgets", "subscriptions", "fun", "trips"),
     R.string.group_people to listOf("family", "children", "gifts", "giving"),

@@ -13,14 +13,15 @@ data class Category(val id: Long, val builtInKey: String? = null, val name: Stri
     companion object {
         /** R13's starter set, in order. */
         val STARTER = listOf("food", "groceries", "transport", "bills", "recharge", "shopping", "health", "education", "family", "fees", "other", "saved") +
-            listOf("snacks", "fuel", "rent", "house", "help", "clothes", "care", "sports", "gadgets", "subscriptions", "fun", "trips", "children", "gifts", "giving")
+            listOf("snacks", "fuel", "rent", "house", "help", "clothes", "care", "sports", "gadgets", "subscriptions", "fun", "trips", "children", "gifts", "giving") +
+            listOf("breakfast", "lunch", "dinner")
 
         /**
          * The starter ones that came later and are a closer look at an earlier one (owner, 26 Dec): with only Bills in the plan,
          * rent comes out of that part, and nothing is kept twice.
          */
         val WITHIN = mapOf(
-            "snacks" to "food", "fuel" to "transport", "rent" to "bills", "help" to "bills", "subscriptions" to "bills",
+            "snacks" to "food", "breakfast" to "food", "lunch" to "food", "dinner" to "food", "fuel" to "transport", "rent" to "bills", "help" to "bills", "subscriptions" to "bills",
             "house" to "shopping", "clothes" to "shopping", "care" to "shopping", "gadgets" to "shopping",
         )
 
@@ -31,6 +32,11 @@ data class Category(val id: Long, val builtInKey: String? = null, val name: Stri
             "care" to listOf("personal care", "সাজ ও যত্ন"), "sports" to listOf("sports, gym", "gym", "sports", "খেলা, জিম", "জিম"), "gadgets" to listOf("gadgets", "গ্যাজেট"),
             "subscriptions" to listOf("subscriptions", "সাবস্ক্রিপশন"), "fun" to listOf("fun", "entertainment", "বিনোদন"), "trips" to listOf("trips", "travel", "tour", "ঘোরাঘুরি", "ভ্রমণ"),
             "children" to listOf("children", "kids", "বাচ্চা"), "gifts" to listOf("gifts", "gift", "উপহার"), "giving" to listOf("giving", "charity", "zakat", "দান, যাকাত", "দান", "যাকাত"),
+        )
+
+        /** The same for the day's meals, which came after those (owner, 28 Dec). */
+        val MEALS = mapOf(
+            "breakfast" to listOf("breakfast", "সকালের নাস্তা", "ব্রেকফাস্ট"), "lunch" to listOf("lunch", "দুপুরের খাবার", "লাঞ্চ"), "dinner" to listOf("dinner", "রাতের খাবার", "ডিনার"),
         )
         private val STAY_ON = setOf("fees", "other")
     }

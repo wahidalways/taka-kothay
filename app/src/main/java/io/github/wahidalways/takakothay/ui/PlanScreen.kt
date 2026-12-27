@@ -132,7 +132,7 @@ fun PlanScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scope
         // What waits for an answer comes first
         if (daily.isNotEmpty() || late.isNotEmpty() || likely.isNotEmpty() || asks.isNotEmpty()) item("asks") {
             Column(Modifier.background(colours.page).padding(12.dp), Arrangement.spacedBy(12.dp)) {
-                daily.forEach { (c, day) -> AskDaily(c, day, today, data, db, nav) }
+                daily.forEach { (c, day) -> AskDaily(c, day, today, data, texts, db, nav) }
                 late.forEach { LateBill(it, data, texts, db, nav) }
                 asks.forEach { AskGoals(it, data, today, db, nav) }
                 likely.forEach { MaybeBill(it, db, nav) }

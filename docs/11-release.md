@@ -303,7 +303,7 @@ bKash, Nagad, Rocket, Upay and your bank already send an SMS for every payment. 
 What it does
 • Spending by category and by who got it, for each payday-to-payday month
 • Free to spend, a safe amount per day, and what's left on payday
-• "Can I afford it?": see payday before you buy
+• "Can I buy it?": see payday before you buy
 • Bills, installments and DPS, with reminders
 • Daily costs such as office transport, with Bangladesh's government holidays built in
 • A Cash wallet, so cash out and ATM withdrawals aren't counted twice
@@ -451,7 +451,7 @@ Android won't move an app back to an older version without uninstalling it, and 
 
 ## 14. Security issues (`SECURITY.md`)
 
-Not written yet; it comes before 1.0. `SECURITY.md` in the repo will say *(my call on the details)*:
+Written 28 Dec 2026, before 1.0. `SECURITY.md` in the repo says *(my call on the details)*:
 
 - **How to report:** GitHub's private vulnerability reporting (the repo's Security tab › Report a vulnerability), switched on in the repo settings ([GitHub](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository)), or the project email (owner decision 5). Never a public issue.
 - **What counts:** anything that sends data off the phone besides the update check (Q1); reading a backup without its password (R56); getting past the app lock (R43); a fake SMS counted as real money (R59); an SMS that crashes the app or makes other SMS go missing (Q5); a widget, tile or notification that shows a hidden figure (R42, R65); an APK whose fingerprint isn't ours.

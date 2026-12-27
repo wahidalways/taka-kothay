@@ -70,6 +70,7 @@ internal const val NEW_BANK = "$GITHUB/issues/new?template=new-bank-sample.yml"
 @Composable
 internal fun AboutPage(store: Settings, updates: Updates, scope: CoroutineScope, nav: Nav) {
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
+    var newest by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val now = updates.now.collectAsState().value
     val ready = updates.ready(store.newest.collectAsState(null).value)
@@ -87,7 +88,7 @@ internal fun AboutPage(store: Settings, updates: Updates, scope: CoroutineScope,
                     Line(
                         if (known) stringResource(R.string.version_newest, version()) else stringResource(if (now == Updates.Now.LOOKING) R.string.looking else if (now == Updates.Now.FAILED) R.string.not_checked else R.string.not_yet_checked),
                         icon = if (now == Updates.Now.FAILED || !asked) R.drawable.ic_info else R.drawable.ic_check, tint = if (now == Updates.Now.FAILED) colours.short else colours.accText,
-                    ) { if (now != Updates.Now.LOOKING) QuietButton(stringResource(R.string.check)) { scope.launch { updates.look() } } }
+                    ) { if (now != Updates.Now.LOOKING) QuietButton(stringResource(R.string.check)) { scope.launch { newest = updates.look() } } }
                 }
             },
             { Line(stringResource(R.string.whats_new), onTap = open(SettingsPage.WHATS_NEW), icon = R.drawable.ic_message) },
@@ -100,6 +101,7 @@ internal fun AboutPage(store: Settings, updates: Updates, scope: CoroutineScope,
             { Line(stringResource(R.string.libraries), onTap = open(SettingsPage.LIBRARIES), icon = R.drawable.ic_entries) },
         ))
     }
+    if (newest) Notice(R.string.up_to_date, stringResource(R.string.up_to_date_body, version())) { newest = false }
     asking?.let { GitHubDialog(if (it == GITHUB) R.string.source_code else R.string.help_add, it, R.string.source_detail.takeIf { _ -> it == GITHUB }) { asking = null } }
 }
 

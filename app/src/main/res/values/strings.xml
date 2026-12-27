@@ -266,6 +266,7 @@
     <!-- One entry (04-entry-detail) -->
     <string name="entry_hidden">This entry isn\'t in any total</string>
     <string name="not_tagged_yet">Not tagged yet</string>
+    <string name="no_category">No category</string>
     <string name="fee_label">Fee</string>
     <string name="added">Added</string>
     <string name="added_by_you">By you, no SMS</string>
@@ -581,8 +582,8 @@
     <!-- The payday answer (home-b-instrument: track, short; 06-home-more: yes, short) -->
     <string name="payday_today">Payday is today</string>
     <string name="salary_late">Salary not arrived yet. Expected %1$s</string>
-    <string name="left_end">About %1$s left at month\'s end</string>
-    <string name="short_by">About %1$s short from %2$s</string>
+    <string name="left_end">At this pace, %1$s left at month\'s end</string>
+    <string name="short_by">At this pace, the plan runs out on %1$s</string>
     <string name="no_bills_yet">Add your bills, so they\'re counted too</string>
     <string name="spent_this">Spent %1$s</string>
     <string name="gone_this">Used or set aside %1$s</string>
@@ -592,15 +593,8 @@
     <string name="add_label">Add cash you spent or got</string>
     <string name="over_by">More than planned this month</string>
     <string name="earned">Earned</string>
-    <string name="month_limit">To spend this month</string>
-    <string name="to_save">To save</string>
     <string name="sent_not_sorted">Sent to people, not sorted</string>
-    <string name="sent_not_sorted_detail">Comes back if it turns out to be your own</string>
-    <string name="left_end_saved">%1$s left at month\'s end, %2$s saved</string>
-    <string name="earned_detail">Your salary and what you said you earned</string>
     <string name="salary_expected">Salary, expected</string>
-    <string name="salary_expected_detail">As much as last time, until it comes</string>
-    <string name="saved_of_it">%1$s of it is saved, or due as a deposit</string>
     <string name="plan_month">Plan my month</string>
     <string name="pocket_left">Left to spend</string>
     <string name="pocket">My spending</string>
@@ -608,7 +602,6 @@
     <string name="savings_small">Kept, not spent</string>
     <string name="part_family">Counts when you send it</string>
     <string name="part_small">Counts when you spend it</string>
-    <string name="kept_for">Still kept for this</string>
     <string name="came_month">Came in this month</string>
     <string name="add_part">Add a part</string>
     <string name="all_placed">All %1$s has a place</string>
@@ -801,6 +794,9 @@
     <string name="widget_open">Tap to open</string>
     <string name="widget_begin">Open the app to begin</string>
     <string name="cat_snacks">Tea, snacks</string>
+    <string name="cat_breakfast">Breakfast</string>
+    <string name="cat_lunch">Lunch</string>
+    <string name="cat_dinner">Dinner</string>
     <string name="cat_fuel">Fuel, car</string>
     <string name="cat_rent">Rent</string>
     <string name="cat_house">Home things</string>
@@ -862,6 +858,8 @@
     <string name="daily_split_small">Bus, rickshaw or food, each apart</string>
     <string name="daily_part_add">Add a part</string>
     <string name="daily_part">A part</string>
+    <string name="daily_that_day">For this day only</string>
+    <string name="daily_change">Change</string>
     <string name="daily_part_remove">Remove this part</string>
     <string name="daily_office">Office transport</string>
     <string name="daily_uni">University</string>
@@ -884,11 +882,13 @@
     <string name="part_metro">Metro</string>
     <string name="part_cng">CNG</string>
     <string name="part_auto">Auto</string>
+    <string name="part_ride">Uber</string>
     <string name="part_breakfast">Breakfast</string>
     <string name="part_lunch">Lunch</string>
+    <string name="part_dinner">Dinner</string>
     <string name="part_tea">Tea</string>
     <string name="part_other">Something else</string>
-    <string name="daily_untick">Untick what didn\'t happen</string>
+    <string name="daily_untick">Untick to leave out, tap money to change</string>
     <string name="daily_add_these">Add</string>
     <string name="daily_told">You already have one like it</string>
     <string name="accounts_typed">%1$s SMS costs aren\'t counted, as you typed those days yourself. They\'re in Hidden entries.</string>
@@ -915,8 +915,10 @@
     <string name="aside_sum">Your plan each month</string>
     <string name="cash_uncounted">Not counted yet</string>
     <string name="tell_evening">Evening reminder</string>
-    <string name="tell_evening_small">At 9 pm, only if you added nothing</string>
+    <string name="tell_evening_small">%1$s, only if you added nothing</string>
     <string name="evening_ask">Anything to add today?</string>
+    <string name="evening_time">Evening time</string>
+    <string name="evening_time_small">For regular costs and the reminder</string>
     <string name="yours_bills">Add your bills</string>
     <string name="yours_bills_why">Know before each one is due</string>
     <string name="saved_done">Saved</string>
@@ -952,8 +954,12 @@
     </plurals>
     <string name="bill_saving">It\'s savings</string>
     <string name="bill_saving_small">For a DPS, FDR or any deposit. Saved, not spent</string>
-    <string name="out_of">of %1$s</string>
-    <!-- Under what you can spend a day, on Home -->
+    <string name="still_left">%1$s left</string>
+    <!-- Under what you can still spend, on Home -->
+    <plurals name="about_a_day">
+        <item quantity="one">About %2$s a day, %1$s more day</item>
+        <item quantity="other">About %2$s a day, %1$s more days</item>
+    </plurals>
     <plurals name="a_day_more">
         <item quantity="one">a day, %1$s more day</item>
         <item quantity="other">a day, %1$s more days</item>
@@ -962,10 +968,26 @@
         <item quantity="one">%2$s a day, for %1$s more day</item>
         <item quantity="other">%2$s a day, for %1$s more days</item>
     </plurals>
-    <string name="over_end">About %1$s short by month\'s end</string>
+    <string name="over_end">At this pace, %1$s over by month\'s end</string>
     <string name="how_worked">How it\'s worked out</string>
+    <string name="how_over">Why you\'re %1$s over the plan</string>
+    <string name="how_left">How you have %1$s left</string>
+    <string name="plan_now">This month\'s plan</string>
+    <string name="plan_now_parts">Without what\'s kept for categories</string>
+    <string name="how_spent">Already spent</string>
+    <string name="still_to_pay">Still to pay</string>
+    <string name="paid_by_parts">Kept for categories</string>
+    <string name="sent_people">Sent to people</string>
+    <string name="sent_people_small">You haven\'t said what for</string>
+    <string name="over_plan">Over the plan</string>
+    <string name="fold_open">Show</string>
+    <string name="fold_shut">Hide</string>
+    <plurals name="spend_a_day">
+        <item quantity="one">You spend about %2$s a day, with %1$s day left</item>
+        <item quantity="other">You spend about %2$s a day, with %1$s days left</item>
+    </plurals>
     <string name="how_see">See how it\'s worked out</string>
-    <string name="afford">Can I afford it?</string>
+    <string name="afford">Can I buy it?</string>
     <string name="afford_price">What does it cost?</string>
     <string name="afford_type">I\'ll say if you can buy it now or later.</string>
     <string name="afford_yes">Yes, you can</string>
@@ -1025,9 +1047,6 @@
     <string name="bill_unpaid">Not paid yet</string>
     <string name="afford_all_short">%1$s short this month, all in all.</string>
     <string name="no_balance_yet">No SMS gave its balance yet</string>
-    <string name="your_pace">What you usually spend a day</string>
-    <string name="pace_detail">This month so far, without Bills, family and one-off big buys</string>
-    <string name="how_note">Money you already had isn\'t counted. It\'s under My money.</string>
     <plurals name="days_to_end">
         <item quantity="one">%1$s day left this month</item>
         <item quantity="other">%1$s days left this month</item>
@@ -1035,10 +1054,6 @@
     <plurals name="days_old">
         <item quantity="one">From %1$s day ago</item>
         <item quantity="other">From %1$s days ago</item>
-    </plurals>
-    <plurals name="over_days">
-        <item quantity="one">Over %1$s day</item>
-        <item quantity="other">Over %1$s days</item>
     </plurals>
     <string name="tag_biggest">Who you paid the most</string>
     <string name="tag_biggest_body">Say once what it was for.</string>
@@ -1387,16 +1402,19 @@
     <string name="daily_days_label">Which days</string>
     <string name="daily_ask_switch">Ask me at night</string>
     <string name="daily_ask_small">If one asks on a day, all of them ask</string>
+    <string name="ask_at">What time?</string>
+    <string name="ask_at_small">The same for all regular costs</string>
+    <string name="ask_at_note">It may come a few minutes late</string>
+    <string name="ask_hour">Hour</string>
+    <string name="ask_minute">Minute</string>
     <string name="daily_days_missing">Pick at least one day</string>
     <string name="daily_name_missing">Say what it\'s for</string>
     <string name="daily_stop">Stop</string>
     <string name="daily_stopped">%1$s stopped</string>
     <string name="daily_stop_note">What was added stays</string>
-    <string name="daily_left">Regular costs still to come</string>
     <string name="daily_ask">%1$s today?</string>
     <string name="daily_yes">Yes</string>
     <string name="daily_no">No</string>
-    <string name="daily_other">Another amount</string>
     <string name="daily_home">%1$s, %2$s?</string>
     <string name="daily_home_body">%1$s in cash</string>
     <string name="daily_added">%1$s added</string>
@@ -1598,7 +1616,24 @@
     <string name="salary_again_body">Is this one too? If two SMS came for one salary, cancel and hide this one.</string>
     <string name="salary_both">Both are</string>
     <string name="not_here">The plan\'s money isn\'t all here yet</string>
+    <string name="not_here_why">Something may not be written down yet.</string>
+    <string name="not_here_see">See my money</string>
+    <string name="not_here_see_small">Check what each account has</string>
     <string name="not_here_salary">Your salary isn\'t here yet</string>
+    <string name="not_here_one">One salary isn\'t here yet</string>
+    <string name="salary_was_due">It was due on %1$s.</string>
+    <string name="salary_is_due">It is due on %1$s.</string>
+    <string name="salary_wait">Your plan counts on it, so go easy until it comes.</string>
+    <string name="salary_came">It came, let me show it</string>
+    <string name="salary_came_small">Open it, turn on This is my salary</string>
+    <string name="salary_cash">I got it in cash, write it down</string>
+    <string name="salary_cash_small">Add the date and amount</string>
+    <string name="salary_day">Change my payday</string>
+    <string name="salary_day_small">When it comes each month</string>
+    <string name="salary_past">See my salaries</string>
+    <string name="salary_past_small">They tell the app your payday</string>
+    <string name="note_shut">Hide for this month</string>
+    <string name="note_quiet">Hidden for this month</string>
     <string name="afford_not_here">The plan has room, but money is short now</string>
     <string name="afford_not_here_small">Buy it once more money comes in.</string>
     <string name="spent_abroad">Spent in %1$s</string>
@@ -1720,6 +1755,8 @@
     <string name="not_yet_checked">Not checked yet</string>
     <string name="version_newest">Version %1$s, the newest</string>
     <string name="check">Check</string>
+    <string name="up_to_date">You\'re up to date</string>
+    <string name="up_to_date_body">Version %1$s is the newest one.</string>
     <string name="whats_new">What\'s in this version</string>
     <string name="look_for_updates">Look for updates</string>
     <string name="look_for_updates_note">Asks GitHub once a day, when you open the app. It sends nothing about you. Update opens your browser.</string>
@@ -1729,10 +1766,7 @@
     <string name="get_app">Get</string>
     <string name="help_more">Help and more</string>
     <string name="your_privacy">Your privacy</string>
-    <string name="new_try">Try it</string>
     <string name="new_afford_small">Ask before you buy</string>
-    <string name="new_shoes">New shoes</string>
-    <string name="new_shoes_after">%1$s a day after</string>
     <string name="new_goal_way">Save for a goal</string>
     <string name="new_goal_small">Know how much a month</string>
     <string name="new_limit_small">Hear at 80%, in time</string>
@@ -1740,11 +1774,17 @@
     <string name="new_widget_small">See it without opening</string>
     <string name="new_reports_small">By month and by week</string>
     <string name="new_small">Small things</string>
-    <string name="new_banks">Reads %1$s banks and wallets</string>
-    <string name="new_shops">Knows thousands of shops</string>
-    <string name="new_photo">Keep a photo of a receipt</string>
-    <string name="new_hide">Hide any account</string>
-    <string name="new_colours">Six colours, light or dark</string>
+    <string name="new_home">A new Home</string>
+    <string name="new_home_small">What\'s left, what\'s gone, at a glance</string>
+    <string name="new_day">Took an Uber, not the bus?</string>
+    <string name="new_day_small">Change just that day\'s regular cost</string>
+    <string name="new_meals">Breakfast, lunch, dinner</string>
+    <string name="new_meals_small">Each in its own category</string>
+    <string name="new_dots_small">Show dots, or nothing at all</string>
+    <string name="new_time">Pick when it asks at night</string>
+    <string name="new_how">See how each sum is worked out</string>
+    <string name="new_return">Investment returns, kept apart</string>
+    <string name="new_before">Since version %1$s</string>
     <string name="no_account">No account</string>
     <string name="no_ads">No ads and no tracking</string>
     <string name="no_sending">Never sends an SMS</string>

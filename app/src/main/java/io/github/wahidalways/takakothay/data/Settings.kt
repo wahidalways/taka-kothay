@@ -11,9 +11,12 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.wahidalways.takakothay.core.EVENING
+import io.github.wahidalways.takakothay.core.EVENINGS
 import io.github.wahidalways.takakothay.core.MonthPlan
 import io.github.wahidalways.takakothay.core.MonthWay
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -96,7 +99,12 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setTellAsked() = store.edit { it[TELL_ASKED] = true }
 
-    /** "Anything to add today?" at 9 pm. On from the start only for whoever types everything (owner, 26 Dec): the SMS remember for the rest. */
+    /** When the regular costs come or ask, and "Anything to add today?" with them. */
+    val eveningAt: Flow<LocalTime> = store.data.map { p -> p[EVENING_AT]?.let { runCatching { LocalTime.parse(it) }.getOrNull() }?.takeIf { it.hour in EVENINGS } ?: EVENING }.distinctUntilChanged()
+
+    suspend fun setEveningAt(at: LocalTime) = store.edit { it[EVENING_AT] = "$at" }
+
+    /** "Anything to add today?" in the evening. On from the start only for whoever types everything (owner, 26 Dec): the SMS remember for the rest. */
     val evening: Flow<Boolean> = store.data.map { it[EVENING_ASKS] ?: it[OWN_WAY] ?: false }.distinctUntilChanged()
 
     suspend fun setEvening(on: Boolean) = store.edit { it[EVENING_ASKS] = on }
@@ -310,7 +318,7 @@ class Settings(private val store: DataStore<Preferences>) {
     /** The notes under Needs a look you said OK to, each once. */
     val noted: Flow<Set<String>> = store.data.map { it[NOTED].orEmpty() }.distinctUntilChanged()
 
-    suspend fun setNoted(note: String) = store.edit { it[NOTED] = it[NOTED].orEmpty() + note }
+    suspend fun setNoted(note: String, on: Boolean = true) = store.edit { it[NOTED] = it[NOTED].orEmpty().let { all -> if (on) all + note else all - note } }
 
     /** The last month you were told you'd go over, so each month says it once (R46). */
     suspend fun overToldIn(): YearMonth? = store.data.first()[OVER_TOLD_IN]?.let(YearMonth::parse)
@@ -463,6 +471,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val TELL_ASKED = booleanPreferencesKey("tellAsked")
         val TOUR_WAITS = booleanPreferencesKey("tourWaits")
         val EVENING_ASKS = booleanPreferencesKey("eveningAsks")
+        val EVENING_AT = stringPreferencesKey("eveningAt")
         val TAG_CARD_CLOSED = booleanPreferencesKey("tagCardClosed")
         val MAKE_YOURS = booleanPreferencesKey("makeYours")
         val BANKS_OFF = stringSetPreferencesKey("banksOff")
@@ -486,7 +495,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val UPDATES_ASKED_ON = stringPreferencesKey("updatesAskedOn")
 
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN, OWN_WAY, EVENING_ASKS, WEEKLY, BACKUP_PHOTOS)
-        val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE, SAVED_MONEY, SAID_PAY)
+        val WORDS = listOf(EVENING_AT, MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE, SAVED_MONEY, SAID_PAY)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT, OWN_SINCE)
         val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDE_FULLY, HIDDEN_ACCOUNTS)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS

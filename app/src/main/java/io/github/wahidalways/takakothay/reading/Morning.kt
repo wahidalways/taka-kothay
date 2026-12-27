@@ -47,7 +47,7 @@ class Morning : BroadcastReceiver() {
                 } else {
                     app.planMorning()
                     app.planEvening()
-                    app.container.db.addDaily()
+                    app.container.db.addDaily(at = app.container.settings.eveningAt.first())
                 }
             } catch (e: Exception) {
                 Log.w("TakaKothay", "morning: ${e.javaClass.name}")

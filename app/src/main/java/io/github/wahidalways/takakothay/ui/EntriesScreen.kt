@@ -353,7 +353,7 @@ fun EntriesScreen(
                 }
             }
         }
-        if (!selecting && !calendar) PlusAdd(data, senders, db, scope, nav)
+        if (!selecting && !calendar) PlusAdd(data, senders, db, scope, nav, small = list.scrolled())
     }
     val hidden = stringResource(R.string.hidden_done)
     if (selecting) ActionBar(nav) {

@@ -8,7 +8,6 @@ import android.content.Intent
 import android.util.Log
 import io.github.wahidalways.takakothay.container
 import io.github.wahidalways.takakothay.core.DHAKA
-import io.github.wahidalways.takakothay.core.EVENING
 import io.github.wahidalways.takakothay.core.dailyDay
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.addDaily
@@ -23,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The day's costs at 9 pm (R64): added by themselves, or asked about, and what you answer on the notification. And "Anything to add today?", if you want it, on a day with nothing written. */
+/** The day's costs in the evening, at 9 pm or when you said (R64): added by themselves, or asked about, and what you answer on the notification. And "Anything to add today?", if you want it, on a day with nothing written. */
 class Evening : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -37,9 +36,10 @@ class Evening : BroadcastReceiver() {
                     val now = LocalDateTime.now(DHAKA)
                     // Before the day's costs come in by themselves
                     if (c.settings.evening.first() && c.db.dao().entriesBetween(now.toLocalDate().atStartOfDay(DHAKA).toInstant().toEpochMilli(), Long.MAX_VALUE).none { it.deletedAt == null }) c.alerts.anythingToday()
-                    c.db.addDaily()
+                    val at = c.settings.eveningAt.first()
+                    c.db.addDaily(now, at)
                     val noAmount = Secret.ALL in c.settings.hides.first()
-                    c.db.daily().first().waiting(now).filter { it.second == dailyDay(now) }.forEach { (cost, day) ->
+                    c.db.daily().first().copy(at = at).waiting(now).filter { it.second == dailyDay(now, at) }.forEach { (cost, day) ->
                         // What an SMS told already isn't asked for again. Were that all of it, the app still asks
                         val left = c.db.unpaid(cost, day)
                         if (left.isNotEmpty()) c.alerts.askDaily(cost, left, day, noAmount)
@@ -71,8 +71,17 @@ class Evening : BroadcastReceiver() {
     }
 }
 
-/** Sets the next 9 pm alarm, inexact as the morning's. */
-fun Context.planEvening(now: LocalDateTime = LocalDateTime.now(DHAKA)) = getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
-    AlarmManager.RTC_WAKEUP, dailyDay(now).plusDays(1).atTime(EVENING, 0).atZone(DHAKA).toInstant().toEpochMilli(),
-    PendingIntent.getBroadcast(this, 0, Intent(this, Evening::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
-)
+/** Sets the next evening's alarms. */
+suspend fun Context.planEvening(now: LocalDateTime = LocalDateTime.now(DHAKA)) {
+    val at = container.settings.eveningAt.first()
+    val next = dailyDay(now, at).plusDays(1).atTime(at).atZone(DHAKA).toInstant().toEpochMilli()
+    fun alarm(code: Int) = PendingIntent.getBroadcast(this, code, Intent(this, Evening::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    getSystemService(AlarmManager::class.java).run {
+        // The first gets through to a sleeping phone but may be an hour late, the other is near the time you picked. Whichever rings plans both again
+        setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, alarm(0))
+        setWindow(AlarmManager.RTC_WAKEUP, next, 10 * 60_000L, alarm(SOON))
+    }
+}
+
+/** Away from the answers' own codes. */
+private const val SOON = -1

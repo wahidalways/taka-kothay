@@ -21,6 +21,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -43,9 +44,9 @@ fun AppDb.daily(): Flow<Daily> = combine(dao().dailyCosts(), dao().dailyParts(),
 }
 
 /** Adds each day whose evening has come and that nothing asks about, also the ones a phone that was off missed. Again changes nothing. */
-suspend fun AppDb.addDaily(now: LocalDateTime = LocalDateTime.now(DHAKA)) = withTransaction {
+suspend fun AppDb.addDaily(now: LocalDateTime = LocalDateTime.now(DHAKA), at: LocalTime = EVENING) = withTransaction {
     val daily = daily().first()
-    val open = daily.costs.associateWith { it.open(it.startsOn, dailyDay(now), daily.off).filterNot(daily::asks) }.filterValues { it.isNotEmpty() }
+    val open = daily.costs.associateWith { it.open(it.startsOn, dailyDay(now, at), daily.off).filterNot(daily::asks) }.filterValues { it.isNotEmpty() }
     if (open.isEmpty()) return@withTransaction
     val (lines, categories) = dao().entryLines().first() to dao().categories().first()
     val made = made(daily).toMutableSet()
@@ -87,11 +88,12 @@ private fun DailyCost.found(day: LocalDate, lines: List<EntryLine>, categories: 
 /** One day's answer: what of it [did] happen, each its own entry, or none for not today. A day that has one keeps it. */
 suspend fun AppDb.answerDaily(cost: DailyCost, day: LocalDate, did: List<DailyPart>) = withTransaction {
     if (dao().dailyDay(cost.id, day.toString()) != null) return@withTransaction
-    val at = day.atTime(EVENING, 0).atZone(DHAKA).toInstant().toEpochMilli()
+    // Asked earlier than that, it isn't later than now
+    val at = minOf(day.atTime(EVENING).atZone(DHAKA).toInstant().toEpochMilli(), System.currentTimeMillis())
     val entries = did.map { p ->
         addCash(MadeEntry(CountAs.SPENT, p.amount.minor, p.name, p.categoryId, null, at), System.currentTimeMillis()).also { id ->
             // Which day of yours it's from
-            if (cost.parts.isNotEmpty()) dao().entry(id)?.let { dao().updateEntries(listOf(it.copy(note = cost.name))) }
+            if (cost.parts.isNotEmpty() || p.name != cost.name) dao().entry(id)?.let { dao().updateEntries(listOf(it.copy(note = cost.name))) }
         }
     }
     dao().saveDailyDay(DailyDayRow(cost.id, day.toString(), entries.firstOrNull(), entries.drop(1).joinToString(",")))

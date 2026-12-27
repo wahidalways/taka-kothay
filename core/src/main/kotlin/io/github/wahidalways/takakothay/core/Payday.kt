@@ -140,6 +140,9 @@ data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate,
     /** What that is a day, in whole taka. */
     val perDay: Money get() = Money(if (days == 0L) 0 else free.minor.coerceAtLeast(0) / days / 100 * 100, money.currency)
 
+    /** [perDay] as "about" says it. A small one stays as it is, or it could round to nothing. */
+    val aDay: Money get() = perDay.roughly()
+
     /** At the end, at your pace. Below zero, you'd go over. */
     val left: Money get() = Money(free.minor - pace.minor * days, money.currency)
 
@@ -151,6 +154,16 @@ data class PaydayAnswer(val money: Money, val pace: Money, val today: LocalDate,
 
     /** As if you'd spent [money] today (R51). */
     fun after(money: Money) = copy(money = Money(this.money.minor - money.minor, money.currency))
+}
+
+/** How your own spending came to what's left (owner, 28 Dec): the [plan] less what you [spent], what's still to [pay] and what you [sent] and didn't sort. [apart] is what of the bills the plan's parts pay. */
+data class OwnMonth(val plan: Long, val spent: Long, val pay: Long, val sent: Long, val apart: Long)
+
+/** That for Home's own [plan] and [spent]. Money sent comes out of the [family] part first, as in what it keeps, and what the bills take is the rest, so it always adds up. */
+fun PaydayAnswer.own(plan: Long, spent: Long, sent: Long, family: Part?): OwnMonth {
+    val mine = sent - (family?.let { minOf(it.used + sent, it.planned) - minOf(it.used, it.planned) } ?: 0)
+    val pay = plan - spent - mine - free.minor
+    return OwnMonth(plan, spent, pay, mine, dues.sumOf { it.bill.amount.minor } + daily.values.sum() - pay)
 }
 
 /** Which of your money pays: your own spending, what this month saves, both of them, or what you put by before. */
@@ -204,6 +217,9 @@ fun ways(price: Long, usual: Long, can: Long, late: Boolean): List<SaveUp> {
     return (if (n == null) listOf(6, 9, 3) else listOf(n, (n * 3 + 3) / 4, n / 2, n + 1)).filter { it in 1..36 }
         .map { share(price, it) }.map { SaveUp(price, if (late || it > can) 0 else it, it) }.distinctBy { it.ready }.take(3)
 }
+
+/** [about], but a small one stays as it is. */
+fun Money.roughly(): Money = if (minor < 100_00) this else about()
 
 /** To the nearest Tk 50, for "about", without its sign. */
 fun Money.about(): Money = Money((abs(minor) + 25_00) / 50_00 * 50_00, currency)
