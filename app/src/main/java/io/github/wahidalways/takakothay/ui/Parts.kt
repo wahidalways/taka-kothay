@@ -102,6 +102,7 @@ import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.sms.cutAmount
 import io.github.wahidalways.takakothay.sms.cutBalance
 import io.github.wahidalways.takakothay.sms.withoutAmount
+import io.github.wahidalways.takakothay.sms.withoutAmounts
 import io.github.wahidalways.takakothay.sms.withoutBalance
 
 // The parts of design/mockups/kit.html that screens share. A part joins when a screen first needs it.
@@ -424,7 +425,7 @@ internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
     }
     val left = remember(body, salary, gone) { body.let { if (Secret.BALANCE in gone) it.cutBalance() else it }.let { if (salary != null && Secret.SALARY in gone) it.cutAmount(salary.minor) else it } }
     // Only one that has something to hide takes a tap
-    val hidden = remember(left, salary, secrets) { if (Secret.ALL in secrets) left.dotted() else left.without(secrets) }
+    val hidden = remember(left, salary, secrets) { if (Secret.ALL in secrets) left.withoutAmounts().let { if (salary != null) it.withoutAmount(salary.minor) else it } else left.without(secrets) }
     val veil = veil(*(if (hidden == left) emptyArray() else secrets.toTypedArray()))
     val text = (if (veil.on) hidden else left).ifEmpty { stringResource(R.string.hidden) }
     Text(text, veil.over(text), color = colours.ink2, style = style, seen = !veil.on)
