@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,10 +110,13 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
         NotePage(stringResource(R.string.my_money), null, nav, { if (Secret.ALL !in secrets) Eye(dots, R.string.hide_balances, R.string.show_balances, Band.ink, nav, onHide) }, top = {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(R.string.in_all), Modifier.padding(top = 4.dp), Band.ink2)
-                MoneyFigure(Money(total), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false, secret = Secret.BALANCE)
+                // Showing the accounts doesn't show the total: only its own tap or the eye does (owner, 27 Dec)
+                CompositionLocalProvider(LocalSecrets provides if (dots) secrets + Secret.BALANCE else secrets) {
+                    MoneyFigure(Money(total), Modifier.padding(top = 8.dp), colour = Band.ink, unit = Band.ink2, size = 68.sp, exact = false, secret = Secret.BALANCE)
+                }
                 if (theirs.isNotEmpty() && !dots) Text(stringResource(R.string.among_theirs, Money(theirsMinor).text(lang), whose(theirs)), Modifier.padding(top = 4.dp), Band.ink)
                 // It would tell the total, so it's away with it
-                if (show == null && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
+                if (!dots && Secret.ALL !in secrets && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
             }
         }) {
             item("where") {
