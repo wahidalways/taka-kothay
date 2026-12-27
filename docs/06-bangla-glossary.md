@@ -168,6 +168,7 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | Family support (short: Family) | পরিবারে পাঠানো (short: পরিবার) |
 | Fees | চার্জ |
 | Other | অন্যান্য |
+| Investment return (its profit; your own money in it) | বিনিয়োগের টাকা ফেরত (লাভ; আসল) |
 | Saved or invested | জমা বা বিনিয়োগ |
 
 ## Accounts the app names

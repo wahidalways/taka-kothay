@@ -58,25 +58,30 @@ internal fun salaryLines(on: List<EntryLine>, texts: EntryTexts, veil: Veil): St
     on.take(3).map { stringResource(R.string.salary_line, veil.of(Money(it.amountMinor, it.currency).text(lang)), texts.day(it.day)) }.joinToString("\n")
 
 @Composable
-internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPay: (Long, Int) -> Unit, onPick: (MonthWay) -> Unit) = Page(stringResource(R.string.your_month), nav) {
-    // The chosen one says how it counts
-    card("ways", R.string.way_head, rows = MonthWay.entries.map { way ->
-        { Choice(stringResource(way.title()), if (way == data.way) stringResource(way.small()) else null, way == data.way, side = 16.dp) { onPick(way) } }
-    })
-    val salaries = data.lines.filter { it.isSalary && it.hiddenAt == null }
-    card("salaries", R.string.your_salaries, R.string.salary_note, rows = salaries.take(12).map { e ->
-        {
-            val day = e.day.dayMonth(lang)
-            Line(e.salaryMonth?.takeIf { data.way != MonthWay.CALENDAR }?.let { stringResource(R.string.salary_day_for, day, texts.month(it, e.day)) } ?: day, onTap = { nav.open(EntryPlace(e.id)) }, icon = R.drawable.ic_plan) {
-                MoneyText(Money(e.amountMinor, e.currency), secret = Secret.ACCOUNT.takeIf { texts.away(e) } ?: Secret.SALARY)
+internal fun MonthPage(data: EntriesData, texts: EntryTexts, nav: Nav, onPay: (Long, Int) -> Unit, onPick: (MonthWay) -> Unit) {
+    val hidden = LocalSecrets.current.hide(Secret.SALARY)
+    Page(stringResource(R.string.your_month), nav) {
+        // The chosen one says how it counts
+        card("ways", R.string.way_head, rows = MonthWay.entries.map { way ->
+            { Choice(stringResource(way.title()), if (way == data.way) stringResource(way.small()) else null, way == data.way, side = 16.dp) { onPick(way) } }
+        })
+        // Their days alone would tell when you're paid (R42)
+        if (hidden) return@Page
+        val salaries = data.lines.filter { it.isSalary && it.hiddenAt == null }
+        card("salaries", R.string.your_salaries, R.string.salary_note, rows = salaries.take(12).map { e ->
+            {
+                val day = e.day.dayMonth(lang)
+                Line(e.salaryMonth?.takeIf { data.way != MonthWay.CALENDAR }?.let { stringResource(R.string.salary_day_for, day, texts.month(it, e.day)) } ?: day, onTap = { nav.open(EntryPlace(e.id)) }, icon = R.drawable.ic_plan) {
+                    MoneyText(Money(e.amountMinor, e.currency), secret = Secret.ACCOUNT.takeIf { texts.away(e) } ?: Secret.SALARY)
+                }
             }
+        })
+        if (salaries.isEmpty() && data.own) part("said") {
+            Head(stringResource(R.string.your_salaries))
+            Column(Modifier.padding(horizontal = 24.dp)) { PayRow(data.saidPay, Instant.now().dhakaDate(), onPay) }
         }
-    })
-    if (salaries.isEmpty() && data.own) part("said") {
-        Head(stringResource(R.string.your_salaries))
-        Column(Modifier.padding(horizontal = 24.dp)) { PayRow(data.saidPay, Instant.now().dhakaDate(), onPay) }
+        else if (salaries.isEmpty()) part("none") { Head(stringResource(R.string.your_salaries)); PageNote(R.string.salary_none) }
     }
-    else if (salaries.isEmpty()) part("none") { Head(stringResource(R.string.your_salaries)); PageNote(R.string.salary_none) }
 }
 
 /** Setup's salary step: [salary] is what looks like yours, and one tap says whether it is. With none found it asks how you count a month, which is otherwise behind Change. */

@@ -270,6 +270,21 @@
     <string name="from_own">নিজের টাকা</string>
     <string name="something_else">অন্য কিছু</string>
     <string name="something_else_small">হিসাবে ধরা হবে না</string>
+    <!-- Money back from an investment (R68) -->
+    <string name="investment_return">বিনিয়োগের টাকা ফেরত</string>
+    <string name="return_small">লাভ, আসল বা দুটোই</string>
+    <string name="profit_ask">এর মধ্যে লাভ কত?</string>
+    <string name="profit_all">পুরোটাই লাভ</string>
+    <string name="profit_all_small">আয়ে ধরা হবে</string>
+    <string name="profit_none">পুরোটাই আসল</string>
+    <string name="profit_none_small">নিজের টাকাই ফেরত, আয়ে ধরা হবে না</string>
+    <string name="profit_some">কিছুটা লাভ</string>
+    <string name="profit_some_small">লাভ কত লিখুন, বাকিটা আসল</string>
+    <string name="profit_over">এত টাকা আসেনি</string>
+    <string name="return_saved">বিনিয়োগের ফেরত হিসেবে রাখা হলো</string>
+    <string name="profit">লাভ</string>
+    <string name="own_back">আসল</string>
+    <string name="back_invested">বিনিয়োগ থেকে ফেরত</string>
     <!-- Someone else's money (R77), and the pages it's in -->
     <string name="why_got">টাকাটা কীসের?</string>
     <string name="from_own_small">অন্য অ্যাকাউন্ট থেকে</string>
@@ -1738,16 +1753,9 @@
 
     <!-- Accounts you hide (R75) -->
     <string name="account_away">লুকানো অ্যাকাউন্ট</string>
-    <string name="hide_account">এই অ্যাকাউন্ট লুকান</string>
     <string name="hide_accounts">অ্যাকাউন্ট লুকান</string>
     <string name="hide_account_detail">অন্যরা এর নাম বা টাকা দেখবে না। এর খরচ হিসাবে ঠিকই ধরা থাকবে।</string>
-    <string name="account_hidden_done">অ্যাকাউন্ট লুকানো হলো</string>
     <string name="account_ask">লুকানো অ্যাকাউন্ট দেখুন</string>
-    <string name="hide_again">আবার লুকান</string>
-    <plurals name="n_accounts_away">
-        <item quantity="one">%sটা লুকানো অ্যাকাউন্ট</item>
-        <item quantity="other">%sটা লুকানো অ্যাকাউন্ট</item>
-    </plurals>
     <plurals name="daily_month">
         <item quantity="one">%2$s মাসে %1$s দিন, %3$s</item>
         <item quantity="other">%2$s মাসে %1$s দিন, %3$s</item>
@@ -1782,13 +1790,11 @@
     <string name="how_goal">লক্ষ্য ধরে জমাব</string>
     <string name="how_goal_2">কী, কত আর কবে, লিখুন</string>
     <string name="how_hide">একটা অ্যাকাউন্ট লুকাব</string>
-    <string name="how_hide_2">যেটা লুকাবেন, সেটা চাপুন</string>
     <string name="how_hide_3">\"%1$s\" চালু করুন</string>
     <string name="how_backup">ব্যাকআপ রাখব</string>
     <string name="how_backup_3">কোথায় রাখবেন, বেছে নিন</string>
     <string name="how_backup_where">কোথায় রাখবেন?</string>
     <string name="how_name">রাফি</string>
-    <string name="how_wallet">বিকাশ</string>
     <string name="how_bank">আমার ব্যাংক</string>
     <string name="tour_left">এ মাসে আর এত খরচ করা যায়</string>
     <string name="tour_left_small">সঙ্গে আছে, দিনে কত।</string>

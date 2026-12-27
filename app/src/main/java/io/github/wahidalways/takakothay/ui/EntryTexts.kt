@@ -109,7 +109,7 @@ class EntryTexts(
 
     /** What you said money to or from a person was. */
     fun answer(e: EntryLine): String = res.getString(
-        when (e.countAs) {
+        if (e.backMinor != null) R.string.investment_return else when (e.countAs) {
             CountAs.SPENT -> if (e.refund) R.string.refund else if (e.saved) R.string.cat_saved else R.string.spending
             CountAs.IN -> R.string.came_in
             CountAs.TRANSFER -> R.string.transfer
@@ -206,6 +206,10 @@ class EntryTexts(
                 if (split > 0) {
                     add(res.getString(R.string.your_share) to money(e.amountMinor - split))
                     add(res.getString(if (e.direction == Direction.IN) R.string.others_money else if (theirs) R.string.from_others else R.string.comes_back) to money(split))
+                }
+                if (e.backMinor != null && e.backMinor in 1 until e.amountMinor) {
+                    add(res.getString(R.string.profit) to money(e.earnedMinor))
+                    add(res.getString(R.string.own_back) to money(e.backMinor))
                 }
                 if (e.paidMinor != null && e.paidCurrency != null) add(res.getString(R.string.abroad_paid) to money(e.paidMinor, e.paidCurrency))
                 if (e.feeMinor > 0) add(res.getString(R.string.fee_label) to money(e.feeMinor))

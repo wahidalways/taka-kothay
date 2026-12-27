@@ -470,6 +470,7 @@ fun WentScreen(data: EntriesData, place: WentPlace, senders: Map<String, Sender>
     val apart = listOfNotNull(
         ahead.firstOrNull()?.let { months.of(it) }?.let { m -> Apart(stringResource(R.string.salary_for, texts.month(m, today)), ahead.filter { months.of(it) == m }.sumOf { it.amountMinor }, Filter(When.MONTH, month = m), Secret.SALARY) },
         Apart(stringResource(R.string.savings), totals.saved.minor, Filter(categories = categories.savings)),
+        Apart(stringResource(R.string.back_invested), lines.filter { it.currency == Money.BDT }.sumOf { it.backMinor ?: 0 }, Filter(back = true)),
         Apart(stringResource(R.string.sent_waiting), totals.sentWaiting.minor, Filter(waiting = Direction.OUT)),
         Apart(stringResource(R.string.got_waiting), totals.gotWaiting.minor, Filter(waiting = Direction.IN), Secret.SALARY),
         Apart(stringResource(R.string.lent_or_for), lines.filter { it.countAs == CountAs.LOAN && it.direction == Direction.OUT }.sumOf { it.amountMinor }, Filter(kinds = setOf(CountAs.LOAN))),

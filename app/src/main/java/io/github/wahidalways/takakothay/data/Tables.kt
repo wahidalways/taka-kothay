@@ -124,6 +124,8 @@ data class EntryRow(
     @ColumnInfo(defaultValue = "0") val fromSaved: Boolean = false,
     /** Which money of its loan this is back for: that entry's id, or below 0 a [LoanNoteRow]'s. 0 is that you said it's for none of them, and empty is not said, so the oldest first. */
     val paysFor: Long? = null,
+    /** An investment return: how much of it was your own money coming back, and the rest is profit. Empty for all other money. */
+    val backMinor: Long? = null,
 )
 
 @Entity(tableName = "receiver", indices = [Index(value = ["key"], unique = true), Index("personId")])

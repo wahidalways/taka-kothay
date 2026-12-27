@@ -89,6 +89,7 @@ internal fun JobPage(job: Job, data: EntriesData, texts: EntryTexts, db: AppDb, 
     var adding by rememberSaveable { mutableStateOf(false) }
     val plan = toSplit(data, nav)
     val all = guard(Secret.ALL)
+    val prove = LocalProve.current
 
     Box(Modifier.weight(1f)) {
         NotePage(stringResource(job.title), null, nav, {}, top = {
@@ -124,7 +125,7 @@ internal fun JobPage(job: Job, data: EntriesData, texts: EntryTexts, db: AppDb, 
             Job.LEND -> nav.open(PeoplePlace)
             Job.PLAN -> plan()
             Job.GOAL -> all { nav.open(GoalFormPlace()) }
-            Job.HIDE -> nav.open(SettingsPlace(SettingsPage.ACCOUNTS))
+            Job.HIDE -> prove { nav.open(SettingsPlace(SettingsPage.LOCK)) }
             Job.BACKUP -> nav.open(SettingsPlace(SettingsPage.BACKUP))
         }
     }
@@ -254,22 +255,20 @@ private fun acts(job: Job, planned: Boolean): List<Act> {
             },
         )
         Job.HIDE -> listOf(
-            Act(within(R.string.settings, R.string.accounts)) {
-                Title(R.string.settings)
-                Thing(R.drawable.ic_wallet, stringResource(R.string.accounts), tapped = true)
-                Thing(R.drawable.ic_plan, stringResource(R.string.your_month))
-                Thing(R.drawable.ic_tag, stringResource(R.string.categories_shops))
+            Act(within(R.string.settings, R.string.lock)) {
+                Title(R.string.safety)
+                Thing(R.drawable.ic_lock, stringResource(R.string.lock), tapped = true)
+                Thing(R.drawable.ic_folder, stringResource(R.string.backup))
             },
-            Act(stringResource(R.string.how_hide_2)) {
-                Title(R.string.accounts_yours)
-                Thing(R.drawable.ic_phone, stringResource(R.string.how_wallet), 1_200)
-                Thing(R.drawable.ic_bank, stringResource(R.string.how_bank), 8_500, tapped = true)
+            Act(press(R.string.hide_accounts)) {
+                Title(R.string.lock)
+                Thing(R.drawable.ic_hide, stringResource(R.string.hide_accounts), tapped = true)
             },
-            Act(stringResource(R.string.how_hide_3, stringResource(R.string.hide_account))) {
-                Title(R.string.how_bank)
+            Act(stringResource(R.string.how_hide_3, stringResource(R.string.how_bank))) {
+                Title(R.string.hide_accounts)
                 Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 18.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    Glyph(R.drawable.ic_hide, null, Modifier.size(20.dp), colours.accText)
-                    Text(stringResource(R.string.hide_account), Modifier.weight(1f), fontSize = 15.sp)
+                    Glyph(R.drawable.ic_bank, null, Modifier.size(20.dp), colours.accText)
+                    Text(stringResource(R.string.how_bank), Modifier.weight(1f), fontSize = 15.sp)
                     Box(Modifier.tapped().size(44.dp, 26.dp).background(colours.acc, CircleShape).padding(4.dp), Alignment.CenterEnd) { Spacer(Modifier.size(18.dp).background(colours.onAcc, CircleShape)) }
                 }
             },

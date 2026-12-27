@@ -32,6 +32,8 @@ data class Filter(
     val month: YearMonth? = null,
     /** Only what was spent in this one, which Spent leaves out. */
     val currency: String? = null,
+    /** Only investment returns with your own money in them. */
+    val back: Boolean = false,
 ) : Serializable {
     /** The time it's limited to. This cycle has no limit in the list, which scrolls on into earlier cycles. */
     private fun holds(e: EntryLine, today: LocalDate, months: Months): Boolean = when (time) {
@@ -46,6 +48,7 @@ data class Filter(
         (kinds.isEmpty() || e.countAs in kinds && !e.waits && !e.saved) &&
             (waiting == null || e.waits && e.direction == waiting) &&
             (currency == null || e.currency == currency && e.countAs == CountAs.SPENT && e.direction == Direction.OUT) &&
+            (!back || (e.backMinor ?: 0) > 0) &&
             (accounts.isEmpty() || e.accountId in accounts || e.otherAccountId in accounts) &&
             (categories.isEmpty() || e.categoryId in categories) &&
             holds(e, today, months)
@@ -54,7 +57,7 @@ data class Filter(
     fun counts(e: EntryLine, today: LocalDate, months: Months): Boolean = shows(e, today, months) && (time != When.THIS || months.of(e) == months.of(today))
 
     /** Nothing but When is picked. */
-    val all: Boolean get() = kinds.isEmpty() && waiting == null && currency == null && accounts.isEmpty() && categories.isEmpty()
+    val all: Boolean get() = kinds.isEmpty() && waiting == null && currency == null && !back && accounts.isEmpty() && categories.isEmpty()
 
     /** The one month it shows, or null for some days of your own. */
     fun month(today: LocalDate, months: Months): YearMonth? = when (time) {
@@ -68,6 +71,9 @@ data class Filter(
         const val serialVersionUID = 2L
     }
 }
+
+/** An investment return as only your own money in it, so the rows under Back from investment add up to its sum. */
+internal fun EntryLine.ownPart(): EntryLine = copy(countAs = CountAs.NONE, amountMinor = backMinor ?: 0)
 
 /** What the Entries tab shows: the list under [filter], or its month as a [calendar]. */
 data class EntriesView(val calendar: Boolean = false, val filter: Filter = Filter()) : Serializable {
@@ -102,7 +108,7 @@ fun List<EntryLine>.sums(): Sums = Sums(
     size,
     // shortcut: taka only, until other currencies come with their rates (R63, M3)
     Money(sumOf { if (it.currency != Money.BDT) 0 else it.feeMinor + if (it.countAs == CountAs.SPENT && !it.waits && !it.saved) it.spentMinor else 0 }),
-    Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.amountMinor - it.splitMinor else 0 }),
+    Money(sumOf { if (it.currency == Money.BDT && it.countAs == CountAs.IN && !it.waits) it.earnedMinor else 0 }),
 )
 
 sealed interface ListRow {

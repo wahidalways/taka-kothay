@@ -247,8 +247,8 @@ PAGES = [
     ("set2", ("Settings", "সেটিংস"),
      ("Open it from the top corner of Home.", "হোম পাতার উপরের কোনা থেকে খুলুন।"), [
         ((45, 285, 1035, 405),
-         ("Accounts and banks", "Turn a bank off, hide an account, or say it is not yours."),
-         ("অ্যাকাউন্ট আর ব্যাংক", "কোনো ব্যাংক বন্ধ করুন, অ্যাকাউন্ট লুকান, বা বলুন ওটা আপনার না।")),
+         ("Accounts and banks", "Turn a bank off, or say an account is not yours."),
+         ("অ্যাকাউন্ট আর ব্যাংক", "কোনো ব্যাংক বন্ধ করুন, বা বলুন কোনো অ্যাকাউন্ট আপনার না।")),
         ((45, 415, 1035, 535),
          ("Your month", "Count from the 1st, or from the day your salary comes."),
          ("আপনার মাস", "মাস ১ তারিখ থেকে ধরবেন, নাকি বেতনের দিন থেকে।")),

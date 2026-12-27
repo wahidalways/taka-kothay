@@ -1137,6 +1137,39 @@ class EntryWriterTest {
         assertNull(dao.entry(sent)!!.loanId)
     }
 
+    @Test fun `R68 an investment return earns its profit alone, and is asked about each time`() = runBlocking {
+        suspend fun last() = dao.entriesBetween(0, Long.MAX_VALUE).maxBy { it.occurredAt }.id
+        // Earned, waiting, and your own money back
+        suspend fun figures() = dao.entryLines().first().let { l -> l.totals(YearMonth.of(2026, 12), MonthWay.CALENDAR.months(emptyList()), dao.categories().first().toCore()).let { listOf(it.inflow.minor, it.gotWaiting.minor, l.sumOf { e -> e.backMinor ?: 0 }).map { m -> m / 100 } } }
+        var n = 0
+        fun got(taka: String, at: Long) = Sms("bKash", "You have received Tk $taka from 01800000321. Fee Tk 0.00. Balance Tk 1,275.50. TrxID BKX60TEST${n++} at 19/12/2026 15:20", at)
+        val w = writer()
+        w.write(got("9,000.00", sat19))
+        val id = last()
+        db.setIncome(id)
+        assertEquals(listOf(9_000L, 0L, 0L), figures())
+
+        val before = db.setReturn(id, 800_000)
+        assertEquals("only the profit is earned", listOf(1_000L, 0L, 8_000L), figures())
+        w.write(got("500.00", sat19 + day))
+        assertEquals("the next one is asked about, though money from there was income", listOf(1_000L, 500L, 8_000L), figures())
+        db.setReturn(last(), 0)
+        assertEquals("all profit", listOf(1_500L, 0L, 8_000L), figures())
+        db.setReturn(id, 900_000)
+        assertEquals("all your own", listOf(500L, 0L, 9_000L), figures())
+        assertEquals(CountAs.NONE, dao.entry(id)!!.countAs)
+        assertTrue("more than came changes nothing", db.setReturn(id, 900_001).rows.isEmpty())
+
+        // Another answer leaves nothing of this one
+        db.setIncome(id)
+        assertEquals(listOf(9_500L, 0L, 0L), figures())
+        db.putBack(before)
+        assertEquals("Undo", listOf(9_500L, 0L, 0L), figures())
+        db.setReturn(id, 900_000)
+        db.setUncounted(id)
+        assertEquals(listOf(500L, 0L, 0L), figures())
+    }
+
     @Test fun `R37 one part of a loan settled by itself, or by money that came first`() = runBlocking {
         dao.insertAccount(AccountRow(kind = "bank", senderId = "dbbl", numberTail = "3752", currency = Money.BDT))
         val rafi = dao.insertReceiver(ReceiverRow(kind = "number", key = "01700000000"))

@@ -23,7 +23,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -37,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.data.Secret
 import kotlinx.coroutines.delay
 
@@ -57,14 +55,6 @@ class AwayAccounts(val all: Set<Long> = emptySet(), val seen: Boolean = false, v
 }
 
 val LocalAway = compositionLocalOf { AwayAccounts() }
-
-/** "2 hidden accounts", or "Hide again" while they show, and what a tap on it does. */
-@Composable
-fun awayRow(n: Int): Pair<String, () -> Unit> {
-    val away = LocalAway.current
-    return if (away.seen) stringResource(R.string.hide_again) to { away.show(false) }
-    else pluralStringResource(R.plurals.n_accounts_away, n, n.toLong().lakh(lang)) to { away.reveal {} }
-}
 
 /** Runs what it's given once the PIN or a fingerprint says it's you; at once while there's no PIN (R42, R43). */
 val LocalProve = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
