@@ -429,7 +429,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        placeIn(intent)?.let { toOpen = it }
+        // It covers Hide accounts while that's open, so they're hidden again
+        placeIn(intent)?.let { toOpen = it; box?.lock?.accounts = false }
     }
 
     /** The page a notification asks for. */

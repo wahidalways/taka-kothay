@@ -1767,6 +1767,7 @@
 
     <!-- Accounts you hide (R75) -->
     <string name="account_away">Hidden account</string>
+    <string name="account_away_said">This account is hidden. To see it, go to Lock and hiding in Settings</string>
     <string name="hide_accounts">Hide accounts</string>
     <string name="hide_account_detail">Others can\'t see its name or amounts. What you spend from it still counts.</string>
     <string name="account_ask">Show your hidden accounts</string>

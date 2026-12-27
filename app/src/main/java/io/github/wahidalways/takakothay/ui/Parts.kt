@@ -400,13 +400,12 @@ fun SmsBubble(from: String, at: String, body: String, salary: Money? = null, bar
     SmsText(body, salary, MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp))
 }
 
-/** An SMS the app keeps. While its account is [away] only when it came, and a tap shows the rest. */
+/** An SMS the app keeps. While its account is [away] only when it came. */
 @Composable
 internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awaySender(sms.senderId), salary: Money? = null, bare: Boolean = false) {
-    val reveal = LocalAway.current.reveal
     val at = texts.at(sms.sentAt)
     if (!away) SmsBubble(texts.sender(sms.senderId), at, sms.body, salary, bare)
-    else Box(Modifier.clip(BubbleShape).clickable(role = Role.Button) { reveal {} }) { SmsBubble(texts.accountAway, at, stringResource(R.string.hidden_tap), bare = bare) }
+    else SmsBubble(texts.accountAway, at, stringResource(R.string.hidden), bare = bare)
 }
 
 /** An SMS as it came, with dots for what you hide. */

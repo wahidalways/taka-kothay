@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.ui
 
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,7 +49,7 @@ fun Set<Secret>.hide(secret: Secret?) = Secret.ALL in this || secret in this
 
 /**
  * The accounts you hide (R75): [all] of them, and whether they're [seen] now. [reveal] shows them once you prove it's you, and
- * [show] does at once, or hides them again.
+ * [show] does at once, or hides them again. Only Lock and hiding calls either: no tap elsewhere shows them (owner, 27 Dec).
  */
 class AwayAccounts(val all: Set<Long> = emptySet(), val seen: Boolean = false, val reveal: (() -> Unit) -> Unit = { it() }, val show: (Boolean) -> Unit = {}) {
     /** The ones hidden now. */
@@ -108,9 +110,14 @@ fun AccountsAway(content: @Composable (show: (() -> Unit)?) -> Unit) {
     CompositionLocalProvider(LocalSecrets provides if (hidden && seen) secrets - Secret.BALANCE - Secret.ALL else secrets) { content(if (hidden && !seen) ({ reveal { seen = true } }) else null) }
 }
 
-/** [LocalReveal] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. */
+/** [LocalReveal] while [secret] is hidden, for what would show it another way. A form that opens with an amount asks for [Secret.ALL]. A hidden account's doesn't open: it says where to go. */
 @Composable
-fun guard(secret: Secret?): (() -> Unit) -> Unit = if (secret == Secret.ACCOUNT && secret in LocalSecrets.current) LocalAway.current.reveal else if (secret != null && LocalSecrets.current.hide(secret)) LocalReveal.current else ({ it() })
+fun guard(secret: Secret?): (() -> Unit) -> Unit {
+    val context = LocalContext.current
+    val said = stringResource(R.string.account_away_said)
+    return if (secret == Secret.ACCOUNT && secret in LocalSecrets.current) ({ Toast.makeText(context, said, Toast.LENGTH_LONG).show() })
+    else if (secret != null && LocalSecrets.current.hide(secret)) LocalReveal.current else ({ it() })
+}
 
 /** The way to a page that opens with a hidden salary on it, or with answers that would tell it: [LocalSee], as opening the app doesn't say you want it seen. */
 @Composable
@@ -144,7 +151,7 @@ fun Text(
     )
 }
 
-/** Whether one place shows dots now, and the tap that shows its figures for 5 seconds, once you prove it's you. With everything hidden there's no tap: the eye shows it all again. */
+/** Whether one place shows dots now, and the tap that shows its figures for 5 seconds, once you prove it's you. With everything hidden there's no tap: the eye shows it all again. Nor for a hidden account. */
 class Veil(val on: Boolean, private val hidden: String, private val show: String, private val watched: Boolean, private val onTap: (() -> Unit)?) {
     fun of(money: String) = if (on) money.dotted() else money
 
@@ -163,10 +170,8 @@ fun veil(vararg secrets: Secret?): Veil {
     val on = LocalSecrets.current
     val all = Secret.ALL in on
     val watched = all || secrets.any { it in on }
-    // One unlock shows every hidden account, so what's hidden for another reason too still asks for that after it
     val account = Secret.ACCOUNT in secrets && Secret.ACCOUNT in on
-    val away = LocalAway.current
-    return Veil(all || account || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all) null else if (account) ({ away.reveal {} }) else ({ reveal { seen = true } }))
+    return Veil(all || account || watched && !seen, stringResource(R.string.hidden), stringResource(R.string.show_figure), watched, if (all || account) null else ({ reveal { seen = true } }))
 }
 
 /** Hides amounts, or shows them again. Anyone may hide them; showing them takes you. */

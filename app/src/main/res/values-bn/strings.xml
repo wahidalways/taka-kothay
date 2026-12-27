@@ -1749,6 +1749,7 @@
 
     <!-- Accounts you hide (R75) -->
     <string name="account_away">লুকানো অ্যাকাউন্ট</string>
+    <string name="account_away_said">অ্যাকাউন্টটি লুকানো আছে। দেখতে সেটিংসের “লক আর লুকানো”-তে যান</string>
     <string name="hide_accounts">অ্যাকাউন্ট লুকান</string>
     <string name="hide_account_detail">অন্যরা এর নাম বা টাকা দেখবে না। এর খরচ হিসাবে ঠিকই ধরা থাকবে।</string>
     <string name="account_ask">লুকানো অ্যাকাউন্ট দেখুন</string>
