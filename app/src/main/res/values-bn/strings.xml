@@ -270,6 +270,21 @@
     <string name="from_own">নিজের টাকা</string>
     <string name="something_else">অন্য কিছু</string>
     <string name="something_else_small">হিসাবে ধরা হবে না</string>
+    <!-- Money back from an investment (R68) -->
+    <string name="investment_return">বিনিয়োগের টাকা ফেরত</string>
+    <string name="return_small">লাভ, আসল বা দুটোই</string>
+    <string name="profit_ask">এর মধ্যে লাভ কত?</string>
+    <string name="profit_all">পুরোটাই লাভ</string>
+    <string name="profit_all_small">আয়ে ধরা হবে</string>
+    <string name="profit_none">পুরোটাই আসল</string>
+    <string name="profit_none_small">নিজের টাকাই ফেরত, আয়ে ধরা হবে না</string>
+    <string name="profit_some">কিছুটা লাভ</string>
+    <string name="profit_some_small">লাভ কত লিখুন, বাকিটা আসল</string>
+    <string name="profit_over">এত টাকা আসেনি</string>
+    <string name="return_saved">বিনিয়োগের ফেরত হিসেবে রাখা হলো</string>
+    <string name="profit">লাভ</string>
+    <string name="own_back">আসল</string>
+    <string name="back_invested">বিনিয়োগ থেকে ফেরত</string>
     <!-- Someone else's money (R77), and the pages it's in -->
     <string name="why_got">টাকাটা কীসের?</string>
     <string name="from_own_small">অন্য অ্যাকাউন্ট থেকে</string>

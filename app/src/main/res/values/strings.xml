@@ -300,6 +300,21 @@
     <string name="from_own">My own money</string>
     <string name="something_else">Something else</string>
     <string name="something_else_small">Won\'t be counted</string>
+    <!-- Money back from an investment (R68) -->
+    <string name="investment_return">Investment return</string>
+    <string name="return_small">Profit, my own money, or both</string>
+    <string name="profit_ask">How much of it is profit?</string>
+    <string name="profit_all">All of it</string>
+    <string name="profit_all_small">Counts as earned</string>
+    <string name="profit_none">None of it</string>
+    <string name="profit_none_small">My own money back, not counted as earned</string>
+    <string name="profit_some">Some of it</string>
+    <string name="profit_some_small">Type the profit, and the rest is my own money</string>
+    <string name="profit_over">That\'s more than came in</string>
+    <string name="return_saved">Saved as an investment return</string>
+    <string name="profit">Profit</string>
+    <string name="own_back">My own money</string>
+    <string name="back_invested">Back from investment</string>
     <!-- Someone else's money (R77), and the pages it's in -->
     <string name="why_got">What is this money?</string>
     <string name="from_own_small">From another account</string>

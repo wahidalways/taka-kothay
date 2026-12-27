@@ -65,6 +65,9 @@ class EntryListTest {
         assertEquals("nobody said yet that 5 is income", emptyList<Long>(), taka(Filter(kinds = setOf(CountAs.IN))))
         assertEquals(listOf(5L), taka(Filter(waiting = Direction.IN)))
         assertEquals(listOf(5L), lines.map { it.copy(known = true) }.filter { Filter(kinds = setOf(CountAs.IN)).shows(it, today, Months()) }.map { it.amountMinor / 100 })
+        val back = lines.map { if (it.type == EntryKind.RECEIVED) it.copy(known = true, backMinor = 400) else it }
+        assertEquals("only what has your own money in it", listOf(5L), back.filter { Filter(back = true).shows(it, today, Months()) }.map { it.amountMinor / 100 })
+        assertEquals("the list's sum is the profit", 100L, back.sums().inflow.minor)
     }
 
     @Test fun `R55 an event's total is its spending, by category, without loans and hidden ones`() {

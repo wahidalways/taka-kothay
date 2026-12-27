@@ -134,6 +134,7 @@ import io.github.wahidalways.takakothay.data.setIncome
 import io.github.wahidalways.takakothay.data.setLoan
 import io.github.wahidalways.takakothay.data.setPaidBack
 import io.github.wahidalways.takakothay.data.setRefund
+import io.github.wahidalways.takakothay.data.setReturn
 import io.github.wahidalways.takakothay.data.setSalary
 import io.github.wahidalways.takakothay.data.setTransfer
 import io.github.wahidalways.takakothay.data.setUncounted
@@ -158,7 +159,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class EntryPlace(val id: Long) : NavKey
 
-private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, AGAIN, NOTE, SHARE, DELETE, TAKA, PHOTO, EVENT, WHOM }
+private enum class Ask { CATEGORY, WHICH, EARLIER, NAME, EDIT, OWN, ALWAYS, WHO, REFUND, SALARY, RETURN, PROFIT, AGAIN, NOTE, SHARE, DELETE, TAKA, PHOTO, EVENT, WHOM }
 
 /** The ones that ask what the money was: closed when it turns out to be something else. */
 private val ABOUT = setOf(Ask.CATEGORY, Ask.WHICH, Ask.EARLIER)
@@ -232,6 +233,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     val uncounted = stringResource(R.string.uncounted_saved)
     val mineAgain = stringResource(R.string.for_someone_off)
     val refundSaved = stringResource(R.string.refund_saved)
+    val returnSaved = stringResource(R.string.return_saved)
     val salarySaved = stringResource(R.string.salary_saved)
     val salaryOff = stringResource(R.string.salary_off)
     fun answer(done: String, save: suspend () -> Answered) {
@@ -239,6 +241,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         var before = Answered(emptyList())
         nav.undoable(done, { before = save() }) { db.putBack(before) }
     }
+    fun returned(own: Long) { ask = null; answer(returnSaved) { db.setReturn(e.id, own) } }
     fun salary(sure: Boolean = false) { if (!sure && data.salaryAgain(e)) ask = Ask.AGAIN else { ask = null; answer(salarySaved) { db.setSalary(e.id) } } }
     // Saved at once: who it was can be said after, or never (owner, 25 Dec)
     fun loan(side: LoanSide) = answer(loanSaved) { db.setLoan(e.id, side) }
@@ -320,11 +323,11 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
     fun extra(which: Ask) = if (which != Ask.PHOTO || photo == null) ask = which else seeing { nav.open(PhotoPlace(main.entry.id)) }
     val more = if (!shown) emptyList() else buildList<Triple<Int, Int, () -> Unit>> {
         // A pair comes apart first, or its two sides would differ. So does a split, as its shares are of this amount
-        if (main.entry.source == "hand" && !e.paired && !theirLoan && !e.refund && !uncounted(e) && !splitOn) add(R.drawable.ic_edit, R.string.edit_entry) {
+        if (main.entry.source == "hand" && !e.paired && !theirLoan && !e.refund && !uncounted(e) && !splitOn && e.backMinor == null) add(R.drawable.ic_edit, R.string.edit_entry) {
             val smsId = main.entry.smsId
             edit { if (smsId == null && inCash) ask = Ask.EDIT else nav.open(MakePlace(smsId, e.id)) }
         }
-        if (e.paidMinor != null && !splitOn) add(R.drawable.ic_edit, R.string.abroad_change) { guard { ask = Ask.TAKA } }
+        if (e.paidMinor != null && !splitOn && e.backMinor == null) add(R.drawable.ic_edit, R.string.abroad_change) { guard { ask = Ask.TAKA } }
         // Naming the loan names its number too
         if (number && (asking || debt == null || debt.who != null)) add(R.drawable.ic_tag, R.string.name_number) { ask = Ask.NAME }
         if (owing?.who != null) add(R.drawable.ic_people, R.string.loan_whose_change) { ask = Ask.WHO }
@@ -396,6 +399,7 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
                         Reply(R.drawable.ic_in, stringResource(R.string.income), stringResource(if (receiver == null) R.string.income_small_one else R.string.income_small)) { guard { answer(incomeSaved) { db.setIncome(e.id) } } },
                         Reply(R.drawable.ic_bag, stringResource(R.string.my_salary), stringResource(R.string.my_salary_small)) { salary() },
                         Reply(R.drawable.ic_check, stringResource(R.string.they_repaid_me), stringResource(R.string.they_repaid_small)) { guard { loan(LoanSide.LENT) } }.takeIf { owes(LoanSide.LENT) == null },
+                        Reply(R.drawable.ic_plan, stringResource(R.string.investment_return), stringResource(R.string.return_small)) { guard { ask = Ask.RETURN } },
                         Reply(R.drawable.ic_people, stringResource(R.string.others_money), stringResource(R.string.others_money_small)) { guard { theirs() } },
                         Reply(R.drawable.ic_wallet, stringResource(R.string.from_own), stringResource(R.string.from_own_small)) { guard { own() } }.takeIf { canSwitch(e) },
                         Reply(R.drawable.ic_back, stringResource(R.string.refund), stringResource(R.string.refund_small)) { guard { ask = Ask.REFUND } },
@@ -472,6 +476,18 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         }
         Ask.WHO -> WhoSheet(db, if (e.type in BOUGHT) "" else receiver?.takeIf { it.kind != "number" }?.name ?: main.entry.name, if (debt?.held == true) R.string.their_money else R.string.loan_who, if (debt?.held == true) R.string.their_money_small else null, onClose = { if (ask == Ask.WHO) ask = null }, ::name)
         Ask.REFUND -> RefundSheet(e, remember(lines, e) { lines.boughtFor(e) }, data, texts, today, onClose = { if (ask == Ask.REFUND) ask = null }) { ask = null; answer(refundSaved) { db.setRefund(e.id, it) } }
+        Ask.RETURN -> Sheet({ if (ask == Ask.RETURN) ask = null }) { close ->
+            SheetTitle(stringResource(R.string.profit_ask), Modifier.padding(bottom = 8.dp))
+            Rows(listOf(
+                { Line(stringResource(R.string.profit_all), stringResource(R.string.profit_all_small), onTap = { close { returned(0) } }) },
+                { Line(stringResource(R.string.profit_none), stringResource(R.string.profit_none_small), onTap = { close { returned(e.amountMinor) } }) },
+                { Line(stringResource(R.string.profit_some), stringResource(R.string.profit_some_small), onTap = { close { ask = Ask.PROFIT } }) },
+            ))
+        }
+        Ask.PROFIT -> AmountSheet(
+            stringResource(R.string.investment_return), R.string.profit_ask, 0, { if (ask == Ask.PROFIT) ask = null },
+            wrong = { if (it > e.amountMinor) stringResource(R.string.profit_over) else null }, onSave = { returned(e.amountMinor - it) },
+        ) {}
         Ask.SALARY -> Sheet({ if (ask == Ask.SALARY) ask = null }) { close ->
             SheetTitle(stringResource(R.string.salary_which))
             Column(Modifier.selectableGroup()) {

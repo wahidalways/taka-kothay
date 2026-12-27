@@ -33,7 +33,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** One more for each change to a table, with its migration (08). */
-internal const val VERSION = 20
+internal const val VERSION = 21
 
 @Database(
     entities = [
@@ -42,7 +42,7 @@ internal const val VERSION = 20
         BillRow::class, BillPaymentRow::class, DailyCostRow::class, DailyPartRow::class, DailyDayRow::class, DayOffRow::class, HolidayChoiceRow::class, GoalRow::class, GoalPutRow::class, GoalMonthRow::class, EventRow::class, EntryEventRow::class,
     ],
     version = VERSION,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17), AutoMigration(17, 18, AppDb.AddMoneyIsYours::class), AutoMigration(18, 19), AutoMigration(19, 20)],
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7, AppDb.AddSaved::class), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13), AutoMigration(13, 14, AppDb.SentIsNotIncome::class), AutoMigration(14, 15, AppDb.MoreCategories::class), AutoMigration(15, 16), AutoMigration(16, 17), AutoMigration(17, 18, AppDb.AddMoneyIsYours::class), AutoMigration(18, 19), AutoMigration(19, 20), AutoMigration(20, 21)],
     // category.offAt; card and entry.cardId; entry.apart; loan, entry.known and receiver.income; entry.salaryFor; account.forSpending and the category Saved or invested; bill and bill_payment; bill.saving; the daily costs; loan.personId can be empty and loan_note; loan_note.entryId; bill.remind; receiver.own; entry.fromSaved, bill.kindId, daily_part, daily_cost_day.more and the closer categories; category.limitMinor, goal and goal_put; goal.fromMonth and goal_month; goal.ownMinor; event_tag and entry_tag; entry.paysFor, loan_note.paysFor, daily_cost.place and daily_part.sometimes
 )
 @TypeConverters(Words::class)
@@ -168,6 +168,8 @@ data class EntryLine(
     val events: String? = null,
     /** Which money of its loan it's back for ([EntryRow.paysFor]). */
     val paysFor: Long? = null,
+    /** Your own money in an investment return ([EntryRow.backMinor]). */
+    val backMinor: Long? = null,
 ) {
     val eventIds: Set<Long> get() = events?.split(',')?.map(String::toLong)?.toSet().orEmpty()
 
@@ -184,6 +186,9 @@ data class EntryLine(
 
     /** What it adds to Spent once it counts there: only your own share of one you split. */
     val spentMinor: Long get() = if (refund) -amountMinor else amountMinor - splitMinor
+
+    /** What it adds to Earned once it counts there: what was yours before isn't earned again. */
+    val earnedMinor: Long get() = amountMinor - splitMinor - (backMinor ?: 0)
 
     /** Your salary, or money that came and you haven't said what it is: with your salary hidden, its amount is too (R42). */
     val maybeSalary: Boolean get() = isSalary || direction == Direction.IN && waits
@@ -273,7 +278,7 @@ interface MoneyDao {
            e.countAs = 'spent' AND COALESCE(c.builtInKey = 'saved', 0) AS saved, e.receiverId,
            CASE WHEN l.id IS NOT NULL THEN COALESCE(p.name, NULLIF(e.name, ''), NULLIF(r.name, ''), r.`key`) END AS shop,
            CASE WHEN e.countAs IN ('spent', 'in') THEN (SELECT COALESCE(SUM(n.amountMinor), 0) FROM loan_note n WHERE n.entryId = e.id) ELSE 0 END AS splitMinor, e.fromSaved, e.paidMinor, e.paidCurrency, e.photoFile,
-           (SELECT GROUP_CONCAT(t.tagId) FROM entry_tag t WHERE t.entryId = e.id) AS events, e.paysFor
+           (SELECT GROUP_CONCAT(t.tagId) FROM entry_tag t WHERE t.entryId = e.id) AS events, e.paysFor, CASE WHEN e.countAs IN ('in', 'none') THEN e.backMinor END AS backMinor
            FROM entry e JOIN account a ON a.id = e.accountId LEFT JOIN entry o ON o.id = e.pairEntryId LEFT JOIN category c ON c.id = e.categoryId
            LEFT JOIN receiver r ON r.id = e.receiverId LEFT JOIN person p ON p.id = r.personId
            LEFT JOIN loan l ON l.id = e.loanId AND e.countAs = 'loan' LEFT JOIN person lp ON lp.id = l.personId

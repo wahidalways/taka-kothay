@@ -393,6 +393,7 @@ private fun Figure(counted: List<EntryLine>, filter: Filter, days: List<Long>?, 
     val (name, money) = when {
         filter.currency != null -> stringResource(R.string.spent_abroad, filter.currency) to Money(counted.sumOf { it.amountMinor }, filter.currency)
         filter.waiting != null -> stringResource(waitingName(filter.waiting)) to sum(counted)
+        filter.back -> stringResource(R.string.back_invested) to Money(counted.sumOf { if (it.currency == Money.BDT) it.backMinor ?: 0 else 0 })
         filter.kinds == setOf(CountAs.IN) -> stringResource(R.string.came_in) to sums.inflow
         filter.kinds == setOf(CountAs.LOAN) -> stringResource(R.string.lent_or_for) to sum(counted.filter { it.direction == Direction.OUT })
         filter.kinds == setOf(CountAs.TRANSFER) -> stringResource(R.string.own_transfers) to sum(counted)
@@ -592,7 +593,7 @@ internal fun EntryRow(
         if (picked == null && icon == null && asks && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
             val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN || e.saved
-            val money = Money(if (e.countAs == CountAs.SPENT) -e.spentMinor else e.amountMinor - e.splitMinor, e.currency)
+            val money = Money(if (e.countAs == CountAs.SPENT) -e.spentMinor else if (e.countAs == CountAs.IN) e.earnedMinor else e.amountMinor - e.splitMinor, e.currency)
             MoneyText(
                 money, plus = e.countAs == CountAs.IN || e.refund, color = if (e.countAs == CountAs.IN || e.refund) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
                 style = if (quiet || e.hiddenAt != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge,
@@ -605,6 +606,7 @@ internal fun EntryRow(
                 e.countAs == CountAs.LOAN -> loanText(e)
                 e.refund -> R.string.refund
                 e.splitMinor > 0 -> R.string.your_share
+                e.backMinor != null -> if (e.countAs == CountAs.IN) R.string.profit else R.string.own_back
                 uncounted(e) -> R.string.not_counted
                 e.countAs != CountAs.TRANSFER -> null
                 e.type == EntryKind.CASH_OUT || e.type == EntryKind.ATM_WITHDRAWAL -> R.string.to_cash
@@ -767,10 +769,11 @@ private fun FilterChips(filter: Filter, texts: EntryTexts, onPick: (Filter) -> U
         Chip(chosen.singleOrNull()?.let { one(it) } ?: (stringResource(name) + if (chosen.isEmpty()) "" else " ${chosen.size.toLong().lakh(lang)}"), chosen.isNotEmpty(), R.drawable.ic_down, solid = true, onClick = onOpen)
     Chip(stringResource(R.string.all), filter.all, solid = true) { onPick(Filter(filter.time, filter.from, filter.to, month = filter.month)) }
     val kinds = listOf(CountAs.SPENT, CountAs.IN, CountAs.LOAN)
-    kinds.forEach { k -> Chip(stringResource(kindName(k)), filter.kinds == setOf(k), solid = true) { onPick(filter.copy(kinds = setOf(k), waiting = null, currency = null)) } }
+    kinds.forEach { k -> Chip(stringResource(kindName(k)), filter.kinds == setOf(k), solid = true) { onPick(filter.copy(kinds = setOf(k), waiting = null, currency = null, back = false)) } }
     // Picked in the sheet, or on another page
     if (filter.kinds.size > 1 || filter.kinds.any { it !in kinds }) chip(R.string.kind, filter.kinds) { stringResource(kindName(it)) }
     if (filter.waiting != null) Chip(stringResource(waitingName(filter.waiting)), true, R.drawable.ic_down, solid = true, onClick = onOpen)
+    if (filter.back) Chip(stringResource(R.string.back_invested), true, R.drawable.ic_down, solid = true, onClick = onOpen)
     if (filter.currency != null) Chip(stringResource(R.string.spent_abroad, filter.currency), true, R.drawable.ic_down, solid = true, onClick = onOpen)
     chip(R.string.account, filter.accounts) { texts.accountShort(it) }
     chip(R.string.category, filter.categories) { texts.category(it) }
@@ -800,9 +803,10 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
                 }
             }
             Group(R.string.kind) {
-                listOf(CountAs.SPENT, CountAs.IN, CountAs.TRANSFER, CountAs.LOAN).forEach { k -> Chip(stringResource(kindName(k)), k in f.kinds, ticks = true) { f = f.copy(kinds = f.kinds.flip(k), waiting = null, currency = null) } }
-                listOf(Direction.OUT, Direction.IN).forEach { w -> Chip(stringResource(waitingName(w)), f.waiting == w, ticks = true) { f = f.copy(kinds = emptySet(), waiting = w.takeIf { f.waiting != w }, currency = null) } }
-                start.currency?.let { c -> Chip(stringResource(R.string.spent_abroad, c), f.currency == c, ticks = true) { f = f.copy(kinds = emptySet(), waiting = null, currency = c.takeIf { f.currency == null }) } }
+                listOf(CountAs.SPENT, CountAs.IN, CountAs.TRANSFER, CountAs.LOAN).forEach { k -> Chip(stringResource(kindName(k)), k in f.kinds, ticks = true) { f = f.copy(kinds = f.kinds.flip(k), waiting = null, currency = null, back = false) } }
+                listOf(Direction.OUT, Direction.IN).forEach { w -> Chip(stringResource(waitingName(w)), f.waiting == w, ticks = true) { f = f.copy(kinds = emptySet(), waiting = w.takeIf { f.waiting != w }, currency = null, back = false) } }
+                start.currency?.let { c -> Chip(stringResource(R.string.spent_abroad, c), f.currency == c, ticks = true) { f = f.copy(kinds = emptySet(), waiting = null, currency = c.takeIf { f.currency == null }, back = false) } }
+                if (start.back) Chip(stringResource(R.string.back_invested), f.back, ticks = true) { f = f.copy(kinds = emptySet(), waiting = null, currency = null, back = !f.back) }
                 Chip(stringResource(R.string.hidden), hidden, ticks = true) { hidden = !hidden }
             }
             Group(R.string.account) {

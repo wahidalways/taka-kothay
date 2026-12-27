@@ -73,7 +73,7 @@ fun List<EntryLine>.totals(month: YearMonth, months: Months, categories: Categor
 fun List<EntryLine>.totals(categories: Categories): Totals {
     val entries = map {
         Entry(
-            it.id, it.accountId, it.direction, it.type, Money(it.amountMinor - it.splitMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
+            it.id, it.accountId, it.direction, it.type, Money(it.earnedMinor), Instant.ofEpochMilli(it.occurredAt), it.countAs,
             fee = Money(it.feeMinor).takeIf { fee -> fee.minor != 0L }, categoryId = it.categoryId, known = it.known,
         )
     }

@@ -186,6 +186,7 @@ One money movement: the row every total adds up. Example: the Shwapno payment, u
 | `pairEntryId` | The other side of a transfer between your own accounts (R24) | empty (Add money, Sat 19 Dec: the DBBL debit) |
 | `loanId` | The loan this money gave, took or paid back (R37) | empty (Send money, Sat 19 Dec: Rafi's loan) |
 | `paysFor` | For a payback, which money of the loan it's back for: that entry's id, or a `loan_note`'s below 0. 0 is none of them, and empty is not said, so the oldest first (R37). Since version 20 | empty |
+| `backMinor` | For an investment return, how much of it was your own money; the rest is profit (R68). 0 is all profit, and empty is no return. Since version 21 | empty |
 | `noRepaymentQuestion` | 1 after "No, it's other money" on "Is Sumi paying back?", so the question isn't asked again for this entry (flow E4 step 3, People mockup) *(my call)* | 0 |
 | `fromSaved` | 1 when what you put by paid it: in no plan, and not out of the wallet (R22), since version 15 | 0 |
 | `hiddenAt` | When you hid it; out of every total until Show again (R20) | empty |
@@ -573,7 +574,8 @@ Each entry has a `countAs`. The parser sets it from the type, and you can change
 | Cash got (R23) | In: you said so by adding it *(my call)* | |
 | Money saved or invested (R68) | Nothing but its fee, on its own line | DPS Tk 3,000 |
 | A refund (R68) | Spent, with money coming in: it comes off its category *(owner, 25 Dec)* | Tk 500 back for food: Food is Tk 500 less |
-| Received, and "Something else" | None, such as a gift or investment money back | |
+| An investment return (R68) | In, for its profit alone; None when all of it was yours *(owner, 27 Dec)* | Tk 60,000 with Tk 10,000 of profit: Earned Tk 10,000 |
+| Received, and "Something else" | None | |
 | Cash out, ATM withdrawal (R22) | Transfer into the Cash wallet | Tk 2,000, Fri 18 Dec: the wallet goes up Tk 2,000 |
 | Cash in to bKash | Transfer out of the Cash wallet *(my call: it's your own cash going in)*. Marked as not yours, it waits as Other money in and the wallet keeps its cash | |
 | Cash spend you add (R23) | Spent, out of the Cash wallet | Rickshaw Tk 60 |
