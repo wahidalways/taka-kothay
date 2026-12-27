@@ -99,6 +99,8 @@ import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.SmsRow
+import io.github.wahidalways.takakothay.sms.cutAmount
+import io.github.wahidalways.takakothay.sms.cutBalance
 import io.github.wahidalways.takakothay.sms.withoutAmount
 import io.github.wahidalways.takakothay.sms.withoutBalance
 
@@ -110,7 +112,7 @@ fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = fals
     val veil = veil(secret)
     if (veil.gone) return
     val text = veil.of((if (plus) "+" else "") + money.text(lang, exact))
-    Text(text, modifier.then(veil.over(text)), color = color, style = style, maxLines = 1)
+    Text(text, modifier.then(veil.over(text)), color = color, style = style, maxLines = 1, seen = !veil.on)
 }
 
 /** `.fig`: one amount as the page's big reading, to the poisha when it has any unless it's a sum, not [exact]. One being [typed] always shows. A long one shrinks to stay on its line. */
@@ -420,10 +422,10 @@ internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
         val without = if (Secret.BALANCE in which) withoutBalance() else this
         return if (salary != null && Secret.SALARY in which) without.withoutAmount(salary.minor) else without
     }
-    val left = remember(body, salary, gone) { body.without(gone).let { if (it == body) body else it.withoutDots() } }
+    val left = remember(body, salary, gone) { body.let { if (Secret.BALANCE in gone) it.cutBalance() else it }.let { if (salary != null && Secret.SALARY in gone) it.cutAmount(salary.minor) else it } }
     // Only one that has something to hide takes a tap
     val hidden = remember(left, salary, secrets) { if (Secret.ALL in secrets) left.dotted() else left.without(secrets) }
     val veil = veil(*(if (hidden == left) emptyArray() else secrets.toTypedArray()))
     val text = (if (veil.on) hidden else left).ifEmpty { stringResource(R.string.hidden) }
-    Text(text, veil.over(text), color = colours.ink2, style = style)
+    Text(text, veil.over(text), color = colours.ink2, style = style, seen = !veil.on)
 }

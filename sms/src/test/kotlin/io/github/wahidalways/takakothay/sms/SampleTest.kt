@@ -52,6 +52,40 @@ class SampleTest {
         }
     }
 
+    /** Hidden for good, only the balance goes: a whole DBBL message is one sentence, and all of it went once (owner, 27 Dec). */
+    @Test
+    fun `a balance is cut from its SMS and the rest stays`() {
+        for ((said, left) in listOf(
+            "Debit by Tk1,344.00 on 26-12-2026 02:39:57 PM C/B Tk731.00. NexusPay https://bit.ly/nexuspay" to "Debit by Tk1,344.00 on 26-12-2026 02:39:57 PM. NexusPay https://bit.ly/nexuspay",
+            "Fee Tk 0.00. Balance Tk 96.00. TrxID QN at 20/11/2026 03:40" to "Fee Tk 0.00. TrxID QN at 20/11/2026 03:40",
+            "to A/C: 0**3752. Available balance is Tk.634,843.56. Queries: call 16221." to "to A/C: 0**3752. Queries: call 16221.",
+            "Booking of TD.Your acc balance is BDT 6104522.60.Thank you" to "Booking of TD.Thank you",
+            "TxnID: 787K\nBalance: Tk 3190.39\n24/10/2023 19:21" to "TxnID: 787K\n24/10/2023 19:21",
+            "Tk. 5,000.00 Withdrawal Tk. 21,000.00 Balance A/C: 99000**0042" to "Tk. 5,000.00 Withdrawal A/C: 99000**0042",
+            "from Demo Branch and Current Balance is: BDT -200258.75" to "from Demo Branch",
+            "No balance here  as it came ." to "No balance here  as it came .",
+        )) assertEquals(left, said.cutBalance())
+        assertEquals("You have received from 0180. Fee Tk 0.00.", "You have received Tk.45,000.00 from 0180. Fee Tk 0.00.".cutAmount(45_000_00))
+        assertEquals("Tk.•••• from 0180", "Tk.45,000.00 from 0180".withoutAmount(45_000_00))
+    }
+
+    /** Nor does any sample lose more than its balance, or keep it. */
+    @TestFactory
+    fun `no sample's balance is left once it's cut`(): List<DynamicTest> = files.flatMap { (name, file) ->
+        file.sample.mapIndexedNotNull { i, s ->
+            val balance = (file.read(s) as? Reading.Entry)?.fields?.get("balance") ?: return@mapIndexedNotNull null
+            dynamicTest(label(name, i, s)) {
+                val cut = s.text.cutBalance()
+                val dotted = s.text.withoutBalance()
+                assertTrue(cut.length < s.text.length && cut.length > s.text.length - balance.length - 75, cut)
+                fun figures(t: String) = Regex("[\\d,.]*\\d").findAll(t.toAsciiDigits()).map { it.value }.toList()
+                val lost = figures(dotted) - figures(cut).toSet()
+                assertTrue(lost.isEmpty() || "of your" in s.text, "$lost went from $cut")
+                assertTrue(!Regex("(?i)\\b(balance|bal|C/B)\\b").containsMatchIn(cut), cut)
+            }
+        }
+    }
+
     /** R9 Check: when a sender changes a word, the SMS lands in Unread instead of vanishing or misreading. */
     @TestFactory
     fun `changed wording lands in Unread`(): List<DynamicTest> = senderFiles.flatMap { (name, file) ->
