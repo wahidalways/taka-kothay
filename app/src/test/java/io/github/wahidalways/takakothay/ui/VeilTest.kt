@@ -17,12 +17,6 @@ class VeilTest {
         assertEquals("1 – 31 Dec, 12:05 am, 01700000000", "1 – 31 Dec, 12:05 am, 01700000000".withoutMoney())
     }
 
-    @Test fun `what you hide leaves no dots in an SMS, and the rest of it stays`() {
-        assertEquals("Payment of Tk 640.00 to SHWAPNO is successful. TrxID TEST000001 at 19/12/2026 15:20", "Payment of Tk 640.00 to SHWAPNO is successful. Balance Tk ••••. TrxID TEST000001 at 19/12/2026 15:20".withoutDots())
-        assertEquals("on 1 Dec.\nThank you", "Tk •••• credited, on 1 Dec. Balance Tk ••••\nThank you".withoutDots())
-        assertEquals("", "Tk •••• came in".withoutDots())
-    }
-
     /** Material's own would show an amount while everything's hidden. */
     @Test fun `every screen writes with our Text`() {
         val theirs = File("src/main/java").walk().filter { it.extension == "kt" && Regex("""import androidx\.compose\.material3\.(Text|\*)\s""").containsMatchIn(it.readText()) }.map { it.name }.toList()

@@ -391,7 +391,8 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
     // Whose choice of three is open
     var choosing by rememberSaveable { mutableStateOf<Secret?>(null) }
     val gone = LocalGone.current
-    fun way(secret: Secret) = if (!secrets.hide(secret)) Hiding.SHOW else if (secret in gone) Hiding.GONE else Hiding.DOTS
+    // Its own choice, whatever Home's eye hides just now
+    fun way(secret: Secret) = if (secret !in secrets) Hiding.SHOW else if (secret in gone) Hiding.GONE else Hiding.DOTS
     fun hide(secret: Secret, hidden: Boolean, gone: Boolean = false) {
         val set = { scope.launch { store.setHides(secret, hidden, gone) }; Unit }
         if (hidden || on) set() else reveal(set)
@@ -404,7 +405,6 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
         rows("dots", listOf(
             { Line(stringResource(R.string.salary), onTap = { choosing = Secret.SALARY }) { Value(stringResource(way(Secret.SALARY).title)) } },
             { Line(stringResource(R.string.total_and_balances), onTap = { choosing = Secret.BALANCE }) { Value(stringResource(way(Secret.BALANCE).title)) } },
-            { SwitchRow(stringResource(R.string.everything), stringResource(R.string.hiding_dots), Secret.ALL in secrets) { hide(Secret.ALL, it); if (it) offer() } },
             // With the PIN you've just given it, or while nothing's hidden, there's nobody to ask
             { Line(stringResource(R.string.hide_accounts), onTap = { if (on || away.all.isEmpty()) { away.show(true); accounts = true } else away.reveal { accounts = true } }) { data.accounts.count { it.id in away.all }.let { if (it > 0) Count(it) } } },
         ))
@@ -428,7 +428,7 @@ internal fun LockPage(data: EntriesData, texts: EntryTexts, store: Settings, sco
         ChoiceSheet(stringResource(if (secret == Secret.SALARY) R.string.salary else R.string.total_and_balances), Hiding.entries.map { it to stringResource(it.title) }, way(secret), { choosing = null }) {
             hide(secret, it != Hiding.SHOW, it == Hiding.GONE)
             // A balance before payday and after it tells the salary
-            if (it != Hiding.SHOW) { if (secret == Secret.BALANCE || secrets.hide(Secret.BALANCE)) offer() else balancesToo = true }
+            if (it != Hiding.SHOW) { if (secret == Secret.BALANCE || Secret.BALANCE in secrets) offer() else balancesToo = true }
         }
     }
     if (after) ChoiceSheet(stringResource(R.string.lock_after), TIMES.map { (seconds, name) -> seconds to stringResource(name) }, setup.afterSeconds, { after = false }) { scope.launch { store.setLockAfter(it) } }
@@ -451,12 +451,12 @@ private val TIMES = listOf(0 to R.string.lock_0, 30 to R.string.lock_30, 60 to R
 @Composable
 private fun Sample(secrets: Set<Secret>, gone: Set<Secret>) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).border(1.dp, colours.rule2, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
     listOfNotNull(
-        Triple(R.string.salary, 4_000_000L, secrets.hide(Secret.SALARY)).takeIf { Secret.SALARY !in gone }, Triple(R.string.sample_total, 4_850_000L, secrets.hide(Secret.BALANCE)).takeIf { Secret.BALANCE !in gone }, Triple(R.string.sample_tea, 6_000L, Secret.ALL in secrets),
+        Triple(R.string.salary, 4_000_000L, Secret.SALARY in secrets).takeIf { Secret.SALARY !in gone }, Triple(R.string.sample_total, 4_850_000L, Secret.BALANCE in secrets).takeIf { Secret.BALANCE !in gone }, Triple(R.string.sample_tea, 6_000L, false),
     ).forEachIndexed { i, (name, minor, hidden) ->
         if (i > 0) HorizontalDivider(color = colours.rule)
         Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).semantics(mergeDescendants = true) {}, Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(stringResource(name), style = MaterialTheme.typography.bodyMedium)
-            Text(Money(minor).text(lang).let { if (hidden) it.dotted() else it }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Text(Money(minor).text(lang).let { if (hidden) it.dotted() else it }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, seen = true)
         }
     }
 }
