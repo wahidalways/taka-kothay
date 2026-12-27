@@ -39,10 +39,10 @@ internal fun Ask(title: String, body: String, answers: @Composable () -> Unit) =
 /** "Tk 1,520 left bKash with no SMS" */
 @Composable
 internal fun gapTitle(gap: Gap, texts: EntryTexts): String =
-    stringResource(if (gap.moved.minor < 0) R.string.gap_left else R.string.gap_came, Money(abs(gap.moved.minor), gap.moved.currency).exact(lang), texts.account(gap.accountId)).let { if (texts.away(gap.accountId) || gap.mayBeSalary && LocalSecrets.current.hide(Secret.SALARY)) it.withoutMoney() else it }
+    stringResource(if (gap.moved.minor < 0) R.string.gap_left else R.string.gap_came, Money(abs(gap.moved.minor), gap.moved.currency).exact(lang), texts.account(gap.accountId)).untold(gap.secret(texts))
 
-/** Money that came with nothing to say what it was. */
-internal val Gap.mayBeSalary: Boolean get() = moved.minor > 0
+/** What hides its amount. Money that came with nothing to say what it was may be a salary. */
+internal fun Gap.secret(texts: EntryTexts): Secret? = if (texts.away(accountId)) Secret.ACCOUNT else Secret.SALARY.takeIf { moved.minor > 0 }
 
 @Composable
 internal fun gapWhen(gap: Gap, texts: EntryTexts): String = stringResource(R.string.gap_when, texts.at(gap.from.toEpochMilli()), texts.at(gap.to.toEpochMilli()))
@@ -50,7 +50,7 @@ internal fun gapWhen(gap: Gap, texts: EntryTexts): String = stringResource(R.str
 @Composable
 internal fun GapPanel(gap: Gap, texts: EntryTexts, db: AppDb, nav: Nav) = Ask(gapTitle(gap, texts), gapWhen(gap, texts)) {
     val left = stringResource(R.string.gap_kept)
-    val form = guard(if (texts.away(gap.accountId)) Secret.ACCOUNT else if (gap.mayBeSalary) Secret.SALARY else Secret.ALL)
+    val form = guard(gap.secret(texts) ?: Secret.ALL)
     TonalButton(stringResource(R.string.gap_add)) { form { nav.open(MakePlace(gap = gap.entryId)) } }
     SecondButton(stringResource(R.string.gap_leave)) { nav.undoable(left, { db.dao().setAmountCheck(gap.entryId, "confirmed") }) { db.dao().setAmountCheck(gap.entryId, "") } }
 }
@@ -58,7 +58,7 @@ internal fun GapPanel(gap: Gap, texts: EntryTexts, db: AppDb, nav: Nav) = Ask(ga
 /** Until you say, what came may be a salary. */
 @Composable
 internal fun moveTitle(move: Move, texts: EntryTexts): String =
-    stringResource(R.string.move_title, move.into.amount.exact(lang), texts.account(move.into.accountId)).let { if ((move.from + move.into).any { m -> texts.away(m.accountId) } || LocalSecrets.current.hide(Secret.SALARY)) it.withoutMoney() else it }
+    stringResource(R.string.move_title, move.into.amount.exact(lang), texts.account(move.into.accountId)).untold(if ((move.from + move.into).any { m -> texts.away(m.accountId) }) Secret.ACCOUNT else Secret.SALARY)
 
 /** "Did this come from your own account?" (R24): what it can be, each with its time, or someone else's. */
 @Composable

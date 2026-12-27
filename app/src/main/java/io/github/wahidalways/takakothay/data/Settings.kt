@@ -150,7 +150,13 @@ class Settings(private val store: DataStore<Preferences>) {
     /** Balances start hidden for whoever set the app up since 25 Dec, until the switch is touched. */
     private fun hidden(p: Preferences) = (Secret.entries - Secret.ACCOUNT).filter { p[it.key] ?: (it == Secret.BALANCE && p[BALANCES_START_HIDDEN] == true) }.toSet()
 
-    suspend fun setHides(secret: Secret, on: Boolean) = store.edit { it[secret.key] = on }
+    /** What of [hides] isn't there at all, not even as dots, until Lock and hiding shows it again (owner, 27 Dec). */
+    val gone: Flow<Set<Secret>> = store.data.map { p -> hidden(p).filter { it.name in p[HIDE_FULLY].orEmpty() }.toSet() }.distinctUntilChanged()
+
+    suspend fun setHides(secret: Secret, on: Boolean, gone: Boolean = false) = store.edit {
+        it[secret.key] = on
+        it[HIDE_FULLY] = it[HIDE_FULLY].orEmpty().let { all -> if (gone) all + secret.name else all - secret.name }
+    }
 
     /** Who may see your reports (R72): [pin] asks each time, [tell] says when a month's is ready, and [away] takes them out of My money. */
     val reports: Flow<Reports> = store.data.map { Reports(it[REPORTS_PIN] ?: true, it[REPORTS_TELL] ?: true, it[REPORTS_AWAY] ?: false) }.distinctUntilChanged()
@@ -336,11 +342,13 @@ class Settings(private val store: DataStore<Preferences>) {
     /** In place of this phone's, but what's hidden here stays hidden, or a restore would show it without the PIN; hidden accounts come through [alsoHiding]. SMS are read again from a day before the backup's last one; R11 keeps any from counting twice. */
     suspend fun fromBackup(backup: String) = store.edit {
         val hidden = hidden(it)
+        val gone = it[HIDE_FULLY].orEmpty()
         val away = it[REPORTS_AWAY] ?: false
         val asks = it[REPORTS_PIN] ?: true
         IN_BACKUP.forEach { key -> it -= key }
         it.putAll(*read(backup).toTypedArray())
         hidden.forEach { s -> it[s.key] = true }
+        it[HIDE_FULLY] = it[HIDE_FULLY].orEmpty() + gone
         if (away) it[REPORTS_AWAY] = true
         if (asks) it[REPORTS_PIN] = true
         it[CAUGHT_UP_TO]?.let { at -> it[CAUGHT_UP_TO] = at - DAY }
@@ -431,6 +439,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val HIDE_SALARY = booleanPreferencesKey("hideSalary")
         val HIDE_BALANCES = booleanPreferencesKey("hideBalances")
         val HIDE_ALL = booleanPreferencesKey("hideAll")
+        val HIDE_FULLY = stringSetPreferencesKey("hideFully")
         val HIDDEN_ACCOUNTS = stringSetPreferencesKey("hiddenAccounts")
         val BALANCES_START_HIDDEN = booleanPreferencesKey("balancesStartHidden")
         val SHOWN_ANYWAY = booleanPreferencesKey("shownAnyway")
@@ -479,7 +488,7 @@ class Settings(private val store: DataStore<Preferences>) {
         val FLAGS = listOf(HIDE_SALARY, HIDE_BALANCES, BALANCES_START_HIDDEN, FIRST_IMPORT_DONE, SETUP_DONE, TAG_CARD_CLOSED, BACKUP_DAILY, GOOGLE_COPY, REPORTS_PIN, REPORTS_TELL, REPORTS_AWAY, LOOK_FOR_UPDATES, PURE_BLACK, FULL_SCREEN, OWN_WAY, EVENING_ASKS, WEEKLY, BACKUP_PHOTOS)
         val WORDS = listOf(MONTH_WAY, MONTH_PLAN, THEME, ACCENT, LANGUAGE, SAVED_MONEY, SAID_PAY)
         val MOMENTS = listOf(CAUGHT_UP_TO, LAST_BACKUP_AT, OWN_SINCE)
-        val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDDEN_ACCOUNTS)
+        val SETS = listOf(BANKS_OFF, SENDERS_READ, PLANS, HIDE_FULLY, HIDDEN_ACCOUNTS)
         val IN_BACKUP: List<Preferences.Key<*>> = FLAGS + WORDS + MOMENTS + SETS
     }
 }

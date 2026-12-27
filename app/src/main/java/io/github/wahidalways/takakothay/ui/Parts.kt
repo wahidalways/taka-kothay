@@ -107,6 +107,7 @@ import io.github.wahidalways.takakothay.sms.withoutBalance
 @Composable
 fun MoneyText(money: Money, modifier: Modifier = Modifier, exact: Boolean = false, plus: Boolean = false, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current, secret: Secret? = null) {
     val veil = veil(secret)
+    if (veil.gone) return
     val text = veil.of((if (plus) "+" else "") + money.text(lang, exact))
     Text(text, modifier.then(veil.over(text)), color = color, style = style, maxLines = 1)
 }
@@ -118,6 +119,7 @@ fun MoneyFigure(
     unit: Color = colours.ink2, size: TextUnit = 52.sp, exact: Boolean = true, secret: Secret? = null, typed: Boolean = false,
 ) {
     val veil = veil(secret)
+    if (veil.gone) return
     fun of(money: String) = if (typed) money else veil.of(money)
     val text = of((if (plus) "+" else "") + if (exact) money.exact(lang) else money.text(lang))
     val at = text.indexOfFirst { it.isDigit() || it == '•' }
@@ -411,14 +413,16 @@ internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, away: Boolean = texts.awa
 /** An SMS as it came, with dots for what you hide. */
 @Composable
 internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
-    val secrets = LocalSecrets.current
-    // Only one that has something to hide takes a tap
-    val hidden = remember(body, salary, secrets) {
-        if (Secret.ALL in secrets) return@remember body.dotted()
-        val without = if (Secret.BALANCE in secrets) body.withoutBalance() else body
-        if (salary != null && Secret.SALARY in secrets) without.withoutAmount(salary.minor) else without
+    val gone = LocalGone.current
+    val secrets = LocalSecrets.current - gone
+    fun String.without(which: Set<Secret>): String {
+        val without = if (Secret.BALANCE in which) withoutBalance() else this
+        return if (salary != null && Secret.SALARY in which) without.withoutAmount(salary.minor) else without
     }
-    val veil = veil(*(if (hidden == body) emptyArray() else (secrets - Secret.ACCOUNT).toTypedArray()))
-    val text = if (veil.on) hidden else body
+    val left = remember(body, salary, gone) { body.without(gone).let { if (it == body) body else it.withoutDots() } }
+    // Only one that has something to hide takes a tap
+    val hidden = remember(left, salary, secrets) { if (Secret.ALL in secrets) left.dotted() else left.without(secrets) }
+    val veil = veil(*(if (hidden == left) emptyArray() else secrets.toTypedArray()))
+    val text = (if (veil.on) hidden else left).ifEmpty { stringResource(R.string.hidden) }
     Text(text, veil.over(text), color = colours.ink2, style = style)
 }

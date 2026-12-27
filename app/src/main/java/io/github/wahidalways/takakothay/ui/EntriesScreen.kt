@@ -401,9 +401,10 @@ private fun Figure(counted: List<EntryLine>, filter: Filter, days: List<Long>?, 
         counted.isNotEmpty() && counted.all { it.saved } -> stringResource(R.string.savings) to sum(counted)
         else -> null to sums.out
     }
-    Column(Modifier.padding(horizontal = 24.dp)) {
+    val secret = if (away) Secret.ACCOUNT else Secret.SALARY.takeIf { filter.waiting == Direction.IN || filter.kinds == setOf(CountAs.IN) }
+    if (!gone(secret)) Column(Modifier.padding(horizontal = 24.dp)) {
         Text(name ?: stringResource(if (today == null) R.string.spent else R.string.spent_so_far), Modifier.padding(top = 4.dp), Band.ink2)
-        MoneyFigure(money, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = SmallFigure, exact = false, secret = if (away) Secret.ACCOUNT else Secret.SALARY.takeIf { filter.waiting == Direction.IN || filter.kinds == setOf(CountAs.IN) })
+        MoneyFigure(money, Modifier.padding(top = 4.dp), colour = Band.ink, unit = Band.ink2, size = SmallFigure, exact = false, secret = secret)
     }
     if (days != null && name == null) DayBars(days, start, today, quiet = today != null, high = 28.dp) else Spacer(Modifier.height(16.dp))
 }
@@ -456,18 +457,20 @@ private fun Calendar(start: LocalDate, end: LocalDate, days: List<Long>, away: S
 private fun DayCell(d: LocalDate, minor: Long, most: Long, secret: Boolean, on: Boolean, today: LocalDate, modifier: Modifier, onTap: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     val ahead = d > today
-    val away = secret || Secret.ALL in LocalSecrets.current
+    // A hidden account's day says nothing of its sum, not even by its colour
+    val gone = secret && minor != 0L
+    val away = Secret.ALL in LocalSecrets.current
     val ink = if (on) colours.onAcc else colours.ink
     val tight = LocalTextStyle.current.copy(lineHeightStyle = Tight)
-    val said = d.shortText(lang) + if (minor == 0L) "" else ", " + if (away) stringResource(R.string.hidden) else Money(minor).text(lang)
+    val said = d.shortText(lang) + if (minor == 0L || gone) "" else ", " + if (away) stringResource(R.string.hidden) else Money(minor).text(lang)
     Column(
-        modifier.clip(shape).background(if (on) colours.acc else colours.first.copy(alpha = 0.42f * minor / most)).then(if (d == today && !on) Modifier.border(2.dp, colours.acc, shape) else Modifier)
+        modifier.clip(shape).background(if (on) colours.acc else colours.first.copy(alpha = if (gone) 0f else 0.42f * minor / most)).then(if (d == today && !on) Modifier.border(2.dp, colours.acc, shape) else Modifier)
             .then(if (ahead) Modifier.alpha(0.4f) else Modifier.selectable(on, role = Role.Button, onClick = onTap)).semantics { contentDescription = said }.heightIn(min = 48.dp).padding(horizontal = 2.dp, vertical = 4.dp),
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         Text(d.dayOfMonth.toLong().lakh(lang), color = ink, fontSize = 15.sp, lineHeight = 18.sp, maxLines = 1, style = tight)
         // Whole taka with no sign and no comma, or it wouldn't fit
-        if (minor > 0) Text(
+        if (minor > 0 && !gone) Text(
             if (away) "••" else (minor / 100.0).roundToLong().toString().let { if (lang == Lang.BN) it.toBanglaDigits() else it }, color = if (on) ink else colours.ink2,
             autoSize = TextAutoSize.StepBased(7.sp, 11.5.sp), lineHeight = 14.sp, maxLines = 1, style = tight,
         )

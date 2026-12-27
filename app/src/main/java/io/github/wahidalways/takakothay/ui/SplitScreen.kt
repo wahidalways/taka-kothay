@@ -124,10 +124,12 @@ data class Split(val income: Long, val pocket: Long, val parts: Map<Long, Long>)
 fun SplitScreen(data: EntriesData, place: SplitPlace, senders: Map<String, Sender>, db: AppDb, scope: CoroutineScope, nav: Nav, onPlan: (MonthPlan?) -> Unit) {
     val has = Secret.SALARY in LocalSecrets.current
     // Until you leave the page (owner, 26 Dec)
-    var seen by rememberSaveable { mutableStateOf(guesses(data)) }
-    val see = LocalSee.current
-    CompositionLocalProvider(LocalSecrets provides if (has && !seen) setOf(Secret.SALARY) else emptySet(), LocalReveal provides { _ -> see { seen = true } }) {
-        Sharing(data, place, senders, db, scope, nav, if (has) seen else null, { if (seen) seen = false else see { seen = true } }, onPlan)
+    var asked by rememberSaveable { mutableStateOf(guesses(data)) }
+    val gone = gone(Secret.SALARY)
+    val seen = asked && !gone
+    val see = if (gone) guard(Secret.SALARY) else LocalSee.current
+    CompositionLocalProvider(LocalSecrets provides if (has && !seen) setOf(Secret.SALARY) else emptySet(), LocalReveal provides { _ -> see { asked = true } }) {
+        Sharing(data, place, senders, db, scope, nav, if (has) seen else null, { if (seen) asked = false else see { asked = true } }, onPlan)
     }
 }
 

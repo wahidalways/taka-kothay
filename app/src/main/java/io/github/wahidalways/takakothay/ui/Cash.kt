@@ -435,7 +435,7 @@ fun CountScreen(data: EntriesData, senders: Map<String, Sender>, db: AppDb, scop
             val parts = remember(data, gone) { data.cashParts(today, gone) }
             if (parts.isNotEmpty()) GroupCard {
                 // With what you typed it tells what should be there
-                VeilText(Secret.BALANCE, Modifier.padding(bottom = 4.dp).semantics { heading() }, style = LocalTextStyle.current.copy(fontWeight = FontWeight.Medium)) { stringResource(R.string.gone_ask, it.of(Money(gone).text(lang))) }
+                VeilText(Secret.BALANCE, Modifier.padding(bottom = 4.dp).semantics { heading() }, style = LocalTextStyle.current.copy(fontWeight = FontWeight.Medium)) { stringResource(R.string.gone_ask, if (it.gone) stringResource(R.string.some_money) else it.of(Money(gone).text(lang))) }
                 parts.forEach { (id, kept) ->
                     val on = given[id]
                     val room = gone - (given - id).values.sum()
@@ -510,7 +510,7 @@ private fun Ledger(to: ToCount, lines: List<EntryLine>, wallet: Long, texts: Ent
 
 /** A long label pushes its amount to the next line at large text. The [total] stands under a line, on two. */
 @Composable
-private fun LedgerRow(label: String, small: String?, minor: Long, signed: Boolean = false, total: Boolean = false, secret: Secret? = null) = FlowRow(
+private fun LedgerRow(label: String, small: String?, minor: Long, signed: Boolean = false, total: Boolean = false, secret: Secret? = null) = if (gone(secret)) Unit else FlowRow(
     Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}, Arrangement.SpaceBetween, itemVerticalAlignment = if (total) Alignment.CenterVertically else Alignment.Top,
 ) {
     val style = MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight)

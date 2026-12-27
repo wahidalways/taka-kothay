@@ -175,7 +175,7 @@ fun PhotoScreen(data: EntriesData, place: PhotoPlace, senders: Map<String, Sende
     LaunchedEffect(gone) { if (gone) nav.gone(place) }
     val deleted = stringResource(R.string.photo_deleted)
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        NoteBar(e?.let { texts.title(it) + ", " + Money(it.amountMinor, it.currency).exact(lang).let { m -> if (texts.hides(it, secrets)) m.dotted() else m } } ?: stringResource(R.string.receipt_photo), null, nav, false, {}) {
+        NoteBar(e?.let { texts.title(it) + if (gone(texts.secret(it))) "" else ", " + Money(it.amountMinor, it.currency).exact(lang).let { m -> if (texts.hides(it, secrets)) m.dotted() else m } } ?: stringResource(R.string.receipt_photo), null, nav, false, {}) {
             val file = found?.second ?: return@NoteBar
             IconButton({
                 scope.launch {

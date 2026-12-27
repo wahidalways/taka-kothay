@@ -540,13 +540,12 @@ fun EntryScreen(data: EntriesData, place: EntryPlace, senders: Map<String, Sende
         }
         Ask.DELETE -> {
             val deleted = stringResource(R.string.deleted)
-            val veil = veil(texts.secret(e))
             Question(
                 stringResource(R.string.delete_ask), { ask = null },
                 // Dated at or before a count, it was in what you counted
                 if (!inCash) stringResource(R.string.delete_gap)
                 else if (e.occurredAt <= counted) stringResource(R.string.delete_same)
-                else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, veil.of(Money(e.amountMinor, e.currency).exact(lang))),
+                else stringResource(if (e.countAs == CountAs.IN) R.string.delete_out else R.string.delete_back, Money(e.amountMinor, e.currency).exact(lang)).untold(texts.secret(e)),
                 R.string.delete, R.string.cancel,
             ) { ask = null; nav.undoable(deleted, { db.setDeleted(e.id, System.currentTimeMillis()) }) { db.setDeleted(e.id, null) } }
         }
@@ -711,7 +710,7 @@ private fun OwnSheet(e: EntryLine, matches: List<EntryRow>, texts: EntryTexts, t
             val charge = abs(e.amountMinor - m.amountMinor)
             val at = texts.at(m.occurredAt, today)
             Line(
-                texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)).let { if (texts.away(e) || texts.away(m.accountId)) it.withoutMoney() else it },
+                texts.account(m.accountId), if (charge == 0L) at else stringResource(R.string.own_charge, at, Money(charge, m.currency).exact(lang)).untold(Secret.ACCOUNT.takeIf { texts.away(e) || texts.away(m.accountId) }),
                 onTap = { answer { onPick(m) } },
             ) { MoneyText(Money(m.amountMinor, m.currency), exact = m.amountMinor % 100 != 0L, secret = texts.secret(m)) }
         }

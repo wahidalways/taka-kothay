@@ -1696,8 +1696,12 @@
     <string name="gone_tonight">Gone for good tonight.</string>
     <string name="last_day">Last day</string>
     <string name="nothing_here">Nothing here</string>
-    <string name="as_dots">Show as dots</string>
-    <string name="as_dots_note">Others see dots in place of the money. Salary also hides every total it\'s part of.</string>
+    <string name="hide_money">Hide money</string>
+    <string name="hide_money_note">Dots stand in place of the money, and a tap shows it. With Hide it isn\'t there at all, and only this page brings it back. Salary also takes every total it\'s part of, and with Hide your reports too.</string>
+    <string name="hiding_show">Show</string>
+    <string name="hiding_dots">Dots</string>
+    <string name="hiding_gone">Hide</string>
+    <string name="some_money">some money</string>
     <string name="total_and_balances">Total and balances</string>
     <string name="everything">Everything</string>
     <string name="sample_total">Total</string>
@@ -1767,7 +1771,7 @@
 
     <!-- Accounts you hide (R75) -->
     <string name="account_away">Hidden account</string>
-    <string name="account_away_said">This account is hidden. To see it, go to Lock and hiding in Settings</string>
+    <string name="gone_said">This is hidden. To see it, go to Lock and hiding in Settings</string>
     <string name="hide_accounts">Hide accounts</string>
     <string name="hide_account_detail">Others can\'t see its name or amounts. What you spend from it still counts.</string>
     <string name="account_ask">Show your hidden accounts</string>

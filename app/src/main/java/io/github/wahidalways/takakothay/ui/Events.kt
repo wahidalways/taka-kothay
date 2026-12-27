@@ -272,7 +272,7 @@ private fun SayRow(e: EntryLine, today: LocalDate, events: String?, first: Boole
         Glyph(if (e.direction == Direction.IN) R.drawable.ic_in else R.drawable.ic_out, null, Modifier.size(20.dp), colours.accText)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(if (e.day == today) stringResource(R.string.today_at, Instant.ofEpochMilli(e.occurredAt).dhakaTime().text(lang)) else texts.day(e.day, today))
-            VeilText(texts.secret(e), color = colours.ink3, style = MaterialTheme.typography.bodyMedium) { listOfNotNull(it.of(Money(e.amountMinor, e.currency).text(lang)), about(e, texts).takeIf { !open }, events).joinToString(", ") }
+            VeilText(texts.secret(e), color = colours.ink3, style = MaterialTheme.typography.bodyMedium) { listOfNotNull(it.of(Money(e.amountMinor, e.currency).text(lang)).takeIf { _ -> !it.gone }, about(e, texts).takeIf { !open }, events).joinToString(", ") }
         }
         if (open) SayMark() else Glyph(R.drawable.ic_check, stringResource(R.string.is_done), Modifier.size(18.dp), colours.accText)
     }

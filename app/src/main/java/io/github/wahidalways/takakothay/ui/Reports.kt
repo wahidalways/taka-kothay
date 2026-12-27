@@ -104,7 +104,7 @@ fun ReportScreen(data: EntriesData, place: Private, senders: Map<String, Sender>
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
     if (onUnlock != null) return Locked(nav, onUnlock)
-    CompositionLocalProvider(LocalSecrets provides LocalSecrets.current.intersect(setOf(Secret.ACCOUNT))) {
+    CompositionLocalProvider(LocalSecrets provides LocalSecrets.current.intersect(LocalGone.current)) {
         when (place) {
             ReportsPlace -> Shelf(data, texts, today, nav)
             is ReportPlace -> YearMonth.parse(place.month).let { if (it == data.months.of(today)) Heading(data, texts, today, nav) else Went(data, it, texts, today, nav, onNoted) }

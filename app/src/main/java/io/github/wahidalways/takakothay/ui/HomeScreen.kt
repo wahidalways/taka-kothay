@@ -560,7 +560,8 @@ internal fun ShareRow(@DrawableRes icon: Int?, name: String, minor: Long, most: 
                 MoneyText(Money(minor), style = MaterialTheme.typography.labelLarge.copy(lineHeightStyle = Tight), secret = secret)
                 Glyph(R.drawable.ic_right, null, Modifier.padding(start = 4.dp).size(16.dp), colours.ink3)
             }
-            Spacer(Modifier.padding(top = 6.dp).fillMaxWidth((minor.toFloat() / most).coerceIn(0.01f, 1f)).height(5.dp).background(colour).engraved())
+            // Beside the others its length would tell
+            if (!gone(secret)) Spacer(Modifier.padding(top = 6.dp).fillMaxWidth((minor.toFloat() / most).coerceIn(0.01f, 1f)).height(5.dp).background(colour).engraved())
             if (small != null) VeilText(null, Modifier.padding(top = 4.dp), colours.ink3, MaterialTheme.typography.bodyMedium.copy(lineHeightStyle = Tight), small)
         }
     }
@@ -635,7 +636,7 @@ internal fun CyclesSheet(data: EntriesData, chosen: YearMonth, texts: EntryTexts
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
                 Text(texts.cycle(month, data.months, today), fontWeight = if (on) FontWeight.Medium else null)
-                VeilText(Secret.SALARY, color = colours.ink3, style = MaterialTheme.typography.bodySmall) { stringResource(R.string.cycle_sums, sums.out.text(lang), it.of(sums.inflow.text(lang))) }
+                VeilText(Secret.SALARY, color = colours.ink3, style = MaterialTheme.typography.bodySmall) { if (it.gone) stringResource(R.string.spent) + " " + sums.out.text(lang) else stringResource(R.string.cycle_sums, sums.out.text(lang), it.of(sums.inflow.text(lang))) }
             }
         }
     }
