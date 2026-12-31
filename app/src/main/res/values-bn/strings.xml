@@ -1943,4 +1943,19 @@
     <string name="xl_yes">হ্যাঁ</string>
     <string name="xl_trx_id">ট্রানজেকশন আইডি</string>
     <string name="xl_sms">এসএমএস</string>
+    <string name="excel_head">নিজে দেখার জন্য</string>
+    <string name="excel_file">এক্সেল ফাইল</string>
+    <string name="excel_small">কম্পিউটারে দেখতে, বা এআইকে জিজ্ঞেস করতে</string>
+    <string name="excel_title">এক্সেলে সেভ করুন</string>
+    <string name="excel_days">কোন দিনগুলো</string>
+    <string name="excel_all">সব</string>
+    <string name="excel_with">লেনদেনের সঙ্গে আর যা যাবে</string>
+    <string name="excel_salary">বেতন</string>
+    <string name="excel_balances">ব্যালেন্স</string>
+    <string name="excel_sms">এসএমএসের লেখা</string>
+    <string name="excel_numbers">ফোন আর অ্যাকাউন্ট নম্বর</string>
+    <string name="excel_trx">ট্রানজেকশন আইডি</string>
+    <string name="excel_open">পাসওয়ার্ড নেই: যার কাছে ফাইলটা থাকবে, সে পড়তে পারবে। কোনো এআইকে দিলে সে সবই দেখবে। অ্যাপে হিসাব ফেরত আনতে টাকা কোথায়-এর ব্যাকআপ লাগবে।</string>
+    <string name="excel_saved">এক্সেল ফাইল সেভ হয়েছে</string>
+    <string name="excel_failed">ফাইলটা সেভ হয়নি। অন্য জায়গায় চেষ্টা করুন</string>
 </resources>

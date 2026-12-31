@@ -23,6 +23,7 @@ import io.github.wahidalways.takakothay.ui.day
 import io.github.wahidalways.takakothay.ui.of
 import io.github.wahidalways.takakothay.ui.toCore
 import io.github.wahidalways.takakothay.ui.totals
+import java.io.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -35,7 +36,7 @@ data class ExcelChoice(
     val month: YearMonth? = null, val from: LocalDate? = null, val to: LocalDate? = null,
     val salary: Boolean, val balances: Boolean,
     val sms: Boolean = false, val numbers: Boolean = false, val trxIds: Boolean = false,
-)
+) : Serializable
 
 fun excelName(choice: ExcelChoice, today: LocalDate): String =
     "TakaKothay-" + (choice.month?.toString() ?: choice.from?.let { "$it-to-${choice.to ?: today}" } ?: "all-$today") + ".xlsx"

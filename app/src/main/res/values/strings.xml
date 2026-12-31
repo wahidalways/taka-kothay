@@ -1961,4 +1961,19 @@
     <string name="xl_yes">Yes</string>
     <string name="xl_trx_id">Transaction ID</string>
     <string name="xl_sms">SMS</string>
+    <string name="excel_head">To look into it yourself</string>
+    <string name="excel_file">Excel file</string>
+    <string name="excel_small">For a computer, or to ask an AI</string>
+    <string name="excel_title">Save as Excel</string>
+    <string name="excel_days">Which days</string>
+    <string name="excel_all">Everything</string>
+    <string name="excel_with">What goes in besides your entries</string>
+    <string name="excel_salary">Salary</string>
+    <string name="excel_balances">Balances</string>
+    <string name="excel_sms">SMS text</string>
+    <string name="excel_numbers">Phone and account numbers</string>
+    <string name="excel_trx">Transaction IDs</string>
+    <string name="excel_open">No password: whoever has this file can read it. An AI you give it to sees all that\'s in it. To restore the app, use a Taka Kothay backup.</string>
+    <string name="excel_saved">Excel file saved</string>
+    <string name="excel_failed">The file wasn\'t saved. Try another place</string>
 </resources>

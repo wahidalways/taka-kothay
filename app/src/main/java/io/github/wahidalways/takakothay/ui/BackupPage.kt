@@ -52,6 +52,7 @@ import io.github.wahidalways.takakothay.data.Settings
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +64,7 @@ import kotlinx.coroutines.withContext
 private const val SHORTEST = 8
 
 @Composable
-internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, texts: EntryTexts, scope: CoroutineScope, nav: Nav) {
+internal fun BackupPage(data: EntriesData, backups: Backups, nightly: Nightly, store: Settings, texts: EntryTexts, scope: CoroutineScope, nav: Nav) {
     val last = store.lastBackup.collectAsState(null).value
     val locked = store.backupKey.collectAsState("").value
     // Asked again after a change here, and on coming back from the folder picker
@@ -99,6 +100,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
         }
     }
     val restore = restorePicker(backups)
+    val excel = excelSaver(data, texts, scope, nav)
     val page = rememberCoroutineScope()
     fun copyNow(done: String) {
         saving = true
@@ -130,6 +132,7 @@ internal fun BackupPage(backups: Backups, nightly: Nightly, store: Settings, tex
                 QuietButton(stringResource(R.string.restore_title), Modifier.fillMaxWidth(), restore)
             }
         }
+        card("excel", R.string.excel_head, rows = listOf { Line(stringResource(R.string.excel_file), stringResource(R.string.excel_small), onTap = excel) })
         if (on != null) {
             val canGoogle = on && (google == true || Nightly.canGoogleCopy(context))
             part("automatic") { Head(stringResource(R.string.automatic), listOfNotNull(stringResource(R.string.night_detail), if (canGoogle) stringResource(R.string.google_detail) else null).joinToString("\n\n")) }
@@ -211,15 +214,21 @@ private object PhoneFolder : ActivityResultContracts.OpenDocumentTree() {
 }
 
 /** False, with nothing left behind, when it couldn't be saved. */
-private suspend fun Context.backUp(backups: Backups, store: Settings, to: Uri): Boolean = withContext(Dispatchers.IO) {
+private suspend fun Context.backUp(backups: Backups, store: Settings, to: Uri): Boolean {
+    var at = 0L
+    val done = writeWhole(to) { at = backups.make(backups.key() ?: throw IOException("no key"), it) }
+    if (done) store.setLastBackup(at)
+    return done
+}
+
+/** Writes all of [to], or leaves nothing and gives false. */
+internal suspend fun Context.writeWhole(to: Uri, write: suspend (OutputStream) -> Unit): Boolean = withContext(Dispatchers.IO) {
     try {
-        val key = backups.key() ?: throw IOException("no key")
-        val at = (contentResolver.openOutputStream(to, "wt") ?: throw IOException("no stream")).use { backups.make(key, it) }
-        store.setLastBackup(at)
+        (contentResolver.openOutputStream(to, "wt") ?: throw IOException("no stream")).use { write(it) }
         true
     } catch (e: Exception) {
-        Log.w("TakaKothay", "backup: ${e.javaClass.name}")
-        // Half a file would look like a backup
+        Log.w("TakaKothay", "saving: ${e.javaClass.name}")
+        // Half a file would look like a whole one
         runCatching { DocumentsContract.deleteDocument(contentResolver, to) }
         false
     }

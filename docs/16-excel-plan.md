@@ -58,6 +58,23 @@ In this plan `A/` is `app/src/main/java/io/github/wahidalways/takakothay/` and `
 
 ---
 
+## Where this stands, 31 December 2026
+
+Tasks 1 to 3 are built and merged early, so the work can go on from another PC. Still to do, on a new branch:
+
+- **Task 3, Steps 3 and 4:** tried on the virtual phone: a month, two dates, everything, a cancelled picker, turned sideways, and Bangla in light at the largest text. The files opened with `openpyxl`, but no Bangla one from the phone yet. Not seen yet: the PIN, asked on Save with the eye shut or when something the app hides is set to go along.
+- **Task 4:** the docs, the review of the whole branch by fresh eyes, then the owner's OnePlus.
+
+What was decided on the way *(my calls)*:
+
+- The switches say what goes in ("Salary" on), not "Leave out salary".
+- The PIN is asked once, on Save.
+- Categories has no Entries column: fees come from many entries, so a count would mislead.
+- Numbers and IDs that no rule read are hidden by how SMS write them. An odd wording can still slip through, and a word with digits after "ref" is hidden too.
+- Days in Read me always have their year.
+
+For the next plan, sending to Drive (owner, 31 December): if the person turns it on, every change goes to Drive by itself while the phone is online.
+
 ### Task 1: A file Excel opens
 
 **Files:** Create `A/data/Xlsx.kt`, `T/data/XlsxTest.kt`.
@@ -80,7 +97,7 @@ fun writeXlsx(sheets: List<Sheet>, to: OutputStream)
 
 The parts: `[Content_Types].xml`, `_rels/.rels`, `xl/workbook.xml`, `xl/_rels/workbook.xml.rels`, `xl/styles.xml` and one `xl/worksheets/sheetN.xml` each. A heading row is bold and stays in view while you scroll. Texts are `t="inlineStr"` with `xml:space="preserve"`; a plain sheet's first column is 100 wide and wraps. Amounts are written with `BigDecimal.movePointLeft(2)`, never through a floating number. Day 1 is 1899-12-31, so a day is `ChronoUnit.DAYS.between(LocalDate.of(1899, 12, 30), day)`.
 
-- [ ] **Step 1: Write `XlsxTest`.** A helper unzips the bytes and parses each part with Android's `DocumentBuilderFactory`, so a broken part fails every test.
+- [x] **Step 1: Write `XlsxTest`.** A helper unzips the bytes and parses each part with Android's `DocumentBuilderFactory`, so a broken part fails every test.
 
 ```kotlin
 @Test fun `it has the parts a spreadsheet needs, and each is sound XML`()
@@ -94,10 +111,10 @@ The parts: `[Content_Types].xml`, `_rels/.rels`, `xl/workbook.xml`, `xl/_rels/wo
 
 `_x0041_` is written `_x005F_x0041_`, or Excel reads it as "A".
 
-- [ ] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*XlsxTest"`. Expected: it doesn't compile.
-- [ ] **Step 3: Write `Xlsx.kt`.**
-- [ ] **Step 4: Run it again.** Expected: PASS.
-- [ ] **Step 5: Commit** "A spreadsheet file, with no library".
+- [x] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*XlsxTest"`. Expected: it doesn't compile.
+- [x] **Step 3: Write `Xlsx.kt`.**
+- [x] **Step 4: Run it again.** Expected: PASS.
+- [x] **Step 5: Commit** "A spreadsheet file, with no library".
 
 ### Task 2: What's in it
 
@@ -152,7 +169,7 @@ In and Out hold the amount without a sign, by the record's `way`. An empty sheet
 > 4. What can I spend next month if I want to save Tk 5,000? Show the sums. / মাসে ৫,০০০ টাকা জমাতে চাইলে সামনের মাসে কত খরচ করতে পারি? হিসাবটা দেখাও।
 > 5. Is anything odd here, like the same payment twice? / অস্বাভাবিক কিছু আছে, যেমন একই পেমেন্ট দুবার?
 
-- [ ] **Step 1: Write `WorkbookTest`** on `Sample`, with a helper `text(sheets)` that joins every cell.
+- [x] **Step 1: Write `WorkbookTest`** on `Sample`, with a helper `text(sheets)` that joins every cell.
 
 ```kotlin
 @Test fun `December's entries add up to what Home says`()       // Out − In of what counts as spending, plus every Fee == 12,522.00 == Months' Spent == the sum of Categories
@@ -169,10 +186,10 @@ In and Out hold the amount without a sign, by the record's `way`. An empty sheet
 @Test fun `the file is named for its days`()
 ```
 
-- [ ] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*WorkbookTest"`. Expected: it doesn't compile.
-- [ ] **Step 3: Write `Workbook.kt` and the strings.** Check the Bangla against `docs/06-bangla-glossary.md`, and add new words there.
-- [ ] **Step 4: Run it again**, with `HiddenTest` and `RecordsTest`. Expected: PASS.
-- [ ] **Step 5: Commit** "What goes into the Excel file".
+- [x] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*WorkbookTest"`. Expected: it doesn't compile.
+- [x] **Step 3: Write `Workbook.kt` and the strings.** Check the Bangla against `docs/06-bangla-glossary.md`, and add new words there.
+- [x] **Step 4: Run it again**, with `HiddenTest` and `RecordsTest`. Expected: PASS.
+- [x] **Step 5: Commit** "What goes into the Excel file".
 
 ### Task 3: Saving it from the Backup page
 
@@ -198,11 +215,11 @@ app, use a Taka Kothay backup.
 
 This month is picked at first. **Save** opens Android's save picker (`CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")`) with `excelName`, writes on `Dispatchers.IO`, and says "Excel file saved" or "The file wasn't saved. Try another place". On any failure the half file is deleted, as `backUp` does. The log gets the error's class name only.
 
-- [ ] **Step 1: Build the sheet and the row.** Saving goes through `LocalReveal` when the eye is shut, or a kind the app hides is switched to go along.
-- [ ] **Step 2: Run** `./gradlew :app:lintDebug :app:assembleDebug`. Expected: BUILD SUCCESSFUL, no missing Bangla.
+- [x] **Step 1: Build the sheet and the row.** Saving goes through `LocalReveal` when the eye is shut, or a kind the app hides is switched to go along.
+- [x] **Step 2: Run** `./gradlew :app:lintDebug :app:assembleDebug`. Expected: BUILD SUCCESSFUL, no missing Bangla.
 - [ ] **Step 3: Try it on the virtual phone** `tk-demo`, in English and Bangla, light and dark, at the largest text: each choice of days; a picker that's cancelled; the PIN asked with the eye shut and with salary hidden; turned sideways, the choices stay. Expected: nothing cut off, and a file for each save.
 - [ ] **Step 4: Open those files on the PC** with `openpyxl`: every sheet reads, amounts are numbers, days are dates, and the sums are Home's. Take the choices off one by one and look for a number that should be gone.
-- [ ] **Step 5: Commit** "Your records as an Excel file".
+- [x] **Step 5: Commit** "Your records as an Excel file".
 
 ### Task 4: Docs, the check, and the phone
 

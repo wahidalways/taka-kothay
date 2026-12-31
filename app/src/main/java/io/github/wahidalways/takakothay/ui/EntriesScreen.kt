@@ -820,19 +820,24 @@ private fun FilterSheet(start: Filter, data: EntriesData, texts: EntryTexts, tod
         }
         MainButton(pluralStringResource(R.plurals.show_entries, n, n.toLong().lakh(lang)), Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)) { onShow(f, hidden) }
     }
-    if (dates) {
-        val state = rememberDateRangePickerState(f.from?.utc(), f.to?.utc(), selectableDates = UpToToday(today))
-        DatePickerDialog(
-            onDismissRequest = { dates = false },
-            confirmButton = {
-                QuietButton(stringResource(R.string.done)) {
-                    dates = false
-                    state.selectedStartDateMillis?.let { from -> f = f.copy(time = When.DATES, from = from.utcDate(), to = (state.selectedEndDateMillis ?: from).utcDate()) }
-                }
-            },
-            dismissButton = { QuietButton(stringResource(R.string.cancel)) { dates = false } },
-        ) { StayFull(); DateRangePicker(state, Modifier.weight(1f).padding(top = 16.dp)) }
-    }
+    if (dates) DatesDialog(f.from, f.to, today, { dates = false }) { from, to -> f = f.copy(time = When.DATES, from = from, to = to) }
+}
+
+/** Two days up to today, or one picked alone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DatesDialog(from: LocalDate?, to: LocalDate?, today: LocalDate, onClose: () -> Unit, onPick: (LocalDate, LocalDate) -> Unit) {
+    val state = rememberDateRangePickerState(from?.utc(), to?.utc(), selectableDates = UpToToday(today))
+    DatePickerDialog(
+        onDismissRequest = onClose,
+        confirmButton = {
+            QuietButton(stringResource(R.string.done)) {
+                onClose()
+                state.selectedStartDateMillis?.let { first -> onPick(first.utcDate(), (state.selectedEndDateMillis ?: first).utcDate()) }
+            }
+        },
+        dismissButton = { QuietButton(stringResource(R.string.cancel), onClick = onClose) },
+    ) { StayFull(); DateRangePicker(state, Modifier.weight(1f).padding(top = 16.dp)) }
 }
 
 @Composable

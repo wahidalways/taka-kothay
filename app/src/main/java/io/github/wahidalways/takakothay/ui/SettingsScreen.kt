@@ -125,7 +125,7 @@ fun SettingsScreen(
         SettingsPage.BANKS -> BanksPage(senders, store.banksOff.collectAsState(null).value, nav, onBank)
         SettingsPage.CATEGORIES -> CategoriesPage(data, texts, db, scope, nav)
         SettingsPage.DELETED -> DeletedPage(data, texts, db, nav)
-        SettingsPage.BACKUP -> BackupPage(backups, nightly, store, texts, scope, nav)
+        SettingsPage.BACKUP -> BackupPage(data, backups, nightly, store, texts, scope, nav)
         SettingsPage.LOCK -> LockPage(data, texts, store, scope, nav)
         SettingsPage.PIN -> PinPage(store, onOpen, nav)
         SettingsPage.REPORTS -> ReportsPage(store, scope, nav, onReports)
