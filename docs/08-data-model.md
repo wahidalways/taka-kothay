@@ -741,7 +741,7 @@ R66's Check, with the rickshaw (Tk 60 cash, Sat 19 Dec, 6:15 pm):
 
 ## What goes into a backup (R48)
 
-One file, locked with a password if you set one (R56): the database and the settings, plus photos if you choose. It opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*. `07-architecture.md` says how the file is locked.
+One file, locked with a password if you set one (R56): the database and the settings, plus photos if you choose. It opens only in Taka Kothay; to read your data on a computer, use the Excel file (R49). `07-architecture.md` says how the file is locked.
 
 | In | Left out on purpose |
 | --- | --- |

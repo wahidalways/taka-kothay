@@ -113,7 +113,7 @@ Levels as in section 1. The stage is the requirement's own (02 section 13).
 | R43 | Lock, recents, screenshots, Forgot PIN (section 8) | Screen; hand | M1 |
 | R46 | "You'll run short" once when the forecast flips; each type's off switch | Money; hand | M2–M4 |
 | R47 | The formatters; `MissingTranslation`; no English left on any screen in Bangla | Money; build; hand | M1 |
-| R49 | CSV contents; PDFs in both languages | Database; hand | M4 |
+| R49 | Excel contents; PDFs in both languages | Database; hand | M4 |
 | Q1 | Only the rates client connects; the exact request; 0 B with taka only | Build; app JVM; hand | M1, M3 |
 | Q2 | Every flow in airplane mode; rates from the last fetch, or typed | Hand; database | M1–M3 |
 | Q3 | 1 s and 2 s to open; 100 ms to switch cycles; under 10 MB | Build (size); database (query plan); hand | M1, M4 (low-end) |
@@ -162,7 +162,7 @@ Every Check in section 3, the sample month, and these edges *(my call)*:
 - **Migrations (08).** Each step with the example data, then every step from the first released version; the copy made before upgrading, with its `-wal` and `-shm` files, deleted after the next good open; an older backup restored through the migrations; a newer one refused.
 - **On Android 8 too.** Android 8 has an older SQLite than newer phones (07 section 7 already avoids `VACUUM INTO` for this reason), so SQL that works on Android 15 can fail there. That's why GitHub's emulator job uses Android 8.0 *(my call)*.
 - **What a backup holds (R48, 08):** no Ignored or fake SMS, no PIN, no `backupKey`, no `backupFolder`; the language is in it.
-- **CSV export (R49):** a byte-order mark, Bangla intact, and with Hide salary chosen, no salary figure anywhere in the file.
+- **Excel (R49):** Bangla intact, only the days picked, a shop named `=1+1` stays text, and with Hide salary chosen, no salary figure anywhere in the file. SMS text, numbers and transaction IDs are there only when switched on.
 
 ### 4.5 SMS replay
 
@@ -314,7 +314,7 @@ From M1's exit:
 
 - **Bangla (R47, risk 20).** The screenshot walk, then every screen of 05's screen list on the OnePlus in Bangla: no English left except SMS text and names as they came (06); the glossary's words; letters joined; digits even (Noto Sans Bengali, 07 section 5); the widget. The owner reviews every Bangla screen.
 - **PDFs (R49).** A cycle report, an entry as a PDF and a picture, and a bill's history, in both languages, exported on the emulator and on the OnePlus and opened on the PC beside `design/pdf/`: joined letters (ক্ষ, ন্ত, স্ব), digits, ৳, dots where the copy hides figures, "Not an official receipt", and A4 printing.
-- **CSV:** opened in LibreOffice Calc, Bangla shows correctly.
+- **Excel:** opened in LibreOffice Calc and Google Sheets, Bangla shows correctly.
 - **TalkBack (Q8)** on the OnePlus: every control speaks a label; a hidden figure says "Hidden. Double-tap to show", a double-tap reads the figure, and 5 seconds later it hides again (07 decision 7); the split bar under Money now says nothing (Home mockup notes).
 - **Largest font (Q8):** `adb shell settings put system font_scale` at the top of each version's range (1.3 on Android 8, 2.0 on 14 and newer): nothing cut off or overlapping, in both languages.
 - **Light and dark (Q11):** System, Light and Dark switch live; Android 8–9 offer Battery saver; the widget follows the app.
@@ -382,7 +382,7 @@ A stage is done when all of these pass. The list is copied into one GitHub issue
 - R5: bKash, Nagad, Rocket, Upay and at least 5 banks with real samples (01's v1.0 measure).
 - Every virtual phone in section 6, plus the OnePlus.
 - The borrowed phone's day (section 6).
-- PDFs and CSV by eye in both languages (7.4).
+- PDFs and Excel by eye in both languages (7.4).
 - The Android 17 run with a target-37 test build, recorded in risk 9 (section 6).
 - An F-Droid client install gets no restricted-setting notice (07 section 12).
 - This build installed over the previous one keeps every figure (Q6). Then 11-release's checklist takes over.

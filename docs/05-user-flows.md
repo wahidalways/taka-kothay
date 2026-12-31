@@ -358,9 +358,9 @@ By hand:
 
 **Before any copy is made** (21 Dec), one step: **Hide salary**, **Hide balances** (also inside the SMS text) and, for a report, **Leave out entries** (pick them from the list). They start as the app's settings and apply to this copy only.
 
-1. Entries → **Download** (top right; this cycle is picked), or Settings → Export → choose **PDF report** or **CSV**.
+1. Entries → **Download** (top right; this cycle is picked), or Settings → Export → choose **PDF report** or **Excel**.
 2. PDF report: pick the cycle (this one is picked) or a date range → Export → the step above → Android's share/save sheet (save to Downloads, or send). The report: totals, spending by category, bills, loans and family, then every entry; what you chose to hide prints as dots (R49).
-3. CSV: all entries → the step above (without Leave out entries) → the same sheet (R49).
+3. Excel: a month, dates or everything, and what to leave out → the step above (without Leave out entries) → the same sheet (R49).
 
 From one entry or one bill (21 Dec):
 
