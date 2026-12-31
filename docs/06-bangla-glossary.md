@@ -95,7 +95,7 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | balance after | এরপর ব্যালেন্স | An entry's; hidden with Hide balances (R65) |
 | hide, hidden (an entry) | লুকান, লুকানো | R20; Filter › Hidden is লুকানো |
 | Show again | আবার দেখান | R20 |
-| PDF report, CSV | পিডিএফ রিপোর্ট, সিএসভি | R49 |
+| PDF report, Excel | পিডিএফ রিপোর্ট, এক্সেল | R49 |
 | picture (a copy of one entry) | ছবি | R49 |
 | Not an official receipt | অফিশিয়াল রসিদ নয় | R49; on every copy |
 | Moved to Recently deleted | "সম্প্রতি মুছে ফেলা"-তে সরানো হলো | The bar after a delete; the quotes keep the name whole |

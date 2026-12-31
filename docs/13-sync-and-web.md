@@ -18,7 +18,7 @@ It's for people who want it, not for everyone. Whoever doesn't turn it on gets t
 4. No bill can come by surprise. It's free for a small circle; opening it to everyone probably needs our own domain, about $10 a year (section 4).
 5. The figures in the browser are always the phone's own figures.
 
-**Not in stage 1**: adding or changing anything in the browser (stage 2), iPhone SMS (stage 3), receipt photos, the Plan and People pages, two phones on one Google account, export from the browser.
+**Not in stage 1**: adding or changing anything in the browser (stage 2), iPhone SMS (stage 3), receipt photos, the Plan and People pages, two phones on one Google account. Downloading Excel from the browser (R49) comes after the phone has it.
 
 **It has failed if** anyone's amounts or SMS can be read by someone else, the phone's own records are ever changed or lost because of sync, the app gets slower or eats battery with sync off, or the browser shows a different total than the phone.
 
@@ -92,9 +92,9 @@ The phone builds records from `entriesNow()`, the same data Home and Entries use
 | --- | --- | --- |
 | `entry` | Entry that isn't deleted or hidden from the totals | Day, time, amount, currency, fee, kind, which way, how it counts, shown name, category, account, note, events, TrxID, balance after, and its SMS text |
 | `month` | Month with entries | Home's and the report's figures for it: came in, expected, spent, sent, saved, left; spent by category, by day, and top receivers |
-| `now` | Phone | Left to spend, a day, days left, the "will it last" answer, accounts and balances, how many need a look, the day they were worked out |
-| `names` | Phone | Categories with colours, accounts, events |
-| `look` | Phone | Language, accent colour, what's hidden (R42, R65, R75) |
+| `now` | Phone | Left to spend, a day, days left, the "will it last" answer, accounts and balances, how many need a look, the day they were worked out. No record holds a time of its making, or its hash would change each time |
+| `names` | Phone | Categories with colours, events, and the accounts that have an entry here |
+| `look` | Phone | Language, accent colour, and whether salary, balances or everything is on dots. It doesn't say that something is on Hide or that an account is hidden, as the phone doesn't either (R65, R75) |
 
 - Records are JSON, each with a kind and an ID. Money is whole poisha as text, never a decimal number.
 - Amounts for the same thing appear once: the browser shows `month` and `now` as they come and never adds up `entry` records, apart from the count and total of a search, which it labels as such.
@@ -116,7 +116,7 @@ The phone builds records from `entriesNow()`, the same data Home and Entries use
 
 | File | Holds |
 | --- | --- |
-| `key` | The format version, this sync's ID, and the data key locked with the sync code (section 7) |
+| `key` | The format version, this sync's ID, and the data key, locked with the sync code if there is one (section 7) |
 | `backup-<id>` | The app's own backup file, for a lost phone (below) |
 | `base-<id>-<g>` | Every record, as of one moment. `g` goes up by one each time |
 | `change-<id>-<g>-<n>` | What changed since, numbered 1, 2, 3… |
@@ -135,7 +135,7 @@ The phone builds records from `entriesNow()`, the same data Home and Entries use
 - **From an SMS with the app closed:** the SMS receiver saves the entry first, as today. It then plans a WorkManager job that needs a network, and tries at once within the seconds Android still gives it. If that works, the job finds nothing to do. Sync never delays or fails the saving of an entry. On the OnePlus 16 of 18 SMS went at once and 2 went later through the job, one of them after 16 minutes, so the Settings page says that it can be late.
 - Nothing stays running (Q4).
 
-**A lost phone.** The records in a base are made for showing: they have no loans, bills, plan or goals, so the app can't be rebuilt from them. So each night something changed, the phone also puts its normal backup file in the hidden folder, without photos, locked with the sync code. It's the same file as R56's, made and restored by the code that's there. On a new phone, signing in offers **Bring back your records** first. *(owner, 28 Dec)*
+**A lost phone.** The records in a base are made for showing: they have no loans, bills, plan or goals, so the app can't be rebuilt from them. So each night something changed, the phone also puts its normal backup file in the hidden folder, without photos, locked with the sync code, or with the data key when there's none. It's the same file as R56's, made and restored by the code that's there. On a new phone, signing in offers **Bring back your records** first. *(owner, 28 Dec)*
 
 **How much it is.** Worked out with made-up entries and the SMS samples, not real data: 5,000 entries with their SMS are about 2 MB, 0.3 MB packed; one entry's change is about 300 bytes. So a new base is cheap, even on mobile data, and several deletions within a minute make one.
 
@@ -149,14 +149,18 @@ A file list costs [100 of the 1,000,000 units a minute](https://developers.googl
 
 **The live line**
 
-- One room for each sync. The room's name is made from the data key, so only someone with the sync code can find it.
+- One room for each sync. The room's name is made from the data key, so only someone who can open the records can find it.
 - The phone sends with a plain request; browsers listen over a WebSocket. It passes on at most 64 KB; for a larger change it says only "look in Drive".
 - It keeps no messages and writes no log of them. The Cloudflare free plan allows [100,000 requests a day](https://developers.cloudflare.com/durable-objects/platform/pricing/), gives errors past that instead of a bill, and starts again at 6 am in Dhaka. No payment card is added to the account.
 
 ## 7. The lock
 
 - **A data key**, 256 random bits, made on the phone, locks every file and message with AES-256-GCM, each with a fresh random nonce. The file's name and the format version are checked with it, so files can't be swapped or renamed.
-- **The sync code** is made by the app: 20 letters and digits without look-alikes, in five groups, such as `K7MQ-…`. That's 100 random bits. A password of the person's choice could be as weak as 8 digits, and whoever got the `key` file could try them all in hours; a code this long can't be guessed. It goes through the same steps as a backup password (PBKDF2, 600,000 rounds) and locks the data key. *(owner, 28 Dec)*
+- **The sync code is a choice, and off at first** *(owner, 31 Dec; on 28 Dec every sync had one)*. The files are locked with the data key either way:
+  - **Without a code**, the `key` file holds the data key as it is. Signing in with Google is enough to open the records in a browser or bring them back on a new phone. So whoever gets into the Google account can read them, and so could whoever took over the helper, as Google's permission passes through it. The page says the first of these before the choice, and the privacy page says both.
+  - **With a code**, the data key in `key` is locked with it, and all of section 8 holds as written.
+  - Turning a code on makes a new data key and deletes the old files, as "A new code" does below. Turning it off asks for the PIN if there is one.
+- **The code** is made by the app: 20 letters and digits without look-alikes, in five groups, such as `K7MQ-…`. That's 100 random bits. A password of the person's choice could be as weak as 8 digits, and whoever got the `key` file could try them all in hours; a code this long can't be guessed. It goes through the same steps as a backup password (PBKDF2, 600,000 rounds) and locks the data key. *(owner, 28 Dec)*
 - **Forgotten code:** the phone shows it again, after the PIN. The app asks people to keep it somewhere else too, because with both the phone and the code gone, the Drive copy can't be opened by anyone.
 - **A new code** makes a new data key, sync ID, base and backup, and deletes the old files. It also ends Google's permission everywhere, so the phone and every browser sign in again. From then on a lost computer gets nothing new and can't touch the Drive copy. What it had already kept can't be called back, and the page says so.
 - On the phone the data key is locked by Android Keystore, in a way that works while the phone is locked, as with the nightly backup.
@@ -178,7 +182,7 @@ A file list costs [100 of the 1,000,000 units a minute](https://developers.googl
 | **False messages on the live line** | Someone finds a room's name | A message that doesn't open with the data key is dropped before it's unpacked or read. Listeners can't send. A room takes 10 listeners and 64 KB a message |
 | **Changed, swapped or old files in Drive** | Someone gets into the Google account | They can delete, but not read or forge. A browser never goes back to an older base than it has seen, and every page shows when the phone sent it |
 | **A huge file that fills the memory** | A small packed file that unpacks to gigabytes | Only files that open with the key are unpacked, and never past 50 MB |
-| **A made-up backup file** | Someone hands over a `.tkb` with commands hidden in its database | Drive's backup needs the sync code. Restoring any backup also refuses one with triggers or views in it, which ours never have. That's a small new check, and it helps today's restore too |
+| **A made-up backup file** | Someone hands over a `.tkb` with commands hidden in its database | Drive's backup needs the data key. Restoring any backup also refuses one with triggers or views in it, which ours never have. That's a small new check, and it helps today's restore too |
 | **Guessing the code** | Trying every one, with any number of computers | 100 random bits (section 7) |
 | **Reaching someone else's records** | Changing an ID or address in a request | There's no shared store to reach into: each person's files are in their own Drive, behind their own Google sign-in and their own key |
 | **Using the helper to reach other places** | An address of the attacker's choice in a request (SSRF) | The helper calls one fixed Google address and takes none from a request |
@@ -205,6 +209,8 @@ A file list costs [100 of the 1,000,000 units a minute](https://developers.googl
 
 **If something goes wrong,** the owner can stop everything in a minute by switching the helper off in Cloudflare: no sign-in, no page, no sending, and every phone goes on as before with its records. The Google secret can be changed the same day. The steps go into 11.
 
+**Without a sync code** (section 7) the Google account is the only lock on the Drive files. The rows above on changed files, the backup file and guessing the code then hold only as far as that account is safe.
+
 **What's left.** No list makes an app unbreakable. Three things stay a matter of trust, and the privacy page says so: whoever takes over the owner's GitHub or Cloudflare account could change the page and read what's typed into it, so two-step sign-in there is a must before release; a phone or computer with a virus on it isn't safe with any app; and people have to keep the sync code to themselves.
 
 **Before release:** a security review by someone who didn't write the code, a free scan of the live page (OWASP ZAP), and every line of the table tried as an attack, by hand and by AI. An open "critical" or "high" finding stops the release.
@@ -213,14 +219,14 @@ A file list costs [100 of the 1,000,000 units a minute](https://developers.googl
 
 **On the phone**, Settings › **See it on a computer** *(name is my call; Bangla to review)*. Turning it on asks for the PIN if there is one.
 
-1. What it does, in three lines: a locked copy goes to your own Google Drive; we can't read it; your phone stays in charge.
+1. What it does, in three lines: a copy goes to your own Google Drive; we keep nothing; your phone stays in charge.
 2. Sign in with Google.
-3. Your sync code, to keep somewhere safe.
+3. **Add a code?**, off at first, with what it means either way. With one, the code to keep somewhere safe.
 4. The address to open, with a progress line for the first send.
 
-Afterwards the page shows: the Google account, "Last sent 10:42 pm" or why not, Send now, Show my code, New code, and Turn off. **Turn off** deletes the files in Drive, the backup there too, ends Google's permission, and forgets the keys. If the phone is offline then, it says the Drive copy is still there and tries again later.
+Afterwards the page shows: the Google account, "Last sent 10:42 pm" or why not, Send now, Add a code or Show my code and New code, and Turn off. **Turn off** deletes the files in Drive, the backup there too, ends Google's permission, and forgets the keys. If the phone is offline then, it says the Drive copy is still there and tries again later.
 
-If the account already has a sync from another phone, the app says so and offers two things: **Bring back your records** (restores the backup, after the usual warning if this phone already has some), or **Start again with this phone**, which warns that the copy in Drive will be deleted. Both need the old code or a clear yes. The other phone finds a new sync ID, stops, and says why.
+If the account already has a sync from another phone, the app says so and offers two things: **Bring back your records** (restores the backup, after the usual warning if this phone already has some), or **Start again with this phone**, which warns that the copy in Drive will be deleted. Both need the old code, if there was one, or a clear yes. The other phone finds a new sync ID, stops, and says why.
 
 Sync problems show on this page only; a quiet line on Home appears after 3 days without a send *(my call)*.
 
@@ -288,7 +294,7 @@ T1–T3 come first: a no there changes the design or the cost.
 5. The live line.
 6. Promises (section 10), then a pre-release for the owner to use for a week, then the first circle, then everyone (section 4).
 
-**Later.** Stage 2: adding and changing in the browser, as requests to the phone. Stage 3: iPhone, where there's no Android phone to be in charge. There the browser needs the money rules and the SMS reader itself, so the choice in section 2 comes back then, with its own design.
+**Later.** Stage 2: adding and changing entries in the browser, as requests to the phone *(confirmed by the owner, 31 Dec)*. Stage 3: iPhone, where there's no Android phone to be in charge. There the browser needs the money rules and the SMS reader itself, so the choice in section 2 comes back then, with its own design.
 
 ## 14. Left to the builder
 
@@ -298,3 +304,5 @@ File and class names, the JSON field names, table layout inside the sync databas
 
 1. **The app makes the sync code**; people don't choose a password.
 2. **A backup goes to Drive too**, for a lost phone.
+
+**31 Dec:** the sync code became a choice, off at first (section 7); entries can be added and changed in the browser (stage 2); and Excel can be downloaded there too (R49).

@@ -102,11 +102,6 @@ import io.github.wahidalways.takakothay.core.lakh
 import io.github.wahidalways.takakothay.core.toBanglaDigits
 import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.data.SmsRow
-import io.github.wahidalways.takakothay.sms.cutAmount
-import io.github.wahidalways.takakothay.sms.cutBalance
-import io.github.wahidalways.takakothay.sms.withoutAmount
-import io.github.wahidalways.takakothay.sms.withoutAmounts
-import io.github.wahidalways.takakothay.sms.withoutBalance
 
 // The parts of design/mockups/kit.html that screens share. A part joins when a screen first needs it.
 
@@ -426,13 +421,9 @@ internal fun SmsBubble(sms: SmsRow, texts: EntryTexts, salary: Money? = null, ba
 internal fun SmsText(body: String, salary: Money?, style: TextStyle) {
     val gone = LocalGone.current
     val secrets = LocalSecrets.current - gone
-    fun String.without(which: Set<Secret>): String {
-        val without = if (Secret.BALANCE in which) withoutBalance() else this
-        return if (salary != null && Secret.SALARY in which) without.withoutAmount(salary.minor) else without
-    }
-    val left = remember(body, salary, gone) { body.let { if (Secret.BALANCE in gone) it.cutBalance() else it }.let { if (salary != null && Secret.SALARY in gone) it.cutAmount(salary.minor) else it } }
+    val left = remember(body, salary, gone) { smsShown(body, salary?.minor, emptySet(), gone) }
     // Only one that has something to hide takes a tap
-    val hidden = remember(left, salary, secrets) { if (Secret.ALL in secrets) left.withoutAmounts().let { if (salary != null) it.withoutAmount(salary.minor) else it } else left.without(secrets) }
+    val hidden = remember(body, salary, secrets, gone) { smsShown(body, salary?.minor, secrets, gone) }
     val veil = veil(*(if (hidden == left) emptyArray() else secrets.toTypedArray()))
     val text = (if (veil.on) hidden else left).ifEmpty { stringResource(R.string.hidden) }
     Text(text, veil.over(text), color = colours.ink2, style = style, seen = !veil.on)

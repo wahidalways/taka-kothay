@@ -62,16 +62,13 @@ private class Kept(val name: String, val minor: Long?, val small: String?, val o
 fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onReports: (() -> Unit)?, onHave: (spend: Long, saved: Long) -> Unit, onSaved: (Long) -> Unit, onHide: (Boolean) -> Unit) {
     val texts = rememberTexts(data, senders)
     val today = Instant.now().dhakaDate()
-    // One you hide leaves no trace here, not even in the total: only Settings has it (R75)
+    // One you hide is only in Settings (R75)
     val away = LocalAway.current.ids
-    val (hidden, held) = (if (data.own) emptyList() else data.held()).partition { it.account.id in away }
-    val cash = data.checks.cashMinor.coerceAtLeast(0)
-    val total = held.sumOf { it.balance?.now?.minor ?: 0 } + cash + (data.saved ?: data.savedCash ?: 0)
+    val (held, cash, total, lasts) = remember(data, away, today) { data.moneyNow(away, today) }
     val owed = data.owed
     // Some of it others gave you to send on (R77)
     val theirs = data.theirs
     val theirsMinor = theirs.sumOf { it.money.minor }
-    val lasts = remember(data, today) { data.lasts(total - theirsMinor, today) }
     val secrets = LocalSecrets.current
     val dots = Secret.BALANCE in secrets || LocalUnwarned.current
     val spend = data.checks.countedAt > 0
@@ -118,7 +115,7 @@ fun MyMoneyScreen(data: EntriesData, senders: Map<String, Sender>, nav: Nav, onR
                 }
                 if (theirs.isNotEmpty() && !dots) Text(stringResource(R.string.among_theirs, Money(theirsMinor).text(lang), whose(theirs)), Modifier.padding(top = 4.dp), Band.ink)
                 // It would tell the total, so it's away with it
-                if (!dots && Secret.ALL !in secrets && hidden.isEmpty() && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
+                if (!dots && Secret.ALL !in secrets && lasts != null) Text(lastsText(lasts), Modifier.padding(top = 4.dp), Band.ink)
             }
         }) {
             // Nor a word that something is hidden (owner, 27 Dec)

@@ -164,8 +164,8 @@ internal fun EntriesData.widgetSays(words: Context, today: LocalDate, hides: Set
     fun days(text: Int, n: Long) = res.getQuantityString(text, n.toInt(), n.lakh(lang))
     val month = months.of(today)
     val money = monthMoney(month, today)
-    val a = if (plan == null || Secret.SALARY in hides && money.tellsIncome(plan)) null else monthAnswer(today)
-    if (a == null) {
+    val own = pocket(today, hides)
+    if (own == null) {
         val start = months.start(month)
         val day = (ChronoUnit.DAYS.between(start, today) + 1).lakh(lang)
         val spent = lines.filter { it.hiddenAt == null && it.day == today }.totals(month, months, categories.toCore()).spent.minor
@@ -174,7 +174,7 @@ internal fun EntriesData.widgetSays(words: Context, today: LocalDate, hides: Set
             months.end(month)?.let { res.getString(R.string.day_of, day, (ChronoUnit.DAYS.between(start, it) + 1).lakh(lang)) } ?: res.getString(R.string.day_n, day), res.getString(R.string.day_n, day),
         )
     }
-    val pocket = money.toUse(plan) - parts(month, today).sumOf { it.planned }
+    val (a, pocket) = own
     val over = a.free.minor < 0
     val short = !hidden && (over || a.days > 0 && a.shortOn != null)
     val start = began(month)

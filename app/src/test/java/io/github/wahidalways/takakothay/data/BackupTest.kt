@@ -1,5 +1,6 @@
 package io.github.wahidalways.takakothay.data
 
+import android.database.sqlite.SQLiteDatabase
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.MonthWay
@@ -7,6 +8,9 @@ import io.github.wahidalways.takakothay.data.BackupProblem.Why
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
 import kotlinx.coroutines.flow.first
@@ -180,6 +184,44 @@ class BackupTest {
             assertTrue("it goes on without one", fresh.backupOpen.first())
         }
         assertNull("no name of ours", photos.place("../settings.jpg"))
+        db.close()
+    }
+
+    @Test
+    fun `a backup with a trigger or a view is refused, and nothing changes`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val db = AppDb.open(app)
+        val backups = Backups(app, db, ownSettings()) { SecretKeySpec(ByteArray(32) { 3 }, "AES") }
+        val cash = db.dao().insertAccount(AccountRow(kind = "cash", senderId = "", currency = "BDT"))
+        db.dao().insertEntry(EntryRow(accountId = cash, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 6_000, currency = "BDT", occurredAt = 1, source = "hand"))
+        val made = open(ByteArrayOutputStream().also { backups.make(key, it, "en") }.toByteArray())
+        /** The same backup, after someone ran [sql] in its database. */
+        fun changed(vararg sql: String): ByteArray {
+            val file = File(app.cacheDir, "changed.db")
+            val out = ByteArrayOutputStream()
+            ZipOutputStream(out).use { to ->
+                ZipInputStream(ByteArrayInputStream(made)).use { z ->
+                    generateSequence { z.nextEntry }.forEach { e ->
+                        to.putNextEntry(ZipEntry(e.name))
+                        if (e.name == "taka-kothay.db") {
+                            file.writeBytes(z.readBytes())
+                            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d -> sql.forEach(d::execSQL) }
+                            to.write(file.readBytes())
+                        } else z.copyTo(to)
+                    }
+                }
+            }
+            return lock(out.toByteArray())
+        }
+        backups.open(ByteArrayInputStream(changed()), "rickshaw 60") // packed again it's still fine
+        val trigger = "CREATE TRIGGER t AFTER INSERT ON entry BEGIN DELETE FROM entry; END"
+        val renamed = arrayOf(trigger, "PRAGMA writable_schema = ON", "UPDATE sqlite_master SET type = 'Trigger' WHERE type = 'trigger'")
+        for (sql in listOf(arrayOf(trigger), arrayOf("CREATE VIEW v AS SELECT * FROM entry"), renamed)) {
+            val e = assertThrows(sql.last(), BackupProblem::class.java) { runBlocking { backups.open(ByteArrayInputStream(changed(*sql)), "rickshaw 60") } }
+            assertEquals(Why.DAMAGED, e.why)
+            assertEquals(listOf(6_000L), db.dao().byHand().map { it.amountMinor })
+            assertFalse("nothing waits to be restored", File(app.filesDir, "restore.part").exists())
+        }
         db.close()
     }
 }

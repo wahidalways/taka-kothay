@@ -7,6 +7,7 @@ What the app stores, table by table, and the rules that keep the money right. `0
 ## Where things are kept
 
 - **Room**, Android's standard database library, keeps every list: accounts, SMS, entries, bills and the rest. It stores them in SQLite, the small database built into every Android phone. A table is like a spreadsheet tab: a row is one item, a column is one field. Room lives in `:app`.
+- **`sync.db`** *(31 Dec)*, a Room file of its own with one table, `sync_sent`: the kind, the ID and a hash of each record last sent to the browser, never the record (13 section 5). It isn't in a backup. Nothing makes the file until syncing is built.
 - **DataStore**, Android's store for small settings, keeps single values such as Hide salary and the lock (listed after the tables). The language isn't one of them: Android's per-app language setting keeps it (07 section 5).
 - **Files inside the app** hold receipt photos (R41). The government holiday list (R64) is a data file that comes with the app; it is never copied into the database.
 - **Nothing is added up in advance.** Spent, In, the Cash wallet, the payday answer, budget progress and what people owe are added up from the rows each time they're shown, by the rules in `:core`. `:core` never touches Room: `:app` reads the rows and hands `:core` plain values, so every rule below runs as a JVM test (a test that runs on a PC's Java, with no phone) using the requirements' Check numbers.
@@ -741,7 +742,7 @@ R66's Check, with the rickshaw (Tk 60 cash, Sat 19 Dec, 6:15 pm):
 
 ## What goes into a backup (R48)
 
-One file, locked with a password if you set one (R56): the database and the settings, plus photos if you choose. It opens only in Taka Kothay; to read your data on a computer, use the CSV export (R49) *(user decision, 21 Dec)*. `07-architecture.md` says how the file is locked.
+One file, locked with a password if you set one (R56): the database and the settings, plus photos if you choose. It opens only in Taka Kothay; to read your data on a computer, use the Excel file (R49). `07-architecture.md` says how the file is locked.
 
 | In | Left out on purpose |
 | --- | --- |
@@ -749,7 +750,7 @@ One file, locked with a password if you set one (R56): the database and the sett
 | The settings, except those on the right | The exchange-rate cache: rates are fetched again, and every entry keeps its own *(my call)* |
 | `smsCaughtUpTo`, so a restored phone reads only the SMS since the backup (flow H3) | The lock (PIN and fingerprint): a forgotten PIN mustn't come back with the data, or flow H4's way out (clear the app and restore) fails *(my call)* |
 | Receipt photos, if chosen; never in the Google copy, which stays under Android's 25 MB limit (R62) | `backupFolder` and `backupKey`: they belong to this phone *(my call)* |
-| The database version (Q6) | |
+| The database version (Q6) | `sync.db`: after a restore the next comparison finds the differences |
 
 - **Size:** two years at the example's pace (about 2,300 entries with their SMS) comes to roughly 1 to 2 MB *(estimate)*, far below the 25 MB limit.
 - **After a restore,** the catch-up reads from a day before the backup's `smsCaughtUpTo`, and R11 keeps anything already there from counting twice (flow H3).

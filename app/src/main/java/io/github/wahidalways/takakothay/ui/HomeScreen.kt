@@ -120,9 +120,6 @@ fun HomeScreen(
     val parts = remember(data, today) { data.parts(now, today) }
     val notHere = remember(data, today) { data.shortNow(today) }
     val asked = remember(data) { data.daily.waiting(LocalDateTime.now(DHAKA)) }.firstOrNull()
-    // What went past a part comes out of your own spending
-    val forPocket = money.toUse(data.plan) - parts.sumOf { it.planned }
-    val pocketSpent = money.spent - parts.sumOf { minOf(it.used, it.planned) }
     var how by rememberSaveable { mutableStateOf(false) }
     var affording by rememberSaveable { mutableStateOf(false) }
     var waiting by rememberSaveable { mutableStateOf(false) }
@@ -130,7 +127,9 @@ fun HomeScreen(
     val secrets = LocalSecrets.current
     val tells = money.tellsIncome(data.plan)
     // Your own spending once you have a plan, and else what you spent. What would tell a hidden salary stays away (R42)
-    val pocket = answer.takeUnless { data.plan == null || Secret.SALARY in secrets && tells }
+    val own = remember(data, today, past, secrets) { if (past == null) data.pocket(today, secrets) else null }
+    val pocket = own?.answer
+    val (forPocket, pocketSpent) = (own?.has ?: 0) to (own?.spent ?: 0)
     // Both answer to amounts you try, so with your salary hidden they'd let anyone guess it
     // Lines you put away for this month, from what they open (owner, 27 Dec). Going over is news again after it only looked likely
     val late = remember(data, today) { data.salaryLate(today) }

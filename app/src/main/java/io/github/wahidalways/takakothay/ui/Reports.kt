@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.wahidalways.takakothay.R
-import io.github.wahidalways.takakothay.core.CountAs
 import io.github.wahidalways.takakothay.core.Direction
 import io.github.wahidalways.takakothay.core.EntryKind
 import io.github.wahidalways.takakothay.core.Lang
@@ -404,8 +403,7 @@ private fun Went(data: EntriesData, month: YearMonth, texts: EntryTexts, today: 
                 if (fees > 0) PlainRow(stringResource(R.string.report_fees), days(R.plurals.times, lines.count { it.addsTo(core.fees, core) > 0 }.toLong()), fees, unwritten <= 0, lead = { Lead(R.drawable.ic_cat_fees) }) { toCategory(core.fees) }
             }
         }
-        // Once is only a buy, which may be the biggest one above
-        val places = dayToDay.filter { it.who != null && it.countAs == CountAs.SPENT && !it.waits && !it.saved }.ranked(texts::title) { it.spentMinor }.filter { it.count > 1 }.take(3)
+        val places = data.topPlaces(month, texts::title)
         if (places.isNotEmpty()) item("places") {
             Column {
                 Gap()

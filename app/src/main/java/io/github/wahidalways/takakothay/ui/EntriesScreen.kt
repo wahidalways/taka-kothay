@@ -592,7 +592,7 @@ internal fun EntryRow(
         if (picked == null && icon == null && asks && LocalDensity.current.fontScale <= 1.4f) TagMark()
         Column(horizontalAlignment = Alignment.End) {
             val quiet = e.countAs != CountAs.SPENT && e.countAs != CountAs.IN || e.saved
-            val money = Money(if (e.countAs == CountAs.SPENT) -e.spentMinor else if (e.countAs == CountAs.IN) e.earnedMinor else e.amountMinor - e.splitMinor, e.currency)
+            val money = Money(e.shownMinor, e.currency)
             MoneyText(
                 money, plus = e.countAs == CountAs.IN || e.refund, color = if (e.countAs == CountAs.IN || e.refund) colours.accText else if (quiet || e.hiddenAt != null) colours.ink3 else colours.ink,
                 style = if (quiet || e.hiddenAt != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge,

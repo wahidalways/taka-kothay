@@ -28,7 +28,9 @@ import io.github.wahidalways.takakothay.ui.debts
 import io.github.wahidalways.takakothay.ui.freed
 import io.github.wahidalways.takakothay.ui.goals
 import io.github.wahidalways.takakothay.ui.months
+import io.github.wahidalways.takakothay.ui.Shown
 import io.github.wahidalways.takakothay.ui.saving
+import io.github.wahidalways.takakothay.ui.shownOf
 import io.github.wahidalways.takakothay.updates.Updates
 import java.time.LocalDate
 import java.time.YearMonth
@@ -37,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -69,15 +72,15 @@ class AppContainer(context: Context) {
     val nightly = Nightly(context, settings, backups)
 
     /** What Home and Entries show. Kept for a moment without a screen, so turning the phone doesn't read it all again. */
-    private val reading = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), way.months(lines).let { m -> plan?.on(m.of(LocalDate.now(DHAKA)), m) }, no.second, no.third, said = plan) } } }
-        .let { combine(it, settings.ownWay, settings.savedMoney, settings.saidPay) { data, own, saved, pay -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> data(way, bills, no, plan).copy(own = own, savedMoney = saved, saidPay = pay.takeIf { own }) } } }
-        .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), combine(db.daily(), settings.eveningAt) { daily, at -> daily.copy(at = at) }, settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
-        .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans, combine(db.dao().goals(), db.dao().goalPuts(), db.dao().goalMonths(), ::goals)) { data, loans, notes, plans, goals -> data.copy(debts = debts(loans, data.lines, notes), plans = plans, goals = goals).freed(LocalDate.now(DHAKA)) } }
-        .let { combine(it, db.dao().events()) { data, events -> data.copy(events = events) } }
+    private val reading = reading(db, settings)
     val entries = reading.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The same read afresh, for work with no screen: [entries] keeps what the last screen saw. */
     suspend fun entriesNow(): EntriesData = reading.first()
+
+    /** What may be shown to anyone who hasn't proved it's you, like whoever opens the browser. */
+    val shown: Flow<Shown> = combine(settings.hides, settings.gone, settings.hiddenAccounts, settings.lock, settings.shownAnyway) { hides, gone, away, lock, anyway -> shownOf(hides, gone, away, lock.pin == null && !anyway) }
+        .combine(settings.reports) { shown, reports -> shown.copy(reports = !reports.away) }
 
     private val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     val updates = Updates(settings, version)
@@ -88,3 +91,10 @@ class AppContainer(context: Context) {
     val tour = Tour()
     val lock = Lock()
 }
+
+/** What Home and Entries show, from [db] and [settings]. */
+internal fun reading(db: AppDb, settings: Settings): Flow<EntriesData> = db.dao().let { combine(it.entryLines(), it.accounts(), it.categories(), it.unreadSms(), db.checks()) { lines, accounts, categories, unread, checks -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> EntriesData(lines.saving(categories), accounts, categories, unread, checks, way, bills, no.first.toSet(), way.months(lines).let { m -> plan?.on(m.of(LocalDate.now(DHAKA)), m) }, no.second, no.third, said = plan) } } }
+    .let { combine(it, settings.ownWay, settings.savedMoney, settings.saidPay) { data, own, saved, pay -> { way: MonthWay, bills: List<Bill>, no: Triple<List<Long>, Daily, Set<String>>, plan: MonthPlan? -> data(way, bills, no, plan).copy(own = own, savedMoney = saved, saidPay = pay.takeIf { own }) } } }
+    .let { combine(it, settings.monthWay, db.bills(), combine(db.dao().noBills(), combine(db.daily(), settings.eveningAt) { daily, at -> daily.copy(at = at) }, settings.noted, ::Triple), settings.monthPlan) { data, way, bills, no, plan -> data(way, bills, no, plan) } }
+    .let { combine(it, db.dao().loans(), db.dao().loanNotes(), settings.plans, combine(db.dao().goals(), db.dao().goalPuts(), db.dao().goalMonths(), ::goals)) { data, loans, notes, plans, goals -> data.copy(debts = debts(loans, data.lines, notes), plans = plans, goals = goals).freed(LocalDate.now(DHAKA)) } }
+    .let { combine(it, db.dao().events()) { data, events -> data.copy(events = events) } }

@@ -3,6 +3,7 @@ package io.github.wahidalways.takakothay.data
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.core.app.LocaleManagerCompat
@@ -103,7 +104,7 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         // Codes and scam SMS have no place in a file that travels (08). A money SMS that's in no entry goes along, or it would be
         // read again and counted. VACUUM, as a deleted row's text stays in the file
         SQLiteDatabase.openDatabase(to.path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("DELETE FROM sms_message WHERE status = 'fake' OR status = 'ignored' AND reason NOT IN ('${EntryWriter.DUPLICATE}', '${EntryWriter.DISMISSED}')")
+            it.execSQL("DELETE FROM sms_message WHERE status = 'fake' OR status = 'ignored' AND reason NOT IN (?, ?)", arrayOf(EntryWriter.DUPLICATE, EntryWriter.DISMISSED))
             it.execSQL("VACUUM")
         }
     }
@@ -129,6 +130,7 @@ class Backups(private val context: Context, private val db: AppDb, private val s
                 zip.delete()
                 if (!trying.exists() || !File(part, SETTINGS).exists()) throw BackupProblem(BackupProblem.Why.DAMAGED)
                 versionOf(trying).let { if (it > VERSION) throw BackupProblem(BackupProblem.Why.NEWER_APP) else if (it < 1) throw BackupProblem(BackupProblem.Why.DAMAGED) }
+                if (runsItsOwn(trying)) throw BackupProblem(BackupProblem.Why.DAMAGED)
                 try {
                     settings.read(File(part, SETTINGS).readText())
                 } catch (e: JSONException) {
@@ -155,6 +157,15 @@ class Backups(private val context: Context, private val db: AppDb, private val s
                 context.deleteDatabase(TRYING)
             }
         }
+    }
+
+    /** Whether [db] has more than tables and indexes, or can't be read. The app makes no trigger and no view, so someone put them there, and they'd run once Room opens it. Not a search for those two: SQLite runs one filed as 'Trigger' as well. */
+    private fun runsItsOwn(db: File): Boolean = try {
+        SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
+            d.rawQuery("SELECT 1 FROM sqlite_master WHERE type IS NULL OR type NOT IN ('table', 'index') OR sql NOT GLOB 'CREATE TABLE *' AND sql NOT GLOB 'CREATE INDEX *' AND sql NOT GLOB 'CREATE UNIQUE INDEX *'", null).use { it.moveToFirst() }
+        }
+    } catch (e: SQLiteException) {
+        true
     }
 
     /**
