@@ -26,6 +26,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/** Every form an amount could take: poisha, taka, with commas, with poisha after a dot, and in Bangla. */
+internal fun ways(minor: Long): List<String> {
+    val taka = (minor / 100).lakh(Lang.EN)
+    val poisha = "%02d".format(java.util.Locale.ROOT, minor % 100)
+    return (listOf("$minor", "$taka.$poisha", "${minor / 100}.$poisha") + if (minor % 100 == 0L) listOf(taka, "${minor / 100}") else emptyList()).flatMap { listOf(it, it.toBanglaDigits()) }
+}
+
 /** Nothing the phone hides may be anywhere in what leaves it (R42, R65, R70, R75; 13 section 5). */
 @RunWith(RobolectricTestRunner::class)
 class HiddenTest {
@@ -42,13 +49,6 @@ class HiddenTest {
 
     private fun records(shown: Shown, language: String = "en") = runBlocking { sample.records(shown, language) }
     private fun List<Record>.bytes() = joinToString("\n") { it.json }
-
-    /** Every form an amount could take: poisha, taka, with commas, with poisha after a dot, and in Bangla. */
-    private fun ways(minor: Long): List<String> {
-        val taka = (minor / 100).lakh(Lang.EN)
-        val poisha = "%02d".format(java.util.Locale.ROOT, minor % 100)
-        return (listOf("$minor", "$taka.$poisha", "${minor / 100}.$poisha") + if (minor % 100 == 0L) listOf(taka, "${minor / 100}") else emptyList()).flatMap { listOf(it, it.toBanglaDigits()) }
-    }
 
     private fun nowhere(records: List<Record>, vararg minor: Long) = records.bytes().let { all -> minor.flatMap(::ways).forEach { assertFalse(it, has(all, it)) } }
 

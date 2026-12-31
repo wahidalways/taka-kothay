@@ -96,6 +96,9 @@ Draft 1, 20 Dec 2026; R64–R66 words added 21 Dec; native review 21 Dec (the ch
 | hide, hidden (an entry) | লুকান, লুকানো | R20; Filter › Hidden is লুকানো |
 | Show again | আবার দেখান | R20 |
 | PDF report, Excel | পিডিএফ রিপোর্ট, এক্সেল | R49 |
+| Read me (the Excel file's first sheet) | আগে পড়ুন | R49 |
+| Not sorted yet (in the Excel file) | এখনো বাছাই হয়নি | R49 |
+| transaction ID | ট্রানজেকশন আইডি | R49 |
 | picture (a copy of one entry) | ছবি | R49 |
 | Not an official receipt | অফিশিয়াল রসিদ নয় | R49; on every copy |
 | Moved to Recently deleted | "সম্প্রতি মুছে ফেলা"-তে সরানো হলো | The bar after a delete; the quotes keep the name whole |

@@ -20,7 +20,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-internal fun JSONArray.objects() = (0 until length()).map(::getJSONObject)
 internal fun List<Record>.one(kind: String, id: String = kind) = JSONObject(single { it.kind == kind && it.id == id }.json)
 internal fun List<Record>.entries() = filter { it.kind == "entry" }.map { JSONObject(it.json) }
 

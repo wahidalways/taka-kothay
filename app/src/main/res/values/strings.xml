@@ -1871,4 +1871,109 @@
         <item quantity="one">%1$s found</item>
         <item quantity="other">%1$s found</item>
     </plurals>
+    <!-- The Excel file (R49). A sheet's name comes first, then its headings. -->
+    <string-array name="xl_entries">
+        <item>Entries</item>
+        <item>Date</item>
+        <item>Time</item>
+        <item>Month</item>
+        <item>What</item>
+        <item>Details</item>
+        <item>Counts as</item>
+        <item>Category</item>
+        <item>Account</item>
+        <item>In</item>
+        <item>Out</item>
+        <item>Fee</item>
+        <item>Currency</item>
+        <item>Events</item>
+        <item>Note</item>
+    </string-array>
+    <string-array name="xl_months">
+        <item>Months</item>
+        <item>Month</item>
+        <item>From</item>
+        <item>To</item>
+        <item>Spent</item>
+        <item>Earned</item>
+        <item>Saved</item>
+        <item>Sent, not sorted yet</item>
+        <item>Left over</item>
+        <item>Entries</item>
+    </string-array>
+    <string-array name="xl_categories">
+        <item>Categories</item>
+        <item>Category</item>
+        <item>Spent</item>
+    </string-array>
+    <string-array name="xl_loans">
+        <item>Loans</item>
+        <item>Who</item>
+        <item>Kind</item>
+        <item>Amount</item>
+        <item>Back</item>
+        <item>Still owed</item>
+        <item>Last moved</item>
+    </string-array>
+    <string-array name="xl_bills">
+        <item>Bills</item>
+        <item>Name</item>
+        <item>Amount</item>
+        <item>Changes each time</item>
+        <item>Every how many months</item>
+        <item>First due</item>
+    </string-array>
+    <string-array name="xl_accounts">
+        <item>Accounts</item>
+        <item>Account</item>
+        <item>Balance</item>
+        <item>As of</item>
+    </string-array>
+    <string-array name="xl_read_me">
+        <item>Read me</item>
+        <item>Taka Kothay: your money records</item>
+        <item>This file has no password. Whoever has it can read it. It can\'t be restored into the app: keep a Taka Kothay backup for that.</item>
+        <item></item>
+        <item>How the money is counted</item>
+        <item>Spent is what you paid, with fees, minus refunds, and only your own share of what you split.</item>
+        <item>Money between your own accounts, savings and loans is in Entries but isn\'t spending.</item>
+        <item>\"Not sorted yet\" is in no total.</item>
+        <item>Months has whole months only. Loans, Bills and Accounts are as they were when this file was made.</item>
+        <item></item>
+        <item>Questions to give to an AI</item>
+        <item>1. Where did most of my money go, and what changed from month to month?</item>
+        <item>2. Which small expenses come again and again, and what do they add up to in a year?</item>
+        <item>3. How much went to fees, and how could I pay less?</item>
+        <item>4. What can I spend next month if I want to save Tk 5,000? Show the sums.</item>
+        <item>5. Is anything odd here, like the same payment twice?</item>
+    </string-array>
+    <string name="xl_days">Days: %1$s. Made on %2$s.</string>
+    <string name="xl_everything">everything in the app</string>
+    <string name="xl_left_out">Left out, by your choice: %1$s.</string>
+    <string name="xl_out_salary">salary</string>
+    <string name="xl_out_balances">balances</string>
+    <string name="xl_out_sms">SMS text</string>
+    <string name="xl_out_numbers">phone and account numbers</string>
+    <string name="xl_out_trx">transaction IDs</string>
+    <string name="xl_number">Number %1$s</string>
+    <string name="xl_not_sorted">Not sorted yet</string>
+    <string name="xl_no_category">No category</string>
+    <string name="xl_yes">Yes</string>
+    <string name="xl_trx_id">Transaction ID</string>
+    <string name="xl_sms">SMS</string>
+    <string name="excel_head">To look into it yourself</string>
+    <string name="excel_file">Excel file</string>
+    <string name="excel_small">For a computer, or to ask an AI</string>
+    <string name="excel_title">Save as Excel</string>
+    <string name="excel_days">Which days</string>
+    <string name="excel_all">Everything</string>
+    <string name="excel_with">What goes in besides your entries</string>
+    <string name="excel_salary">Salary</string>
+    <string name="excel_balances">Balances</string>
+    <string name="excel_sms">SMS text</string>
+    <string name="excel_numbers">Phone and account numbers</string>
+    <string name="excel_trx">Transaction IDs</string>
+    <string name="excel_open">No password: whoever has this file can read it. An AI you give it to sees all that\'s in it. To restore the app, use a Taka Kothay backup.</string>
+    <string name="excel_saved">Excel file saved</string>
+    <string name="excel_failed">The file wasn\'t saved. Try another place</string>
 </resources>
