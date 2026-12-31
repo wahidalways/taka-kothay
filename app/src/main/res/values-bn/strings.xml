@@ -1853,4 +1853,94 @@
         <item quantity="one">%1$sটা পাওয়া গেছে</item>
         <item quantity="other">%1$sটা পাওয়া গেছে</item>
     </plurals>
+    <!-- The Excel file (R49). A sheet's name comes first, then its headings. -->
+    <string-array name="xl_entries">
+        <item>লেনদেন</item>
+        <item>তারিখ</item>
+        <item>সময়</item>
+        <item>মাস</item>
+        <item>কী</item>
+        <item>বিস্তারিত</item>
+        <item>কীসে গোনা</item>
+        <item>ক্যাটাগরি</item>
+        <item>অ্যাকাউন্ট</item>
+        <item>এসেছে</item>
+        <item>গেছে</item>
+        <item>চার্জ</item>
+        <item>মুদ্রা</item>
+        <item>ইভেন্ট</item>
+        <item>নোট</item>
+    </string-array>
+    <string-array name="xl_months">
+        <item>মাস</item>
+        <item>মাস</item>
+        <item>শুরু</item>
+        <item>শেষ</item>
+        <item>খরচ</item>
+        <item>আয়</item>
+        <item>জমা</item>
+        <item>পাঠানো, এখনো বাছাই হয়নি</item>
+        <item>হাতে আছে</item>
+        <item>লেনদেন</item>
+    </string-array>
+    <string-array name="xl_categories">
+        <item>ক্যাটাগরি</item>
+        <item>ক্যাটাগরি</item>
+        <item>খরচ</item>
+    </string-array>
+    <string-array name="xl_loans">
+        <item>ধার</item>
+        <item>কে</item>
+        <item>ধরন</item>
+        <item>টাকার অঙ্ক</item>
+        <item>ফেরত</item>
+        <item>এখনো বাকি</item>
+        <item>শেষ লেনদেন</item>
+    </string-array>
+    <string-array name="xl_bills">
+        <item>বিল</item>
+        <item>নাম</item>
+        <item>টাকার অঙ্ক</item>
+        <item>প্রতিবার বদলায়</item>
+        <item>কত মাস পরপর</item>
+        <item>প্রথম তারিখ</item>
+    </string-array>
+    <string-array name="xl_accounts">
+        <item>অ্যাকাউন্ট</item>
+        <item>অ্যাকাউন্ট</item>
+        <item>ব্যালেন্স</item>
+        <item>কবেকার</item>
+    </string-array>
+    <string-array name="xl_read_me">
+        <item>আগে পড়ুন</item>
+        <item>টাকা কোথায়: আপনার টাকার হিসাব</item>
+        <item>এই ফাইলে পাসওয়ার্ড নেই। যার কাছে থাকবে, সে পড়তে পারবে। এটা দিয়ে অ্যাপে হিসাব ফেরত আনা যায় না, তার জন্য টাকা কোথায়-এর ব্যাকআপ রাখুন।</item>
+        <item></item>
+        <item>টাকা যেভাবে গোনা হয়</item>
+        <item>খরচ মানে আপনি যা দিয়েছেন, চার্জসহ, ফেরত বাদে, আর ভাগ করা খরচে শুধু আপনার ভাগ।</item>
+        <item>নিজের এক অ্যাকাউন্ট থেকে আরেকটায় নেওয়া টাকা, জমা আর ধার \"লেনদেন\" পাতায় আছে, কিন্তু খরচ নয়।</item>
+        <item>\"এখনো বাছাই হয়নি\" কোনো যোগফলে নেই।</item>
+        <item>\"মাস\" পাতায় শুধু পুরো মাস আছে। ধার, বিল আর অ্যাকাউন্ট এই ফাইল বানানোর সময়ের।</item>
+        <item></item>
+        <item>এআইকে যা জিজ্ঞেস করতে পারেন</item>
+        <item>১. আমার বেশির ভাগ টাকা কোথায় গেছে, আর মাসে মাসে কী বদলেছে?</item>
+        <item>২. কোন ছোট খরচ বারবার হয়, আর বছরে তা কত দাঁড়ায়?</item>
+        <item>৩. চার্জে কত গেছে, আর কীভাবে কমানো যায়?</item>
+        <item>৪. মাসে ৫,০০০ টাকা জমাতে চাইলে সামনের মাসে কত খরচ করতে পারি? হিসাবটা দেখাও।</item>
+        <item>৫. অস্বাভাবিক কিছু আছে, যেমন একই পেমেন্ট দুবার?</item>
+    </string-array>
+    <string name="xl_days">দিন: %1$s। বানানো হয়েছে %2$s।</string>
+    <string name="xl_everything">অ্যাপে যা আছে সব</string>
+    <string name="xl_left_out">আপনার ইচ্ছায় বাদ: %1$s।</string>
+    <string name="xl_out_salary">বেতন</string>
+    <string name="xl_out_balances">ব্যালেন্স</string>
+    <string name="xl_out_sms">এসএমএসের লেখা</string>
+    <string name="xl_out_numbers">ফোন আর অ্যাকাউন্ট নম্বর</string>
+    <string name="xl_out_trx">ট্রানজেকশন আইডি</string>
+    <string name="xl_number">নম্বর %1$s</string>
+    <string name="xl_not_sorted">এখনো বাছাই হয়নি</string>
+    <string name="xl_no_category">ক্যাটাগরি নেই</string>
+    <string name="xl_yes">হ্যাঁ</string>
+    <string name="xl_trx_id">ট্রানজেকশন আইডি</string>
+    <string name="xl_sms">এসএমএস</string>
 </resources>

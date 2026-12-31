@@ -161,7 +161,7 @@ private class Builder(
             "cash" to if (data.checks.countedAt > 0) money(m.cash) else null,
             "saved" to (data.saved ?: data.savedCash)?.let { money(it) },
             "accounts" to JSONArray(m.held.sortedWith(compareBy({ -(it.balance?.now?.minor ?: -1) }, { it.account.id })).map {
-                json("name" to said(texts.account(it.account.id)), "balance" to it.balance?.now?.minor?.let { b -> money(b) }, "at" to it.balance?.at?.toEpochMilli())
+                json("id" to it.account.id, "name" to said(texts.account(it.account.id)), "balance" to it.balance?.now?.minor?.let { b -> money(b) }, "at" to it.balance?.at?.toEpochMilli())
             }),
         )
     }
@@ -182,3 +182,6 @@ private class Builder(
         "salary" to true.takeIf { shown.of(Secret.SALARY) == See.DOTS }, "balance" to true.takeIf { shown.of(Secret.BALANCE) == See.DOTS }, "all" to true.takeIf { all },
     ).toString())
 }
+
+/** An array of objects as a list. */
+internal fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)

@@ -125,7 +125,7 @@ It builds the records with `Shown(hides = left, gone = left, away)`, where `left
 | Read me | One column of text, below |
 | Entries, oldest first | Date, Time, Month, What, Details, Counts as (`texts.answer`, or "Not sorted yet"), Category, Account, In, Out, Fee, Currency, Events, Note; then Transaction ID and SMS when switched on |
 | Months | Month, From, To, Spent, Earned, Saved (in the open month with a deposit still due), Sent and not sorted yet (`sent`), Left over, Entries |
-| Categories | Category, Spent, Entries: of the days picked |
+| Categories | Category, Spent: of the days picked |
 | Loans | Who, You lent or borrowed, Amount, Back, Still owed, Last moved |
 | Bills | Name, Amount, About (when it changes), Every how many months, First due |
 | Accounts | Account, Balance, As of |
@@ -141,8 +141,8 @@ In and Out hold the amount without a sign, by the record's `way`. An empty sheet
 > This file has no password. Whoever has it can read it. It can't be restored into the app: keep a Taka Kothay backup for that. / এই ফাইলে পাসওয়ার্ড নেই। যার কাছে থাকবে, সে পড়তে পারবে। এটা দিয়ে অ্যাপে হিসাব ফেরত আনা যায় না, তার জন্য টাকা কোথায়-এর ব্যাকআপ রাখুন।
 > **How the money is counted** / **টাকা যেভাবে গোনা হয়**
 > Spent is what you paid, with fees, minus refunds, and only your own share of what you split. / খরচ মানে আপনি যা দিয়েছেন, চার্জসহ, ফেরত বাদে, আর ভাগ করা খরচে শুধু আপনার ভাগ।
-> Money between your own accounts, savings and loans is in Entries but isn't spending. / নিজের এক অ্যাকাউন্ট থেকে আরেকটায় নেওয়া টাকা, জমা আর ধার এন্ট্রিতে আছে, কিন্তু খরচ নয়।
-> "Not sorted yet" is in no total. / "এখনো ঠিক করা হয়নি" কোনো যোগফলে নেই।
+> Money between your own accounts, savings and loans is in Entries but isn't spending. / নিজের এক অ্যাকাউন্ট থেকে আরেকটায় নেওয়া টাকা, জমা আর ধার "লেনদেন" পাতায় আছে, কিন্তু খরচ নয়।
+> "Not sorted yet" is in no total. / "এখনো বাছাই হয়নি" কোনো যোগফলে নেই।
 > Months has whole months only. Loans, Bills and Accounts are as they were when this file was made. / মাস পাতায় শুধু পুরো মাস আছে। ধার, বিল আর অ্যাকাউন্ট এই ফাইল বানানোর সময়ের।
 > Left out, by your choice: … (one line that names what is: salary, balances, SMS, phone and account numbers, transaction IDs) / আপনার ইচ্ছায় বাদ: …
 > **Questions to give to an AI** / **এআইকে যা জিজ্ঞেস করতে পারেন**

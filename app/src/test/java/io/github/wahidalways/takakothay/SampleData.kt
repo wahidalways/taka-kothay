@@ -16,12 +16,15 @@ import io.github.wahidalways.takakothay.data.AccountRow
 import io.github.wahidalways.takakothay.data.AppDb
 import io.github.wahidalways.takakothay.data.CashCountRow
 import io.github.wahidalways.takakothay.data.EntryRow
+import io.github.wahidalways.takakothay.data.Sheet
 import io.github.wahidalways.takakothay.data.SmsRow
 import io.github.wahidalways.takakothay.data.ownSettings
 import io.github.wahidalways.takakothay.data.startCashWallet
 import io.github.wahidalways.takakothay.sms.SmsReader
+import io.github.wahidalways.takakothay.sync.ExcelChoice
 import io.github.wahidalways.takakothay.sync.Record
 import io.github.wahidalways.takakothay.sync.records
+import io.github.wahidalways.takakothay.sync.workbook
 import io.github.wahidalways.takakothay.ui.EntriesData
 import io.github.wahidalways.takakothay.ui.Shown
 import java.time.LocalDate
@@ -104,6 +107,9 @@ class Sample {
 
     suspend fun records(shown: Shown = Shown(), language: String = "en", today: LocalDate = SAMPLE_DAY): List<Record> =
         data().records(db.dao().entryDetails(), SENDERS, words(language), shown, settings.accent.first(), today)
+
+    suspend fun workbook(choice: ExcelChoice, language: String = "en", away: Set<Long> = emptySet()): List<Sheet> =
+        data().workbook(choice, db.dao().entryDetails(), SENDERS, words(language), away, SAMPLE_DAY)
 
     fun close() = db.close()
 }
