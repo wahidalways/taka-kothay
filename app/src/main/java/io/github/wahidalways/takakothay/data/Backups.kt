@@ -159,10 +159,10 @@ class Backups(private val context: Context, private val db: AppDb, private val s
         }
     }
 
-    /** Whether [db] has commands in it. The app makes no trigger and no view, so someone put them there; or it can't be read. They'd run once Room opens it. */
+    /** Whether [db] has more than tables and indexes, or can't be read. The app makes no trigger and no view, so someone put them there, and they'd run once Room opens it. Not a search for those two: SQLite runs one filed as 'Trigger' as well. */
     private fun runsItsOwn(db: File): Boolean = try {
         SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
-            d.rawQuery("SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view')", null).use { it.moveToFirst() }
+            d.rawQuery("SELECT 1 FROM sqlite_master WHERE type IS NULL OR type NOT IN ('table', 'index') OR sql NOT GLOB 'CREATE TABLE *' AND sql NOT GLOB 'CREATE INDEX *' AND sql NOT GLOB 'CREATE UNIQUE INDEX *'", null).use { it.moveToFirst() }
         }
     } catch (e: SQLiteException) {
         true

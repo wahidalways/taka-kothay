@@ -133,7 +133,7 @@ fun salaryGuard(): (() -> Unit) -> Unit = if (gone(Secret.SALARY)) guard(Secret.
 internal fun String.dotted() = replace(FIGURE, DOTS).replace("−", "")
 
 private const val DOTS = "••••"
-private const val NUMBER = """\p{Nd}+(?:[,.]\p{Nd}+)*"""
+private const val NUMBER = """\p{Nd}+(?:[,.]\p{Nd}+)*+"""
 private val FIGURE = Regex(NUMBER)
 private val AMOUNT = Regex("""−?(Tk |৳|\b[A-Z]{3} )$NUMBER""")
 

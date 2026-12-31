@@ -196,7 +196,7 @@ class BackupTest {
         db.dao().insertEntry(EntryRow(accountId = cash, direction = Direction.OUT, type = EntryKind.CASH_SPEND, amountMinor = 6_000, currency = "BDT", occurredAt = 1, source = "hand"))
         val made = open(ByteArrayOutputStream().also { backups.make(key, it, "en") }.toByteArray())
         /** The same backup, after someone ran [sql] in its database. */
-        fun changed(sql: String?): ByteArray {
+        fun changed(vararg sql: String): ByteArray {
             val file = File(app.cacheDir, "changed.db")
             val out = ByteArrayOutputStream()
             ZipOutputStream(out).use { to ->
@@ -205,7 +205,7 @@ class BackupTest {
                         to.putNextEntry(ZipEntry(e.name))
                         if (e.name == "taka-kothay.db") {
                             file.writeBytes(z.readBytes())
-                            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { if (sql != null) it.execSQL(sql) }
+                            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { d -> sql.forEach(d::execSQL) }
                             to.write(file.readBytes())
                         } else z.copyTo(to)
                     }
@@ -213,9 +213,11 @@ class BackupTest {
             }
             return lock(out.toByteArray())
         }
-        backups.open(ByteArrayInputStream(changed(null)), "rickshaw 60") // packed again it's still fine
-        for (sql in listOf("CREATE TRIGGER t AFTER INSERT ON entry BEGIN DELETE FROM entry; END", "CREATE VIEW v AS SELECT * FROM entry")) {
-            val e = assertThrows(sql, BackupProblem::class.java) { runBlocking { backups.open(ByteArrayInputStream(changed(sql)), "rickshaw 60") } }
+        backups.open(ByteArrayInputStream(changed()), "rickshaw 60") // packed again it's still fine
+        val trigger = "CREATE TRIGGER t AFTER INSERT ON entry BEGIN DELETE FROM entry; END"
+        val renamed = arrayOf(trigger, "PRAGMA writable_schema = ON", "UPDATE sqlite_master SET type = 'Trigger' WHERE type = 'trigger'")
+        for (sql in listOf(arrayOf(trigger), arrayOf("CREATE VIEW v AS SELECT * FROM entry"), renamed)) {
+            val e = assertThrows(sql.last(), BackupProblem::class.java) { runBlocking { backups.open(ByteArrayInputStream(changed(*sql)), "rickshaw 60") } }
             assertEquals(Why.DAMAGED, e.why)
             assertEquals(listOf(6_000L), db.dao().byHand().map { it.amountMinor })
             assertFalse("nothing waits to be restored", File(app.filesDir, "restore.part").exists())

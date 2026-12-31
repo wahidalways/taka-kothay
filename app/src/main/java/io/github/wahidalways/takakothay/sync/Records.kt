@@ -67,14 +67,17 @@ private class Builder(
         See.GONE -> null
     }
 
+    /** Everything in words but an SMS goes through here: with the eye shut, an amount typed in a name is hidden as on the phone (R70). */
+    private fun said(text: String) = if (all) text.withoutMoney() else text
+
     /** Keys stay in this order, and one with null isn't there. */
     private fun json(vararg keys: Pair<String, Any?>) = JSONObject().apply { keys.forEach { (key, value) -> put(key, value) } }
 
     private fun entry(e: EntryLine) = Record("entry", "${e.id}", json(
         "at" to e.occurredAt,
         "day" to "${e.day}",
-        "title" to texts.title(e),
-        "small" to texts.brief(e, fee = false),
+        "title" to said(texts.title(e)),
+        "small" to said(texts.brief(e, fee = false)),
         "amount" to money(e.shownMinor, texts.secret(e)),
         "currency" to e.currency,
         "fee" to if (e.feeMinor > 0) money(e.feeMinor, texts.secret(e)) else null,
@@ -83,7 +86,7 @@ private class Builder(
         "counts" to e.countAs.name.lowercase(),
         "category" to e.categoryId,
         "account" to e.accountId,
-        "note" to e.note.let { if (all) it.withoutMoney() else it }.ifEmpty { null },
+        "note" to said(e.note).ifEmpty { null },
         "events" to e.eventIds.sorted().ifEmpty { null }?.let(::JSONArray),
         "asks" to true.takeIf { e.waits || hasCategory(e.countAs, e.type) && e.categoryId == null },
         // One you typed has none
@@ -127,7 +130,7 @@ private class Builder(
                 "saved" to money(m.saved),
                 // A salary still expected isn't left over yet
                 "left" to money(m.left - m.expected, Secret.SALARY),
-                "top" to JSONArray(data.topPlaces(month, texts::title).map { json("name" to it.name, "spent" to money(it.money.minor), "count" to it.count) }),
+                "top" to JSONArray(data.topPlaces(month, texts::title).map { json("name" to said(it.name), "spent" to money(it.money.minor), "count" to it.count) }),
             ),
         ).toString())
     }
@@ -158,7 +161,7 @@ private class Builder(
             "cash" to if (data.checks.countedAt > 0) money(m.cash) else null,
             "saved" to (data.saved ?: data.savedCash)?.let { money(it) },
             "accounts" to JSONArray(m.held.sortedWith(compareBy({ -(it.balance?.now?.minor ?: -1) }, { it.account.id })).map {
-                json("name" to texts.account(it.account.id), "balance" to it.balance?.now?.minor?.let { b -> money(b) }, "at" to it.balance?.at?.toEpochMilli())
+                json("name" to said(texts.account(it.account.id)), "balance" to it.balance?.now?.minor?.let { b -> money(b) }, "at" to it.balance?.at?.toEpochMilli())
             }),
         )
     }
@@ -167,9 +170,9 @@ private class Builder(
     private fun names(): Record {
         val used = lines.map { it.accountId }.toSet()
         return Record("names", "names", json(
-            "categories" to JSONArray(data.categories.filter { it.deletedAt == null }.map { json("id" to it.id, "name" to texts.category(it), "key" to it.builtInKey, "colour" to it.colour) }),
-            "accounts" to JSONArray(data.accounts.filter { it.id in used }.map { json("id" to it.id, "name" to texts.accountShort(it.id)) }),
-            "events" to JSONArray(data.events.sortedBy { it.id }.map { json("id" to it.id, "name" to it.name) }),
+            "categories" to JSONArray(data.categories.filter { it.deletedAt == null }.map { json("id" to it.id, "name" to said(texts.category(it)), "key" to it.builtInKey, "colour" to it.colour) }),
+            "accounts" to JSONArray(data.accounts.filter { it.id in used }.map { json("id" to it.id, "name" to said(texts.accountShort(it.id))) }),
+            "events" to JSONArray(data.events.sortedBy { it.id }.map { json("id" to it.id, "name" to said(it.name)) }),
         ).toString())
     }
 

@@ -11,6 +11,7 @@ import io.github.wahidalways.takakothay.data.Secret
 import io.github.wahidalways.takakothay.ui.Shown
 import io.github.wahidalways.takakothay.ui.shownOf
 import io.github.wahidalways.takakothay.ui.smsShown
+import io.github.wahidalways.takakothay.ui.withoutMoney
 import java.time.YearMonth
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -122,6 +123,21 @@ class HiddenTest {
         assertTrue(all.one("look").getBoolean("all"))
     }
 
+    @Test fun `R70 with the eye shut an amount in a name goes too`() {
+        runBlocking {
+            val db = sample.db.openHelper.writableDatabase
+            db.execSQL("INSERT INTO event_tag (name) VALUES ('Trip Tk 3,131')")
+            db.execSQL("UPDATE account SET name = 'Card Tk 3,232' WHERE id = ${sample.bkash}")
+            db.execSQL("UPDATE category SET name = 'Rent Tk 3,333' WHERE id = ${sample.category("food")}")
+            db.execSQL("UPDATE entry SET name = 'Lunch Tk 3,434', note = 'paid Tk 3,535' WHERE name = 'Rickshaw'")
+        }
+        val amounts = listOf("3,131", "3,232", "3,333", "3,434", "3,535")
+        val all = records(Shown()).bytes()
+        amounts.forEach { assertTrue("$it is there without the eye", it in all) }
+        val shut = records(eye).bytes()
+        assertEquals(emptyList<String>(), amounts.filter { it in shut })
+    }
+
     @Test fun `R72 reports you took away aren't sent`() {
         assertFalse(records(Shown(reports = false)).one("month", "2026-12").has("report"))
         nowhere(records(Shown(reports = false)), 33_156_00)
@@ -161,6 +177,21 @@ class HiddenTest {
         }
         assertEquals(before, rows())
         assertEquals("1252200", all.one("month", "2026-12").getString("spent"))
+    }
+
+    @Test(timeout = 60_000) fun `one thing 10,000 times over never crashes the cutting or hangs it`() {
+        val secrets = setOf(Secret.SALARY, Secret.BALANCE)
+        for (start in listOf("", "Tk ", "Balance Tk", "Balance ", "Tk 5 "))
+            for (bit in listOf(" ", "- ", ":", ".", ",", "9", "9,", "9.", ",9", "your ", "Tk ", "Balance ", "\n", " .")) {
+                val body = start + bit.repeat(10_000) + "x"
+                try {
+                    listOf(secrets to emptySet(), secrets to secrets, setOf(Secret.ALL) to emptySet()).forEach { (hides, gone) -> smsShown(body, 7_654_32, hides, gone) }
+                    body.withoutMoney()
+                } catch (e: StackOverflowError) {
+                    throw AssertionError("'$start' and '$bit'", e)
+                }
+            }
+        assertEquals("a balance after any number of spaces is still found", false, "7,654" in smsShown("Balance Tk" + " ".repeat(10_000) + "7,654.32", null, secrets, emptySet()))
     }
 
     @Test(timeout = 60_000) fun `10,000 odd SMS never crash it or hang, and keep nothing hidden`() {
