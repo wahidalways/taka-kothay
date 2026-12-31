@@ -222,7 +222,7 @@ Each gives something that works and is tested by itself. Each is written when th
 
 | | Plan | Gives | Waits for |
 | --- | --- | --- | --- |
-| 2 | What may be shown | The hiding rules move out of the screens into plain functions, then the phone builds the records of 13's section 5 and finds what changed. Nothing is sent. Also the SQL check in the build, and the refusal of a backup with triggers or views. Tests: the sample month's figures match the screens; nothing hidden is in the bytes; the nasty texts of 13's section 12 | Nothing: it can start while the trials wait |
+| 2 | What may be shown (`15-what-may-be-shown-plan.md`) | The hiding rules move out of the screens into plain functions, then the phone builds the records of 13's section 5 and finds what changed. Nothing is sent. Also the SQL check in the build, and the refusal of a backup with triggers or views. Tests: the sample month's figures match the screens; nothing hidden is in the bytes; the nasty texts of 13's section 12 | Nothing: it can start while the trials wait |
 | 3 | The phone sends | The real Google project, lock, sync code, sign-in, Drive files, backup copy, the Settings page | Trials T1–T4, plan 2 |
 | 4 | The browser shows | Sign-in, unlock, Entries, Home, Report, English and Bangla | Plan 3's files |
 | 5 | The live line | The real helper, and both ends of it | Plans 3 and 4, trial T5 |
