@@ -1,0 +1,753 @@
+[
+ {
+  "kind": "entry",
+  "id": "14",
+  "json": {
+   "at": 1797665400000,
+   "day": "2026-12-19",
+   "title": "Rickshaw",
+   "small": "Cash",
+   "amount": "-6000",
+   "currency": "BDT",
+   "type": "cash_spend",
+   "way": "out",
+   "counts": "spent",
+   "category": 3,
+   "account": 1
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "12",
+  "json": {
+   "at": 1797579000000,
+   "day": "2026-12-18",
+   "title": "Cash out",
+   "small": "bKash to Cash wallet",
+   "amount": "200000",
+   "currency": "BDT",
+   "fee": "3700",
+   "type": "cash_out",
+   "way": "out",
+   "counts": "transfer",
+   "account": 2,
+   "sides": [
+    {
+     "trxId": "TRX111",
+     "balance": "324155",
+     "from": "bKash",
+     "sentAt": 1797579000000,
+     "sms": "Paid Tk 2,000 to Demo Agent. Fee Tk 37. Balance Tk 3,241.55. TrxID TRX111"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "11",
+  "json": {
+   "at": 1797319800000,
+   "day": "2026-12-15",
+   "title": "01700000000",
+   "small": "bKash",
+   "amount": "234500",
+   "currency": "BDT",
+   "type": "received",
+   "way": "in",
+   "counts": "in",
+   "account": 2,
+   "asks": true,
+   "sides": [
+    {
+     "trxId": "TRX110",
+     "balance": "527855",
+     "from": "bKash",
+     "sentAt": 1797319800000,
+     "sms": "Received Tk 2,345 from 01700000000. Fee Tk 0. Balance Tk 5,278.55. TrxID TRX110"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "6",
+  "json": {
+   "at": 1797060600000,
+   "day": "2026-12-12",
+   "title": "Shwapno",
+   "small": "Dutch-Bangla Bank",
+   "amount": "-140000",
+   "currency": "BDT",
+   "type": "payment",
+   "way": "out",
+   "counts": "spent",
+   "category": 2,
+   "account": 3,
+   "sides": [
+    {
+     "trxId": "TRX105",
+     "balance": "8445235",
+     "from": "Dutch-Bangla Bank",
+     "sentAt": 1797060600000,
+     "sms": "Paid Tk 1,400 to Shwapno. Fee Tk 0. Balance Tk 84,452.35. TrxID TRX105"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "13",
+  "json": {
+   "at": 1796974200000,
+   "day": "2026-12-11",
+   "title": "Demo Tea",
+   "small": "Nagad",
+   "amount": "-12500",
+   "currency": "BDT",
+   "type": "payment",
+   "way": "out",
+   "counts": "spent",
+   "category": 1,
+   "account": 4,
+   "sides": [
+    {
+     "trxId": "TRX112",
+     "balance": "115310",
+     "from": "Nagad",
+     "sentAt": 1796974200000,
+     "sms": "Paid Tk 125 to Demo Tea. Fee Tk 0. Balance Tk 1,153.10. TrxID TRX112"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "5",
+  "json": {
+   "at": 1796887800000,
+   "day": "2026-12-10",
+   "title": "Demo DPS",
+   "small": "Dutch-Bangla Bank",
+   "amount": "-500000",
+   "currency": "BDT",
+   "type": "transfer",
+   "way": "out",
+   "counts": "spent",
+   "category": 12,
+   "account": 3,
+   "sides": [
+    {
+     "trxId": "TRX104",
+     "balance": "8585235",
+     "from": "Dutch-Bangla Bank",
+     "sentAt": 1796887800000,
+     "sms": "Paid Tk 5,000 to Demo DPS. Fee Tk 0. Balance Tk 85,852.35. TrxID TRX104"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "10",
+  "json": {
+   "at": 1796801400000,
+   "day": "2026-12-09",
+   "title": "KFC",
+   "small": "bKash",
+   "amount": "-65000",
+   "currency": "BDT",
+   "type": "payment",
+   "way": "out",
+   "counts": "spent",
+   "category": 1,
+   "account": 2,
+   "sides": [
+    {
+     "trxId": "TRX109",
+     "balance": "293355",
+     "from": "bKash",
+     "sentAt": 1796801400000,
+     "sms": "Paid Tk 650 to KFC. Fee Tk 0. Balance Tk 2,933.55. TrxID TRX109"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "9",
+  "json": {
+   "at": 1796715000000,
+   "day": "2026-12-08",
+   "title": "Link3",
+   "small": "bKash",
+   "amount": "-105000",
+   "currency": "BDT",
+   "type": "bill_pay",
+   "way": "out",
+   "counts": "spent",
+   "category": 4,
+   "account": 2,
+   "sides": [
+    {
+     "trxId": "TRX108",
+     "balance": "358355",
+     "from": "bKash",
+     "sentAt": 1796715000000,
+     "sms": "Paid Tk 1,050 to Link3. Fee Tk 0. Balance Tk 3,583.55. TrxID TRX108"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "8",
+  "json": {
+   "at": 1796455800000,
+   "day": "2026-12-05",
+   "title": "KFC",
+   "small": "bKash",
+   "amount": "-85000",
+   "currency": "BDT",
+   "type": "payment",
+   "way": "out",
+   "counts": "spent",
+   "category": 1,
+   "account": 2,
+   "sides": [
+    {
+     "trxId": "TRX107",
+     "balance": "463355",
+     "from": "bKash",
+     "sentAt": 1796455800000,
+     "sms": "Paid Tk 850 to KFC. Fee Tk 0. Balance Tk 4,633.55. TrxID TRX107"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "4",
+  "json": {
+   "at": 1796283000000,
+   "day": "2026-12-03",
+   "title": "Shwapno",
+   "small": "Dutch-Bangla Bank",
+   "amount": "-235000",
+   "currency": "BDT",
+   "type": "payment",
+   "way": "out",
+   "counts": "spent",
+   "category": 2,
+   "account": 3,
+   "sides": [
+    {
+     "trxId": "TRX103",
+     "balance": "9085235",
+     "from": "Dutch-Bangla Bank",
+     "sentAt": 1796283000000,
+     "sms": "Paid Tk 2,350 to Shwapno. Fee Tk 0. Balance Tk 90,852.35. TrxID TRX103"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "7",
+  "json": {
+   "at": 1796196600000,
+   "day": "2026-12-02",
+   "title": "Ammu",
+   "small": "bKash",
+   "amount": "-600000",
+   "currency": "BDT",
+   "type": "send_money",
+   "way": "out",
+   "counts": "spent",
+   "category": 9,
+   "account": 2,
+   "sides": [
+    {
+     "trxId": "TRX106",
+     "balance": "548355",
+     "from": "bKash",
+     "sentAt": 1796196600000,
+     "sms": "Paid Tk 6,000 to Ammu. Fee Tk 0. Balance Tk 5,483.55. TrxID TRX106"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "3",
+  "json": {
+   "at": 1796110200000,
+   "day": "2026-12-01",
+   "title": "Demo Ltd",
+   "small": "Dutch-Bangla Bank, Salary",
+   "amount": "4567800",
+   "currency": "BDT",
+   "type": "received",
+   "way": "in",
+   "counts": "in",
+   "account": 3,
+   "sides": [
+    {
+     "trxId": "TRX102",
+     "balance": "9320235",
+     "from": "Dutch-Bangla Bank",
+     "sentAt": 1796110200000,
+     "sms": "Received Tk 45,678 from Demo Ltd. Fee Tk 0. Balance Tk 93,202.35. TrxID TRX102"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "2",
+  "json": {
+   "at": 1793863800000,
+   "day": "2026-11-05",
+   "title": "Shwapno",
+   "small": "Dutch-Bangla Bank",
+   "amount": "-300000",
+   "currency": "BDT",
+   "type": "payment",
+   "way": "out",
+   "counts": "spent",
+   "category": 2,
+   "account": 3,
+   "sides": [
+    {
+     "trxId": "TRX101",
+     "balance": "4752435",
+     "from": "Dutch-Bangla Bank",
+     "sentAt": 1793863800000,
+     "sms": "Paid Tk 3,000 to Shwapno. Fee Tk 0. Balance Tk 47,524.35. TrxID TRX101"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "entry",
+  "id": "1",
+  "json": {
+   "at": 1793518200000,
+   "day": "2026-11-01",
+   "title": "Demo Ltd",
+   "small": "Dutch-Bangla Bank, Salary",
+   "amount": "4432100",
+   "currency": "BDT",
+   "type": "received",
+   "way": "in",
+   "counts": "in",
+   "account": 3,
+   "sides": [
+    {
+     "trxId": "TRX100",
+     "balance": "5052435",
+     "from": "Dutch-Bangla Bank",
+     "sentAt": 1793518200000,
+     "sms": "Received Tk 44,321 from Demo Ltd. Fee Tk 0. Balance Tk 50,524.35. TrxID TRX100"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "month",
+  "id": "2026-11",
+  "json": {
+   "from": "2026-11-01",
+   "to": "2026-11-30",
+   "spent": "300000",
+   "count": 2,
+   "categories": [
+    {
+     "id": 2,
+     "spent": "300000"
+    }
+   ],
+   "days": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "300000",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "report": {
+    "income": "4432100",
+    "expected": "0",
+    "sent": "0",
+    "saved": "0",
+    "left": "4132100",
+    "top": []
+   }
+  }
+ },
+ {
+  "kind": "month",
+  "id": "2026-12",
+  "json": {
+   "from": "2026-12-01",
+   "to": "2026-12-31",
+   "spent": "1252200",
+   "count": 12,
+   "categories": [
+    {
+     "id": 9,
+     "spent": "600000"
+    },
+    {
+     "id": 2,
+     "spent": "375000"
+    },
+    {
+     "id": 1,
+     "spent": "162500"
+    },
+    {
+     "id": 4,
+     "spent": "105000"
+    },
+    {
+     "id": 3,
+     "spent": "6000"
+    },
+    {
+     "id": 10,
+     "spent": "3700"
+    }
+   ],
+   "days": [
+    "0",
+    "600000",
+    "235000",
+    "0",
+    "85000",
+    "0",
+    "0",
+    "105000",
+    "65000",
+    "0",
+    "12500",
+    "140000",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "3700",
+    "6000",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0"
+   ],
+   "report": {
+    "income": "4567800",
+    "expected": "0",
+    "sent": "0",
+    "saved": "500000",
+    "left": "3315600",
+    "top": [
+     {
+      "name": "Shwapno",
+      "spent": "375000",
+      "count": 2
+     },
+     {
+      "name": "KFC",
+      "spent": "150000",
+      "count": 2
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "now",
+  "id": "now",
+  "json": {
+   "day": "2026-12-20",
+   "spent": "1252200",
+   "spentToday": "0",
+   "looks": 1,
+   "pocket": {
+    "left": "247800",
+    "aDay": "20000",
+    "days": 12,
+    "has": "1500000",
+    "spent": "1252200",
+    "shortOn": "2026-12-29"
+   },
+   "money": {
+    "total": "9078700",
+    "cash": "194000",
+    "accounts": [
+     {
+      "name": "Dutch-Bangla Bank ••1234",
+      "balance": "8445235",
+      "at": 1797060600000
+     },
+     {
+      "name": "bKash",
+      "balance": "324155",
+      "at": 1797579000000
+     },
+     {
+      "name": "Nagad",
+      "balance": "115310",
+      "at": 1796974200000
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "names",
+  "id": "names",
+  "json": {
+   "categories": [
+    {
+     "id": 1,
+     "name": "Food",
+     "key": "food",
+     "colour": "food"
+    },
+    {
+     "id": 2,
+     "name": "Groceries",
+     "key": "groceries",
+     "colour": "groceries"
+    },
+    {
+     "id": 3,
+     "name": "Transport",
+     "key": "transport",
+     "colour": "transport"
+    },
+    {
+     "id": 4,
+     "name": "Bills",
+     "key": "bills",
+     "colour": "bills"
+    },
+    {
+     "id": 5,
+     "name": "Mobile recharge",
+     "key": "recharge",
+     "colour": "other"
+    },
+    {
+     "id": 6,
+     "name": "Shopping",
+     "key": "shopping",
+     "colour": "shopping"
+    },
+    {
+     "id": 7,
+     "name": "Health",
+     "key": "health",
+     "colour": "other"
+    },
+    {
+     "id": 8,
+     "name": "Education",
+     "key": "education",
+     "colour": "other"
+    },
+    {
+     "id": 9,
+     "name": "Family support",
+     "key": "family",
+     "colour": "family"
+    },
+    {
+     "id": 10,
+     "name": "Fees",
+     "key": "fees",
+     "colour": "other"
+    },
+    {
+     "id": 11,
+     "name": "Other",
+     "key": "other",
+     "colour": "other"
+    },
+    {
+     "id": 12,
+     "name": "Saved or invested",
+     "key": "saved",
+     "colour": "other"
+    },
+    {
+     "id": 13,
+     "name": "Tea, snacks",
+     "key": "snacks",
+     "colour": "other"
+    },
+    {
+     "id": 14,
+     "name": "Fuel, car",
+     "key": "fuel",
+     "colour": "other"
+    },
+    {
+     "id": 15,
+     "name": "Rent",
+     "key": "rent",
+     "colour": "other"
+    },
+    {
+     "id": 16,
+     "name": "Home things",
+     "key": "house",
+     "colour": "other"
+    },
+    {
+     "id": 17,
+     "name": "House help",
+     "key": "help",
+     "colour": "other"
+    },
+    {
+     "id": 18,
+     "name": "Clothes",
+     "key": "clothes",
+     "colour": "other"
+    },
+    {
+     "id": 19,
+     "name": "Personal care",
+     "key": "care",
+     "colour": "other"
+    },
+    {
+     "id": 20,
+     "name": "Sports, gym",
+     "key": "sports",
+     "colour": "other"
+    },
+    {
+     "id": 21,
+     "name": "Gadgets",
+     "key": "gadgets",
+     "colour": "other"
+    },
+    {
+     "id": 22,
+     "name": "Subscriptions",
+     "key": "subscriptions",
+     "colour": "other"
+    },
+    {
+     "id": 23,
+     "name": "Fun",
+     "key": "fun",
+     "colour": "other"
+    },
+    {
+     "id": 24,
+     "name": "Trips",
+     "key": "trips",
+     "colour": "other"
+    },
+    {
+     "id": 25,
+     "name": "Children",
+     "key": "children",
+     "colour": "other"
+    },
+    {
+     "id": 26,
+     "name": "Gifts",
+     "key": "gifts",
+     "colour": "other"
+    },
+    {
+     "id": 27,
+     "name": "Giving",
+     "key": "giving",
+     "colour": "other"
+    },
+    {
+     "id": 28,
+     "name": "Breakfast",
+     "key": "breakfast",
+     "colour": "other"
+    },
+    {
+     "id": 29,
+     "name": "Lunch",
+     "key": "lunch",
+     "colour": "other"
+    },
+    {
+     "id": 30,
+     "name": "Dinner",
+     "key": "dinner",
+     "colour": "other"
+    }
+   ],
+   "accounts": [
+    {
+     "id": 1,
+     "name": "Cash"
+    },
+    {
+     "id": 2,
+     "name": "bKash"
+    },
+    {
+     "id": 3,
+     "name": "Dutch-Bangla Bank"
+    },
+    {
+     "id": 4,
+     "name": "Nagad"
+    }
+   ],
+   "events": []
+  }
+ },
+ {
+  "kind": "look",
+  "id": "look",
+  "json": {
+   "lang": "en",
+   "accent": "green"
+  }
+ }
+]

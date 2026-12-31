@@ -180,10 +180,10 @@ suspend fun AppContainer.fillSample()
 | 15 Dec | Tk 2,345 received from a number, not sorted |
 | 18 Dec | Cash out Tk 2,000, fee Tk 37 |
 | 19 Dec | Rickshaw Tk 60, cash, by hand, transport |
-| 20 Dec | Cash count Tk 760, as expected |
+| 20 Dec | Cash count Tk 1,940, as expected |
 | Never sent | An entry of Tk 777.77 hidden from the totals, a deleted one of Tk 888.88, an ignored SMS with the code 424242, a fake SMS with Tk 999.99 |
 
-Last balances: bKash Tk 3,241.55, DBBL ••1234 Tk 4,452.35, Nagad Tk 1,153.10. Every entry of a bank or wallet has an SMS with its TrxID and balance.
+Last balances: bKash Tk 3,241.55, DBBL ••1234 Tk 84,452.35, Nagad Tk 1,153.10. Every entry of a bank or wallet has an SMS with its TrxID and balance.
 
 - [ ] **Step 1: Write `SampleData.kt`** and `RecordsTest`, on `(RuntimeEnvironment.getApplication() as App).container`, which the test fills and closes. `one(kind, id)` finds a record and reads its JSON.
 
@@ -199,7 +199,7 @@ Last balances: bKash Tk 3,241.55, DBBL ••1234 Tk 4,452.35, Nagad Tk 1,153.10
     val p = one("now", "now").getJSONObject("pocket")
     assertEquals(listOf("247800", "20000", "1500000", "1252200"), listOf("left", "aDay", "has", "spent").map(p::getString))
     assertEquals(12, p.getInt("days"))
-    assertEquals("960700", one("now", "now").getJSONObject("money").getString("total"))
+    assertEquals("9078700", one("now", "now").getJSONObject("money").getString("total"))
 }
 @Test fun `Home's widget says the same`() = assertTrue("2,478" in data.widgetSays(words("en"), SAMPLE_DAY, emptySet()).spoken)
 @Test fun `what's never sent isn't there`() = listOf("77777", "777.77", "88888", "888.88", "424242", "99999", "999.99").forEach { assertFalse(it, has(all(), it)) }
@@ -243,12 +243,12 @@ With balances hidden, the SMS also goes through `withoutAmount(balanceAfterMinor
     assertEquals("1252200", month(salaryGone).getString("spent"))
 }
 @Test fun `a plan that tells the salary takes Left to spend away`()   // the sample with "save Tk 10,000": no pocket on Dots or Hide, one on Show
-@Test fun `hidden balances are nowhere`()            // every balance in the sample and 9,607, on Dots, on Hide and unwarned. The accounts' names aren't in `now`
+@Test fun `hidden balances are nowhere`()            // every balance in the sample and 90,787, on Dots, on Hide and unwarned. The accounts' names aren't in `now`
 @Test fun `a hidden account keeps its entries and loses its balance`() {
     // DBBL ••1234 away, and a second open DBBL ••5678 with Tk 6,543.21
     val b = bytes(Shown(away = setOf(dbbl)))
-    assertTrue("4567800" in b); assertFalse("4,452.35" in b); assertFalse("445235" in b)
-    assertEquals("1169786", now(Shown(away = setOf(dbbl))).getJSONObject("money").getString("total"))   // 3,241.55 + 1,153.10 + 6,543.21 + 760
+    assertTrue("4567800" in b); assertFalse("84,452.35" in b); assertFalse("8445235" in b)
+    assertEquals("1287786", now(Shown(away = setOf(dbbl))).getJSONObject("money").getString("total"))   // 3,241.55 + 1,153.10 + 6,543.21 + 1,940
     assertTrue(smsFrom("dbbl", Shown(away = setOf(dbbl))).none { "6,543.21" in it })
     assertFalse("away" in b || "hidden" in b)
 }

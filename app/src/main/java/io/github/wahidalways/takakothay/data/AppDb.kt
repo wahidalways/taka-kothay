@@ -125,6 +125,9 @@ data class EntryParts(
     @Relation(parentColumn = "receiverId", entityColumn = "receiverId") val rule: ReceiverRuleRow?,
 )
 
+/** What [MoneyDao.entryLines] leaves out of one side of an entry. [shownId] is the row the list has for it: a pair's debit. */
+data class EntryDetail(val shownId: Long, val accountId: Long, val trxId: String?, val balanceAfterMinor: Long?, val senderId: String?, val body: String?, val sentAt: Long?)
+
 /** One row of the Entries list. A pair (R24) is one row, its debit, with what arrived, both fees and what went missing on the way as one, and the account the money reached. */
 data class EntryLine(
     val id: Long,
@@ -293,6 +296,13 @@ interface MoneyDao {
            ORDER BY e.occurredAt DESC, e.id DESC""",
     )
     fun entryLines(): Flow<List<EntryLine>>
+
+    /** The rest of every entry that counts. An ignored or fake SMS has none, so its text can't be in here. */
+    @Query(
+        """SELECT CASE WHEN e.pairEntryId IS NOT NULL AND e.direction = 'in' THEN e.pairEntryId ELSE e.id END AS shownId, e.accountId, e.trxId, e.balanceAfterMinor, s.senderId, s.body, s.sentAt
+           FROM entry e LEFT JOIN sms_message s ON s.id = e.smsId AND s.status = 'entry' WHERE e.deletedAt IS NULL AND e.hiddenAt IS NULL ORDER BY e.occurredAt, e.id""",
+    )
+    suspend fun entryDetails(): List<EntryDetail>
 
     /** An entry with its SMS, and the other side when it's a pair. Empty once it's deleted. */
     @Transaction

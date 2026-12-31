@@ -92,9 +92,9 @@ The phone builds records from `entriesNow()`, the same data Home and Entries use
 | --- | --- | --- |
 | `entry` | Entry that isn't deleted or hidden from the totals | Day, time, amount, currency, fee, kind, which way, how it counts, shown name, category, account, note, events, TrxID, balance after, and its SMS text |
 | `month` | Month with entries | Home's and the report's figures for it: came in, expected, spent, sent, saved, left; spent by category, by day, and top receivers |
-| `now` | Phone | Left to spend, a day, days left, the "will it last" answer, accounts and balances, how many need a look, the day they were worked out |
-| `names` | Phone | Categories with colours, accounts, events |
-| `look` | Phone | Language, accent colour, what's hidden (R42, R65, R75) |
+| `now` | Phone | Left to spend, a day, days left, the "will it last" answer, accounts and balances, how many need a look, the day they were worked out. No record holds a time of its making, or its hash would change each time |
+| `names` | Phone | Categories with colours, events, and the accounts that have an entry here |
+| `look` | Phone | Language, accent colour, and whether salary, balances or everything is on dots. It doesn't say that something is on Hide or that an account is hidden, as the phone doesn't either (R65, R75) |
 
 - Records are JSON, each with a kind and an ID. Money is whole poisha as text, never a decimal number.
 - Amounts for the same thing appear once: the browser shows `month` and `now` as they come and never adds up `entry` records, apart from the count and total of a search, which it labels as such.

@@ -61,6 +61,8 @@ It's loaded twice: as plain values for the money tests, and through the entry wr
 | Office transport on (R64) | Tk 600 set aside; Tk 5,450 free; Tk 1,362 a day |
 | Rickshaw deleted (R66) | Wallet Tk 760 as counted, Tk 1,380 not itemised; 46 days left on Sun 3 Jan, when Restore makes it Tk 1,320 again; left alone, gone for good Thu 18 Feb 2027 |
 
+**For the records a browser gets (13)** there's a smaller sample, `SampleData.kt`: two made-up months whose sums can be checked by hand, with what they become in `sample-records.json` *(my call)*. The full fixture above is still to come.
+
 ### The Check cases
 
 A Check with its own numbers is its own small test, apart from the sample month: R22 (Tk 5,000 out, Tk 3,200 logged, a count of Tk 0), R25, R29 (Tk 850 a day, about Tk 1,500 left), R35, R38, R40, R51 (short by about Tk 1,500), R52, R54, R63 and the others in section 3.
