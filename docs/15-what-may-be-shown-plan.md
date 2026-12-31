@@ -87,7 +87,7 @@ fun EntriesData.topPlaces(month: YearMonth, name: (EntryLine) -> String?): List<
 val shown: Flow<Shown>   // from hides, gone, hiddenAccounts, lock, shownAnyway
 ```
 
-- [ ] **Step 1: Write `ShownTest`.** Use a `line(...)` helper like the one in `HomeFiguresTest`.
+- [x] **Step 1: Write `ShownTest`.** Use a `line(...)` helper like the one in `HomeFiguresTest`.
 
 ```kotlin
 @Test fun `dots, hide and show`() {
@@ -120,12 +120,12 @@ val shown: Flow<Shown>   // from hides, gone, hiddenAccounts, lock, shownAnyway
 }
 ```
 
-- [ ] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*ShownTest"`. Expected: it doesn't compile, `Shown` isn't there.
-- [ ] **Step 3: Write `Shown.kt`** by moving the code out of the screens, not by writing it again. `smsShown` keeps the order of `SmsText`: what's gone is cut first, then dots. `Settings.shown` calls `shownOf` with `unwarned = lock.pin == null && !shownAnyway`.
-- [ ] **Step 4: Let the six screens call it** and delete their own copy. `SmsText` calls `smsShown` twice: with no `hides` for the text a tap shows, and with them for the dots. `MyMoneyScreen` still decides itself what a tap shows. `widgetSays` and `HomeScreen` both use `pocket(…)`.
-- [ ] **Step 5: Run all the app's tests.** `./gradlew :app:testDebugUnitTest`. Expected: PASS, and no existing test was changed.
-- [ ] **Step 6: Look at it on the virtual phone**, before and after, in English: Home, Entries, an entry's SMS, My money and a report, each with Show, Dots, Hide, a hidden account and Home's eye. Expected: the same pictures.
-- [ ] **Step 7: Commit** "The rules for hiding, out of the screens".
+- [x] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*ShownTest"`. Expected: it doesn't compile, `Shown` isn't there.
+- [x] **Step 3: Write `Shown.kt`** by moving the code out of the screens, not by writing it again. `smsShown` keeps the order of `SmsText`: what's gone is cut first, then dots. `Settings.shown` calls `shownOf` with `unwarned = lock.pin == null && !shownAnyway`.
+- [x] **Step 4: Let the six screens call it** and delete their own copy. `SmsText` calls `smsShown` twice: with no `hides` for the text a tap shows, and with them for the dots. `MyMoneyScreen` still decides itself what a tap shows. `widgetSays` and `HomeScreen` both use `pocket(…)`.
+- [x] **Step 5: Run all the app's tests.** `./gradlew :app:testDebugUnitTest`. Expected: PASS, and no existing test was changed.
+- [x] **Step 6: Look at it on the virtual phone**, before and after, in English: Home, Entries, an entry's SMS, My money and a report, each with Show, Dots, Hide, a hidden account and Home's eye. Expected: the same pictures.
+- [x] **Step 7: Commit** "The rules for hiding, out of the screens".
 
 ### Task 2: The records, with nothing hidden
 
@@ -185,7 +185,7 @@ suspend fun AppContainer.fillSample()
 
 Last balances: bKash Tk 3,241.55, DBBL ••1234 Tk 84,452.35, Nagad Tk 1,153.10. Every entry of a bank or wallet has an SMS with its TrxID and balance.
 
-- [ ] **Step 1: Write `SampleData.kt`** and `RecordsTest`, on `(RuntimeEnvironment.getApplication() as App).container`, which the test fills and closes. `one(kind, id)` finds a record and reads its JSON.
+- [x] **Step 1: Write `SampleData.kt`** and `RecordsTest`, on `(RuntimeEnvironment.getApplication() as App).container`, which the test fills and closes. `one(kind, id)` finds a record and reads its JSON.
 
 ```kotlin
 @Test fun `the figures are the ones the screens show`() {
@@ -207,11 +207,11 @@ Last balances: bKash Tk 3,241.55, DBBL ••1234 Tk 84,452.35, Nagad Tk 1,153.1
 @Test fun `the file for the web is as it was`()            // all records as one JSON array equal sample-records.json
 ```
 
-- [ ] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*RecordsTest"`. Expected: it doesn't compile.
-- [ ] **Step 3: Write `entryDetails()` and `Records.kt`.** Use the functions that exist (`totals`, `perDay`, `wentTo`, `looks`, `topPlaces`, `pocket`, `moneyNow`); add no sum of its own. Keys always go in the order of the table, and lists in a fixed order, so the same data gives the same text. `report` uses `monthMoney(month, today)`.
-- [ ] **Step 4: Run it again.** Expected: PASS. If a figure differs, find out which side is wrong from the requirement. Don't copy the result into the test. Then write `sample-records.json` from the output and read it through once by eye.
-- [ ] **Step 5: Correct the docs** named in "My calls": 13 section 5 and 09 section 2.
-- [ ] **Step 6: Commit** "The records the browser will get".
+- [x] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*RecordsTest"`. Expected: it doesn't compile.
+- [x] **Step 3: Write `entryDetails()` and `Records.kt`.** Use the functions that exist (`totals`, `perDay`, `wentTo`, `looks`, `topPlaces`, `pocket`, `moneyNow`); add no sum of its own. Keys always go in the order of the table, and lists in a fixed order, so the same data gives the same text. `report` uses `monthMoney(month, today)`.
+- [x] **Step 4: Run it again.** Expected: PASS. If a figure differs, find out which side is wrong from the requirement. Don't copy the result into the test. Then write `sample-records.json` from the output and read it through once by eye.
+- [x] **Step 5: Correct the docs** named in "My calls": 13 section 5 and 09 section 2.
+- [x] **Step 6: Commit** "The records the browser will get".
 
 ### Task 3: Nothing hidden is in the bytes
 
@@ -230,7 +230,7 @@ Last balances: bKash Tk 3,241.55, DBBL ••1234 Tk 84,452.35, Nagad Tk 1,153.1
 
 With balances hidden, the SMS also goes through `withoutAmount(balanceAfterMinor)` *(my call)*: the entry knows its balance, so a wording the cutting doesn't know can't let it through.
 
-- [ ] **Step 1: Write `HiddenTest`.** `bytes(shown)` is all records joined. `ways(minor)` gives each form an amount could take: `4567800`, `45678`, `45,678`, `45,678.00`, `৪৫,৬৭৮` and `৪৫৬৭৮`. `has(text, form)` looks for it as a whole number, with no digit on either side, or a time or a TrxID could hold it by chance. Every test here and the "never sent" one in `RecordsTest` look with `has`.
+- [x] **Step 1: Write `HiddenTest`.** `bytes(shown)` is all records joined. `ways(minor)` gives each form an amount could take: `4567800`, `45678`, `45,678`, `45,678.00`, `৪৫,৬৭৮` and `৪৫৬৭৮`. `has(text, form)` looks for it as a whole number, with no digit on either side, or a time or a TrxID could hold it by chance. Every test here and the "never sent" one in `RecordsTest` look with `has`.
 
 ```kotlin
 @Test fun `a hidden salary is nowhere, nor what would give it away`() = listOf(salaryDots, salaryGone).forEach { shown ->
@@ -261,10 +261,10 @@ The nasty texts are `'); DROP TABLE entry;--`, `<img src=x onerror=alert(1)>`, `
 
 The odd SMS come from `Random(13)`: letters, Bangla and English digits, commas, dots, `Tk`, `৳`, `Balance`, line breaks and broken characters, 0 to 2,000 long. Each goes through `smsShown` on Dots and on Hide, and into a record that must read back as JSON. Half of them have `Balance Tk 7,654.32` or `Tk 7,654.32` as the salary placed in the middle, with a space on each side; it must be gone after.
 
-- [ ] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*HiddenTest"`. Expected: FAIL, the first with `4567800`.
-- [ ] **Step 3: Write it.** One function decides for every amount: `fun money(minor: Long, secret: Secret?): String?`, which gives the number, `dots`, or null for no key. No amount goes into a record any other way.
-- [ ] **Step 4: Run it, and `RecordsTest`.** Expected: PASS, and `sample-records.json` is unchanged.
-- [ ] **Step 5: Commit** "Nothing the phone hides is in a record".
+- [x] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*HiddenTest"`. Expected: FAIL, the first with `4567800`.
+- [x] **Step 3: Write it.** One function decides for every amount: `fun money(minor: Long, secret: Secret?): String?`, which gives the number, `dots`, or null for no key. No amount goes into a record any other way.
+- [x] **Step 4: Run it, and `RecordsTest`.** Expected: PASS, and `sample-records.json` is unchanged.
+- [x] **Step 5: Commit** "Nothing the phone hides is in a record".
 
 ### Task 4: What changed
 
@@ -286,7 +286,7 @@ abstract class SyncDb : RoomDatabase() {   // version 1
 }
 ```
 
-- [ ] **Step 1: Write `SyncDbTest`.**
+- [x] **Step 1: Write `SyncDbTest`.**
 
 ```kotlin
 @Test fun `at first all is new, and then nothing`()              // changes(all).new == all; sent(it); changes(all).none
@@ -300,16 +300,16 @@ abstract class SyncDb : RoomDatabase() {   // version 1
 @Test fun `a backup has no trace of it`()                        // the zip has only taka-kothay.db and settings.json, and that database has no sync_sent
 ```
 
-- [ ] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*SyncDbTest"`. Expected: it doesn't compile.
-- [ ] **Step 3: Write `SyncDb.kt`.**
-- [ ] **Step 4: Run it again.** Expected: PASS.
-- [ ] **Step 5: Commit** "The phone knows which records changed".
+- [x] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*SyncDbTest"`. Expected: it doesn't compile.
+- [x] **Step 3: Write `SyncDb.kt`.**
+- [x] **Step 4: Run it again.** Expected: PASS.
+- [x] **Step 5: Commit** "The phone knows which records changed".
 
 ### Task 5: No joined SQL, and no backup with commands in it
 
 **Files:** Modify `build.gradle.kts`, `A/data/Backups.kt`, `T/data/BackupTest.kt`, `docs/08-data-model.md` (a line on `sync.db`), `docs/10` where `ciCheck` is described.
 
-- [ ] **Step 1: Write the backup test** in `BackupTest`, with a backup made by the app, its database changed, and packed again with the test's own `lock`.
+- [x] **Step 1: Write the backup test** in `BackupTest`, with a backup made by the app, its database changed, and packed again with the test's own `lock`.
 
 ```kotlin
 @Test fun `a backup with a trigger or a view is refused, and nothing changes`() = listOf(
@@ -320,16 +320,16 @@ abstract class SyncDb : RoomDatabase() {   // version 1
 }
 ```
 
-- [ ] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*BackupTest"`. Expected: FAIL, nothing is thrown.
-- [ ] **Step 3: Refuse it in `Backups.open`**, right after `versionOf`, before `AppDb.open` can run anything in the file: open it read-only and count `sqlite_master` rows with `type IN ('trigger', 'view')`. More than 0, or a file that can't be read, is `DAMAGED`.
-- [ ] **Step 4: Run it again.** Expected: PASS, with the older restore tests too.
-- [ ] **Step 5: Add `sqlCheck`** beside `migrationCheck` and to `ciCheck`, over `app/src/main`, `core/src/main` and `sms/src/main`. It fails, naming the file and line, on:
+- [x] **Step 2: Run it.** `./gradlew :app:testDebugUnitTest --tests "*BackupTest"`. Expected: FAIL, nothing is thrown.
+- [x] **Step 3: Refuse it in `Backups.open`**, right after `versionOf`, before `AppDb.open` can run anything in the file: open it read-only and count `sqlite_master` rows with `type IN ('trigger', 'view')`. More than 0, or a file that can't be read, is `DAMAGED`.
+- [x] **Step 4: Run it again.** Expected: PASS, with the older restore tests too.
+- [x] **Step 5: Add `sqlCheck`** beside `migrationCheck` and to `ciCheck`, over `app/src/main`, `core/src/main` and `sms/src/main`. It fails, naming the file and line, on:
   1. a text that starts with `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `REPLACE`, `CREATE`, `DROP`, `ALTER`, `WITH` or `PRAGMA` and has a `$` in it or a `+` after it;
   2. `execSQL`, `rawQuery`, `compileStatement` or `SimpleSQLiteQuery` whose first value isn't a text written there.
-- [ ] **Step 6: Run it.** `./gradlew sqlCheck`. Expected: FAIL on `Backups.kt`, the `DELETE FROM sms_message` in `copyDb`. That one joins two constants of ours, so it's safe today. Bind them: `execSQL("… NOT IN (?, ?)", arrayOf(EntryWriter.DUPLICATE, EntryWriter.DISMISSED))`.
-- [ ] **Step 7: Run it again**, then plant `db.execSQL("DELETE FROM entry WHERE name = '$name'")` and `db.execSQL(text)` in a file, one after the other. Expected: PASS, then FAIL for each. Take them out.
-- [ ] **Step 8: Run everything.** `./gradlew ciCheck`. Expected: BUILD SUCCESSFUL.
-- [ ] **Step 9: Commit** "No joined SQL, and no backup with commands in it", and open a pull request, "Sync: what may be shown".
+- [x] **Step 6: Run it.** `./gradlew sqlCheck`. Expected: FAIL on `Backups.kt`, the `DELETE FROM sms_message` in `copyDb`. That one joins two constants of ours, so it's safe today. Bind them: `execSQL("… NOT IN (?, ?)", arrayOf(EntryWriter.DUPLICATE, EntryWriter.DISMISSED))`.
+- [x] **Step 7: Run it again**, then plant `db.execSQL("DELETE FROM entry WHERE name = '$name'")` and `db.execSQL(text)` in a file, one after the other. Expected: PASS, then FAIL for each. Take them out.
+- [x] **Step 8: Run everything.** `./gradlew ciCheck`. Expected: BUILD SUCCESSFUL.
+- [x] **Step 9: Commit** "No joined SQL, and no backup with commands in it", and open a pull request, "Sync: what may be shown".
 
 ## Left for later
 
