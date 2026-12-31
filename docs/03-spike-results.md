@@ -1,6 +1,6 @@
 # Taka Kothay: Spike results
 
-Status: part 1 of 2 (virtual phone) done 2026-12-20. Part 2 runs on the OnePlus once it's free.
+Status: part 1 (virtual phone) done 2026-12-20, part 2 (OnePlus) from 21 Dec, part 3 (sync) done 2026-12-31.
 
 The spike is a throwaway test app in `spike/`. It answers one question: can an app we install ourselves read money SMS and catch new ones in the background? None of its code goes into the real app.
 
@@ -76,3 +76,31 @@ The phone as used every day: Google Messages is the default SMS app, and Truecal
 2. **The owner's bank in M1 needs a check:** R5 says Dutch-Bangla Bank, but BRAC Bank and ONE Bank also send money SMS here. Settled with the owner at step 0.2, when the senders for the sample set are picked.
 3. **No Nagad money SMS in 6 months** on this phone, so Nagad's samples have to come from someone else before M1.3.
 4. The spike couldn't read the default SMS app's name (it came back empty on Android 14). Nothing in the plan depends on it.
+
+## Part 3: sync, 28–31 Dec
+
+A second throwaway app and a test page, for the design in 13. The plan and the full figures are in 14. Tried on a virtual phone and on the OnePlus 9RT (MT2111, Android 14, ColorOS 14). The messages held a number and a time, never an SMS.
+
+| Trial | Yes? | What was seen |
+| --- | --- | --- |
+| T1: a Google project on a free Cloudflare address | ✅ | Google let us publish it, once there was a privacy page. The project's own Gmail and a second one could sign in. Google's page names the app `takakothay.workers.dev` |
+| T2: the phone signs in through the browser | ✅ | Comes back to the app by itself on both phones, and the permission renews with the app closed. Forged, reused and old links are refused (virtual phone) |
+| T3: phone and browser see one folder | ✅ | The same file on both sides. Another Gmail sees 0 files |
+| T4: an SMS with the app closed | ✅ | Virtual phone: 20 of 20 made-up SMS at once. OnePlus, about 3 days of real SMS: all 18 it logged were sent, 16 at once and 2 later by the job, after 1 and 16 minutes |
+| T5: SMS to browser | ✅ | See below. None lost |
+
+| From the app getting the SMS to the row in Chrome | SMS | Middle | Slowest |
+| --- | --- | --- | --- |
+| Virtual phone, live line | 20 | 0.35 s | 0.79 s |
+| Virtual phone, asking Drive every 3 s | 20 | 6.2 s | 8.7 s |
+| OnePlus on mobile data, live line | 4 | 0.27 s | 0.37 s |
+| OnePlus on mobile data, asking Drive every 3 s | 4 | 7.2 s | 10.3 s |
+
+**Not tried, or less than planned:** 4 SMS timed to the browser on the OnePlus instead of 10; there, the button for when Android doesn't open the app itself, and airplane mode (both worked on the virtual phone, the second with its network off). The owner checked the inbox and said it was right, without a count for each day. Why the 2 late SMS had no way out isn't known: no network, or ColorOS.
+
+### What this changes in the plan
+
+1. **The design stays.** The live line is worth having: about 0.3 seconds against 6 to 7.
+2. **The app says that sync can be late**, as an SMS may wait for the network.
+3. **A privacy page has to be online first**, before Google allows publishing.
+4. **Until the brand is verified, Google shows our address, not our name.** Guides for the first circle have to say so.
